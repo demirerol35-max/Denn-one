@@ -9,7 +9,7 @@ for (const [index, script] of scripts.entries()) {
   new vm.Script(script[1], { filename: 'vision.html inline script #' + index });
 }
 
-const start = html.indexOf('async function sendAndroidPrayerWeek');
+const start = html.indexOf('async function fetchPrayerJson');
 const end = html.indexOf('async function loadPrayerTimes', start);
 assert.ok(start >= 0 && end > start, 'Android weekly schedule bridge is missing');
 const weekSource = html.slice(start, end);
@@ -24,6 +24,7 @@ assert.match('05:43', /^([01]?\d|2[0-3]):([0-5]\d)/, 'Prayer time regex');
 const sent = [];
 const requests = [];
 const sandbox = {
+  AbortController, DOMException, setTimeout, clearTimeout,
   window: { DeenOneAndroid: { postMessage: value => sent.push(JSON.parse(value)) } },
   prayerRequestId: 7,
   fetch: async url => {
@@ -53,7 +54,7 @@ const firstDay = {
 await sandbox.sendAndroidPrayerWeek({
   params: new URLSearchParams({city:'Paris',country:'France'}),
   endpoint:'timingsByCity',firstDay,timezone:'Europe/Paris',
-  requestId:7,signal:{aborted:false}
+  requestId:7,signal:new AbortController().signal
 });
 assert.equal(requests.length, 6);
 assert.equal(sent.length, 1);
@@ -66,7 +67,7 @@ sent.length = 0;
 sandbox.prayerRequestId = 8;
 await sandbox.sendAndroidPrayerWeek({
   params: new URLSearchParams(),endpoint:'timingsByCity',firstDay,
-  timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+  timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
 });
 assert.equal(sent.length, 0, 'Stale requests must not schedule alarms');
 sandbox.prayerRequestId = 7;
@@ -79,7 +80,7 @@ sandbox.fetch = async () => ({
 });
 await sandbox.sendAndroidPrayerWeek({
   params:new URLSearchParams(),endpoint:'timingsByCity',firstDay,
-  timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+  timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
 });
 assert.equal(sent.length, 0, 'Invalid API times must not schedule alarms');
 
@@ -87,7 +88,7 @@ assert.equal(sent.length, 0, 'Invalid API times must not schedule alarms');
 sandbox.fetch = async () => { throw new Error('Simulated offline API'); };
 await sandbox.sendAndroidPrayerWeek({
   params:new URLSearchParams(),endpoint:'timingsByCity',firstDay,
-  timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+  timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
 });
 assert.equal(sent.length, 0, 'Network errors must not schedule incomplete weeks');
 
@@ -101,7 +102,7 @@ sandbox.fetch = async () => ({
 });
 await sandbox.sendAndroidPrayerWeek({
   params:new URLSearchParams(),endpoint:'timingsByCity',firstDay,
-  timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+  timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
 });
 assert.equal(sent.length, 0, 'Timezone mismatch must not schedule alarms');
 
@@ -123,7 +124,7 @@ for (const [date, last] of [
   await sandbox.sendAndroidPrayerWeek({
     params:new URLSearchParams(),endpoint:'timingsByCity',
     firstDay:{...firstDay,date:{gregorian:{date}}},
-    timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+    timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
   });
   assert.equal(sent.length, 1, 'Expected valid week across calendar boundary');
   assert.equal(sent[0].payload.days[6].date, last);
@@ -135,7 +136,7 @@ for (const impossible of ['31-02-2028','29-02-2027']) {
   await sandbox.sendAndroidPrayerWeek({
     params:new URLSearchParams(),endpoint:'timingsByCity',
     firstDay:{...firstDay,date:{gregorian:{date:impossible}}},
-    timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+    timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
   });
   assert.equal(sent.length, 0, 'Impossible Gregorian date must be rejected');
 }
@@ -144,7 +145,7 @@ sent.length = 0;
 await sandbox.sendAndroidPrayerWeek({
   params:new URLSearchParams(),endpoint:'timingsByCity',
   firstDay:{...firstDay,timings:{...firstDay.timings,Fajr:'05:30INVALID'}},
-  timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+  timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
 });
 assert.equal(sent.length, 0, 'Malformed time suffix must be rejected');
 
@@ -159,7 +160,7 @@ sandbox.fetch = async () => ({
 sent.length = 0;
 await sandbox.sendAndroidPrayerWeek({
   params:new URLSearchParams(),endpoint:'timingsByCity',firstDay,
-  timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+  timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
 });
 assert.equal(sent.length, 0, 'Wrong-day API response must not schedule alarms');
 
@@ -177,8 +178,62 @@ sandbox.fetch = async url => {
 sent.length = 0;
 await sandbox.sendAndroidPrayerWeek({
   params:new URLSearchParams(),endpoint:'timingsByCity',firstDay,
-  timezone:'Europe/Paris',requestId:7,signal:{aborted:false}
+  timezone:'Europe/Paris',requestId:7,signal:new AbortController().signal
 });
 assert.equal(sent.length, 1, 'Valid timezone suffix must be accepted');
 assert.equal(sent[0].payload.days[1].timings.Fajr, '05:30');
+
+// Exercise real cancellation without waiting twelve seconds in the test runner.
+const timers = new Map();
+let timerId = 0;
+sandbox.setTimeout = (callback, milliseconds) => {
+  assert.equal(milliseconds, 12000);
+  timers.set(++timerId, callback);
+  return timerId;
+};
+sandbox.clearTimeout = id => timers.delete(id);
+const waitForAbort = signal => new Promise((resolve, reject) => {
+  signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+});
+for (const phase of ['headers', 'body']) {
+  sent.length = 0;
+  let reachBody;
+  const bodyReached = new Promise(resolve => { reachBody = resolve; });
+  sandbox.fetch = async (url, { signal }) => {
+    if (phase === 'headers') return waitForAbort(signal);
+    return { ok: true, json: () => { reachBody(); return waitForAbort(signal); } };
+  };
+  const pending = sandbox.sendAndroidPrayerWeek({
+    params: new URLSearchParams(), endpoint: 'timingsByCity', firstDay,
+    timezone: 'Europe/Paris', requestId: 7, signal: new AbortController().signal
+  });
+  if (phase === 'body') await bodyReached;
+  assert.equal(timers.size, 6, 'Every future-day request needs a deadline');
+  for (const callback of [...timers.values()]) callback();
+  assert.equal(await pending, false, 'A stalled ' + phase + ' must report failure for retry');
+  assert.equal(sent.length, 0, 'A timeout must not publish an incomplete week');
+  assert.equal(timers.size, 0, 'Timeouts must be cleaned up after failure');
+}
+
+// Changing location aborts every pending date, even after HTTP headers arrived.
+const batch = new AbortController();
+const signals = [];
+sandbox.fetch = async (url, { signal }) => {
+  signals.push(signal);
+  return waitForAbort(signal);
+};
+const cancelled = sandbox.sendAndroidPrayerWeek({
+  params: new URLSearchParams(), endpoint: 'timingsByCity', firstDay,
+  timezone: 'Europe/Paris', requestId: 7, signal: batch.signal
+});
+batch.abort();
+assert.equal(await cancelled, false);
+assert.equal(signals.length, 6);
+assert.ok(signals.every(signal => signal.aborted));
+assert.equal(timers.size, 0);
+assert.equal(sent.length, 0);
+
+// An already-cancelled daily request must not start network work.
+await assert.rejects(sandbox.fetchPrayerJson('https://api.aladhan.com/v1/timings', batch.signal), { name: 'AbortError' });
+assert.equal(signals.length, 6);
 console.log('OK: ' + scripts.length + ' inline scripts parse; weekly prayer bridge runtime checks pass.');
