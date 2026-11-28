@@ -1,0 +1,120 @@
+const { test, expect } = require('@playwright/test');
+const url = 'http://127.0.0.1:8765/vision.html';
+test.use({ serviceWorkers: 'block' });
+
+async function setup(page, { mode = 'auto', gpsDenied = false } = {}) {
+  await page.clock.install({ time: new Date('2026-11-28T09:00:00Z') });
+  await page.addInitScript(({ mode, gpsDenied }) => {
+    localStorage.setItem('deen-home-location-mode', mode);
+    localStorage.setItem('deen-prayer-location', JSON.stringify({ city: 'Mulhouse', country: 'FR', method: 'auto' }));
+    window.nativeMessages = [];
+    window.gpsCalls = 0;
+    window.DeenOneAndroid = { postMessage: value => window.nativeMessages.push(JSON.parse(value)) };
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+      getCurrentPosition(success, failure) {
+        window.gpsCalls++;
+        queueMicrotask(() => gpsDenied ? failure({ code: 1 }) : success({ coords: { latitude: 47.75, longitude: 7.33, accuracy: 30 } }));
+      }
+    } });
+  }, { mode, gpsDenied });
+  // Isolate the application from unrelated live APIs and third-party assets.
+  await page.route(/^https:\/\//, route => route.abort());
+}
+
+function apiResponse(requestUrl, today = '28-11-2026') {
+  const request = new URL(requestUrl);
+  const date = request.pathname.match(/\d{2}-\d{2}-\d{4}$/)?.[0] || today;
+  const newCity = request.searchParams.get('city') === 'Strasbourg';
+  return {
+    code: 200, data: {
+      timings: { Fajr: newCity ? '06:00' : '05:30', Sunrise: '07:00', Dhuhr: '12:30', Asr: '15:30', Maghrib: '18:30', Isha: '20:00' },
+      date: { gregorian: { date } },
+      meta: { timezone: 'Europe/Paris', latitude: 47.75, longitude: 7.33 }
+    }
+  };
+}
+
+const reply = (route, today) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(apiResponse(route.request().url(), today)) });
+const weeks = page => page.evaluate(() => window.nativeMessages.filter(message => message.type === 'scheduleWeek'));
+const schedules = page => page.evaluate(() => window.nativeMessages.filter(message => message.type === 'schedule' || message.type === 'scheduleWeek'));
+
+for (const mode of ['auto', 'manual']) {
+  test(`Android renews seven days from Home in ${mode} mode`, async ({ page }) => {
+    await setup(page, { mode });
+    const requests = [];
+    await page.route('https://api.aladhan.com/**', route => { requests.push(route.request().url()); return reply(route); });
+    await page.goto(url);
+    await expect(page.locator('#prayer')).toBeHidden();
+    await expect.poll(async () => (await weeks(page)).length).toBe(1);
+    const [week] = await weeks(page);
+    expect(week.payload.days.map(day => day.date)).toEqual(['2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']);
+    expect(week.payload.days.every(day => Object.keys(day.timings).length === 5)).toBe(true);
+    const future = requests.filter(request => /\/\d{2}-\d{2}-\d{4}\?/.test(request));
+    expect(future).toHaveLength(6);
+    expect(future.every(request => mode === 'auto' ? request.includes('latitude=47.75') && !request.includes('city=') : request.includes('city=Mulhouse') && !request.includes('latitude='))).toBe(true);
+    expect(await page.evaluate(() => window.gpsCalls)).toBe(mode === 'auto' ? 1 : 0);
+  });
+}
+
+test('denied GPS never schedules the saved manual city', async ({ page }) => {
+  await setup(page, { gpsDenied: true });
+  const requests = [];
+  await page.route('https://api.aladhan.com/**', route => { requests.push(route.request().url()); return reply(route); });
+  await page.goto(url);
+  await expect(page.locator('#home-prayer-place')).toContainText(/GPS indisponible|GPS unavailable/);
+  await page.clock.runFor(1500);
+  expect(await schedules(page)).toEqual([]);
+  expect(requests).toEqual([]);
+});
+
+test('a failed future day is retried while Home stays open', async ({ page }) => {
+  await setup(page);
+  let fail = true, failures = 0;
+  await page.route('https://api.aladhan.com/**', route => {
+    if (fail && route.request().url().includes('/30-11-2026?')) { failures++; return route.abort(); }
+    return reply(route);
+  });
+  await page.goto(url);
+  await expect.poll(() => failures).toBe(1);
+  await expect.poll(async () => (await schedules(page)).length).toBe(1);
+  await page.clock.runFor(1000);
+  expect(await weeks(page)).toEqual([]);
+  fail = false;
+  // The minute check retries no earlier than one minute after the failure.
+  await page.clock.fastForward(121000);
+  await expect.poll(async () => (await weeks(page)).length).toBe(1);
+  await expect(page.locator('#prayer')).toBeHidden();
+});
+
+test('changing city cancels an old weekly download before it can replace the new city', async ({ page }) => {
+  await setup(page, { mode: 'manual' });
+  const oldRequests = [];
+  await page.route('https://api.aladhan.com/**', async route => {
+    const request = route.request().url();
+    if (request.includes('city=Mulhouse') && /\/\d{2}-\d{2}-\d{4}\?/.test(request)) { oldRequests.push(route); return; }
+    await reply(route);
+  });
+  await page.goto(url);
+  await expect.poll(() => oldRequests.length).toBe(6);
+  await page.evaluate(() => { document.querySelector('#prayer').hidden = false; });
+  await page.locator('#prayer-city').fill('Strasbourg');
+  await page.locator('#prayer-city').dispatchEvent('change');
+  await expect.poll(async () => (await weeks(page)).length).toBe(1);
+  for (const route of oldRequests) await reply(route).catch(() => {});
+  await page.clock.runFor(1000);
+  expect((await weeks(page)).every(week => week.payload.days.every(day => day.timings.Fajr === '06:00'))).toBe(true);
+});
+
+test('Home renews the native GPS week on the next local day', async ({ page }) => {
+  await setup(page);
+  let today = '28-11-2026';
+  await page.route('https://api.aladhan.com/**', route => reply(route, today));
+  await page.goto(url);
+  await expect.poll(async () => (await weeks(page)).length).toBe(1);
+  today = '29-11-2026';
+  await page.clock.fastForward(86400000);
+  await expect.poll(async () => (await weeks(page)).length).toBe(2);
+  expect((await weeks(page))[1].payload.days[0].date).toBe('2026-11-29');
+  expect((await weeks(page))[1].payload.days[6].date).toBe('2026-12-05');
+  await expect(page.locator('#prayer')).toBeHidden();
+});

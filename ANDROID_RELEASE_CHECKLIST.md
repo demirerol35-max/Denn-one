@@ -7,13 +7,16 @@ Status: **Android native source and a user-supplied debug APK identified; on-dev
 - The service worker **does not schedule** future prayers or create push subscriptions. It cannot, by itself, wake an Android device at a locally scheduled prayer time.
 - The web manifest uses an SVG icon. Native Android notification small icons require a suitable monochrome Android drawable and should be tested on a device.
 
-## Choose an Android delivery path
-1. **Native Android wrapper (recommended for offline local prayer alarms):** identify or add the Android project/build workflow first. Use Android AlarmManager (with appropriate exact-alarm permission or user-facing fallback), a BroadcastReceiver, and a boot/timezone-change rescheduling path. Handle Android 13+ `POST_NOTIFICATIONS` permission. Request exact-alarm access only if required and eligible under current Android/Play policies. Avoid assuming a generic WebView's service worker schedules native alarms.
-2. **Web Push:** implement an authenticated subscription flow, secure server-side scheduling and VAPID delivery. This requires a network connection and delivery timing may vary. Do not put VAPID private keys or push credentials in the public repository.
+## Confirmed Android delivery path
+The APK uses native `AlarmManager` alarms, `PrayerAlarmReceiver`, and persisted schedules restored by `PrayerRescheduleReceiver`. `MainActivity` handles explicit notification consent and exact-alarm settings. Web Push is a separate web capability, not the source of reminders in this APK.
+
+The WebView loads the published Pages site, including when the APK is built from a PR. The web Home renewal fix is delivered separately in [PR #9](https://github.com/demirerol35-max/Denn-one/pull/9), so an existing compatible APK can receive it after web deployment. A branch-only web correction cannot be tested simply by downloading that branch's APK.
+
+The native schedule covers at most seven downloaded days. There is no network renewal while the app stays closed indefinitely. Reopen online to renew; test actual alarm delivery independently of the web schedule bridge.
 
 ## Device acceptance checklist
 - [x] Locate Android source: `android/app/build.gradle.kts` and `android/app/src/main/java/com/deenone/prayers/` (version `0.1.2-dev`). Uploaded debug APK inspected; Gradle plugin metadata reports 8.7.3.
-- [ ] Identify the exact GitHub Actions APK workflow and verify its current build output.
+- [x] Identify the exact GitHub Actions APK workflow and verify its current build output: `.github/workflows/android-ci.yml`, successful [run 45675096180](https://github.com/demirerol35-max/Denn-one/actions/runs/45675096180), including JVM tests, lint, `assembleDebug` and APK artifact upload.
 - [ ] Install a fresh APK and upgrade an existing APK without losing settings.
 - [ ] Confirm notification permission prompt and settings on Android 13+.
 - [ ] Verify all five prayers, local time zone, daylight-saving changes and manual/GPS location.

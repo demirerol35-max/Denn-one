@@ -161,7 +161,8 @@ test('service worker activation preserves offline Quran text caches',async()=>{
 
 test('service worker activation deletes old shells but retains saved Quran and unrelated caches',async()=>{
  const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
- const names=['deen-one-shell-v17','deen-one-shell-v18',QURAN_TEXT_CACHE,'other-app-cache'];
+ const currentShell=worker.match(/const CACHE = '([^']+)'/)[1];
+ const names=['deen-one-shell-legacy',currentShell,QURAN_TEXT_CACHE,'other-app-cache'];
  const removed=[];
  const handlers={};
  let claimed=false;
@@ -176,7 +177,7 @@ test('service worker activation deletes old shells but retains saved Quran and u
  let completion;
  handlers.activate({waitUntil:(promise)=>{completion=promise;}});
  await completion;
- assert.deepEqual(removed,['deen-one-shell-v17']);
+ assert.deepEqual(removed,['deen-one-shell-legacy']);
  assert.equal(claimed,true);
 });
 
