@@ -406,7 +406,7 @@ class MainActivity : Activity() {
                         var preview: android.media.MediaPlayer? = null
                         fun releasePreview() { preview?.release(); preview = null }
                         val dialog = AlertDialog.Builder(this).setTitle(words[0])
-                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2 · Andrewler (CC BY-SA 4.0)", words[2] + " 3 · Aishatu98 (CC0)", words[2] + " 4 · ejaz215 (CC BY 3.0)", words[2] + " 5 · Saeed Hatamzadeh-Varmazyar (CC BY-SA 4.0)", words[2] + " 6 · Isaacayodele32 (CC BY-SA 4.0)", customLabel) + if (existingCustom) arrayOf(replaceLabel) else emptyArray<String>(), selected) { _, which ->
+                            .setSingleChoiceItems(arrayOf(words[1]) + AdhanVoices.labels(words[2]) + arrayOf(customLabel) + (if (existingCustom) arrayOf(replaceLabel) else emptyArray<String>()), selected) { _, which ->
                                 releasePreview()
                                 selected = which
                             }
