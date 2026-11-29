@@ -8,6 +8,8 @@ import javax.net.ssl.HttpsURLConnection
 object AdhanCache {
     const val CUSTOM = 100
     private fun custom(context: Context) = File(context.filesDir, "adhan-personal.audio")
+    fun isOfflineReady(context: Context, index: Int): Boolean =
+        if (index == CUSTOM) hasCustom(context) else index in 0 until AdhanVoices.COUNT && valid(file(context, index))
     fun hasCustom(context: Context) = custom(context).isFile && custom(context).length() > 0
     @Synchronized fun importCustom(context: Context, uri: android.net.Uri): Boolean {
         val target = custom(context)
