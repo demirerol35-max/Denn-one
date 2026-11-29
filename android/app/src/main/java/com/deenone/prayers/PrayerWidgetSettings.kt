@@ -35,7 +35,30 @@ class PrayerWidgetSettings : Activity() {
         panel.addView(themes)
         val label = TextView(this)
         val opacity = SeekBar(this).apply { max = 100; progress = prefs.getInt("opacity_$id", 100) }
-        fun updateLabel() { label.text = labels[3] + opacity.progress + "%" }
+        val preview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 20, 24, 20)
+        }
+        val title = TextView(this).apply { text = "Deen One"; textSize = 20f }
+        val times = TextView(this).apply { textSize = 16f }
+        val day = PrayerScheduleCoordinator.widgetDay(this)
+        times.text = listOf(
+            "Fajr" to R.string.prayer_fajr, "Dhuhr" to R.string.prayer_dhuhr,
+            "Asr" to R.string.prayer_asr, "Maghrib" to R.string.prayer_maghrib,
+            "Isha" to R.string.prayer_isha
+        ).joinToString("\n") { (key, res) -> getString(res) + "   " + (day?.timings?.get(key) ?: "—") }
+        preview.addView(title)
+        preview.addView(times)
+        fun updateLabel() {
+            label.text = labels[3] + opacity.progress + "%"
+            val theme = themes.checkedRadioButtonId - 100
+            val bg = when (theme) { 1 -> 0x181B22; 2 -> 0xF2F0E8; 3 -> 0x781F2C; else -> 0x073E35 }
+            val fg = when (theme) { 1 -> 0xFFFFFFFF.toInt(); 2 -> 0xFF174437.toInt(); 3 -> 0xFFFFE0AE.toInt(); else -> 0xFFF4E3AF.toInt() }
+            preview.setBackgroundColor(bg or ((opacity.progress * 255 / 100) shl 24))
+            title.setTextColor(fg)
+            times.setTextColor(fg)
+        }
+        themes.setOnCheckedChangeListener { _, _ -> updateLabel() }
         updateLabel()
         opacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) { updateLabel() }
@@ -43,6 +66,7 @@ class PrayerWidgetSettings : Activity() {
             override fun onStopTrackingTouch(bar: SeekBar?) {}
         })
         panel.addView(label); panel.addView(opacity)
+        panel.addView(preview)
         panel.addView(Button(this).apply {
             text = labels[4]
             setOnClickListener {
@@ -51,6 +75,6 @@ class PrayerWidgetSettings : Activity() {
                 finish()
             }
         })
-        setContentView(panel)
+        setContentView(ScrollView(this).apply { addView(panel) })
     }
 }
