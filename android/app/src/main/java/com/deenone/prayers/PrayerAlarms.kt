@@ -238,7 +238,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 runCatching {
                     ContextCompat.startForegroundService(context,
                         Intent(context, AdhanPlaybackService::class.java).setAction("play").putExtra("prayer", prayer))
-                }
+                }.onFailure { ReminderHistory.add(context, "audio_error", "Foreground playback denied") }
+            } else {
+                ReminderHistory.add(context, "audio_error", "Silent mode or Do Not Disturb")
             }
         }
     }
