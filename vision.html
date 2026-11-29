@@ -375,8 +375,10 @@ const deenHijriMonths={
  de:['Muharram','Safar','Rabi al-Awwal','Rabi ath-Thani','Dschumada al-Ula','Dschumada ath-Thania','Radschab','Schaban','Ramadan','Schawwal','Dhu al-Qada','Dhu al-Hiddscha'],
  ar:['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة']
 };
+function deenHijriOffset(){try{const n=Number(localStorage.getItem('deen-hijri-offset')||0);return Number.isInteger(n)&&Math.abs(n)<=2?n:0}catch(_){return 0}}
+function deenHijriAdjusted(date){const d=new Date(date);d.setDate(d.getDate()+deenHijriOffset());return d}
 function deenHijriFormat(date,lang='fr'){
- const p=new Intl.DateTimeFormat('en-US',{calendar:'islamic-umalqura',numberingSystem:'latn',day:'numeric',month:'numeric',year:'numeric'}).formatToParts(date);
+ const p=new Intl.DateTimeFormat('en-US',{calendar:'islamic-umalqura',numberingSystem:'latn',day:'numeric',month:'numeric',year:'numeric'}).formatToParts(deenHijriAdjusted(date));
  const get=k=>Number(p.find(x=>x.type===k)?.value);
  const day=get('day'),month=get('month'),year=get('year');
  if(!Number.isInteger(day)||month<1||month>12||!Number.isInteger(year))throw Error('Hijri calendar unavailable');
@@ -392,7 +394,7 @@ let attempts=Number(localStorage.getItem('deen-vision-attempts')||0),correct=Num
 const dhikrSelect=document.querySelector('#dhikr-select'),countEl=document.querySelector('#count'),dhikrText=document.querySelector('#dhikr-text');const dhikrKey='deen-dhikr-counts-v2';let dhikrCounts={};try{const stored=JSON.parse(localStorage.getItem(dhikrKey)||'{}');if(stored&&typeof stored==='object'&&!Array.isArray(stored))dhikrCounts=stored;else dhikrCounts={};if(!localStorage.getItem(dhikrKey)){const oldCount=Number(localStorage.getItem('deen-dhikr')||0);if(Number.isSafeInteger(oldCount)&&oldCount>0)dhikrCounts[dhikrSelect.options[0].value]=oldCount;localStorage.setItem(dhikrKey,JSON.stringify(dhikrCounts))}}catch(e){dhikrCounts={}}function dhikrCount(){const value=Number(dhikrCounts[dhikrSelect.value]||0);return Number.isSafeInteger(value)&&value>=0?value:0}function renderDhikr(){dhikrText.textContent=dhikrSelect.value;countEl.textContent=dhikrCount()}function saveDhikr(value){dhikrCounts[dhikrSelect.value]=value;countEl.textContent=value;try{localStorage.setItem(dhikrKey,JSON.stringify(dhikrCounts))}catch(e){}}document.querySelector('#count-add').onclick=()=>{const value=dhikrCount();if(value<Number.MAX_SAFE_INTEGER)saveDhikr(value+1)};document.querySelector('#count-reset').onclick=()=>saveDhikr(0);dhikrSelect.onchange=renderDhikr;renderDhikr();
 const calendarToday=new Date();let selected=new Date(calendarToday);
 const hijriPartsFormatter=new Intl.DateTimeFormat('en-US',{calendar:'islamic-umalqura',numberingSystem:'latn',day:'numeric',month:'numeric',year:'numeric'});
-function hijriParts(d){const p=hijriPartsFormatter.formatToParts(d);const n=k=>Number(p.find(x=>x.type===k)?.value);return {day:n('day'),month:n('month'),year:n('year')}}
+function hijriParts(d){const p=hijriPartsFormatter.formatToParts(deenHijriAdjusted(d));const n=k=>Number(p.find(x=>x.type===k)?.value);return {day:n('day'),month:n('month'),year:n('year')}}
 function hijriMonthStart(date){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);for(let i=0;i<32;i++){if(hijriParts(d).day===1)return d;d.setDate(d.getDate()-1)}return new Date(date)}
 let shown=hijriMonthStart(calendarToday);
 function h(d){return deenHijriFormat(d,document.getElementById('app-language')?.value||'fr')}
@@ -445,10 +447,10 @@ const holidays=[
 ];
 const locales=['fr','en','tr','de','ar'],gregLocales={fr:'fr-FR',en:'en-GB',tr:'tr-TR',de:'de-DE',ar:'ar-SA-u-ca-gregory'};
 const fmt=new Intl.DateTimeFormat('en-US',{calendar:'islamic-umalqura',numberingSystem:'latn',day:'numeric',month:'numeric',year:'numeric'});
-function parts(d){const p=fmt.formatToParts(d),num=k=>Number(p.find(x=>x.type===k)?.value);return {day:num('day'),month:num('month')}}
+function parts(d){const p=fmt.formatToParts(deenHijriAdjusted(d)),num=k=>Number(p.find(x=>x.type===k)?.value);return {day:num('day'),month:num('month')}}
 let upcoming=[],eventsComputedFor='';
 function refreshUpcoming(){
- const today=new Date(),key=today.getFullYear()+'-'+today.getMonth()+'-'+today.getDate();
+ const today=new Date(),key=today.getFullYear()+'-'+today.getMonth()+'-'+today.getDate()+'-'+deenHijriOffset();
  if(eventsComputedFor===key)return;
  const next=[];try{for(let i=0;i<410;i++){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+i,12),p=parts(d);for(const e of holidays)if(e.day===p.day&&e.month===p.month)next.push({date:d,event:e})}}catch(e){upcoming=[];eventsComputedFor='';return}
  upcoming=next;eventsComputedFor=key;
