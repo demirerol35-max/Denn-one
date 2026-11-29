@@ -42,7 +42,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             val days = PrayerScheduleCoordinator.widgetDays(context)
             val next = days.flatMap { d -> d.timings.values.map { PrayerInstant.epochMillis(d.date, it, d.timezone) } }
                 .filter { it > now }.minOrNull()
-            val zone = days.firstOrNull()?.let { java.time.ZoneId.of(it.timezone) } ?: java.time.ZoneId.systemDefault()
+            val zone = (days.firstOrNull() ?: PrayerScheduleCoordinator.widgetLocation(context))?.let { java.time.ZoneId.of(it.timezone) } ?: java.time.ZoneId.systemDefault()
             val midnight = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
             val at = minOf(next ?: midnight, midnight)
             try {
@@ -82,6 +82,9 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             val views = RemoteViews(context.packageName, layout)
             val day = PrayerScheduleCoordinator.widgetDay(context)
             val location = PrayerScheduleCoordinator.widgetLocation(context)
+            val now = System.currentTimeMillis()
+            val zone = location?.timezone?.let { java.time.ZoneId.of(it) } ?: java.time.ZoneId.systemDefault()
+            val localDate = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
             val rows = listOf(
                 Triple("Fajr", R.string.prayer_fajr, R.id.widget_fajr),
                 Triple("Dhuhr", R.string.prayer_dhuhr, R.id.widget_dhuhr),
@@ -89,9 +92,8 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 Triple("Maghrib", R.string.prayer_maghrib, R.id.widget_maghrib),
                 Triple("Isha", R.string.prayer_isha, R.id.widget_isha)
             )
-            views.setTextViewText(R.id.widget_date, listOfNotNull(location?.city, day?.date?.toString() ?: "—").joinToString(" · "))
+            views.setTextViewText(R.id.widget_date, listOfNotNull(location?.city, localDate.toString()).joinToString(" · "))
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) {
-                val now = System.currentTimeMillis()
                 val next = PrayerScheduleCoordinator.widgetDays(context).flatMap { d -> rows.mapNotNull { (key, label, _) ->
                     d.timings[key]?.let { time -> Triple(label, time, PrayerInstant.epochMillis(d.date, time, d.timezone)) }
                 } }.filter { it.third > now }.minByOrNull { it.third }
@@ -137,7 +139,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             if (layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal) {
                 rows.forEach { (_, _, view) -> views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, if (compact) 10f else 12f) }
             }
-            val nowForHighlight = System.currentTimeMillis()
+            val nowForHighlight = now
             val upcoming = day?.let { d -> rows.mapNotNull { (key, _, view) ->
                 d.timings[key]?.let { time -> view to PrayerInstant.epochMillis(d.date, time, d.timezone) }
             }.filter { it.second > nowForHighlight }.minByOrNull { it.second } }
