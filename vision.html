@@ -458,7 +458,7 @@ function renderEvents(){if(!list)return;refreshUpcoming();list.replaceChildren()
 if(!upcoming.length){list.textContent={fr:'Calendrier indisponible sur cet appareil.',en:'Calendar unavailable on this device.',tr:'Bu cihazda takvim kullanılamıyor.',de:'Kalender auf diesem Gerät nicht verfügbar.',ar:'التقويم غير متاح على هذا الجهاز.'}[lang];return}
 for(const e of upcoming.slice(0,14)){const el=document.createElement('div');el.style.cssText='border-bottom:1px solid #e9eee7;padding:15px 0';const date=document.createElement('small');date.style.color='#8d794a';date.textContent=deenHijriFormat(e.date,lang)+' · '+new Intl.DateTimeFormat(locale,{day:'numeric',month:'long',year:'numeric'}).format(e.date);const name=document.createElement('strong');name.style.cssText='display:block;margin-top:5px';name.textContent=e.event.names[index];el.append(date,name);list.append(el)}
 }
-renderEvents();document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(renderEvents));document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderEvents()});
+renderEvents();document.addEventListener('DOMContentLoaded',renderEvents,{once:true});window.addEventListener('deen-language-changed',renderEvents);document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(renderEvents));document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderEvents()});
 })();
 </script><script>
 (()=>{const city=document.querySelector('#prayer-city'),country=document.querySelector('#prayer-country'),method=document.querySelector('#prayer-method'),status=document.querySelector('#prayer-status'),list=document.querySelector('#prayer-list'),qibla=document.querySelector('#qibla-detail');
