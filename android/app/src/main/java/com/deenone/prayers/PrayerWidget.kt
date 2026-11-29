@@ -77,6 +77,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
         private fun render(context: Context, manager: AppWidgetManager, id: Int, layout: Int) {
             val views = RemoteViews(context.packageName, layout)
             val day = PrayerScheduleCoordinator.widgetDay(context)
+            val location = PrayerScheduleCoordinator.widgetLocation(context)
             val rows = listOf(
                 Triple("Fajr", R.string.prayer_fajr, R.id.widget_fajr),
                 Triple("Dhuhr", R.string.prayer_dhuhr, R.id.widget_dhuhr),
@@ -84,7 +85,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 Triple("Maghrib", R.string.prayer_maghrib, R.id.widget_maghrib),
                 Triple("Isha", R.string.prayer_isha, R.id.widget_isha)
             )
-            views.setTextViewText(R.id.widget_date, day?.let { listOfNotNull(it.city, it.date.toString()).joinToString(" · ") } ?: "—")
+            views.setTextViewText(R.id.widget_date, listOfNotNull(location?.city, day?.date?.toString() ?: "—").joinToString(" · "))
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) {
                 val now = System.currentTimeMillis()
                 val next = PrayerScheduleCoordinator.widgetDays(context).flatMap { d -> rows.mapNotNull { (key, label, _) ->
@@ -115,7 +116,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) textIds.addAll(listOf(R.id.widget_next, R.id.widget_countdown))
             if (layout == R.layout.prayer_widget_royal) {
                 textIds.addAll(listOf(R.id.widget_clock, R.id.widget_hijri, R.id.widget_qibla))
-                views.setTextViewText(R.id.widget_qibla, day?.qibla?.let { "Qibla · " + kotlin.math.round(it).toInt().mod(360) + "° N" } ?: "Qibla · —")
+                views.setTextViewText(R.id.widget_qibla, location?.qibla?.let { "Qibla · " + kotlin.math.round(it).toInt().mod(360) + "° N" } ?: "Qibla · —")
                 val hijri = day?.let { d -> runCatching {
                     val locale = context.resources.configuration.locales[0]
                     val formatter = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
@@ -123,10 +124,10 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                     formatter.format(d.date) + " AH"
                 }.getOrNull() }
                 views.setTextViewText(R.id.widget_hijri, hijri ?: "—")
-                if (day != null) views.setString(R.id.widget_clock, "setTimeZone", day.timezone)
+                views.setString(R.id.widget_clock, "setTimeZone", location?.timezone ?: java.time.ZoneId.systemDefault().id)
             }
             if (layout == R.layout.prayer_widget_royal) {
-                views.setImageViewBitmap(R.id.widget_compass, compass(day?.qibla, fg))
+                views.setImageViewBitmap(R.id.widget_compass, compass(location?.qibla, fg))
             }
             textIds.forEach { views.setTextColor(it, fg) }
             val nowForHighlight = System.currentTimeMillis()

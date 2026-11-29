@@ -66,6 +66,13 @@ object PrayerScheduleCoordinator {
     fun widgetDays(context: Context): List<PrayerSchedulePayload.Schedule> =
         storedWeek(context)?.days ?: listOfNotNull(widgetDay(context))
 
+    // Location metadata remains useful after the prayer times expire.
+    // Never use this fallback for prayer times or alarms.
+    fun widgetLocation(context: Context): PrayerSchedulePayload.Schedule? =
+        widgetDay(context) ?: storedWeek(context, allowExpired = true)?.days?.lastOrNull()
+        ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(SCHEDULE, null)?.let { PrayerSchedulePayload.parse(it) }
+
     fun widgetDay(context: Context): PrayerSchedulePayload.Schedule? {
         fun today(day: PrayerSchedulePayload.Schedule) =
             day.date == java.time.LocalDate.now(java.time.ZoneId.of(day.timezone))
