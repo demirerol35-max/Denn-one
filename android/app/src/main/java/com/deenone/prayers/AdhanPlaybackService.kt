@@ -67,8 +67,7 @@ class AdhanPlaybackService : Service() {
             val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
             val generalVoice = prefs.getInt("adhan_voice", 0)
             val fajrVoice = prefs.getInt("adhan_fajr_voice", -1)
-            val voice = if (intent.getStringExtra("prayer") == "Fajr" &&
-                (fajrVoice in 0 until AdhanVoices.COUNT || (fajrVoice == AdhanCache.CUSTOM && AdhanCache.hasCustom(this)))) fajrVoice else generalVoice
+            val voice = AdhanVoices.resolve(intent.getStringExtra("prayer"), generalVoice, fajrVoice, AdhanCache.hasCustom(this))
             p.setDataSource(AdhanCache.source(this, voice))
             p.setOnPreparedListener { if (player === it) { it.start(); ReminderHistory.add(this, "audio_start") } }
             p.setOnCompletionListener { ReminderHistory.add(this, "audio_end"); stopSelf() }
