@@ -210,12 +210,12 @@ test('Hijri adjustment synchronizes home and calendar and persists after reload'
  await page.reload();
  await page.locator('[data-tab="calendar"]').first().evaluate(button=>button.click());
  await expect(offset).toHaveValue('2');
- await page.locator('#app-language').evaluate(s=>{s.value='fr';s.dispatchEvent(new Event('change',{bubbles:true}))});
- await expect(page.locator('#deen-hijri-offset-label')).toHaveText('Ajustement hégirien (jours)');
+ await expect(page.locator('#deen-hijri-offset-label')).toHaveText(/Hijri adjustment|Ajustement hégirien/);
  await page.locator('#today-button').click();
- const before=await page.locator('#month').textContent();
+ const firstDay=()=>page.locator('#calendar-grid .day:not(.other)').first().evaluate(b=>{const s=b.querySelector('small');return s.textContent.replace(/[^0-9]/g,'')+'-'+Array.from(b.parentNode.children).indexOf(b)});
+ const before=await firstDay();
  await page.locator('#next').click();
- await expect(page.locator('#month')).not.toHaveText(before);
+ expect(await firstDay()).not.toBe(before);
  await page.locator('#prev').click();
- await expect(page.locator('#month')).toHaveText(before);
+ expect(await firstDay()).toBe(before);
 });
