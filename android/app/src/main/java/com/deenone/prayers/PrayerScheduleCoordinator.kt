@@ -32,12 +32,13 @@ object PrayerScheduleCoordinator {
         val matchesWeek = PrayerWeekPayload.matchesDay(previousWeek, parsed)
         // A normal refresh of today's unchanged API times must not erase the
         // future alarms already saved for the coming days.
-        if (matchesWeek) return true
+        if (matchesWeek) { PrayerWidget.refresh(context); return true }
         if (!preferences.edit().putString(SCHEDULE, payload).remove(WEEK).commit()) return false
         oldWeekForCleanup?.let { PrayerAlarms.cancelWeek(context, it.days.map { day -> day.date }) }
         PrayerAlarms.scheduleDay(
             context, parsed.date, parsed.timezone, parsed.timings, enabled
         )
+        PrayerWidget.refresh(context)
         return true
     }
 
@@ -58,7 +59,16 @@ object PrayerScheduleCoordinator {
         old?.let { PrayerAlarms.cancelWeek(context, it.days.map { day -> day.date }) }
         PrayerAlarms.cancelAll(context)
         PrayerAlarms.scheduleWeek(context, week.days, isEnabled(context))
+        PrayerWidget.refresh(context)
         return true
+    }
+
+    fun widgetDay(context: Context): PrayerSchedulePayload.Schedule? {
+        fun today(day: PrayerSchedulePayload.Schedule) =
+            day.date == java.time.LocalDate.now(java.time.ZoneId.of(day.timezone))
+        return storedWeek(context)?.days?.firstOrNull { today(it) }
+            ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(SCHEDULE, null)?.let { PrayerSchedulePayload.parse(it) }?.takeIf { today(it) }
     }
 
     fun isEnabled(context: Context): Boolean =
@@ -180,5 +190,6 @@ object PrayerScheduleCoordinator {
         storedWeek(context, allowExpired = true)?.let { PrayerAlarms.cancelWeek(context, it.days.map { day -> day.date }) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().remove(SCHEDULE).remove(WEEK).apply()
+        PrayerWidget.refresh(context)
     }
 }
