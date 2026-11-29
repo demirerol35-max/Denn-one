@@ -44,6 +44,8 @@ object AdhanCache {
         file(context, index).takeIf { valid(it) }?.absolutePath ?: AdhanVoices.url(index)
 
     @Synchronized fun download(context: Context, index: Int): Boolean {
+        if (index == CUSTOM) return hasCustom(context)
+        if (index !in 0 until AdhanVoices.COUNT) return false
         val target = file(context, index)
         if (valid(target)) return true
         if (target.exists()) target.delete()
@@ -68,8 +70,13 @@ object AdhanCache {
                         }
                     }
                 }
-                require(temp.length() > 4)
-                require(temp.inputStream().use { it.read() == 79 && it.read() == 103 && it.read() == 103 && it.read() == 83 })
+                require(valid(temp))
+                val media = android.media.MediaMetadataRetriever()
+                try {
+                    media.setDataSource(temp.absolutePath)
+                    require(media.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes")
+                    require((media.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0) in 1000L..600000L)
+                } finally { media.release() }
                 temp.renameTo(target)
             } finally { connection.disconnect() }
         } catch (_: Exception) { false }
