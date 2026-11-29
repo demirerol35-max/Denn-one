@@ -480,7 +480,19 @@ class MainActivity : Activity() {
                                         prefs.edit().putInt("adhan_fajr_voice", voice).apply()
                                         if (voice in 0 until AdhanVoices.COUNT) {
                                             val app = applicationContext
-                                            Thread { AdhanCache.download(app, voice) }.start()
+                                            Thread {
+                                                val ok = AdhanCache.download(app, voice)
+                                                val message = when (lang) {
+                                                    "tr" -> if (ok) "Ezan çevrimdışı hazır" else "İndirme başarısız"
+                                                    "de" -> if (ok) "Adhan offline verfügbar" else "Download fehlgeschlagen"
+                                                    "ar" -> if (ok) "الأذان متاح دون إنترنت" else "فشل التنزيل"
+                                                    "en" -> if (ok) "Adhan ready offline" else "Download failed"
+                                                    else -> if (ok) "Adhan disponible hors connexion" else "Téléchargement impossible"
+                                                }
+                                                runOnUiThread {
+                                                    android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_LONG).show()
+                                                }
+                                            }.start()
                                         }
                                     }.setNegativeButton(words[3], null).show()
                             }
