@@ -13,6 +13,10 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
         refresh(context)
     }
 
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        refresh(context)
+    }
+
     override fun onDeleted(context: Context, ids: IntArray) {
         val editor = context.getSharedPreferences("widget_style", Context.MODE_PRIVATE).edit()
         ids.forEach { editor.remove("theme_$it").remove("opacity_$it") }
@@ -130,6 +134,11 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 views.setImageViewBitmap(R.id.widget_compass, compass(location?.qibla, fg))
             }
             textIds.forEach { views.setTextColor(it, fg) }
+            val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val compact = width in 1..279
+            if (layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal) {
+                rows.forEach { (_, _, view) -> views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, if (compact) 10f else 12f) }
+            }
             val nowForHighlight = System.currentTimeMillis()
             val upcoming = day?.let { d -> rows.mapNotNull { (key, _, view) ->
                 d.timings[key]?.let { time -> view to PrayerInstant.epochMillis(d.date, time, d.timezone) }
