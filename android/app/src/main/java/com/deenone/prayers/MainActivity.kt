@@ -210,6 +210,31 @@ class MainActivity : Activity() {
                         refreshReminderStatusInWebView()
                         true
                     }
+                    "testReminder" -> {
+                        val words = when (request.optString("language")) {
+                            "tr" -> arrayOf("Bildirim testi", "Bu bir testtir, namaz vakti değildir.", "Bildirimler kapalı")
+                            "de" -> arrayOf("Benachrichtigungstest", "Dies ist ein Test, keine Gebetszeit.", "Benachrichtigungen deaktiviert")
+                            "ar" -> arrayOf("اختبار الإشعار", "هذا اختبار وليس وقت الصلاة.", "الإشعارات معطلة")
+                            "en" -> arrayOf("Reminder test", "This is a test, not a prayer time.", "Notifications disabled")
+                            else -> arrayOf("Test du rappel", "Ceci est un test, pas une heure de prière.", "Notifications désactivées")
+                        }
+                        if (!PrayerAlarms.notificationsAllowed(this)) {
+                            AlertDialog.Builder(this).setMessage(words[2]).setPositiveButton("OK", null).show()
+                            false
+                        } else {
+                            PrayerAlarms.ensureChannel(this)
+                            val notification = androidx.core.app.NotificationCompat.Builder(this, "deen_prayer_reminders")
+                                .setSmallIcon(R.drawable.deen_one_notification)
+                                .setContentTitle(words[0]).setContentText(words[1]).setAutoCancel(true).build()
+                            runCatching {
+                                getSystemService(android.app.NotificationManager::class.java).notify(819, notification)
+                                if (getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getBoolean("full_adhan", false)) {
+                                    androidx.core.content.ContextCompat.startForegroundService(this,
+                                        Intent(this, AdhanPlaybackService::class.java).setAction("play"))
+                                }
+                            }.isSuccess
+                        }
+                    }
                     "batterySettings" -> {
                         val words = when (request.optString("language")) {
                             "tr" -> arrayOf("Pil tanılama", "Pil optimizasyonu etkin", "Pil optimizasyonundan muaf", "Arka plan kısıtlı", "Arka plan kısıtlaması algılanmadı", "Ayarlar", "Kapat")
