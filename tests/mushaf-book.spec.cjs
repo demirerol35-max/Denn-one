@@ -193,3 +193,26 @@ test('changed page bytes cannot inherit bookmarks or a reading position despite 
 
 
 
+
+test('Hijri adjustment synchronizes home and calendar and persists after reload',async({page})=>{
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.goto('/vision.html');
+ await page.locator('[data-tab="calendar"]').first().evaluate(button=>button.click());
+ const offset=page.locator('#deen-hijri-offset');
+ await expect(offset).toBeVisible();
+ for(const value of ['-2','-1','0','1','2']){
+  await offset.selectOption(value);
+  const expected=await page.evaluate(v=>{const d=new Date();d.setDate(d.getDate()+Number(v));return Number(new Intl.DateTimeFormat('en-US',{calendar:'islamic-umalqura',numberingSystem:'latn',day:'numeric'}).formatToParts(d).find(p=>p.type==='day').value)},value);
+  await page.locator('#today-button').click();
+  await expect(page.locator('#calendar-grid .today b')).toHaveText(String(expected));
+  await expect(page.locator('#hijri-today')).toContainText(new RegExp('🌙 '+expected+' '));
+ }
+ await page.reload();
+ await page.locator('[data-tab="calendar"]').first().evaluate(button=>button.click());
+ await expect(offset).toHaveValue('2');
+ const before=await page.locator('#month').textContent();
+ await page.locator('#next').click();
+ await expect(page.locator('#month')).not.toHaveText(before);
+ await page.locator('#prev').click();
+ await expect(page.locator('#month')).toHaveText(before);
+});
