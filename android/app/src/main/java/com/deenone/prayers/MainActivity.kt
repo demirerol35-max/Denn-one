@@ -240,6 +240,23 @@ class MainActivity : Activity() {
                                 prefs.edit().putBoolean("full_adhan", selected != 0)
                                     .putInt("adhan_voice", (selected - 1).coerceIn(0, 1)).apply()
                                 if (selected == 0) stopService(Intent(this, AdhanPlaybackService::class.java))
+                                else {
+                                    val index = selected - 1
+                                    val app = applicationContext
+                                    val messages = when (lang) {
+                                        "tr" -> arrayOf("Ezan çevrimdışı hazır", "İndirme başarısız")
+                                        "de" -> arrayOf("Adhan offline verfügbar", "Download fehlgeschlagen")
+                                        "ar" -> arrayOf("الأذان متاح دون إنترنت", "فشل التنزيل")
+                                        "en" -> arrayOf("Adhan ready offline", "Download failed")
+                                        else -> arrayOf("Adhan disponible hors connexion", "Téléchargement impossible")
+                                    }
+                                    Thread {
+                                        val ok = AdhanCache.download(app, index)
+                                        runOnUiThread {
+                                            android.widget.Toast.makeText(app, messages[if (ok) 0 else 1], android.widget.Toast.LENGTH_LONG).show()
+                                        }
+                                    }.start()
+                                }
                             }
                             .setNegativeButton(words[3], null).create()
                         dialog.setOnDismissListener { releasePreview() }
@@ -252,7 +269,7 @@ class MainActivity : Activity() {
                                     preview = player
                                     player.setAudioAttributes(android.media.AudioAttributes.Builder()
                                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA).build())
-                                    player.setDataSource(AdhanVoices.url(selected - 1))
+                                    player.setDataSource(AdhanCache.source(this, selected - 1))
                                     player.setOnPreparedListener { if (preview === it && dialog.isShowing) it.start() }
                                     player.setOnCompletionListener { if (preview === it) releasePreview() }
                                     player.setOnErrorListener { _, _, _ ->
