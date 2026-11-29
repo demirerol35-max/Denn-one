@@ -118,6 +118,8 @@ test('installed service worker serves the reader module offline and preserves ve
   for(const name of await cacheStorage.keys()){const found=await (await cacheStorage.open(name)).match(key);if(found)return found}
  };
  await cacheStorage.open('deen-one-shell-old');
+ await cacheStorage.open('deen-one-shell-v1');
+ await cacheStorage.open('deen-one-personal-data');
  await cacheStorage.open('deen-mushaf-pages-v1');
  await cacheStorage.open('deen-mushaf-manifests-v1');
  const context={URL,Request,Response,console,caches:cacheStorage,fetch:offline,self:{
@@ -129,6 +131,8 @@ test('installed service worker serves the reader module offline and preserves ve
  handlers.install({waitUntil:p=>{pending=p}});await pending;
  handlers.activate({waitUntil:p=>{pending=p}});await pending;
  assert.equal(cacheStorage.stores.has('deen-one-shell-old'),false);
+ assert.equal(cacheStorage.stores.has('deen-one-shell-v1'),false);
+ assert.equal(cacheStorage.stores.has('deen-one-personal-data'),true);
  assert.equal(cacheStorage.stores.has('deen-mushaf-pages-v1'),true);
  assert.equal(cacheStorage.stores.has('deen-mushaf-manifests-v1'),true);
  let response;
