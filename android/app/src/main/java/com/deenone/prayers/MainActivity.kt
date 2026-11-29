@@ -210,6 +210,26 @@ class MainActivity : Activity() {
                         refreshReminderStatusInWebView()
                         true
                     }
+                    "batterySettings" -> {
+                        val words = when (request.optString("language")) {
+                            "tr" -> arrayOf("Pil tanılama", "Pil optimizasyonu etkin", "Pil optimizasyonundan muaf", "Arka plan kısıtlı", "Arka plan kısıtlaması algılanmadı", "Ayarlar", "Kapat")
+                            "de" -> arrayOf("Akku-Diagnose", "Akkuoptimierung aktiv", "Von Akkuoptimierung ausgenommen", "Hintergrund eingeschränkt", "Keine Hintergrundeinschränkung erkannt", "Einstellungen", "Schließen")
+                            "ar" -> arrayOf("تشخيص البطارية", "تحسين البطارية مفعل", "مستثنى من تحسين البطارية", "الخلفية مقيدة", "لم يتم اكتشاف قيود الخلفية", "الإعدادات", "إغلاق")
+                            "en" -> arrayOf("Battery diagnostics", "Battery optimization active", "Exempt from battery optimization", "Background restricted", "No background restriction detected", "Settings", "Close")
+                            else -> arrayOf("Diagnostic batterie", "Optimisation de batterie active", "Exempté de l’optimisation", "Arrière-plan restreint", "Aucune restriction d’arrière-plan détectée", "Paramètres", "Fermer")
+                        }
+                        val power = getSystemService(android.os.PowerManager::class.java)
+                        val activity = getSystemService(android.app.ActivityManager::class.java)
+                        val optimized = !power.isIgnoringBatteryOptimizations(packageName)
+                        val restricted = if (Build.VERSION.SDK_INT >= 28) activity.isBackgroundRestricted else null
+                        val message = words[if (optimized) 1 else 2] +
+                            (if (restricted == null) "" else "\n" + words[if (restricted) 3 else 4])
+                        AlertDialog.Builder(this).setTitle(words[0]).setMessage(message)
+                            .setPositiveButton(words[5]) { _, _ ->
+                                runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName))) }
+                            }.setNegativeButton(words[6], null).show()
+                        true
+                    }
                     "adhanSettings" -> {
                         val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
                         val lang = request.optString("language")
