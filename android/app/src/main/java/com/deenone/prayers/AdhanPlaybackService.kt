@@ -1,0 +1,46 @@
+package com.deenone.prayers
+
+import android.app.*
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+
+/** Native playback foundation. Not connected to scheduled alarms until explicit opt-in is implemented. */
+class AdhanPlaybackService : Service() {
+    private var player: MediaPlayer? = null
+    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action != "play") { stopSelf(); return START_NOT_STICKY }
+        val audio = getSystemService(android.media.AudioManager::class.java)
+        if (audio.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) { stopSelf(); return START_NOT_STICKY }
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) { stopSelf(); return START_NOT_STICKY }
+        manager.createNotificationChannel(NotificationChannel("deen_adhan_playback", "Adhan", NotificationManager.IMPORTANCE_LOW))
+        val stop = PendingIntent.getService(this, 810, Intent(this, AdhanPlaybackService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(this, "deen_adhan_playback")
+            .setSmallIcon(R.drawable.deen_one_notification).setContentTitle("Adhan")
+            .setOngoing(true).addAction(0, "■", stop).build()
+        startForeground(810, notification)
+        player?.release()
+        player = null
+        try {
+            val p = MediaPlayer()
+            player = p
+            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            p.setDataSource("https://commons.wikimedia.org/wiki/Special:Redirect/file/Beautiful%20adhan.ogg")
+            p.setOnPreparedListener { if (player === it) it.start() }
+            p.setOnCompletionListener { stopSelf() }
+            p.setOnErrorListener { _, _, _ -> stopSelf(); true }
+            p.prepareAsync()
+        } catch (_: Exception) { stopSelf() }
+        return START_NOT_STICKY
+    }
+    override fun onDestroy() {
+        player?.release()
+        player = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
+    }
+}
