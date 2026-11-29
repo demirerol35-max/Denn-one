@@ -7,12 +7,16 @@ import javax.net.ssl.HttpsURLConnection
 
 object AdhanCache {
     private fun file(context: Context, index: Int) = File(context.filesDir, "adhan-${index.coerceIn(0, AdhanVoices.COUNT - 1)}.ogg")
+    private fun valid(file: File): Boolean = runCatching {
+        file.isFile && file.length() > 4 && file.inputStream().use { it.read() == 79 && it.read() == 103 && it.read() == 103 && it.read() == 83 }
+    }.getOrDefault(false)
     fun source(context: Context, index: Int): String =
-        file(context, index).takeIf { it.isFile && it.length() > 4 }?.absolutePath ?: AdhanVoices.url(index)
+        file(context, index).takeIf { valid(it) }?.absolutePath ?: AdhanVoices.url(index)
 
     @Synchronized fun download(context: Context, index: Int): Boolean {
         val target = file(context, index)
-        if (target.isFile && target.length() > 4) return true
+        if (valid(target)) return true
+        if (target.exists()) target.delete()
         val temp = File(target.parentFile, target.name + ".part")
         return try {
             val connection = URL(AdhanVoices.url(index)).openConnection() as HttpsURLConnection
