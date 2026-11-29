@@ -1,6 +1,6 @@
 // Deen One: cache only the static application shell, never user/API data.
-const CACHE = 'deen-one-shell-v19';
-const SHELL = ['./', './index.html', './vision.html', './manifest.webmanifest', './deen-one-icon.svg', './mosques.js', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122'];
+const CACHE = 'deen-one-shell-v20';
+const SHELL = ['./', './index.html', './vision.html', './manifest.webmanifest', './deen-one-icon.svg', './mosques.js', './android-reminders.js', './android-reminders.js?v=20261129', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122'];
 const SHELL_URLS = new Set(SHELL.map(path => { const url = new URL(path, self.registration.scope); return url.pathname + url.search; }));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {

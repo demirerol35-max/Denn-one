@@ -1,0 +1,129 @@
+(function(){
+ const panel=document.getElementById('deen-android-reminders');
+ const status=document.getElementById('deen-android-reminders-state');
+ const toggle=document.getElementById('deen-android-reminders-toggle');
+ const bridge=window.DeenOneAndroid;
+ if(!panel||!status||!toggle||!bridge||typeof bridge.postMessage!=='function')return;
+ panel.hidden=false;
+ const browserPermission=document.getElementById('adhan-allow-notifications');
+ if(browserPermission)browserPermission.hidden=true;
+ const browserPreference=document.getElementById('adhan-notify-enabled');
+ if(browserPreference)browserPreference.closest('label').hidden=true;
+ // Inside the APK, browser Notification/Push APIs are not the source of
+ // prayer reminders. Hide the misleading web-only warning and diagnostics.
+ const webLimitation=document.getElementById('deen-notification-limitation');
+ const browserDiagnostic=document.getElementById('deen-notification-diagnostic-button');
+ const browserDiagnosticResult=document.getElementById('deen-notification-diagnostic-result');
+ if(webLimitation)webLimitation.hidden=true;
+ if(browserDiagnostic)browserDiagnostic.hidden=true;
+ if(browserDiagnosticResult)browserDiagnosticResult.hidden=true;
+ // These two buttons exercise browser Notification, not Android native alarms.
+ // Hide them in the APK rather than reporting a false "unsupported" error.
+ for(const id of ['adhan-test-notification','deen-test-ordinary-notification']){
+  const button=document.getElementById(id);
+  if(button)button.hidden=true;
+ }
+ const translations={
+  fr:['Vérification des rappels Android…','Rappels Android activés','Rappels Android désactivés','Autoriser les rappels Android','Désactiver les rappels Android','Autorisation des notifications refusée dans Android','Aucun horaire de prière enregistré','Les alarmes exactes ne sont pas autorisées : les rappels peuvent arriver en retard'],
+  en:['Checking Android reminders…','Android reminders enabled','Android reminders disabled','Allow Android reminders','Disable Android reminders','Android notification permission denied','No prayer schedule saved','Exact alarms are not allowed: reminders may arrive late'],
+  tr:['Android hatırlatıcıları kontrol ediliyor…','Android hatırlatıcıları açık','Android hatırlatıcıları kapalı','Android hatırlatıcılarına izin ver','Android hatırlatıcılarını kapat','Android bildirim izni reddedildi','Kayıtlı namaz vakti yok','Kesin alarm izni yok: hatırlatmalar gecikebilir'],
+  de:['Android-Erinnerungen werden geprüft…','Android-Erinnerungen aktiviert','Android-Erinnerungen deaktiviert','Android-Erinnerungen erlauben','Android-Erinnerungen deaktivieren','Android-Benachrichtigungen nicht erlaubt','Keine Gebetszeiten gespeichert','Exakte Alarme sind nicht erlaubt: Erinnerungen können verspätet sein'],
+  ar:['جارٍ التحقق من تذكيرات أندرويد…','تذكيرات أندرويد مفعلة','تذكيرات أندرويد معطلة','السماح بتذكيرات أندرويد','إيقاف تذكيرات أندرويد','إذن إشعارات أندرويد مرفوض','لم تُحفظ مواقيت الصلاة','المنبهات الدقيقة غير مسموحة: قد تتأخر التذكيرات']
+ };
+ const soundWords={
+  fr:{test:'Tester le son du rappel',settings:'Régler le son dans Android',sent:'Notification de test envoyée. Vérifie le son sur ton téléphone.',failed:'Le test n’a pas pu être envoyé. Vérifie les autorisations Android et réessaie.',settingsFailed:'Ouvre les paramètres Android, puis les notifications de Deen One.',waiting:'Envoi de la notification de test…',muted:'Le son des rappels est désactivé dans Android.',silent:'Le téléphone est en mode silencieux.',vibrate:'Le téléphone est en mode vibreur.',volume:'Le volume des notifications est à zéro.',dnd:'Ne pas déranger est actif : il peut couper le son.',ready:'Un son Android est configuré pour les rappels.',legacy:'Dans les paramètres Android, ouvre les notifications de Deen One et vérifie le son de « Rappels de prière ».',adhan:'La voix de l’adhan choisie ici fonctionne uniquement lorsque l’application reste active. Les rappels en arrière-plan utilisent le son Android.',blocked:'Rappels bloqués : autorise les notifications dans Android.'},
+  en:{test:'Test reminder sound',settings:'Set sound in Android',sent:'Test notification sent. Check the sound on your phone.',failed:'The test could not be sent. Check Android permissions and try again.',settingsFailed:'Open Android settings, then Deen One notifications.',waiting:'Sending a test notification…',muted:'Reminder sound is disabled in Android.',silent:'Your phone is in silent mode.',vibrate:'Your phone is in vibrate mode.',volume:'Notification volume is zero.',dnd:'Do Not Disturb is on and may mute the sound.',ready:'An Android sound is configured for reminders.',legacy:'In Android settings, open Deen One notifications and check the sound for “Prayer reminders”.',adhan:'The Adhan voice selected here plays only while the app remains active. Background reminders use the Android sound.',blocked:'Reminders blocked: allow notifications in Android.'},
+  tr:{test:'Hatırlatma sesini dene',settings:'Android ses ayarlarını aç',sent:'Deneme bildirimi gönderildi. Telefonunuzdaki sesi kontrol edin.',failed:'Deneme gönderilemedi. Android izinlerini kontrol edip yeniden deneyin.',settingsFailed:'Android ayarlarından Deen One bildirimlerini açın.',waiting:'Deneme bildirimi gönderiliyor…',muted:'Hatırlatma sesi Android ayarlarında kapalı.',silent:'Telefon sessiz modda.',vibrate:'Telefon titreşim modunda.',volume:'Bildirim ses seviyesi sıfır.',dnd:'Rahatsız Etmeyin açık: sesi susturabilir.',ready:'Hatırlatmalar için bir Android sesi ayarlandı.',legacy:'Android ayarlarından Deen One bildirimlerini açıp “Namaz hatırlatıcıları” sesini kontrol edin.',adhan:'Burada seçilen ezan sesi yalnızca uygulama etkin kaldığında çalar. Arka plan hatırlatmaları Android bildirim sesini kullanır.',blocked:'Hatırlatmalar engellendi: Android bildirimlerine izin verin.'},
+  de:{test:'Erinnerungston testen',settings:'Ton in Android einstellen',sent:'Testbenachrichtigung gesendet. Prüfe den Ton auf deinem Telefon.',failed:'Der Test konnte nicht gesendet werden. Prüfe die Android-Berechtigungen und versuche es erneut.',settingsFailed:'Öffne die Android-Einstellungen und dann die Benachrichtigungen von Deen One.',waiting:'Testbenachrichtigung wird gesendet…',muted:'Der Erinnerungston ist in Android deaktiviert.',silent:'Das Telefon ist im Lautlosmodus.',vibrate:'Das Telefon ist im Vibrationsmodus.',volume:'Die Benachrichtigungslautstärke ist null.',dnd:'Nicht stören ist aktiviert und kann den Ton stummschalten.',ready:'Für Erinnerungen ist ein Android-Ton eingestellt.',legacy:'Öffne in den Android-Einstellungen die Benachrichtigungen von Deen One und prüfe den Ton für „Gebetserinnerungen“.',adhan:'Die hier gewählte Adhan-Stimme wird nur bei aktiver App abgespielt. Erinnerungen im Hintergrund verwenden den Android-Ton.',blocked:'Erinnerungen blockiert: Erlaube Benachrichtigungen in Android.'},
+  ar:{test:'اختبار صوت التذكير',settings:'ضبط الصوت في أندرويد',sent:'تم إرسال إشعار تجريبي. تحقق من الصوت على هاتفك.',failed:'تعذر إرسال الاختبار. تحقق من أذونات أندرويد وأعد المحاولة.',settingsFailed:'افتح إعدادات أندرويد ثم إشعارات Deen One.',waiting:'جارٍ إرسال إشعار تجريبي…',muted:'صوت التذكيرات معطل في أندرويد.',silent:'الهاتف في الوضع الصامت.',vibrate:'الهاتف في وضع الاهتزاز.',volume:'مستوى صوت الإشعارات صفر.',dnd:'وضع عدم الإزعاج مفعل وقد يكتم الصوت.',ready:'تم ضبط صوت أندرويد للتذكيرات.',legacy:'في إعدادات أندرويد، افتح إشعارات Deen One وتحقق من صوت «تذكيرات الصلاة».',adhan:'يعمل صوت الأذان المختار هنا فقط عندما يبقى التطبيق نشطاً. تستخدم تذكيرات الخلفية صوت أندرويد.',blocked:'التذكيرات محظورة: اسمح بالإشعارات في أندرويد.'}
+ };
+ let enabled=false,snapshot=null,lastResult=null,pendingTest=false,testAvailableAt=0,testTimer;
+ const lang=()=>document.getElementById('app-language')?.value||localStorage.getItem('deen-app-language')||'fr';
+ const labels=()=>translations[lang()]||translations.fr;
+ const words=()=>soundWords[lang()]||soundWords.fr;
+ const send=type=>bridge.postMessage(JSON.stringify({type}));
+ const refresh=()=>send('status');
+ const toggles=[toggle],views=[];
+ function addControls(container,suffix){
+  const note=document.createElement('p'),sound=document.createElement('p'),result=document.createElement('p');
+  note.className=sound.className=result.className='note';
+  sound.id='deen-android-sound-state'+suffix;
+  result.id='deen-android-test-result'+suffix;
+  result.setAttribute('role','status');
+  const row=document.createElement('div');row.className='row';
+  const test=document.createElement('button'),settings=document.createElement('button');
+  for(const button of [test,settings]){button.type='button';button.className='outline';row.append(button)}
+  test.id='deen-android-reminders-test'+suffix;
+  settings.id='deen-android-reminders-sound'+suffix;
+  container.append(sound,row,result,note);
+  views.push({note,sound,result,test,settings});
+  test.addEventListener('click',()=>{
+   if(snapshot?.soundControlsAvailable!==true||pendingTest||Date.now()<testAvailableAt)return;
+   pendingTest=true;lastResult='waiting';testAvailableAt=Date.now()+5000;render();
+   clearTimeout(testTimer);
+   testTimer=setTimeout(()=>{if(pendingTest){pendingTest=false;lastResult='failed';render()}},8000);
+   send('testNotification');
+   setTimeout(render,5000);
+  });
+  settings.addEventListener('click',()=>{if(snapshot?.soundControlsAvailable===true)send('soundSettings')});
+ }
+ addControls(panel,'');
+ const feedback=document.getElementById('adhan-settings-feedback');
+ if(feedback){
+  const controls=document.createElement('div');controls.id='deen-android-settings-controls';
+  const settingsToggle=document.createElement('button');settingsToggle.type='button';settingsToggle.className='outline';
+  controls.append(settingsToggle);toggles.push(settingsToggle);
+  feedback.insertAdjacentElement('afterend',controls);addControls(controls,'-settings');
+ }
+ function render(){
+  const t=labels(),w=words(),data=snapshot;
+  let text=data?(enabled?t[1]:t[2]):t[0];
+  if(data){
+   if(enabled&&data.notificationPermissionGranted===false)text=w.blocked;
+   if(!data.hasSchedule)text+=' · '+t[6];
+   if(enabled&&data.exactAlarmsAllowed===false)text+=' · '+t[7];
+  }
+  status.textContent=text;
+  if(feedback)feedback.textContent=text;
+  for(const button of toggles){button.textContent=enabled?t[4]:t[3];button.disabled=!data}
+  const supported=data?.soundControlsAvailable===true;
+  const diagnostics=[];
+  if(supported&&data.sound){
+   if(data.sound.channelSoundEnabled===false)diagnostics.push(w.muted);
+   if(data.sound.ringerMode==='silent')diagnostics.push(w.silent);
+   if(data.sound.ringerMode==='vibrate')diagnostics.push(w.vibrate);
+   if(data.sound.notificationVolume===0)diagnostics.push(w.volume);
+   if(data.sound.doNotDisturb===true)diagnostics.push(w.dnd);
+   if(!diagnostics.length&&data.sound.channelSoundEnabled===true)diagnostics.push(w.ready);
+  }
+  for(const view of views){
+   view.test.hidden=view.settings.hidden=!supported;
+   view.test.textContent=w.test;view.settings.textContent=w.settings;
+   view.test.disabled=!data?.notificationPermissionGranted||pendingTest||Date.now()<testAvailableAt;
+   view.sound.textContent=diagnostics.join(' ');
+   view.result.textContent=lastResult?w[lastResult]:'';
+   view.note.textContent=(supported?'':w.legacy+' ')+w.adhan;
+  }
+ }
+ bridge.onmessage=event=>{
+  let data;try{data=JSON.parse(event.data)}catch{return}
+  if(!data||typeof data.enabled!=='boolean')return;
+  snapshot=data;enabled=data.enabled;
+  if(data.type==='testNotification'){
+   clearTimeout(testTimer);pendingTest=false;lastResult=data.ok===true?'sent':'failed';
+  }
+  if(data.type==='soundSettings'&&data.ok===false)lastResult='settingsFailed';
+  render();
+ };
+ for(const button of toggles)button.addEventListener('click',()=>{
+  for(const toggle of toggles)toggle.disabled=true;
+  send(enabled?'disable':'enable');
+  setTimeout(refresh,1200);
+ });
+ document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(render));
+ window.addEventListener('deen-adhan-preferences-saved',()=>{render();refresh()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ window.addEventListener('focus',refresh);
+ window.addEventListener('pageshow',refresh);
+ render();refresh();
+})();
