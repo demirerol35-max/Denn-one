@@ -41,6 +41,21 @@ class MainActivity : Activity() {
     private var notificationConsentPending = false
     private var reminderDialogOpen = false
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 1488 || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        val app = applicationContext
+        Thread {
+            val ok = AdhanCache.importCustom(app, uri)
+            if (ok) app.getSharedPreferences("deen_native_prayers", MODE_PRIVATE).edit()
+                .putBoolean("full_adhan", true).putInt("adhan_voice", AdhanCache.CUSTOM).apply()
+            runOnUiThread {
+                android.widget.Toast.makeText(app, if (ok) "✓ Adhan" else "⚠ Audio", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Create the notification channel before checking its permission state.
@@ -370,16 +385,31 @@ class MainActivity : Activity() {
                             "en" -> arrayOf("Preview", "Save", "Audio unavailable")
                             else -> arrayOf("Écouter", "Enregistrer", "Audio indisponible")
                         }
-                        var selected = if (prefs.getBoolean("full_adhan", false)) prefs.getInt("adhan_voice", 0).coerceIn(0, AdhanVoices.COUNT - 1) + 1 else 0
+                        val customLabel = when (lang) {
+                            "tr" -> "Kendi ezanını içe aktar"
+                            "de" -> "Eigenen Adhan importieren"
+                            "ar" -> "استيراد أذان خاص"
+                            "en" -> "Import personal Adhan"
+                            else -> "Importer mon Adhan"
+                        }
+                        val customChoice = AdhanVoices.COUNT + 1
+                        var selected = if (!prefs.getBoolean("full_adhan", false)) 0 else if (prefs.getInt("adhan_voice", 0) == AdhanCache.CUSTOM) customChoice else prefs.getInt("adhan_voice", 0).coerceIn(0, AdhanVoices.COUNT - 1) + 1
                         var preview: android.media.MediaPlayer? = null
                         fun releasePreview() { preview?.release(); preview = null }
                         val dialog = AlertDialog.Builder(this).setTitle(words[0])
-                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2 · Andrewler (CC BY-SA 4.0)", words[2] + " 3 · Aishatu98 (CC0)", words[2] + " 4 · ejaz215 (CC BY 3.0)", words[2] + " 5 · Saeed Hatamzadeh-Varmazyar (CC BY-SA 4.0)", words[2] + " 6 · Isaacayodele32 (CC BY-SA 4.0)"), selected) { _, which ->
+                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2 · Andrewler (CC BY-SA 4.0)", words[2] + " 3 · Aishatu98 (CC0)", words[2] + " 4 · ejaz215 (CC BY 3.0)", words[2] + " 5 · Saeed Hatamzadeh-Varmazyar (CC BY-SA 4.0)", words[2] + " 6 · Isaacayodele32 (CC BY-SA 4.0)", customLabel), selected) { _, which ->
                                 releasePreview()
                                 selected = which
                             }
                             .setNeutralButton(labels[0], null)
                             .setPositiveButton(labels[1]) { _, _ ->
+                                if (selected == customChoice) {
+                                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                        type = "audio/*"
+                                        addCategory(Intent.CATEGORY_OPENABLE)
+                                    }, 1488)
+                                    return@setPositiveButton
+                                }
                                 prefs.edit().putBoolean("full_adhan", selected != 0)
                                     .putInt("adhan_voice", (selected - 1).coerceIn(0, AdhanVoices.COUNT - 1)).apply()
                                 if (selected == 0) stopService(Intent(this, AdhanPlaybackService::class.java))
@@ -406,7 +436,7 @@ class MainActivity : Activity() {
                         dialog.show()
                         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                             if (preview != null) { releasePreview() }
-                            else if (selected > 0) {
+                            else if (selected > 0 && (selected != customChoice || AdhanCache.hasCustom(this))) {
                                 try {
                                     val player = android.media.MediaPlayer()
                                     preview = player
@@ -414,7 +444,7 @@ class MainActivity : Activity() {
                                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA).build())
                                     val gain = prefs.getInt("adhan_volume", 100).coerceIn(0, 100) / 100f
                                     player.setVolume(gain, gain)
-                                    player.setDataSource(AdhanCache.source(this, selected - 1))
+                                    player.setDataSource(AdhanCache.source(this, if (selected == customChoice) AdhanCache.CUSTOM else selected - 1))
                                     player.setOnPreparedListener { if (preview === it && dialog.isShowing) it.start() }
                                     player.setOnCompletionListener { if (preview === it) releasePreview() }
                                     player.setOnErrorListener { _, _, _ ->
