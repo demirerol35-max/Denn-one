@@ -1,0 +1,19 @@
+(()=> {
+const home=document.getElementById('home'), theme=document.getElementById('app-theme');
+if(!home||!theme)return;
+const groups=[['clock','.makkah-clock-card'],['prayers','.prayer-home'],['routine','#routine-home-summary'],['quick','.deen-home-essentials'],['more','.deen-home-secondary'],['explore','.deen-more-details'],['verse','.deen-verse-details'],['roadmap','#deen-roadmap']];
+const blocks=groups.map(([id,selector])=>{let node=home.querySelector(selector);if(id==='routine')node=node?.closest('.card');return {id,node,heading:['routine','more'].includes(id)?node?.previousElementSibling:null}}).filter(x=>x.node);
+const key='deen-home-layout-v1';
+const defaults=()=>blocks.map(x=>({id:x.id,on:true}));
+let state=defaults();
+try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(saved)){const seen=new Set();state=saved.filter(x=>x&&blocks.some(b=>b.id===x.id)&&!seen.has(x.id)&&seen.add(x.id)).map(x=>({id:x.id,on:x.on!==false}));state.push(...defaults().filter(x=>!seen.has(x.id)));}}catch(e){}
+const words={fr:['Personnaliser l’accueil','Horloge et calendrier','Prières','Routine','Accès rapides','Autres rubriques','Explorer','Verset du jour','Prochaines rubriques','Enregistrer','Réinitialiser'],en:['Customize home','Clock and calendar','Prayers','Routine','Quick access','More sections','Explore','Daily verse','Upcoming sections','Save','Reset'],tr:['Ana sayfayı özelleştir','Saat ve takvim','Namazlar','Rutin','Hızlı erişim','Diğer bölümler','Keşfet','Günün ayeti','Yakında','Kaydet','Sıfırla'],de:['Startseite anpassen','Uhr und Kalender','Gebete','Routine','Schnellzugriff','Weitere Bereiche','Entdecken','Tagesvers','Demnächst','Speichern','Zurücksetzen'],ar:['تخصيص الرئيسية','الساعة والتقويم','الصلوات','الروتين','وصول سريع','أقسام أخرى','استكشاف','آية اليوم','قريبًا','حفظ','إعادة ضبط']};
+const lang=()=>words[document.documentElement.lang?.split('-')[0]]||words.fr;
+function apply(){for(const item of state){const b=blocks.find(x=>x.id===item.id);if(!b)continue;if(b.heading){b.heading.hidden=!item.on;home.append(b.heading);}b.node.hidden=!item.on;home.append(b.node);}}
+const panel=document.createElement('div');panel.className='card';theme.insertAdjacentElement('afterend',panel);
+function render(){panel.replaceChildren();const w=lang();const title=document.createElement('strong');title.textContent=w[0];panel.append(title);
+state.forEach((item,i)=>{const row=document.createElement('div');row.className='row';row.style.margin='8px 0';const label=document.createElement('label');label.style.flex='1';const cb=document.createElement('input');cb.type='checkbox';cb.checked=item.on;cb.onchange=()=>item.on=cb.checked;label.append(cb,document.createTextNode(' '+w[groups.findIndex(g=>g[0]===item.id)+1]));row.append(label);for(const delta of [-1,1]){const b=document.createElement('button');b.type='button';b.className='outline';b.textContent=delta<0?'↑':'↓';b.setAttribute('aria-label',delta<0?'↑':'↓');b.disabled=i+delta<0||i+delta>=state.length;b.onclick=()=>{[state[i],state[i+delta]]=[state[i+delta],state[i]];render();};row.append(b);}panel.append(row);});
+const save=document.createElement('button');save.type='button';save.className='btn';save.textContent=w[9];save.onclick=()=>{try{localStorage.setItem(key,JSON.stringify(state));}catch(e){}apply();};const reset=document.createElement('button');reset.type='button';reset.className='outline';reset.textContent=w[10];reset.onclick=()=>{state=defaults();render();};panel.append(save,reset);}
+const style=document.createElement('style');style.textContent='#home > [hidden]{display:none!important}';document.head.append(style);
+apply();render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+})();
