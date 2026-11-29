@@ -62,6 +62,8 @@ class AdhanPlaybackService : Service() {
             player = p
             p.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK)
             p.setAudioAttributes(attributes)
+            val gain = getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getInt("adhan_volume", 100).coerceIn(0, 100) / 100f
+            p.setVolume(gain, gain)
             p.setDataSource(AdhanCache.source(this, getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getInt("adhan_voice", 0)))
             p.setOnPreparedListener { if (player === it) { it.start(); ReminderHistory.add(this, "audio_start") } }
             p.setOnCompletionListener { ReminderHistory.add(this, "audio_end"); stopSelf() }

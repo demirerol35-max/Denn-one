@@ -293,6 +293,39 @@ class MainActivity : Activity() {
                             }.setNegativeButton(words[6], null).show()
                         true
                     }
+                    "adhanVolume" -> {
+                        val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
+                        val words = when (request.optString("language")) {
+                            "tr" -> arrayOf("Ezan sesi", "Kaydet", "İptal")
+                            "de" -> arrayOf("Adhan-Lautstärke", "Speichern", "Abbrechen")
+                            "ar" -> arrayOf("مستوى صوت الأذان", "حفظ", "إلغاء")
+                            "en" -> arrayOf("Adhan volume", "Save", "Cancel")
+                            else -> arrayOf("Volume de l’Adhan", "Enregistrer", "Annuler")
+                        }
+                        val layout = android.widget.LinearLayout(this).apply {
+                            orientation = android.widget.LinearLayout.VERTICAL
+                            setPadding(48, 24, 48, 24)
+                        }
+                        val value = android.widget.TextView(this)
+                        val slider = android.widget.SeekBar(this).apply {
+                            max = 100
+                            progress = prefs.getInt("adhan_volume", 100).coerceIn(0, 100)
+                        }
+                        value.text = slider.progress.toString() + "%"
+                        slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                            override fun onProgressChanged(bar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                                value.text = progress.toString() + "%"
+                            }
+                            override fun onStartTrackingTouch(bar: android.widget.SeekBar?) {}
+                            override fun onStopTrackingTouch(bar: android.widget.SeekBar?) {}
+                        })
+                        layout.addView(value)
+                        layout.addView(slider)
+                        AlertDialog.Builder(this).setTitle(words[0]).setView(layout)
+                            .setPositiveButton(words[1]) { _, _ -> prefs.edit().putInt("adhan_volume", slider.progress).apply() }
+                            .setNegativeButton(words[2], null).show()
+                        true
+                    }
                     "adhanSettings" -> {
                         val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
                         val lang = request.optString("language")
@@ -352,6 +385,8 @@ class MainActivity : Activity() {
                                     preview = player
                                     player.setAudioAttributes(android.media.AudioAttributes.Builder()
                                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA).build())
+                                    val gain = prefs.getInt("adhan_volume", 100).coerceIn(0, 100) / 100f
+                                    player.setVolume(gain, gain)
                                     player.setDataSource(AdhanCache.source(this, selected - 1))
                                     player.setOnPreparedListener { if (preview === it && dialog.isShowing) it.start() }
                                     player.setOnCompletionListener { if (preview === it) releasePreview() }
