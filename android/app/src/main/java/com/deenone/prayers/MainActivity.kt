@@ -221,9 +221,12 @@ class MainActivity : Activity() {
                             else -> arrayOf("Son du rappel de prière", "Notification classique", "Adhan complet", "Annuler")
                         }
                         AlertDialog.Builder(this).setTitle(words[0])
-                            .setSingleChoiceItems(arrayOf(words[1], words[2]), if (prefs.getBoolean("full_adhan", false)) 1 else 0) { dialog, which ->
-                                prefs.edit().putBoolean("full_adhan", which == 1).apply()
+                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2"),
+                                if (prefs.getBoolean("full_adhan", false)) prefs.getInt("adhan_voice", 0).coerceIn(0, 1) + 1 else 0) { dialog, which ->
+                                prefs.edit().putBoolean("full_adhan", which != 0)
+                                    .putInt("adhan_voice", (which - 1).coerceIn(0, 1)).apply()
                                 dialog.dismiss()
+                                if (which == 0) stopService(Intent(this, AdhanPlaybackService::class.java))
                             }.setNegativeButton(words[3], null).show()
                         true
                     }

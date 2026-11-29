@@ -30,7 +30,7 @@ class AdhanPlaybackService : Service() {
             val p = MediaPlayer()
             player = p
             p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            p.setDataSource("https://commons.wikimedia.org/wiki/Special:Redirect/file/Beautiful%20adhan.ogg")
+            p.setDataSource(AdhanVoices.url(getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getInt("adhan_voice", 0)))
             p.setOnPreparedListener { if (player === it) it.start() }
             p.setOnCompletionListener { stopSelf() }
             p.setOnErrorListener { _, _, _ -> stopSelf(); true }
