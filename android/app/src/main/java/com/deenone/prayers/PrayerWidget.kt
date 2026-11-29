@@ -121,12 +121,10 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             if (layout == R.layout.prayer_widget_royal) {
                 textIds.addAll(listOf(R.id.widget_clock, R.id.widget_hijri, R.id.widget_qibla))
                 views.setTextViewText(R.id.widget_qibla, location?.qibla?.let { "Qibla · " + kotlin.math.round(it).toInt().mod(360) + "° N" } ?: "Qibla · —")
-                val hijri = day?.let { d -> runCatching {
-                    val locale = context.resources.configuration.locales[0]
-                    val formatter = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
-                        .withChronology(java.time.chrono.HijrahChronology.INSTANCE)
-                    formatter.format(d.date) + " AH"
-                }.getOrNull() }
+                val hijri = runCatching {
+                    val zone = location?.timezone?.let { java.time.ZoneId.of(it) } ?: java.time.ZoneId.systemDefault()
+                    WidgetHijri.format(java.time.LocalDate.now(zone), context.resources.configuration.locales[0].language)
+                }.getOrNull()
                 views.setTextViewText(R.id.widget_hijri, hijri ?: "—")
                 views.setString(R.id.widget_clock, "setTimeZone", location?.timezone ?: java.time.ZoneId.systemDefault().id)
             }
