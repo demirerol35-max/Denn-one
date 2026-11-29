@@ -21,10 +21,17 @@ class PrayerWidgetSettings : Activity() {
         }
         panel.addView(TextView(this).apply { text = labels[0]; textSize = 24f })
         val themes = RadioGroup(this)
-        listOf("Royal", labels[1], labels[2]).forEachIndexed { index, label ->
+        val red = when (resources.configuration.locales[0].language) {
+            "fr" -> "Rouge et or"
+            "tr" -> "Kırmızı ve altın"
+            "ar" -> "أحمر وذهبي"
+            "de" -> "Rot und Gold"
+            else -> "Red and gold"
+        }
+        listOf("Royal", labels[1], labels[2], red).forEachIndexed { index, label ->
             themes.addView(RadioButton(this).apply { this.id = index + 100; text = label })
         }
-        themes.check(prefs.getInt("theme_$id", 0) + 100)
+        themes.check(prefs.getInt("theme_$id", 0).coerceIn(0, 3) + 100)
         panel.addView(themes)
         val label = TextView(this)
         val opacity = SeekBar(this).apply { max = 100; progress = prefs.getInt("opacity_$id", 100) }

@@ -114,8 +114,8 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             val prefs = context.getSharedPreferences("widget_style", Context.MODE_PRIVATE)
             val theme = prefs.getInt("theme_$id", 0)
             val opacity = prefs.getInt("opacity_$id", 100).coerceIn(0, 100)
-            val bg = when (theme) { 1 -> 0x181B22; 2 -> 0xF2F0E8; else -> 0x073E35 }
-            val fg = when (theme) { 1 -> 0xFFFFFFFF.toInt(); 2 -> 0xFF174437.toInt(); else -> 0xFFF4E3AF.toInt() }
+            val bg = when (theme) { 1 -> 0x181B22; 2 -> 0xF2F0E8; 3 -> 0x781F2C; else -> 0x073E35 }
+            val fg = when (theme) { 1 -> 0xFFFFFFFF.toInt(); 2 -> 0xFF174437.toInt(); 3 -> 0xFFFFE0AE.toInt(); else -> 0xFFF4E3AF.toInt() }
             views.setInt(R.id.widget_root, "setBackgroundColor", bg or ((opacity * 255 / 100) shl 24))
             val textIds = mutableListOf(R.id.widget_title, R.id.widget_date, R.id.widget_settings)
             if (layout != R.layout.prayer_widget_next) textIds.addAll(rows.map { it.third })
@@ -143,7 +143,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             val upcoming = day?.let { d -> rows.mapNotNull { (key, _, view) ->
                 d.timings[key]?.let { time -> view to PrayerInstant.epochMillis(d.date, time, d.timezone) }
             }.filter { it.second > nowForHighlight }.minByOrNull { it.second } }
-            val accent = when (theme) { 1 -> 0xFF8CDEC0.toInt(); 2 -> 0xFF126047.toInt(); else -> 0xFFFFD16B.toInt() }
+            val accent = when (theme) { 1 -> 0xFF8CDEC0.toInt(); 2 -> 0xFF126047.toInt(); 3 -> 0xFFFFD16B.toInt(); else -> 0xFFFFD16B.toInt() }
             if (layout != R.layout.prayer_widget_next) rows.forEach { (_, _, view) ->
                 views.setInt(view, "setBackgroundColor", if (view == upcoming?.first) (accent and 0x00FFFFFF) or 0x26000000 else 0)
                 if (view == upcoming?.first) views.setTextColor(view, accent)
