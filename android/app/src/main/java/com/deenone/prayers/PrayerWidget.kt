@@ -8,9 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 
-class PrayerWidget : AppWidgetProvider() {
+open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { render(context, manager, it) }
+        ids.forEach { render(context, manager, it, layout) }
     }
 
     companion object {
@@ -20,8 +20,8 @@ class PrayerWidget : AppWidgetProvider() {
                 .forEach { render(context, manager, it) }
         }
 
-        private fun render(context: Context, manager: AppWidgetManager, id: Int) {
-            val views = RemoteViews(context.packageName, R.layout.prayer_widget)
+        private fun render(context: Context, manager: AppWidgetManager, id: Int, layout: Int) {
+            val views = RemoteViews(context.packageName, layout)
             val day = PrayerScheduleCoordinator.widgetDay(context)
             val rows = listOf(
                 Triple("Fajr", R.string.prayer_fajr, R.id.widget_fajr),
@@ -31,8 +31,20 @@ class PrayerWidget : AppWidgetProvider() {
                 Triple("Isha", R.string.prayer_isha, R.id.widget_isha)
             )
             views.setTextViewText(R.id.widget_date, day?.date?.toString() ?: "—")
-            rows.forEach { (key, label, view) ->
-                views.setTextViewText(view, context.getString(label) + "  " + (day?.timings?.get(key) ?: "—"))
+            if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) {
+                val now = System.currentTimeMillis()
+                val next = day?.let { d -> rows.mapNotNull { (key, label, _) ->
+                    d.timings[key]?.let { time -> Triple(label, time, PrayerInstant.epochMillis(d.date, time, d.timezone)) }
+                }.filter { it.third > now }.minByOrNull { it.third } }
+                views.setTextViewText(R.id.widget_next, next?.let { context.getString(it.first) + "  " + it.second } ?: "—")
+                views.setViewVisibility(R.id.widget_countdown, if (next == null) android.view.View.GONE else android.view.View.VISIBLE)
+                if (next != null) {
+                    views.setChronometer(R.id.widget_countdown, android.os.SystemClock.elapsedRealtime() + next.third - now, null, true)
+                    views.setChronometerCountDown(R.id.widget_countdown, true)
+                }
+            }
+            if (layout != R.layout.prayer_widget_next) rows.forEach { (key, label, view) ->
+                views.setTextViewText(view, context.getString(label) + (if (layout == R.layout.prayer_widget_horizontal) "\n" else "  ") + (day?.timings?.get(key) ?: "—"))
             }
             views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
                 context, 700, Intent(context, MainActivity::class.java),
@@ -42,3 +54,7 @@ class PrayerWidget : AppWidgetProvider() {
         }
     }
 }
+
+class PrayerHorizontalWidget : PrayerWidget(R.layout.prayer_widget_horizontal)
+class PrayerNextWidget : PrayerWidget(R.layout.prayer_widget_next)
+class PrayerRoyalWidget : PrayerWidget(R.layout.prayer_widget_royal)

@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="8dp" android:background="#073E35">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Deen One" android:textColor="#F4E3AF" android:textStyle="bold" android:textSize="14sp"/>
+<TextView android:id="@+id/widget_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F4E3AF" android:textSize="11sp" />
+
+<TextView android:id="@+id/widget_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F4E3AF" android:textSize="18sp" /><Chronometer android:id="@+id/widget_countdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="22sp" />
+
+</LinearLayout>

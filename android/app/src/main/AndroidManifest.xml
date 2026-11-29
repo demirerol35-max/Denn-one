@@ -46,5 +46,17 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget" />
         </receiver>
+        <receiver android:name="com.deenone.prayers.PrayerHorizontalWidget" android:exported="false" android:label="Deen One · Horizontal">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_horizontal" />
+        </receiver>
+        <receiver android:name="com.deenone.prayers.PrayerNextWidget" android:exported="false" android:label="Deen One · Next prayer">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_next" />
+        </receiver>
+        <receiver android:name="com.deenone.prayers.PrayerRoyalWidget" android:exported="false" android:label="Deen One · Royal">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_royal" />
+        </receiver>
     </application>
 </manifest>
