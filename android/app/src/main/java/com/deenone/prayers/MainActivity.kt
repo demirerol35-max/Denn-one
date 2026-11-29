@@ -370,18 +370,18 @@ class MainActivity : Activity() {
                             "en" -> arrayOf("Preview", "Save", "Audio unavailable")
                             else -> arrayOf("Écouter", "Enregistrer", "Audio indisponible")
                         }
-                        var selected = if (prefs.getBoolean("full_adhan", false)) prefs.getInt("adhan_voice", 0).coerceIn(0, 1) + 1 else 0
+                        var selected = if (prefs.getBoolean("full_adhan", false)) prefs.getInt("adhan_voice", 0).coerceIn(0, AdhanVoices.COUNT - 1) + 1 else 0
                         var preview: android.media.MediaPlayer? = null
                         fun releasePreview() { preview?.release(); preview = null }
                         val dialog = AlertDialog.Builder(this).setTitle(words[0])
-                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2"), selected) { _, which ->
+                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2 · Andrewler (CC BY-SA 4.0)", words[2] + " 3 · Aishatu98 (CC0)", words[2] + " 4 · ejaz215 (CC BY 3.0)"), selected) { _, which ->
                                 releasePreview()
                                 selected = which
                             }
                             .setNeutralButton(labels[0], null)
                             .setPositiveButton(labels[1]) { _, _ ->
                                 prefs.edit().putBoolean("full_adhan", selected != 0)
-                                    .putInt("adhan_voice", (selected - 1).coerceIn(0, 1)).apply()
+                                    .putInt("adhan_voice", (selected - 1).coerceIn(0, AdhanVoices.COUNT - 1)).apply()
                                 if (selected == 0) stopService(Intent(this, AdhanPlaybackService::class.java))
                                 else {
                                     val index = selected - 1
