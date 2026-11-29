@@ -566,7 +566,7 @@ async function fetchPrayerJson(url,signal){
   return data;
  }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
 }
-async function sendAndroidPrayerWeek({params,endpoint,firstDay,timezone,requestId,signal}){
+async function sendAndroidPrayerWeek({params,endpoint,firstDay,timezone,requestId,signal,widgetLocation={}}){
  const bridge=window.DeenOneAndroid;
  if(!bridge||typeof bridge.postMessage!=='function'||!timezone)return false;
  const firstDate=firstDay?.date?.gregorian?.date||'';
@@ -593,7 +593,7 @@ async function sendAndroidPrayerWeek({params,endpoint,firstDay,timezone,requestI
    if(!m)return null;
    timings[name]=m[1].padStart(2,'0')+':'+m[2];
   }
-  return {date:dateMatch[3]+'-'+dateMatch[2]+'-'+dateMatch[1],timezone,timings};
+  return {date:dateMatch[3]+'-'+dateMatch[2]+'-'+dateMatch[1],timezone,timings,...widgetLocation};
  }
  const first=parseDay(firstDay);
  if(!first)return false;
@@ -630,6 +630,12 @@ const countryName=new Intl.DisplayNames(['en'],{type:'region'}).of(countryCode);
 const params=coords?new URLSearchParams({latitude:String(coords.latitude),longitude:String(coords.longitude),...(calculationMethod?{method:calculationMethod}:{})}):new URLSearchParams({city:c,country:countryName||co,method:calculationMethod||'3'});
 const endpoint=coords?'timings':'timingsByCity';
 const controller=new AbortController();activePrayerController=controller;const data=await fetchPrayerJson('https://api.aladhan.com/v1/'+endpoint+'?'+params.toString(),controller.signal);if(requestId!==prayerRequestId)return;if(data.code!==200||!data.data||!data.data.timings)throw Error('Ville introuvable ou données indisponibles');const receivedTimezone=data.data.meta?.timezone;const t=data.data.timings;const required=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];if(required.some(key=>typeof t[key]!=='string'||!/^([01]?\d|2[0-3]):[0-5]\d(?:\s|$)/.test(t[key])))throw Error('Horaires incomplets ou invalides');const prayerLabels={fr:{Fajr:'Fajr',Sunrise:'Lever du soleil',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Icha'},en:{Fajr:'Fajr',Sunrise:'Sunrise',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Isha'},tr:{Fajr:'İmsak',Sunrise:'Güneş',Dhuhr:'Öğle',Asr:'İkindi',Maghrib:'Akşam',Isha:'Yatsı'},de:{Fajr:'Fadschr',Sunrise:'Sonnenaufgang',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Ischa'},ar:{Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'}};const prayerLang=localStorage.getItem('deen-app-language')||'fr';const localizedPrayerLabels=prayerLabels[prayerLang]||prayerLabels.fr;for(const key of required){const label=localizedPrayerLabels[key];const card=document.createElement('div');card.className='card';card.style.padding='15px';const a=document.createElement('small');a.textContent=label;const b=document.createElement('time');b.className='deen-prayer-time';const normalizedTime=t[key].match(/^([01]?\d|2[0-3]):([0-5]\d)/);if(!normalizedTime)throw Error('Horaire invalide');const clockTime=normalizedTime[1].padStart(2,'0')+':'+normalizedTime[2];b.dateTime=clockTime;b.textContent=clockTime;card.append(a,b);list.append(card)}const apiTimezone=data.data.meta?.timezone;const timezoneLabel=typeof apiTimezone==='string'&&/^[A-Za-z_]+\/[A-Za-z_+\/-]+$/.test(apiTimezone)?' · '+apiTimezone.replaceAll('_',' '):'';status.textContent=(coords?prayerText(3):prayerText(4)+c+', '+co)+' — '+(data.data.date?.readable||'')+prayerText(5)+timezoneLabel;confirmedTimezone=typeof apiTimezone==='string'&&apiTimezone.includes('/')?apiTimezone:null;
+const widgetGeo=resolved||data.data.meta;
+const widgetLat=widgetGeo?.latitude,widgetLon=widgetGeo?.longitude;
+const widgetLocation={city:coords?'GPS':c};
+if(widgetLat!=null&&widgetLon!=null&&widgetLat!==''&&widgetLon!==''&&Number.isFinite(Number(widgetLat))&&Number.isFinite(Number(widgetLon))&&Math.abs(Number(widgetLat))<=90&&Math.abs(Number(widgetLon))<=180){
+ widgetLocation.qibla=(bearing(Number(widgetLat),Number(widgetLon))+360)%360;
+}
 // Synchronize validated prayer times with the Android host when available.
 // This stores a schedule; native notifications still require explicit user consent.
 if(window.DeenOneAndroid&&typeof window.DeenOneAndroid.postMessage==='function'&&confirmedTimezone){
@@ -645,7 +651,7 @@ if(window.DeenOneAndroid&&typeof window.DeenOneAndroid.postMessage==='function'&
    window.DeenOneAndroid.postMessage(JSON.stringify({
     type:'schedule',
     payload:{date:dateMatch[3]+'-'+dateMatch[2]+'-'+dateMatch[1],
-      timezone:confirmedTimezone,timings:nativeTimings}
+      timezone:confirmedTimezone,timings:nativeTimings,...widgetLocation}
    }));
   }
  }
@@ -655,7 +661,7 @@ if(confirmedTimezone&&window.DeenOneAndroid){
  const weekController=new AbortController();activeWeekController=weekController;
  prayerWeekRetryAfter=0;
  sendAndroidPrayerWeek({params,endpoint,firstDay:data.data,timezone:confirmedTimezone,
-  requestId,signal:weekController.signal}).then(saved=>{
+  requestId,signal:weekController.signal,widgetLocation}).then(saved=>{
    // A failed future day must not leave Android on today's schedule indefinitely.
    if(requestId===prayerRequestId&&!weekController.signal.aborted)
     prayerWeekRetryAfter=saved?0:Date.now()+60000;

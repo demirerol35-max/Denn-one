@@ -14,7 +14,7 @@ object PrayerWeekPayload {
 
     fun matchesDay(week: Week?, day: PrayerSchedulePayload.Schedule): Boolean =
         week?.days?.firstOrNull { it.date == day.date }?.let {
-            it.timezone == day.timezone && it.timings == day.timings
+            it.timezone == day.timezone && it.timings == day.timings && it.city == day.city && it.qibla == day.qibla
         } == true
 
     fun parse(json: String, requireToday: Boolean = true, allowExpired: Boolean = false): Week? = runCatching {

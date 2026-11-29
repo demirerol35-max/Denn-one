@@ -13,7 +13,9 @@ object PrayerSchedulePayload {
     data class Schedule(
         val date: LocalDate,
         val timezone: String,
-        val timings: Map<String, String>
+        val timings: Map<String, String>,
+        val city: String? = null,
+        val qibla: Double? = null
     )
 
     private val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -33,6 +35,8 @@ object PrayerSchedulePayload {
             LocalTime.parse(value)
             value
         }
-        Schedule(date, timezone, timings)
+        val city = data.optString("city", "").trim().take(100).takeIf { it.isNotEmpty() && it != "null" }
+        val qibla = data.optDouble("qibla").takeIf { it.isFinite() && it >= 0 && it < 360 }
+        Schedule(date, timezone, timings, city, qibla)
     }.getOrNull()
 }
