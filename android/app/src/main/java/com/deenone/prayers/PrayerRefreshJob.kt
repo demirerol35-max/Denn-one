@@ -25,12 +25,16 @@ class PrayerRefreshJob : JobService() {
                 .build())
         }
     }
-    private var worker: Thread? = null
+    @Volatile private var worker: Thread? = null
     override fun onStartJob(params: JobParameters): Boolean {
         val thread = Thread {
             val success = runCatching { PrayerScheduleCoordinator.refreshFromNetwork(applicationContext) }.getOrDefault(false)
-            if (!Thread.currentThread().isInterrupted) {
-                jobFinished(params, !success && PrayerScheduleCoordinator.isEnabled(applicationContext))
+            val current = Thread.currentThread()
+            android.os.Handler(mainLooper).post {
+                if (worker === current && !current.isInterrupted) {
+                    worker = null
+                    jobFinished(params, !success && PrayerScheduleCoordinator.isEnabled(applicationContext))
+                }
             }
         }
         worker = thread
