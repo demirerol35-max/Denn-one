@@ -1,0 +1,13 @@
+# Adhan audio credits
+
+Deen One uses original recordings without intentional audio modifications. Playback volume is configurable. The following source pages identify the recording and its license; recording quality and completeness must still be checked on device.
+
+| Recording | Credited author | License |
+|---|---|---|
+| [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) | Adam-synagda | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Azan](https://commons.wikimedia.org/wiki/File:Azan.ogg) | Andrewler | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [Muslim calling to prayer](https://commons.wikimedia.org/wiki/File:Muslim_calling_to_prayer.ogg) | Aishatu98 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [AzaanMaahur](https://commons.wikimedia.org/wiki/File:AzaanMaahur.ogg) | Saeed Hatamzadeh-Varmazyar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [Call to prayer](https://commons.wikimedia.org/wiki/File:Call_to_prayer.ogg) | Isaacayodele32 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+The existing ejaz215 recording requires a separate source URL verification before release. User-imported recordings are stored privately on the device; the user supplies the recording. Do not distribute additional recordings without verifying rights to the specific recording, not merely the underlying prayer.
