@@ -11,6 +11,7 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
+import android.webkit.PermissionRequest
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -36,6 +37,8 @@ class MainActivity : Activity() {
     private lateinit var offlineNotice: View
     private var mainPageFailed = false
     private var pendingLocation: Pair<String, GeolocationPermissions.Callback>? = null
+    private var pendingMicrophone: PermissionRequest? = null
+    private val microphoneRequestCode = 1403
     private val locationRequestCode = 1401
     private val notificationRequestCode = 1402
     private var notificationConsentPending = false
@@ -71,6 +74,23 @@ class MainActivity : Activity() {
             settings.setSupportMultipleWindows(false)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
             webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    if (!isTrustedMicrophoneRequest(request) || pendingMicrophone != null) {
+                        request.deny()
+                        return
+                    }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                    } else {
+                        pendingMicrophone = request
+                        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), microphoneRequestCode)
+                    }
+                }
+
+                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                    if (pendingMicrophone === request) pendingMicrophone = null
+                }
+
                 override fun onGeolocationPermissionsShowPrompt(
                     origin: String, callback: GeolocationPermissions.Callback
                 ) {
@@ -102,6 +122,8 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     mainPageFailed = false
+                    pendingMicrophone?.deny()
+                    pendingMicrophone = null
                     // Revoke any outstanding geolocation prompt when navigation
                     // begins; its callback belongs to the previous document.
                     pendingLocation?.let { (origin, callback) ->
@@ -597,6 +619,14 @@ class MainActivity : Activity() {
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    private fun isTrustedMicrophoneRequest(request: PermissionRequest): Boolean {
+        val origin = request.origin
+        return isTrustedPrayerPage() && origin.scheme == "https" &&
+            origin.host == "demirerol35-max.github.io" && origin.port == -1 &&
+            origin.userInfo == null &&
+            request.resources.contentEquals(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+    }
+
     private fun isTrustedPrayerPage(): Boolean {
         val page = runCatching { Uri.parse(webView.url ?: "") }.getOrNull()
         return page?.scheme == "https" &&
@@ -667,6 +697,18 @@ class MainActivity : Activity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == microphoneRequestCode) {
+            val request = pendingMicrophone
+            pendingMicrophone = null
+            if (request != null) {
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED &&
+                    checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
+                    isTrustedMicrophoneRequest(request)) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else request.deny()
+            }
+            return
+        }
         if (requestCode == notificationRequestCode) {
             if (notificationConsentPending) {
                 if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED &&
@@ -719,6 +761,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        pendingMicrophone?.deny()
+        pendingMicrophone = null
         pendingLocation?.let { (origin, callback) -> callback.invoke(origin, false, false) }
         pendingLocation = null
         webView.destroy()
