@@ -6,7 +6,7 @@ import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
 object AdhanCache {
-    private fun file(context: Context, index: Int) = File(context.filesDir, "adhan-${index.coerceIn(0, 1)}.ogg")
+    private fun file(context: Context, index: Int) = File(context.filesDir, "adhan-${index.coerceIn(0, AdhanVoices.COUNT - 1)}.ogg")
     fun source(context: Context, index: Int): String =
         file(context, index).takeIf { it.isFile && it.length() > 4 }?.absolutePath ?: AdhanVoices.url(index)
 
