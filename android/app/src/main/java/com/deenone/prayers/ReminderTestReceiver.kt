@@ -40,6 +40,7 @@ class ReminderTestReceiver : BroadcastReceiver() {
                 NotificationCompat.Builder(context, "deen_prayer_reminders")
                     .setSmallIcon(R.drawable.deen_one_notification).setContentTitle(words[0])
                     .setContentText(words[1]).setAutoCancel(true).build())
+            ReminderHistory.add(context, "test", "60 s")
             if (context.getSharedPreferences("deen_native_prayers", Context.MODE_PRIVATE).getBoolean("full_adhan", false)) {
                 ContextCompat.startForegroundService(context, Intent(context, AdhanPlaybackService::class.java).setAction("play"))
             }

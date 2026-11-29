@@ -36,11 +36,11 @@ class AdhanPlaybackService : Service() {
             p.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK)
             p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             p.setDataSource(AdhanCache.source(this, getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getInt("adhan_voice", 0)))
-            p.setOnPreparedListener { if (player === it) it.start() }
-            p.setOnCompletionListener { stopSelf() }
-            p.setOnErrorListener { _, _, _ -> stopSelf(); true }
+            p.setOnPreparedListener { if (player === it) { it.start(); ReminderHistory.add(this, "audio_start") } }
+            p.setOnCompletionListener { ReminderHistory.add(this, "audio_end"); stopSelf() }
+            p.setOnErrorListener { _, _, _ -> ReminderHistory.add(this, "audio_error"); stopSelf(); true }
             p.prepareAsync()
-        } catch (_: Exception) { stopSelf() }
+        } catch (_: Exception) { ReminderHistory.add(this, "audio_error"); stopSelf() }
         return START_NOT_STICKY
     }
     override fun onDestroy() {

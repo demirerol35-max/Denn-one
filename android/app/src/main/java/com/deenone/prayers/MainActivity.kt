@@ -210,6 +210,30 @@ class MainActivity : Activity() {
                         refreshReminderStatusInWebView()
                         true
                     }
+                    "reminderHistory" -> {
+                        val words = when (request.optString("language")) {
+                            "tr" -> arrayOf("Hatırlatma geçmişi", "Kayıt yok", "Temizle", "Kapat", "Alarm", "Bildirim", "Engellendi", "Ses başladı", "Ses bitti", "Ses hatası", "Test")
+                            "de" -> arrayOf("Erinnerungsverlauf", "Keine Einträge", "Löschen", "Schließen", "Alarm", "Benachrichtigung", "Blockiert", "Audio gestartet", "Audio beendet", "Audiofehler", "Test")
+                            "ar" -> arrayOf("سجل التذكيرات", "لا توجد سجلات", "مسح", "إغلاق", "منبه", "إشعار", "محظور", "بدأ الصوت", "انتهى الصوت", "خطأ صوتي", "اختبار")
+                            "en" -> arrayOf("Reminder history", "No entries", "Clear", "Close", "Alarm", "Notification posted", "Blocked", "Audio started", "Audio completed", "Audio error", "Test")
+                            else -> arrayOf("Historique des rappels", "Aucun événement", "Effacer", "Fermer", "Alarme", "Notification envoyée", "Bloqué", "Audio démarré", "Audio terminé", "Erreur audio", "Test")
+                        }
+                        val events = ReminderHistory.read(this)
+                        val keys = listOf("alarm", "notification", "blocked", "audio_start", "audio_end", "audio_error", "test")
+                        val format = java.text.DateFormat.getDateTimeInstance()
+                        val lines = (0 until events.length()).map { i ->
+                            val event = events.getJSONObject(i)
+                            val key = event.optString("event")
+                            val index = keys.indexOf(key)
+                            format.format(java.util.Date(event.optLong("at"))) + " · " +
+                                (if (index >= 0) words[index + 4] else key) + " " + event.optString("detail")
+                        }
+                        AlertDialog.Builder(this).setTitle(words[0])
+                            .setMessage(if (lines.isEmpty()) words[1] else lines.joinToString("\n"))
+                            .setNeutralButton(words[2]) { _, _ -> ReminderHistory.clear(this) }
+                            .setPositiveButton(words[3], null).show()
+                        true
+                    }
                     "testReminderDelayed" -> {
                         val lang = request.optString("language")
                         val words = when (lang) {
@@ -241,6 +265,7 @@ class MainActivity : Activity() {
                                 .setContentTitle(words[0]).setContentText(words[1]).setAutoCancel(true).build()
                             runCatching {
                                 getSystemService(android.app.NotificationManager::class.java).notify(819, notification)
+                                ReminderHistory.add(this, "test", "0 s")
                                 if (getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getBoolean("full_adhan", false)) {
                                     androidx.core.content.ContextCompat.startForegroundService(this,
                                         Intent(this, AdhanPlaybackService::class.java).setAction("play"))

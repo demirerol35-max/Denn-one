@@ -186,6 +186,7 @@ object PrayerAlarms {
         try {
             context.getSystemService(NotificationManager::class.java)
                 .notify(prayer.hashCode(), notification)
+            ReminderHistory.add(context, "notification", prayer)
         } catch (_: SecurityException) {
             // Android revoked permission while the reminder was being delivered.
         }
@@ -212,8 +213,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         // A clock adjustment or an early delivery must never announce a prayer
         // before its scheduled instant, even by a millisecond.
         if (!PrayerAlarmTiming.isDue(expectedAt, System.currentTimeMillis())) return
-        if (!PrayerAlarms.notificationsAllowed(context)) return
+        if (!PrayerAlarms.notificationsAllowed(context)) { ReminderHistory.add(context, "blocked", prayer); return }
         if (!PrayerScheduleCoordinator.claimDelivery(context, prayer, expectedAt)) return
+        ReminderHistory.add(context, "alarm", prayer + " · " + ((System.currentTimeMillis() - expectedAt) / 1000) + " s")
         PrayerAlarms.notifyPrayer(context, prayer)
         val prefs = context.getSharedPreferences("deen_native_prayers", Context.MODE_PRIVATE)
         if (prefs.getBoolean("full_adhan", false) &&
