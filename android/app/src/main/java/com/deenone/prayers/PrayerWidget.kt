@@ -16,8 +16,9 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
     companion object {
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            manager.getAppWidgetIds(ComponentName(context, PrayerWidget::class.java))
-                .forEach { render(context, manager, it) }
+            listOf(PrayerWidget::class.java to R.layout.prayer_widget, PrayerHorizontalWidget::class.java to R.layout.prayer_widget_horizontal, PrayerNextWidget::class.java to R.layout.prayer_widget_next, PrayerRoyalWidget::class.java to R.layout.prayer_widget_royal).forEach { (provider, layout) ->
+                manager.getAppWidgetIds(ComponentName(context, provider)).forEach { render(context, manager, it, layout) }
+            }
         }
 
         private fun render(context: Context, manager: AppWidgetManager, id: Int, layout: Int) {
