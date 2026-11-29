@@ -405,7 +405,7 @@ class MainActivity : Activity() {
                             .setPositiveButton(labels[1]) { _, _ ->
                                 if (selected == customChoice) {
                                     startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                                        type = "audio/*"
+                                        setType("audio/*")
                                         addCategory(Intent.CATEGORY_OPENABLE)
                                     }, 1488)
                                     return@setPositiveButton
