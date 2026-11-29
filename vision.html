@@ -626,7 +626,7 @@ async function sendAndroidPrayerWeek({params,endpoint,firstDay,timezone,requestI
   }
  }));
  if(remaining.some(day=>!day)||signal.aborted||requestId!==prayerRequestId)return false;
- bridge.postMessage(JSON.stringify({type:'scheduleWeek',payload:{timezone,days:[first,...remaining]}}));
+ bridge.postMessage(JSON.stringify({type:'scheduleWeek',payload:{timezone,days:[first,...remaining],refreshSource:{endpoint,params:Object.fromEntries(params.entries())}}}));
  return true;
 }
 async function loadPrayerTimes(coords){const requestId=++prayerRequestId;abortPrayerRequests();const c=city.value.trim(),co=country.value.trim();if(!coords&&(!c||!co)){status.textContent=prayerText(0);list.replaceChildren();qibla.hidden=true;lastAutoDay='';return}status.textContent=prayerText(1);list.replaceChildren();qibla.hidden=true;try{let resolved=coords;
