@@ -393,17 +393,30 @@ class MainActivity : Activity() {
                             else -> "Importer mon Adhan"
                         }
                         val customChoice = AdhanVoices.COUNT + 1
+                        val replaceChoice = customChoice + 1
+                        val existingCustom = AdhanCache.hasCustom(this)
+                        val replaceLabel = when (lang) {
+                            "tr" -> "Kişisel ezanı değiştir"
+                            "de" -> "Eigenen Adhan ersetzen"
+                            "ar" -> "استبدال الأذان الخاص"
+                            "en" -> "Replace personal Adhan"
+                            else -> "Remplacer mon Adhan"
+                        }
                         var selected = if (!prefs.getBoolean("full_adhan", false)) 0 else if (prefs.getInt("adhan_voice", 0) == AdhanCache.CUSTOM) customChoice else prefs.getInt("adhan_voice", 0).coerceIn(0, AdhanVoices.COUNT - 1) + 1
                         var preview: android.media.MediaPlayer? = null
                         fun releasePreview() { preview?.release(); preview = null }
                         val dialog = AlertDialog.Builder(this).setTitle(words[0])
-                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2 · Andrewler (CC BY-SA 4.0)", words[2] + " 3 · Aishatu98 (CC0)", words[2] + " 4 · ejaz215 (CC BY 3.0)", words[2] + " 5 · Saeed Hatamzadeh-Varmazyar (CC BY-SA 4.0)", words[2] + " 6 · Isaacayodele32 (CC BY-SA 4.0)", customLabel), selected) { _, which ->
+                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2 · Andrewler (CC BY-SA 4.0)", words[2] + " 3 · Aishatu98 (CC0)", words[2] + " 4 · ejaz215 (CC BY 3.0)", words[2] + " 5 · Saeed Hatamzadeh-Varmazyar (CC BY-SA 4.0)", words[2] + " 6 · Isaacayodele32 (CC BY-SA 4.0)", customLabel) + if (existingCustom) arrayOf(replaceLabel) else emptyArray<String>(), selected) { _, which ->
                                 releasePreview()
                                 selected = which
                             }
                             .setNeutralButton(labels[0], null)
                             .setPositiveButton(labels[1]) { _, _ ->
-                                if (selected == customChoice) {
+                                if (selected == customChoice && existingCustom) {
+                                    prefs.edit().putBoolean("full_adhan", true).putInt("adhan_voice", AdhanCache.CUSTOM).apply()
+                                    return@setPositiveButton
+                                }
+                                if (selected == customChoice || selected == replaceChoice) {
                                     startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                                         setType("audio/*")
                                         addCategory(Intent.CATEGORY_OPENABLE)
@@ -436,7 +449,7 @@ class MainActivity : Activity() {
                         dialog.show()
                         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                             if (preview != null) { releasePreview() }
-                            else if (selected > 0 && (selected != customChoice || AdhanCache.hasCustom(this))) {
+                            else if (selected > 0 && selected != replaceChoice && (selected != customChoice || existingCustom)) {
                                 try {
                                     val player = android.media.MediaPlayer()
                                     preview = player
