@@ -13,6 +13,12 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
         refresh(context)
     }
 
+    override fun onDeleted(context: Context, ids: IntArray) {
+        val editor = context.getSharedPreferences("widget_style", Context.MODE_PRIVATE).edit()
+        ids.forEach { editor.remove("theme_$it").remove("opacity_$it") }
+        editor.apply()
+    }
+
     override fun onDisabled(context: Context) { refresh(context) }
 
     companion object {
@@ -73,6 +79,20 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 context, 700, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             ))
+            val prefs = context.getSharedPreferences("widget_style", Context.MODE_PRIVATE)
+            val theme = prefs.getInt("theme_$id", 0)
+            val opacity = prefs.getInt("opacity_$id", 100).coerceIn(0, 100)
+            val bg = when (theme) { 1 -> 0x181B22; 2 -> 0xF2F0E8; else -> 0x073E35 }
+            val fg = when (theme) { 1 -> 0xFFFFFFFF.toInt(); 2 -> 0xFF174437.toInt(); else -> 0xFFF4E3AF.toInt() }
+            views.setInt(R.id.widget_root, "setBackgroundColor", bg or ((opacity * 255 / 100) shl 24))
+            val textIds = mutableListOf(R.id.widget_title, R.id.widget_date, R.id.widget_settings)
+            if (layout != R.layout.prayer_widget_next) textIds.addAll(rows.map { it.third })
+            if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) textIds.addAll(listOf(R.id.widget_next, R.id.widget_countdown))
+            if (layout == R.layout.prayer_widget_royal) textIds.add(R.id.widget_clock)
+            textIds.forEach { views.setTextColor(it, fg) }
+            views.setOnClickPendingIntent(R.id.widget_settings, PendingIntent.getActivity(context, id,
+                Intent(context, PrayerWidgetSettings::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             manager.updateAppWidget(id, views)
         }
     }

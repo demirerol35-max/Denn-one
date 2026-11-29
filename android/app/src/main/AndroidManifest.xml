@@ -59,5 +59,6 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_royal" />
         </receiver>
         <receiver android:name="com.deenone.prayers.PrayerWidgetRefreshReceiver" android:exported="false" />
+        <activity android:name="com.deenone.prayers.PrayerWidgetSettings" android:exported="false" />
     </application>
 </manifest>
