@@ -10,6 +10,8 @@ import androidx.core.app.NotificationCompat
 /** Native playback for explicitly enabled full Adhan reminders. */
 class AdhanPlaybackService : Service() {
     private var player: MediaPlayer? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val timeout = Runnable { stopSelf() }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != "play") { stopSelf(); return START_NOT_STICKY }
@@ -24,11 +26,14 @@ class AdhanPlaybackService : Service() {
             .setSmallIcon(R.drawable.deen_one_notification).setContentTitle("Adhan")
             .setOngoing(true).addAction(0, "■", stop).build()
         startForeground(810, notification)
+        handler.removeCallbacks(timeout)
+        handler.postDelayed(timeout, 10 * 60 * 1000L)
         player?.release()
         player = null
         try {
             val p = MediaPlayer()
             player = p
+            p.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK)
             p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             p.setDataSource(AdhanCache.source(this, getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getInt("adhan_voice", 0)))
             p.setOnPreparedListener { if (player === it) it.start() }
@@ -39,6 +44,7 @@ class AdhanPlaybackService : Service() {
         return START_NOT_STICKY
     }
     override fun onDestroy() {
+        handler.removeCallbacks(timeout)
         player?.release()
         player = null
         stopForeground(STOP_FOREGROUND_REMOVE)
