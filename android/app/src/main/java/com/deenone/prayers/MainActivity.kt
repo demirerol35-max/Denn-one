@@ -392,6 +392,16 @@ class MainActivity : Activity() {
                             "en" -> "Import personal Adhan"
                             else -> "Importer mon Adhan"
                         }
+                        val offlineWords = when (lang) {
+                            "tr" -> arrayOf("Çevrimdışı hazır", "İndirilebilir")
+                            "de" -> arrayOf("Offline verfügbar", "Download verfügbar")
+                            "ar" -> arrayOf("متاح دون إنترنت", "قابل للتنزيل")
+                            "en" -> arrayOf("Offline ready", "Available to download")
+                            else -> arrayOf("Disponible hors connexion", "À télécharger")
+                        }
+                        val voiceLabels = AdhanVoices.labels(words[2]).mapIndexed { index, label ->
+                            label + " · " + offlineWords[if (AdhanCache.isOfflineReady(this, index)) 0 else 1]
+                        }.toTypedArray()
                         val customChoice = AdhanVoices.COUNT + 1
                         val replaceChoice = customChoice + 1
                         val existingCustom = AdhanCache.hasCustom(this)
@@ -406,7 +416,7 @@ class MainActivity : Activity() {
                         var preview: android.media.MediaPlayer? = null
                         fun releasePreview() { preview?.release(); preview = null }
                         val dialog = AlertDialog.Builder(this).setTitle(words[0])
-                            .setSingleChoiceItems(arrayOf(words[1]) + AdhanVoices.labels(words[2]) + arrayOf(customLabel) + (if (existingCustom) arrayOf(replaceLabel) else emptyArray<String>()), selected) { _, which ->
+                            .setSingleChoiceItems(arrayOf(words[1]) + voiceLabels + arrayOf(customLabel) + (if (existingCustom) arrayOf(replaceLabel) else emptyArray<String>()), selected) { _, which ->
                                 releasePreview()
                                 selected = which
                             }
@@ -460,7 +470,7 @@ class MainActivity : Activity() {
                                 releasePreview()
                                 val choices = listOf(-1) + (0 until AdhanVoices.COUNT).toList() +
                                     (if (AdhanCache.hasCustom(this@MainActivity)) listOf(AdhanCache.CUSTOM) else emptyList())
-                                val names = arrayOf(fajrWords[1]) + AdhanVoices.labels(words[2]) +
+                                val names = arrayOf(fajrWords[1]) + voiceLabels +
                                     (if (AdhanCache.hasCustom(this@MainActivity)) arrayOf(customLabel) else emptyArray<String>())
                                 var choice = choices.indexOf(prefs.getInt("adhan_fajr_voice", -1)).coerceAtLeast(0)
                                 AlertDialog.Builder(this@MainActivity).setTitle(fajrWords[0])
