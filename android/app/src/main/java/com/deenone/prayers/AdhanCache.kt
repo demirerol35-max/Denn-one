@@ -39,7 +39,7 @@ object AdhanCache {
     }
     private fun file(context: Context, index: Int) = File(context.filesDir, "adhan-${index.coerceIn(0, AdhanVoices.COUNT - 1)}.ogg")
     private fun valid(file: File): Boolean = runCatching {
-        file.isFile && file.length() > 4 && file.inputStream().use { it.read() == 79 && it.read() == 103 && it.read() == 103 && it.read() == 83 }
+        file.isFile && file.length() in 5L..(20L * 1024 * 1024) && file.inputStream().use { it.read() == 79 && it.read() == 103 && it.read() == 103 && it.read() == 83 }
     }.getOrDefault(false)
     fun source(context: Context, index: Int): String =
         if (index == CUSTOM && hasCustom(context)) custom(context).absolutePath else
