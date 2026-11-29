@@ -115,4 +115,36 @@ class PrayerWeekPayloadTest {
         val today = LocalDate.now(java.time.ZoneId.of(zone))
         assertNull(PrayerWeekPayload.parse(batch(day(today).replace("05:30", "25:30"))))
     }
+
+    private fun withSource(source: String, date: LocalDate = LocalDate.now(java.time.ZoneId.of(zone))): String =
+        batch(day(date)).dropLast(1) + ",\"refreshSource\":" + source + "}"
+
+    @Test fun acceptsGpsRefreshSource() {
+        val parsed = PrayerWeekPayload.parse(withSource("""{"endpoint":"timings","params":{"latitude":"47.75","longitude":"7.33","method":"3"}}"""))
+        assertEquals("47.75", parsed?.refreshSource?.params?.get("latitude"))
+    }
+
+    @Test fun acceptsManualRefreshSource() {
+        val parsed = PrayerWeekPayload.parse(withSource("""{"endpoint":"timingsByCity","params":{"city":"Mulhouse","country":"France","method":"3"}}"""))
+        assertEquals("Mulhouse", parsed?.refreshSource?.params?.get("city"))
+    }
+
+    @Test fun rejectsUnsafeRefreshSources() {
+        listOf(
+            """{"endpoint":"https://example.com","params":{}}""",
+            """{"endpoint":"timings","params":{"latitude":"91","longitude":"7"}}""",
+            """{"endpoint":"timings","params":{"latitude":"NaN","longitude":"7"}}""",
+            """{"endpoint":"timings","params":{"latitude":"47","longitude":"181"}}""",
+            """{"endpoint":"timingsByCity","params":{"city":"Mulhouse"}}""",
+            """{"endpoint":"timingsByCity","params":{"city":"Mulhouse","country":"France","method":"bad"}}""",
+            """{"endpoint":"timingsByCity","params":{"city":"Mulhouse","country":"France","url":"https://example.com"}}"""
+        ).forEach { assertNull(it, PrayerWeekPayload.parse(withSource(it))) }
+    }
+
+    @Test fun expiredBatchRetainsSourceForRenewal() {
+        val yesterday = LocalDate.now(java.time.ZoneId.of(zone)).minusDays(1)
+        val payload = withSource("""{"endpoint":"timingsByCity","params":{"city":"Mulhouse","country":"France"}}""", yesterday)
+        assertNull(PrayerWeekPayload.parse(payload, requireToday = false))
+        assertNotNull(PrayerWeekPayload.parse(payload, requireToday = false, allowExpired = true)?.refreshSource)
+    }
 }
