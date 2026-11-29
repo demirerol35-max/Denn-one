@@ -632,7 +632,7 @@ const endpoint=coords?'timings':'timingsByCity';
 const controller=new AbortController();activePrayerController=controller;const data=await fetchPrayerJson('https://api.aladhan.com/v1/'+endpoint+'?'+params.toString(),controller.signal);if(requestId!==prayerRequestId)return;if(data.code!==200||!data.data||!data.data.timings)throw Error('Ville introuvable ou données indisponibles');const receivedTimezone=data.data.meta?.timezone;const t=data.data.timings;const required=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];if(required.some(key=>typeof t[key]!=='string'||!/^([01]?\d|2[0-3]):[0-5]\d(?:\s|$)/.test(t[key])))throw Error('Horaires incomplets ou invalides');const prayerLabels={fr:{Fajr:'Fajr',Sunrise:'Lever du soleil',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Icha'},en:{Fajr:'Fajr',Sunrise:'Sunrise',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Isha'},tr:{Fajr:'İmsak',Sunrise:'Güneş',Dhuhr:'Öğle',Asr:'İkindi',Maghrib:'Akşam',Isha:'Yatsı'},de:{Fajr:'Fadschr',Sunrise:'Sonnenaufgang',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Ischa'},ar:{Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'}};const prayerLang=localStorage.getItem('deen-app-language')||'fr';const localizedPrayerLabels=prayerLabels[prayerLang]||prayerLabels.fr;for(const key of required){const label=localizedPrayerLabels[key];const card=document.createElement('div');card.className='card';card.style.padding='15px';const a=document.createElement('small');a.textContent=label;const b=document.createElement('time');b.className='deen-prayer-time';const normalizedTime=t[key].match(/^([01]?\d|2[0-3]):([0-5]\d)/);if(!normalizedTime)throw Error('Horaire invalide');const clockTime=normalizedTime[1].padStart(2,'0')+':'+normalizedTime[2];b.dateTime=clockTime;b.textContent=clockTime;card.append(a,b);list.append(card)}const apiTimezone=data.data.meta?.timezone;const timezoneLabel=typeof apiTimezone==='string'&&/^[A-Za-z_]+\/[A-Za-z_+\/-]+$/.test(apiTimezone)?' · '+apiTimezone.replaceAll('_',' '):'';status.textContent=(coords?prayerText(3):prayerText(4)+c+', '+co)+' — '+(data.data.date?.readable||'')+prayerText(5)+timezoneLabel;confirmedTimezone=typeof apiTimezone==='string'&&apiTimezone.includes('/')?apiTimezone:null;
 const widgetGeo=resolved||data.data.meta;
 const widgetLat=widgetGeo?.latitude,widgetLon=widgetGeo?.longitude;
-const widgetLocation={city:coords?'GPS':c};
+const widgetLocation={city:coords?(gpsWidgetCity||'GPS'):c};
 if(widgetLat!=null&&widgetLon!=null&&widgetLat!==''&&widgetLon!==''&&Number.isFinite(Number(widgetLat))&&Number.isFinite(Number(widgetLon))&&Math.abs(Number(widgetLat))<=90&&Math.abs(Number(widgetLon))<=180){
  widgetLocation.qibla=(bearing(Number(widgetLat),Number(widgetLon))+360)%360;
 }
@@ -679,7 +679,7 @@ const selectedMethod=method.options[method.selectedIndex]?.textContent||'';const
   window.dispatchEvent(new CustomEvent('deen-prayer-location-changed'));
  }
 }catch(e){}}prayerRetryAfter=0}catch(e){if(requestId===prayerRequestId){status.textContent=prayerText(2);lastAutoDay='';prayerRetryAfter=Date.now()+300000;list.replaceChildren();qibla.hidden=true}}finally{if(requestId===prayerRequestId){activePrayerController=null;activeGeoController=null;/* automatic refresh */}else{/* superseded request */}}}
-let lastAutoDay='',loadingAuto=false,pendingPrayerRefresh=false,activeGpsCoords=null;
+let lastAutoDay='',loadingAuto=false,pendingPrayerRefresh=false,activeGpsCoords=null,gpsWidgetCity='';
 function prayerLocalDay(){const now=new Date();if(confirmedTimezone){try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:confirmedTimezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);const value=type=>parts.find(p=>p.type===type)?.value;return value('year')+'-'+value('month')+'-'+value('day')}catch(e){}}return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')}
 async function autoLoad(){
  // Android also renews alarms from Home. In GPS mode reuse Home's validated
@@ -688,7 +688,7 @@ async function autoLoad(){
   currentPrayerMode()==='auto'?!!activeGpsCoords:
   city.value.trim().length>=2&&country.value.trim().length>0);
  if(document.hidden||(document.getElementById('prayer').hidden&&!nativeHomeRefresh))return;
- if(currentPrayerMode()==='manual')activeGpsCoords=null;
+ if(currentPrayerMode()==='manual'){activeGpsCoords=null;gpsWidgetCity='';}
  if(currentPrayerMode()==='auto'&&!activeGpsCoords){
   if(!navigator.geolocation||!window.isSecureContext){status.textContent=modeWords()[3];return;}
   navigator.geolocation.getCurrentPosition(p=>{if(currentPrayerMode()!=='auto')return;const {latitude,longitude,accuracy}=p.coords;if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180||!Number.isFinite(accuracy)||accuracy>10000){status.textContent=modeWords()[3];return;}activeGpsCoords={latitude,longitude};lastAutoDay='';autoLoad()},()=>{status.textContent=modeWords()[3]},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});return;
@@ -709,12 +709,20 @@ function prayerSettingsChanged(){if(currentPrayerMode()!=='manual')return;
  if(saved.country){const previous=localStorage.getItem('deen-prayer-location');const updated=JSON.stringify(saved);if(previous!==updated){localStorage.setItem('deen-prayer-location',updated);window.dispatchEvent(new CustomEvent('deen-prayer-location-changed'));}}
  activeGpsCoords=null;confirmedTimezone=null;lastAutoDay='';prayerRetryAfter=0;pendingPrayerRefresh=true;prayerRequestId++;abortPrayerRequests();list.replaceChildren();qibla.hidden=true;autoLoad()}
 // Share the authorized Home GPS fix with the native alarm scheduler.
+window.addEventListener('deen-prayer-gps-city',event=>{
+ const {latitude,longitude,city:label}=event.detail||{};
+ if(currentPrayerMode()!=='auto'||!activeGpsCoords||typeof label!=='string'||!label.trim()||
+ Math.abs(activeGpsCoords.latitude-latitude)>0.001||Math.abs(activeGpsCoords.longitude-longitude)>0.001||
+ !Number.isFinite(latitude)||!Number.isFinite(longitude)||gpsWidgetCity===label)return;
+ gpsWidgetCity=label.slice(0,100);lastAutoDay='';pendingPrayerRefresh=true;prayerRetryAfter=0;
+ prayerRequestId++;abortPrayerRequests();autoLoad();
+});
 window.addEventListener('deen-prayer-gps-location',event=>{
  if(currentPrayerMode()!=='auto')return;
  const {latitude,longitude,accuracy}=event.detail||{};
  if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180||!Number.isFinite(accuracy)||accuracy<0||accuracy>10000)return;
  if(activeGpsCoords&&activeGpsCoords.latitude===latitude&&activeGpsCoords.longitude===longitude)return;
- activeGpsCoords={latitude,longitude};confirmedTimezone=null;lastAutoDay='';prayerRetryAfter=0;
+ activeGpsCoords={latitude,longitude};gpsWidgetCity='';confirmedTimezone=null;lastAutoDay='';prayerRetryAfter=0;
  pendingPrayerRefresh=true;prayerRequestId++;abortPrayerRequests();autoLoad();
 });
 // Other components may request GPS for the compass, but only the explicit location choice changes prayer mode.
@@ -755,7 +763,7 @@ async function resolveGpsCity(latitude,longitude){
   const data=await response.json();
   if(request!==gpsCityRequest||!sessionGps||Math.abs(sessionGps.latitude-latitude)>0.001||Math.abs(sessionGps.longitude-longitude)>0.001)return;
   gpsCity=[data.city||data.locality||data.principalSubdivision||'',data.countryName||''].filter(Boolean).join(', ').slice(0,110);
-  if(sessionGps&&gpsCity){place.textContent=gpsCity+' · GPS'}
+  if(sessionGps&&gpsCity){place.textContent=gpsCity+' · GPS';window.dispatchEvent(new CustomEvent('deen-prayer-gps-city',{detail:{latitude,longitude,city:gpsCity}}))}
  }catch(e){/* Keep the GPS label when reverse geocoding is unavailable. */}
 }
 async function load(){const request=++latestLoad;window.dispatchEvent(new CustomEvent('deen-prayer-schedule-cleared'));manualCitySelected=localStorage.getItem('deen-home-location-mode')!=='auto';if(manualCitySelected)sessionGps=null;const c=config();if(manualCitySelected&&(!c.city||!c.country)){place.textContent=({fr:'Choisissez une ville dans Prière',en:'Choose a city in Prayer',tr:'Namaz bölümünden bir şehir seçin',de:'Wählen Sie eine Stadt unter Gebet',ar:'اختر مدينة من قسم الصلاة'}[localStorage.getItem('deen-app-language')]||'Choisissez une ville dans Prière');strip.textContent='';next.textContent='';return;}if(!manualCitySelected&&!sessionGps){place.textContent=({fr:'En attente du GPS…',en:'Waiting for GPS…',tr:'GPS bekleniyor…',de:'Warte auf GPS…',ar:'بانتظار GPS…'}[localStorage.getItem('deen-app-language')]||'En attente du GPS…');strip.textContent=homePrayerText(1);next.textContent='';return;}place.textContent=(!manualCitySelected&&sessionGps)?(gpsCity?gpsCity+' · GPS':({fr:'Position GPS',en:'GPS location',tr:'GPS konumu',de:'GPS-Standort',ar:'موقع GPS'}[localStorage.getItem('deen-app-language')]||'Position GPS')):((manualCitySelected?'':({fr:'Ville enregistrée (GPS indisponible) : ',en:'Saved city (GPS unavailable): ',tr:'Kayıtlı şehir (GPS kullanılamıyor): ',de:'Gespeicherte Stadt (GPS nicht verfügbar): ',ar:'المدينة المحفوظة (الموقع غير متاح): '}[localStorage.getItem('deen-app-language')]||'Ville enregistrée (GPS indisponible) : '))+c.city+', '+c.country);strip.textContent=homePrayerText(1);next.textContent='';try{const countryInput=String(c.country||'FR').trim();
