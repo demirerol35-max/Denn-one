@@ -1,55 +1,41 @@
-# Deen One — Android prayer reminders (work in progress)
+# Deen One — Android prayer reminders
 
-This directory currently contains a **native Android alarm prototype**, not a buildable Android application. The existing Deen One website remains separate.
+The `android/` directory is a buildable Kotlin/Gradle WebView application. It targets SDK 35 (minimum SDK 26), uses Java 17 and currently reports version `0.1.3-dev` (version code 4).
 
-## Implemented
+## Build and validation
 
-- `PrayerAlarms.scheduleDay(context, date, timezone, timings, notificationsEnabled)` schedules five prayer alarms from validated times.
-- `PrayerAlarmReceiver` displays a native notification.
-- The manifest declares the receiver and notification/exact-alarm permissions.
+[Android build and tests](../.github/workflows/android-ci.yml) installs SDK 35, uses Gradle 8.9, runs JVM unit tests and Android lint, and builds `:app:assembleDebug`. Successful runs publish the `deen-one-android-debug` artifact containing `app-debug.apk`, plus unit-test and lint reports.
 
-## Required before Android release
+With Java 17, Android SDK 35 and Gradle 8.9 installed:
 
-1. Create and configure an Android Gradle app, launcher Activity and web-to-native integration; add AndroidX Core dependency.
-2. Obtain `POST_NOTIFICATIONS` runtime permission on Android 13+ and respect denial.
-3. Check `AlarmManager.canScheduleExactAlarms()` on Android 12+; guide the user to system settings only after explicit opt-in. Inexact fallback does not guarantee delivery at the precise prayer minute.
-4. Transfer the current prayer **date, API timezone, validated times and user notification preference** from the web UI into native code. Reschedule when any of them changes.
-5. Store the schedule and restore it after reboot, time/timezone changes and app upgrades; the current receiver does **not** do this.
-6. Schedule tomorrow's prayers before today's alarms expire; the current code only schedules one date.
-7. Add localized notification titles, tap actions, settings and optional Adhan audio.
-8. Test on a physical Android device with the app backgrounded, screen locked, force-stopped, battery saver enabled and after reboot. Android force-stop prevents alarm delivery until the user opens the app again.
-9. Add Gradle/Android unit and instrumentation tests. **No APK or Android device test has been performed yet.**
-
-Do not claim that a background notification feature is complete until these steps are implemented and verified.
-
-
-## WebView → Android prayer schedule bridge (development)
-
-AndroidX WebKit registers `window.DeenOneAndroid` only for the trusted
-`https://demirerol35-max.github.io` origin, and accepts main-frame messages.
-
-Example from the trusted Deen One page:
-
-```javascript
-window.DeenOneAndroid?.postMessage(JSON.stringify({
-  type: "schedule",
-  payload: {
-    date: "2026-11-21",
-    timezone: "Europe/Paris",
-    timings: {
-      Fajr: "06:12", Dhuhr: "12:24", Asr: "14:43",
-      Maghrib: "16:58", Isha: "18:32"
-    }
-  }
-}));
+```sh
+cd android
+gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-`type: "disable"` cancels native alarms. Messages receive an acknowledgement
-with `{ "type": "...", "ok": true|false }`. The Android-side coordinator
-defaults to notifications **disabled**; schedule messages only persist times
-until a separate, consent-based native enable flow is implemented.
+Automated compilation and JVM tests do not verify delivery on a physical phone. See the [device acceptance checklist](../ANDROID_RELEASE_CHECKLIST.md).
 
-**Not production ready:** the web app has not yet been wired to post these
-messages; the native enable/permission UI, daily rescheduling, APK compilation
-and real-device testing remain outstanding. The host restriction is origin-based,
-not path-based, so only trusted content should be hosted on this origin.
+## How reminders work
+
+- The WebView loads the published `https://demirerol35-max.github.io/Denn-one/vision.html`. An APK built from a pull request still loads that published web version; web changes on an unpublished branch are not automatically included in the APK.
+- Only main-frame messages from the trusted origin and exact application path may control `DeenOneAndroid`.
+- `schedule` stores a validated day; `scheduleWeek` stores up to seven consecutive days. The coordinator verifies real dates, time zones and all five prayer times before replacing the previous schedule. An unchanged daily refresh preserves a matching week.
+- Opening Home renews the downloaded week for the saved manual city or an already authorized GPS fix. Failed future-day downloads are retried while the app is visible. GPS coordinates stay in memory.
+- `enable` opens an explicit native consent flow and requests Android notification permission when needed. Reminders are disabled by default. `disable` cancels native alarms; storing times alone does not enable notifications.
+- `AlarmManager` delivers native reminders outside the WebView. Exact-alarm access is checked; without it, the fallback can be delayed. Native preferences retain the schedule, and receivers restore it after reboot, an app update, time/time-zone changes or exact-alarm permission changes.
+- Notification delivery checks that the broadcast still matches the stored prayer and time, checks permission, and suppresses repeated delivery of that instant. Native notification text is available in French, English, Turkish, German and Arabic.
+- Bridge acknowledgements include `type`, `ok`, `enabled`, `hasSchedule`, `notificationPermissionGranted` and `exactAlarmsAllowed`. `hasSchedule` means future prayer times are stored, not proof of successful delivery on the device.
+
+## Sound diagnostics
+
+The `soundSettings` bridge message opens Android settings for the existing prayer channel. `testNotification` posts an explicitly labelled test on that same channel, with its own ID and a 30-second display timeout. It neither enables reminders nor changes prayer schedules or delivery deduplication. MainActivity accepts tests only while its WebView has focus and limits them to one per five seconds.
+
+Bridge replies advertise `soundControlsAvailable` and a `sound` object with channel sound availability, phone ringer mode, notification volume and Do Not Disturb. These are configuration checks, not proof of audible output (Bluetooth routing, device policy and other system conditions can still affect playback). No volume, silent-mode or Do Not Disturb settings are changed by the app.
+
+The web controls remain compatible with older APKs: unsupported native actions stay hidden, and Android sound instructions plus the distinction between in-app Adhan and background notification sound remain visible. New controls require the `0.1.3-dev` APK.
+
+## Remaining device checks and limits
+
+The downloaded horizon is at most seven days. There is no native network worker to renew it while the app stays closed indefinitely. Reopen the app with a connection to renew it; if the week cannot be fetched, only previously stored valid times remain available. Force-stopping the app prevents scheduled delivery until it is reopened.
+
+Physical tests are still required for background delivery, screen lock, reboot, battery restrictions, permissions, sound/vibration, notification taps and upgrading an existing APK. These results must be recorded before the Android release gate is cleared. Full Adhan audio is not implemented by the native notification channel.

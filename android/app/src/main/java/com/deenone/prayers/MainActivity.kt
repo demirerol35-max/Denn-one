@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private val notificationRequestCode = 1402
     private var notificationConsentPending = false
     private var reminderDialogOpen = false
+    private var lastNotificationTestAt: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -210,6 +211,25 @@ class MainActivity : Activity() {
                         refreshReminderStatusInWebView()
                         true
                     }
+                    "testNotification" -> {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        val previous = lastNotificationTestAt
+                        if (!webView.hasWindowFocus() || (previous != null && now - previous < 5_000L)) false
+                        else {
+                            lastNotificationTestAt = now
+                            PrayerAlarms.testNotification(this)
+                        }
+                    }
+                    "soundSettings" -> runCatching {
+                        startActivity(PrayerAlarms.soundSettingsIntent(this))
+                        true
+                    }.getOrElse {
+                        runCatching {
+                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                            true
+                        }.getOrDefault(false)
+                    }
                     "status" -> true
                     else -> false
                 }
@@ -221,13 +241,15 @@ class MainActivity : Activity() {
                         .put("notificationPermissionGranted",
                             PrayerAlarms.notificationsAllowed(this))
                         .put("exactAlarmsAllowed", PrayerAlarms.exactAlarmsAllowed(this))
+                        .put("soundControlsAvailable", true)
+                        .put("sound", PrayerAlarms.soundStatus(this))
                         .toString()
                 )
             }
         }
 
         if (savedInstanceState == null) {
-            webView.loadUrl(oauthCallbackUrl(intent?.data) ?: "https://demirerol35-max.github.io/Denn-one/vision.html")
+            webView.loadUrl(oauthCallbackUrl(intent?.data) ?: prayerNotificationUrl(intent) ?: "https://demirerol35-max.github.io/Denn-one/vision.html")
             // The native permission must not depend on browser Notification API
             // support or on the user discovering the reminders panel.
             webView.post { offerFirstRunNotificationConsent() }
@@ -248,11 +270,16 @@ class MainActivity : Activity() {
         return builder.build().toString()
     }
 
+    private fun prayerNotificationUrl(intent: Intent?): String? =
+        if (intent?.getBooleanExtra("openPrayer", false) == true)
+            "https://demirerol35-max.github.io/Denn-one/vision.html#prayer"
+        else null
+
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
-        oauthCallbackUrl(newIntent.data)?.let { callback ->
-            if (::webView.isInitialized) webView.loadUrl(callback)
+        (oauthCallbackUrl(newIntent.data) ?: prayerNotificationUrl(newIntent))?.let { destination ->
+            if (::webView.isInitialized) webView.loadUrl(destination)
         }
     }
 

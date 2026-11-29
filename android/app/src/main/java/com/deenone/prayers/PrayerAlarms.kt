@@ -9,11 +9,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.provider.Settings
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.time.LocalDate
 import java.time.LocalTime
+import org.json.JSONObject
 
 /**
  * Android-native prayer alarm foundation connected to the trusted WebView bridge.
@@ -21,6 +25,7 @@ import java.time.LocalTime
  */
 object PrayerAlarms {
     private const val CHANNEL = "deen_prayer_reminders"
+    internal const val TEST_NOTIFICATION_ID = 2000000001
     private val prayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
     fun scheduleDay(
@@ -82,6 +87,12 @@ object PrayerAlarms {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = context.getString(R.string.prayer_channel_description)
+                // Defaults for a new installation only. Android preserves the
+                // user's existing channel sound, importance and vibration choice.
+                setSound(Settings.System.DEFAULT_NOTIFICATION_URI,
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                enableVibration(true)
             }
         )
     }
@@ -146,16 +157,67 @@ object PrayerAlarms {
         return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    internal fun notifyPrayer(context: Context, prayer: String) {
-        if (!notificationsAllowed(context)) return
+    fun soundStatus(context: Context): JSONObject {
         ensureChannel(context)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = manager.getNotificationChannel(CHANNEL)
+        val audio = context.getSystemService(AudioManager::class.java)
+        val mode = when (audio.ringerMode) {
+            AudioManager.RINGER_MODE_NORMAL -> "normal"
+            AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
+            AudioManager.RINGER_MODE_SILENT -> "silent"
+            else -> "unknown"
+        }
+        val filter = manager.currentInterruptionFilter
+        return JSONObject()
+            .put("channelSoundEnabled", channel != null &&
+                channel.importance >= NotificationManager.IMPORTANCE_DEFAULT && channel.sound != null)
+            .put("ringerMode", mode)
+            .put("notificationVolume", audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION))
+            .put("doNotDisturb", filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
+                filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
+    }
+
+    fun soundSettingsIntent(context: Context): Intent =
+        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+
+    private fun notification(context: Context, title: String, body: String): NotificationCompat.Builder {
         val openApp = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("openPrayer", true)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        return NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.deen_one_notification)
+            .setColor(0xFF075D55.toInt())
+            .setContentTitle(title)
+            .setContentText(body)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+    }
+
+    /** A real notification on the prayer channel, without changing alarms or consent. */
+    fun testNotification(context: Context): Boolean {
+        if (!notificationsAllowed(context)) return false
+        ensureChannel(context)
+        val test = notification(context, context.getString(R.string.prayer_test_title),
+            context.getString(R.string.prayer_test_body)).setTimeoutAfter(30_000L).build()
+        return try {
+            context.getSystemService(NotificationManager::class.java).notify(TEST_NOTIFICATION_ID, test)
+            true
+        } catch (_: SecurityException) { false }
+    }
+
+    internal fun notifyPrayer(context: Context, prayer: String) {
+        if (!notificationsAllowed(context)) return
+        ensureChannel(context)
         val localizedPrayer = when (prayer) {
             "Fajr" -> context.getString(R.string.prayer_fajr)
             "Dhuhr" -> context.getString(R.string.prayer_dhuhr)
@@ -164,15 +226,9 @@ object PrayerAlarms {
             "Isha" -> context.getString(R.string.prayer_isha)
             else -> return
         }
-        val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.deen_one_notification)
-            .setColor(0xFF075D55.toInt())
-            .setContentTitle(context.getString(R.string.prayer_notification_title, localizedPrayer))
-            .setContentText(context.getString(R.string.prayer_notification_body, localizedPrayer))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(openApp)
-            .setAutoCancel(true)
-            .build()
+        val notification = notification(context,
+            context.getString(R.string.prayer_notification_title, localizedPrayer),
+            context.getString(R.string.prayer_notification_body, localizedPrayer)).build()
         // Notification permission or channel settings may change between
         // the earlier check and posting. Avoid crashing the broadcast receiver.
         try {

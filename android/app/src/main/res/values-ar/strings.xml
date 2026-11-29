@@ -9,4 +9,6 @@
     <string name="prayer_isha">العشاء</string>
     <string name="prayer_channel_name">تذكيرات الصلاة</string>
     <string name="prayer_channel_description">إشعارات الصلوات الخمس اليومية</string>
+    <string name="prayer_test_title">اختبار صوت التذكيرات</string>
+    <string name="prayer_test_body">هذا اختبار وليس تنبيهاً لوقت الصلاة. يعتمد الصوت على إعدادات أندرويد.</string>
 </resources>

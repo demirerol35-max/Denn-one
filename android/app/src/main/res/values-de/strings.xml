@@ -9,4 +9,6 @@
     <string name="prayer_isha">Ischa</string>
     <string name="prayer_channel_name">Gebetserinnerungen</string>
     <string name="prayer_channel_description">Benachrichtigungen für die fünf täglichen Gebete</string>
+    <string name="prayer_test_title">Erinnerungston testen</string>
+    <string name="prayer_test_body">Dies ist ein Test, keine Gebetszeit. Der Ton hängt von Ihren Android-Einstellungen ab.</string>
 </resources>
