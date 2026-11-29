@@ -1817,4 +1817,14 @@ prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>mo
 })();
 </script>
 <script src="./android-reminders.js?v=20261129"></script>
+<script>
+(()=>{const panel=document.getElementById('deen-android-reminders');if(!panel||!window.DeenOneAndroid)return;
+const b=document.createElement('button');b.type='button';b.className='outline';b.style.marginTop='8px';
+const labels={fr:'Son du rappel (Adhan)',en:'Reminder sound (Adhan)',tr:'Hatırlatma sesi (Ezan)',de:'Erinnerungston (Adhan)',ar:'صوت التذكير (الأذان)'};
+const lang=()=>localStorage.getItem('deen-app-language')||'fr';
+const update=()=>{b.textContent=labels[lang()]||labels.fr};update();
+b.onclick=()=>window.DeenOneAndroid.postMessage(JSON.stringify({type:'adhanSettings',language:lang()}));
+panel.appendChild(b);window.addEventListener('focus',update);document.addEventListener('click',()=>queueMicrotask(update));
+})();
+</script>
 <script id="deen-profile-dropdown-script">(()=>{const toggle=document.getElementById('deen-account-shortcut'),menu=document.getElementById('deen-profile-menu');if(!toggle||!menu)return;const close=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false')};toggle.addEventListener('click',e=>{e.stopImmediatePropagation();menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden))},true);const go=()=>{close();const tab=document.querySelector('[data-tab="settings"]');tab?.click();};document.getElementById('deen-profile-menu-account')?.addEventListener('click',()=>{close();document.querySelector('[data-tab="account"]')?.click()});document.getElementById('deen-profile-menu-settings')?.addEventListener('click',go);document.getElementById('deen-profile-menu-logout')?.addEventListener('click',()=>{close();document.getElementById('deen-account-signout')?.click()});document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!toggle.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});const observer=new MutationObserver(()=>{const signed=toggle.dataset.connected==='true';document.getElementById('deen-profile-menu-logout').hidden=!signed;document.getElementById('deen-profile-menu-account').textContent=signed?'👤 Mon compte':'🔐 Se connecter / Créer un compte'});observer.observe(toggle,{attributes:true,attributeFilter:['data-connected']});})();</script><script src="./mosques.js?v=20261122-drafts2" defer></script><script src="./welcome.js?v=20261122-auth-only9" defer></script><script src="./account.js?v=20261122-syntax-fix13" defer></script></body></html>

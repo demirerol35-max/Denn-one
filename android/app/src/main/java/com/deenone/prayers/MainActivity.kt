@@ -210,6 +210,23 @@ class MainActivity : Activity() {
                         refreshReminderStatusInWebView()
                         true
                     }
+                    "adhanSettings" -> {
+                        val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
+                        val lang = request.optString("language")
+                        val words = when (lang) {
+                            "tr" -> arrayOf("Namaz hatırlatıcı sesi", "Normal bildirim", "Tam ezan", "İptal")
+                            "de" -> arrayOf("Gebetserinnerungston", "Normale Benachrichtigung", "Vollständiger Adhan", "Abbrechen")
+                            "ar" -> arrayOf("صوت تذكير الصلاة", "إشعار عادي", "الأذان الكامل", "إلغاء")
+                            "en" -> arrayOf("Prayer reminder sound", "Standard notification", "Full Adhan", "Cancel")
+                            else -> arrayOf("Son du rappel de prière", "Notification classique", "Adhan complet", "Annuler")
+                        }
+                        AlertDialog.Builder(this).setTitle(words[0])
+                            .setSingleChoiceItems(arrayOf(words[1], words[2]), if (prefs.getBoolean("full_adhan", false)) 1 else 0) { dialog, which ->
+                                prefs.edit().putBoolean("full_adhan", which == 1).apply()
+                                dialog.dismiss()
+                            }.setNegativeButton(words[3], null).show()
+                        true
+                    }
                     "status" -> true
                     else -> false
                 }
