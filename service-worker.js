@@ -17,7 +17,7 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => {
   event.waitUntil(Promise.all([
-    caches.keys().then(keys => Promise.all(keys.filter(key => /^deen-one-shell-v\d+$/.test(key) && key !== CACHE).map(key => caches.delete(key)))),
+    caches.keys().then(keys => Promise.all(keys.filter(key => /^(?:deen-one-shell-v\d+|deen-one-shell-old)$/.test(key) && key !== CACHE).map(key => caches.delete(key)))),
     self.clients.claim()
   ]));
 });
