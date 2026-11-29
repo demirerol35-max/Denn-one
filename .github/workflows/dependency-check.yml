@@ -1,0 +1,27 @@
+name: External dependency availability
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'account.js'
+      - 'vision.html'
+      - '.github/workflows/dependency-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned packages exist in npm
+        run: |
+          npm view @supabase/supabase-js@2.119.2 version
+          npm view @tilawa/core@1.0.0-rc.1 version
+      - name: Verify pinned CDN entry points
+        run: |
+          curl --fail --silent --show-error --location --max-time 45 --output /dev/null 'https://esm.sh/@supabase/supabase-js@2.119.2'
+          curl --fail --silent --show-error --location --max-time 45 --output /dev/null 'https://esm.sh/@tilawa/core@1.0.0-rc.1/web?bundle'
