@@ -10,4 +10,6 @@ Deen One uses original recordings without intentional audio modifications. Playb
 | [AzaanMaahur](https://commons.wikimedia.org/wiki/File:AzaanMaahur.ogg) | Saeed Hatamzadeh-Varmazyar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | [Call to prayer](https://commons.wikimedia.org/wiki/File:Call_to_prayer.ogg) | Isaacayodele32 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
-The existing ejaz215 recording requires a separate source URL verification before release. User-imported recordings are stored privately on the device; the user supplies the recording. Do not distribute additional recordings without verifying rights to the specific recording, not merely the underlying prayer.
+| [Call to prayer from the Prophet's Mosque](https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg) | ejaz215 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+User-imported recordings are stored privately on the device; the user supplies the recording. Do not distribute additional recordings without verifying rights to the specific recording, not merely the underlying prayer.
