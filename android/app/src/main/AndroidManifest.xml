@@ -63,6 +63,7 @@
         </receiver>
         <receiver android:name="com.deenone.prayers.PrayerWidgetRefreshReceiver" android:exported="false" />
         <activity android:name="com.deenone.prayers.PrayerWidgetSettings" android:exported="false" />
+    <receiver android:name="com.deenone.prayers.ReminderTestReceiver" android:exported="false" />
     <service android:name="com.deenone.prayers.AdhanPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
     </application>
 </manifest>

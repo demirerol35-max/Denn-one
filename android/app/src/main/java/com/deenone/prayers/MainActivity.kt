@@ -210,6 +210,19 @@ class MainActivity : Activity() {
                         refreshReminderStatusInWebView()
                         true
                     }
+                    "testReminderDelayed" -> {
+                        val lang = request.optString("language")
+                        val words = when (lang) {
+                            "tr" -> arrayOf("60 saniye sonra test. Ekranı kilitleyin.", "Bildirim ve kesin alarm izinlerini kontrol edin.")
+                            "de" -> arrayOf("Test in 60 Sekunden. Bildschirm sperren.", "Benachrichtigungs- und Alarmberechtigungen prüfen.")
+                            "ar" -> arrayOf("اختبار بعد 60 ثانية. اقفل الشاشة.", "تحقق من أذونات الإشعارات والمنبهات الدقيقة.")
+                            "en" -> arrayOf("Test in 60 seconds. Lock your screen.", "Check notification and exact alarm permissions.")
+                            else -> arrayOf("Test dans 60 secondes. Verrouillez l’écran.", "Vérifiez les autorisations de notification et d’alarmes exactes.")
+                        }
+                        val ok = ReminderTestReceiver.schedule(this, lang)
+                        AlertDialog.Builder(this).setMessage(words[if (ok) 0 else 1]).setPositiveButton("OK", null).show()
+                        ok
+                    }
                     "testReminder" -> {
                         val words = when (request.optString("language")) {
                             "tr" -> arrayOf("Bildirim testi", "Bu bir testtir, namaz vakti değildir.", "Bildirimler kapalı")
