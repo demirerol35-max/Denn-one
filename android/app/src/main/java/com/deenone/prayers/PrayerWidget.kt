@@ -49,6 +49,31 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             }
         }
 
+        private fun compass(bearing: Double?, color: Int): android.graphics.Bitmap {
+            val bitmap = android.graphics.Bitmap.createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                strokeWidth = 2f
+                style = android.graphics.Paint.Style.STROKE
+            }
+            canvas.drawCircle(72f, 72f, 57f, paint)
+            paint.style = android.graphics.Paint.Style.FILL
+            paint.textSize = 15f
+            paint.textAlign = android.graphics.Paint.Align.CENTER
+            canvas.drawText("N", 72f, 30f, paint)
+            if (bearing != null) {
+                canvas.save()
+                canvas.rotate(bearing.toFloat(), 72f, 72f)
+                val arrow = android.graphics.Path().apply {
+                    moveTo(72f, 34f); lineTo(86f, 101f); lineTo(72f, 88f); lineTo(58f, 101f); close()
+                }
+                canvas.drawPath(arrow, paint)
+                canvas.restore()
+            } else canvas.drawText("—", 72f, 78f, paint)
+            return bitmap
+        }
+
         private fun render(context: Context, manager: AppWidgetManager, id: Int, layout: Int) {
             val views = RemoteViews(context.packageName, layout)
             val day = PrayerScheduleCoordinator.widgetDay(context)
@@ -99,6 +124,9 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 }.getOrNull() }
                 views.setTextViewText(R.id.widget_hijri, hijri ?: "—")
                 if (day != null) views.setString(R.id.widget_clock, "setTimeZone", day.timezone)
+            }
+            if (layout == R.layout.prayer_widget_royal) {
+                views.setImageViewBitmap(R.id.widget_compass, compass(day?.qibla, fg))
             }
             textIds.forEach { views.setTextColor(it, fg) }
             val nowForHighlight = System.currentTimeMillis()
