@@ -2,7 +2,7 @@ package com.deenone.prayers
 
 object AdhanVoices {
     private val credits = listOf(
-        "",
+        "Adam-synagda (CC0)",
         "Andrewler (CC BY-SA 4.0)",
         "Aishatu98 (CC0)",
         "ejaz215 (CC BY 3.0)",
