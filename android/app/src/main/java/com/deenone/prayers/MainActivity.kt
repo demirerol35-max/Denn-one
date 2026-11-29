@@ -220,14 +220,53 @@ class MainActivity : Activity() {
                             "en" -> arrayOf("Prayer reminder sound", "Standard notification", "Full Adhan", "Cancel")
                             else -> arrayOf("Son du rappel de prière", "Notification classique", "Adhan complet", "Annuler")
                         }
-                        AlertDialog.Builder(this).setTitle(words[0])
-                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2"),
-                                if (prefs.getBoolean("full_adhan", false)) prefs.getInt("adhan_voice", 0).coerceIn(0, 1) + 1 else 0) { dialog, which ->
-                                prefs.edit().putBoolean("full_adhan", which != 0)
-                                    .putInt("adhan_voice", (which - 1).coerceIn(0, 1)).apply()
-                                dialog.dismiss()
-                                if (which == 0) stopService(Intent(this, AdhanPlaybackService::class.java))
-                            }.setNegativeButton(words[3], null).show()
+                        val labels = when (lang) {
+                            "tr" -> arrayOf("Dinle", "Kaydet", "Ses kullanılamıyor")
+                            "de" -> arrayOf("Anhören", "Speichern", "Audio nicht verfügbar")
+                            "ar" -> arrayOf("استماع", "حفظ", "الصوت غير متاح")
+                            "en" -> arrayOf("Preview", "Save", "Audio unavailable")
+                            else -> arrayOf("Écouter", "Enregistrer", "Audio indisponible")
+                        }
+                        var selected = if (prefs.getBoolean("full_adhan", false)) prefs.getInt("adhan_voice", 0).coerceIn(0, 1) + 1 else 0
+                        var preview: android.media.MediaPlayer? = null
+                        fun releasePreview() { preview?.release(); preview = null }
+                        val dialog = AlertDialog.Builder(this).setTitle(words[0])
+                            .setSingleChoiceItems(arrayOf(words[1], words[2] + " 1", words[2] + " 2"), selected) { _, which ->
+                                releasePreview()
+                                selected = which
+                            }
+                            .setNeutralButton(labels[0], null)
+                            .setPositiveButton(labels[1]) { _, _ ->
+                                prefs.edit().putBoolean("full_adhan", selected != 0)
+                                    .putInt("adhan_voice", (selected - 1).coerceIn(0, 1)).apply()
+                                if (selected == 0) stopService(Intent(this, AdhanPlaybackService::class.java))
+                            }
+                            .setNegativeButton(words[3], null).create()
+                        dialog.setOnDismissListener { releasePreview() }
+                        dialog.show()
+                        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                            if (preview != null) { releasePreview() }
+                            else if (selected > 0) {
+                                try {
+                                    val player = android.media.MediaPlayer()
+                                    preview = player
+                                    player.setAudioAttributes(android.media.AudioAttributes.Builder()
+                                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA).build())
+                                    player.setDataSource(AdhanVoices.url(selected - 1))
+                                    player.setOnPreparedListener { if (preview === it && dialog.isShowing) it.start() }
+                                    player.setOnCompletionListener { if (preview === it) releasePreview() }
+                                    player.setOnErrorListener { _, _, _ ->
+                                        releasePreview()
+                                        android.widget.Toast.makeText(this, labels[2], android.widget.Toast.LENGTH_SHORT).show()
+                                        true
+                                    }
+                                    player.prepareAsync()
+                                } catch (_: Exception) {
+                                    releasePreview()
+                                    android.widget.Toast.makeText(this, labels[2], android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
                         true
                     }
                     "status" -> true
