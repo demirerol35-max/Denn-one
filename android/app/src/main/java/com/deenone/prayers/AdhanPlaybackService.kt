@@ -10,6 +10,11 @@ import androidx.core.app.NotificationCompat
 /** Native playback for explicitly enabled full Adhan reminders. */
 class AdhanPlaybackService : Service() {
     private var player: MediaPlayer? = null
+    private var focus: android.media.AudioFocusRequest? = null
+    private fun releaseFocus() {
+        focus?.let { getSystemService(android.media.AudioManager::class.java).abandonAudioFocusRequest(it) }
+        focus = null
+    }
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val timeout = Runnable { stopSelf() }
     override fun onBind(intent: Intent?): IBinder? = null
@@ -30,11 +35,33 @@ class AdhanPlaybackService : Service() {
         handler.postDelayed(timeout, 10 * 60 * 1000L)
         player?.release()
         player = null
+        releaseFocus()
+        if (audio.mode != android.media.AudioManager.MODE_NORMAL) {
+            ReminderHistory.add(this, "audio_error", "Audio busy")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        val request = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(attributes)
+            .setOnAudioFocusChangeListener({ change ->
+                if (change < 0) {
+                    ReminderHistory.add(this, "audio_error", "Audio interrupted")
+                    stopSelf()
+                }
+            }, handler).build()
+        focus = request
+        if (audio.requestAudioFocus(request) != android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            ReminderHistory.add(this, "audio_error", "Audio focus denied")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         try {
             val p = MediaPlayer()
             player = p
             p.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK)
-            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            p.setAudioAttributes(attributes)
             p.setDataSource(AdhanCache.source(this, getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getInt("adhan_voice", 0)))
             p.setOnPreparedListener { if (player === it) { it.start(); ReminderHistory.add(this, "audio_start") } }
             p.setOnCompletionListener { ReminderHistory.add(this, "audio_end"); stopSelf() }
@@ -47,6 +74,7 @@ class AdhanPlaybackService : Service() {
         handler.removeCallbacks(timeout)
         player?.release()
         player = null
+        releaseFocus()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
