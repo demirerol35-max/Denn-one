@@ -13,6 +13,10 @@ object AdhanVoices {
     fun labels(prefix: String): Array<String> = credits.mapIndexed { index, credit ->
         "$prefix ${index + 1}" + if (credit.isBlank()) "" else " · $credit"
     }.toTypedArray()
+    fun resolve(prayer: String?, general: Int, fajr: Int, hasCustom: Boolean): Int {
+        fun valid(index: Int) = index in 0 until COUNT || (index == AdhanCache.CUSTOM && hasCustom)
+        return if (prayer == "Fajr" && valid(fajr)) fajr else if (valid(general)) general else 0
+    }
     fun url(index: Int): String = when (index) {
         1 -> "https://commons.wikimedia.org/wiki/Special:Redirect/file/Azan.ogg"
         2 -> "https://commons.wikimedia.org/wiki/Special:Redirect/file/Muslim%20calling%20to%20prayer.ogg"
