@@ -1,7 +1,18 @@
 package com.deenone.prayers
 
 object AdhanVoices {
-    const val COUNT = 6
+    private val credits = listOf(
+        "",
+        "Andrewler (CC BY-SA 4.0)",
+        "Aishatu98 (CC0)",
+        "ejaz215 (CC BY 3.0)",
+        "Saeed Hatamzadeh-Varmazyar (CC BY-SA 4.0)",
+        "Isaacayodele32 (CC BY-SA 4.0)"
+    )
+    val COUNT: Int get() = credits.size
+    fun labels(prefix: String): Array<String> = credits.mapIndexed { index, credit ->
+        "$prefix ${index + 1}" + if (credit.isBlank()) "" else " · $credit"
+    }.toTypedArray()
     fun url(index: Int): String = when (index) {
         1 -> "https://commons.wikimedia.org/wiki/Special:Redirect/file/Azan.ogg"
         2 -> "https://commons.wikimedia.org/wiki/Special:Redirect/file/Muslim%20calling%20to%20prayer.ogg"
