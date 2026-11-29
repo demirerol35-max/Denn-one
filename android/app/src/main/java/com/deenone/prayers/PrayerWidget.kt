@@ -73,7 +73,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 }
             }
             if (layout != R.layout.prayer_widget_next) rows.forEach { (key, label, view) ->
-                views.setTextViewText(view, context.getString(label) + (if (layout == R.layout.prayer_widget_horizontal) "\n" else "  ") + (day?.timings?.get(key) ?: "—"))
+                views.setTextViewText(view, context.getString(label) + (if ((layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal)) "\n" else "  ") + (day?.timings?.get(key) ?: "—"))
             }
             views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
                 context, 700, Intent(context, MainActivity::class.java),
@@ -88,7 +88,17 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             val textIds = mutableListOf(R.id.widget_title, R.id.widget_date, R.id.widget_settings)
             if (layout != R.layout.prayer_widget_next) textIds.addAll(rows.map { it.third })
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) textIds.addAll(listOf(R.id.widget_next, R.id.widget_countdown))
-            if (layout == R.layout.prayer_widget_royal) textIds.add(R.id.widget_clock)
+            if (layout == R.layout.prayer_widget_royal) {
+                textIds.addAll(listOf(R.id.widget_clock, R.id.widget_hijri))
+                val hijri = day?.let { d -> runCatching {
+                    val locale = context.resources.configuration.locales[0]
+                    val formatter = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
+                        .withChronology(java.time.chrono.HijrahChronology.INSTANCE)
+                    formatter.format(d.date) + " AH"
+                }.getOrNull() }
+                views.setTextViewText(R.id.widget_hijri, hijri ?: "—")
+                if (day != null) views.setString(R.id.widget_clock, "setTimeZone", day.timezone)
+            }
             textIds.forEach { views.setTextColor(it, fg) }
             val nowForHighlight = System.currentTimeMillis()
             val upcoming = day?.let { d -> rows.mapNotNull { (key, _, view) ->
