@@ -29,8 +29,8 @@
  async function init(){
   try{
    let sdk;
-   try {sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');}
-   catch(firstError){sdk=await import('https://esm.sh/@supabase/supabase-js@2');}
+   try {sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');}
+   catch(firstError){sdk=await import('https://esm.sh/@supabase/supabase-js@2.119.2');}
    client=sdk.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
     auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}
    });
