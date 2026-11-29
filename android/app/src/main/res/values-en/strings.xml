@@ -9,4 +9,6 @@
     <string name="prayer_isha">Isha</string>
     <string name="prayer_channel_name">Prayer reminders</string>
     <string name="prayer_channel_description">Notifications for the five daily prayers</string>
+    <string name="prayer_test_title">Reminder sound test</string>
+    <string name="prayer_test_body">This is a test, not a prayer time. Sound depends on your Android settings.</string>
 </resources>

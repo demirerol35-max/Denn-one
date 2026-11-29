@@ -1,6 +1,6 @@
 # Deen One — Android prayer reminders
 
-The `android/` directory is a buildable Kotlin/Gradle WebView application. It targets SDK 35 (minimum SDK 26), uses Java 17 and currently reports version `0.1.2-dev` (version code 3).
+The `android/` directory is a buildable Kotlin/Gradle WebView application. It targets SDK 35 (minimum SDK 26), uses Java 17 and currently reports version `0.1.3-dev` (version code 4).
 
 ## Build and validation
 
@@ -25,6 +25,14 @@ Automated compilation and JVM tests do not verify delivery on a physical phone. 
 - `AlarmManager` delivers native reminders outside the WebView. Exact-alarm access is checked; without it, the fallback can be delayed. Native preferences retain the schedule, and receivers restore it after reboot, an app update, time/time-zone changes or exact-alarm permission changes.
 - Notification delivery checks that the broadcast still matches the stored prayer and time, checks permission, and suppresses repeated delivery of that instant. Native notification text is available in French, English, Turkish, German and Arabic.
 - Bridge acknowledgements include `type`, `ok`, `enabled`, `hasSchedule`, `notificationPermissionGranted` and `exactAlarmsAllowed`. `hasSchedule` means future prayer times are stored, not proof of successful delivery on the device.
+
+## Sound diagnostics
+
+The `soundSettings` bridge message opens Android settings for the existing prayer channel. `testNotification` posts an explicitly labelled test on that same channel, with its own ID and a 30-second display timeout. It neither enables reminders nor changes prayer schedules or delivery deduplication. MainActivity accepts tests only while its WebView has focus and limits them to one per five seconds.
+
+Bridge replies advertise `soundControlsAvailable` and a `sound` object with channel sound availability, phone ringer mode, notification volume and Do Not Disturb. These are configuration checks, not proof of audible output (Bluetooth routing, device policy and other system conditions can still affect playback). No volume, silent-mode or Do Not Disturb settings are changed by the app.
+
+The web controls remain compatible with older APKs: unsupported native actions stay hidden, and Android sound instructions plus the distinction between in-app Adhan and background notification sound remain visible. New controls require the `0.1.3-dev` APK.
 
 ## Remaining device checks and limits
 

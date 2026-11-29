@@ -118,3 +118,68 @@ test('Home renews the native GPS week on the next local day', async ({ page }) =
   expect((await weeks(page))[1].payload.days[6].date).toBe('2026-12-05');
   await expect(page.locator('#prayer')).toBeHidden();
 });
+
+const nativeState = {type:'status',ok:true,enabled:true,hasSchedule:true,notificationPermissionGranted:true,exactAlarmsAllowed:true,soundControlsAvailable:true,sound:{channelSoundEnabled:true,ringerMode:'normal',notificationVolume:5,doNotDisturb:false}};
+async function showNativeState(page, state = nativeState) {
+  await setup(page, {mode:'manual'});
+  await page.addInitScript(() => localStorage.setItem('deen-app-language','fr'));
+  await page.route('https://api.aladhan.com/**', route => reply(route));
+  await page.goto(url);
+  await page.evaluate(state => {
+    document.querySelector('#prayer').hidden=false;
+    window.DeenOneAndroid.onmessage({data:JSON.stringify(state)});
+  },state);
+}
+
+test('native sound diagnostics identify mute, vibrate, zero volume and Do Not Disturb', async ({page}) => {
+  await showNativeState(page,{...nativeState,sound:{channelSoundEnabled:false,ringerMode:'vibrate',notificationVolume:0,doNotDisturb:true}});
+  await expect(page.locator('#deen-android-sound-state')).toContainText('désactivé dans Android');
+  await expect(page.locator('#deen-android-sound-state')).toContainText('mode vibreur');
+  await expect(page.locator('#deen-android-sound-state')).toContainText('volume des notifications est à zéro');
+  await expect(page.locator('#deen-android-sound-state')).toContainText('Ne pas déranger');
+  await page.locator('#deen-android-reminders-sound').click();
+  await expect.poll(() => page.evaluate(() => window.nativeMessages.at(-1)?.type)).toBe('soundSettings');
+});
+
+test('sound test requests a native notification without enabling reminders and waits for confirmation', async ({page}) => {
+  await showNativeState(page,{...nativeState,enabled:false});
+  await page.locator('#deen-android-reminders-test').click();
+  await expect(page.locator('#deen-android-test-result')).toContainText('Envoi');
+  expect(await page.evaluate(() => window.nativeMessages.filter(x=>x.type==='enable'))).toEqual([]);
+  expect(await page.evaluate(() => window.nativeMessages.filter(x=>x.type==='testNotification'))).toHaveLength(1);
+  await page.evaluate(state => window.DeenOneAndroid.onmessage({data:JSON.stringify({...state,type:'testNotification',ok:false,enabled:false})}),nativeState);
+  await expect(page.locator('#deen-android-test-result')).toContainText('n’a pas pu être envoyé');
+  await expect(page.locator('#deen-android-test-result')).not.toContainText('test envoyée');
+});
+
+test('older APKs retain reminder controls and get sound guidance without unsupported test buttons', async ({page}) => {
+  const {soundControlsAvailable,sound,...oldState}=nativeState;
+  await showNativeState(page,oldState);
+  await expect(page.locator('#deen-android-reminders-toggle')).toBeEnabled();
+  await expect(page.locator('#deen-android-reminders-test')).toBeHidden();
+  await expect(page.locator('#deen-android-reminders-sound')).toBeHidden();
+  await expect(page.locator('#deen-android-reminders')).toContainText('paramètres Android');
+  await expect(page.locator('#deen-android-reminders')).toContainText('rappels en arrière-plan utilisent le son Android');
+});
+
+test('sound diagnostics and actions follow all five interface languages', async ({page}) => {
+  await showNativeState(page,{...nativeState,sound:{...nativeState.sound,ringerMode:'silent'}});
+  for(const [language,label,message] of [
+    ['tr','Hatırlatma sesini dene','Telefon sessiz modda'],
+    ['en','Test reminder sound','phone is in silent mode'],
+    ['de','Erinnerungston testen','Telefon ist im Lautlosmodus'],
+    ['ar','اختبار صوت التذكير','الهاتف في الوضع الصامت'],
+    ['fr','Tester le son du rappel','téléphone est en mode silencieux']
+  ]){
+    await page.locator('#app-language').evaluate((select,language)=>{select.value=language;select.dispatchEvent(new Event('change',{bubbles:true}))},language);
+    await expect(page.locator('#deen-android-reminders-test')).toHaveText(label);
+    await expect(page.locator('#deen-android-sound-state')).toContainText(message);
+  }
+});
+
+test('blocked native permission is shown as blocked and sound testing is disabled', async ({page}) => {
+  await showNativeState(page,{...nativeState,notificationPermissionGranted:false});
+  await expect(page.locator('#deen-android-reminders-state')).toContainText('Rappels bloqués');
+  await expect(page.locator('#deen-android-reminders-test')).toBeDisabled();
+  await expect(page.locator('#deen-android-reminders-sound')).toBeEnabled();
+});

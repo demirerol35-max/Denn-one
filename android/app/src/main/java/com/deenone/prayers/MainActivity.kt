@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private val notificationRequestCode = 1402
     private var notificationConsentPending = false
     private var reminderDialogOpen = false
+    private var lastNotificationTestAt: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -210,6 +211,25 @@ class MainActivity : Activity() {
                         refreshReminderStatusInWebView()
                         true
                     }
+                    "testNotification" -> {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        val previous = lastNotificationTestAt
+                        if (!webView.hasWindowFocus() || (previous != null && now - previous < 5_000L)) false
+                        else {
+                            lastNotificationTestAt = now
+                            PrayerAlarms.testNotification(this)
+                        }
+                    }
+                    "soundSettings" -> runCatching {
+                        startActivity(PrayerAlarms.soundSettingsIntent(this))
+                        true
+                    }.getOrElse {
+                        runCatching {
+                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                            true
+                        }.getOrDefault(false)
+                    }
                     "status" -> true
                     else -> false
                 }
@@ -221,6 +241,8 @@ class MainActivity : Activity() {
                         .put("notificationPermissionGranted",
                             PrayerAlarms.notificationsAllowed(this))
                         .put("exactAlarmsAllowed", PrayerAlarms.exactAlarmsAllowed(this))
+                        .put("soundControlsAvailable", true)
+                        .put("sound", PrayerAlarms.soundStatus(this))
                         .toString()
                 )
             }

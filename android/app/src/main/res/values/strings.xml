@@ -9,4 +9,6 @@
     <string name="prayer_isha">Icha</string>
     <string name="prayer_channel_name">Rappels de prière</string>
     <string name="prayer_channel_description">Notifications des cinq prières quotidiennes</string>
+    <string name="prayer_test_title">Test du son des rappels</string>
+    <string name="prayer_test_body">Ceci est un test, pas un horaire de prière. Le son dépend de vos réglages Android.</string>
 </resources>

@@ -1,6 +1,6 @@
 # Deen One — Android release and prayer notification checklist
 
-Status: **Android native source and a user-supplied debug APK identified; on-device alarm behavior not yet validated**. The repository includes an `android/` Kotlin/Gradle application targeting SDK 35 (`0.1.2-dev`). The uploaded `app-debug.apk` contains `PrayerScheduleCoordinator`, `PrayerRescheduleReceiver`, and `DeenOneAndroid` classes. Do not treat green browser tests as proof that prayer alarms work after the app is closed.
+Status: **Android native source and a user-supplied debug APK identified; one prayer notification reported on the device; sound still absent and full device matrix incomplete**. The repository includes an `android/` Kotlin/Gradle application targeting SDK 35 (`0.1.2-dev`). The uploaded `app-debug.apk` contains `PrayerScheduleCoordinator`, `PrayerRescheduleReceiver`, and `DeenOneAndroid` classes. Do not treat green browser tests as proof that prayer alarms work after the app is closed.
 
 ## Current web implementation
 - `service-worker.js` receives **push events**, validates prayer names and a limited delivery window, suppresses duplicate notifications, and routes notification clicks to `vision.html#prayer`.
@@ -13,6 +13,11 @@ The APK uses native `AlarmManager` alarms, `PrayerAlarmReceiver`, and persisted 
 The WebView loads the published Pages site, including when the APK is built from a PR. The web Home renewal fix is delivered separately in [PR #9](https://github.com/demirerol35-max/Denn-one/pull/9), so an existing compatible APK can receive it after web deployment. A branch-only web correction cannot be tested simply by downloading that branch's APK.
 
 The native schedule covers at most seven downloaded days. There is no network renewal while the app stays closed indefinitely. Reopen online to renew; test actual alarm delivery independently of the web schedule bridge.
+
+## Device report — 29 November 2026
+The user reports that a prayer notification arrives on the Samsung phone with the 28 November test APK, but without sound. This confirms one delivery only: the prayer, application state, restart/Doze behavior and phone sound settings were not specified. Do not mark the full acceptance matrix complete.
+
+Version `0.1.3-dev` adds a user-triggered notification on the same prayer channel, channel sound settings, and read-only checks for a muted channel, silent/vibrate phone mode, notification volume and Do Not Disturb. Test notifications do not change saved schedules, enable reminders or consume prayer delivery markers. Existing channel preferences are preserved; this does not implement full background Adhan playback.
 
 ## Device acceptance checklist
 - [x] Locate Android source: `android/app/build.gradle.kts` and `android/app/src/main/java/com/deenone/prayers/` (version `0.1.2-dev`). Uploaded debug APK inspected; Gradle plugin metadata reports 8.7.3.
