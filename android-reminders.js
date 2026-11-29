@@ -38,7 +38,7 @@
   ar:{test:'اختبار صوت التذكير',settings:'ضبط الصوت في أندرويد',sent:'تم إرسال إشعار تجريبي. تحقق من الصوت على هاتفك.',failed:'تعذر إرسال الاختبار. تحقق من أذونات أندرويد وأعد المحاولة.',settingsFailed:'افتح إعدادات أندرويد ثم إشعارات Deen One.',waiting:'جارٍ إرسال إشعار تجريبي…',muted:'صوت التذكيرات معطل في أندرويد.',silent:'الهاتف في الوضع الصامت.',vibrate:'الهاتف في وضع الاهتزاز.',volume:'مستوى صوت الإشعارات صفر.',dnd:'وضع عدم الإزعاج مفعل وقد يكتم الصوت.',ready:'تم ضبط صوت أندرويد للتذكيرات.',legacy:'في إعدادات أندرويد، افتح إشعارات Deen One وتحقق من صوت «تذكيرات الصلاة».',adhan:'يعمل صوت الأذان المختار هنا فقط عندما يبقى التطبيق نشطاً. تستخدم تذكيرات الخلفية صوت أندرويد.',blocked:'التذكيرات محظورة: اسمح بالإشعارات في أندرويد.'}
  };
  let enabled=false,snapshot=null,lastResult=null,pendingTest=false,testAvailableAt=0,testTimer;
- const lang=()=>localStorage.getItem('deen-app-language')||'fr';
+ const lang=()=>document.getElementById('app-language')?.value||localStorage.getItem('deen-app-language')||'fr';
  const labels=()=>translations[lang()]||translations.fr;
  const words=()=>soundWords[lang()]||soundWords.fr;
  const send=type=>bridge.postMessage(JSON.stringify({type}));

@@ -1,6 +1,6 @@
 # Deen One — Android release and prayer notification checklist
 
-Status: **Android native source and a user-supplied debug APK identified; one prayer notification reported on the device; sound still absent and full device matrix incomplete**. The repository includes an `android/` Kotlin/Gradle application targeting SDK 35 (`0.1.2-dev`). The uploaded `app-debug.apk` contains `PrayerScheduleCoordinator`, `PrayerRescheduleReceiver`, and `DeenOneAndroid` classes. Do not treat green browser tests as proof that prayer alarms work after the app is closed.
+Status: **Android native source and a user-supplied debug APK identified; one prayer notification reported on the device; sound still absent and full device matrix incomplete**. The repository includes an `android/` Kotlin/Gradle application targeting SDK 35 (`0.1.3-dev`). The uploaded `app-debug.apk` contains `PrayerScheduleCoordinator`, `PrayerRescheduleReceiver`, and `DeenOneAndroid` classes. Do not treat green browser tests as proof that prayer alarms work after the app is closed.
 
 ## Current web implementation
 - `service-worker.js` receives **push events**, validates prayer names and a limited delivery window, suppresses duplicate notifications, and routes notification clicks to `vision.html#prayer`.

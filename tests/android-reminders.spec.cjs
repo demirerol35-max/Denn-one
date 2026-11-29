@@ -163,6 +163,8 @@ test('older APKs retain reminder controls and get sound guidance without unsuppo
 });
 
 test('sound diagnostics and actions follow all five interface languages', async ({page}) => {
+  // Language changes require the same explicit confirmation as the real UI.
+  page.on('dialog',dialog=>dialog.accept());
   await showNativeState(page,{...nativeState,sound:{...nativeState.sound,ringerMode:'silent'}});
   for(const [language,label,message] of [
     ['tr','Hatırlatma sesini dene','Telefon sessiz modda'],
@@ -172,6 +174,7 @@ test('sound diagnostics and actions follow all five interface languages', async 
     ['fr','Tester le son du rappel','téléphone est en mode silencieux']
   ]){
     await page.locator('#app-language').evaluate((select,language)=>{select.value=language;select.dispatchEvent(new Event('change',{bubbles:true}))},language);
+    await expect(page.locator('#app-language')).toHaveValue(language);
     await expect(page.locator('#deen-android-reminders-test')).toHaveText(label);
     await expect(page.locator('#deen-android-sound-state')).toContainText(message);
   }
