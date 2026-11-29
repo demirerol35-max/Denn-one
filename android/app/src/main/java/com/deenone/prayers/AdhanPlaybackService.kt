@@ -7,12 +7,13 @@ import android.media.MediaPlayer
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 
-/** Native playback foundation. Not connected to scheduled alarms until explicit opt-in is implemented. */
+/** Native playback for explicitly enabled full Adhan reminders. */
 class AdhanPlaybackService : Service() {
     private var player: MediaPlayer? = null
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != "play") { stopSelf(); return START_NOT_STICKY }
+        if (!getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getBoolean("full_adhan", false)) { stopSelf(); return START_NOT_STICKY }
         val audio = getSystemService(android.media.AudioManager::class.java)
         if (audio.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) { stopSelf(); return START_NOT_STICKY }
         val manager = getSystemService(NotificationManager::class.java)

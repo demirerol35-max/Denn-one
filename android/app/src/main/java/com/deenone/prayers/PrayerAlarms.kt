@@ -215,5 +215,20 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         if (!PrayerAlarms.notificationsAllowed(context)) return
         if (!PrayerScheduleCoordinator.claimDelivery(context, prayer, expectedAt)) return
         PrayerAlarms.notifyPrayer(context, prayer)
+        val prefs = context.getSharedPreferences("deen_native_prayers", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("full_adhan", false) &&
+            System.currentTimeMillis() - expectedAt <= 120_000L) {
+            val audio = context.getSystemService(android.media.AudioManager::class.java)
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (audio.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL &&
+                manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
+                // Android can deny a foreground-service start from an inexact alarm.
+                // The standard notification above remains the fallback.
+                runCatching {
+                    ContextCompat.startForegroundService(context,
+                        Intent(context, AdhanPlaybackService::class.java).setAction("play"))
+                }
+            }
+        }
     }
 }
