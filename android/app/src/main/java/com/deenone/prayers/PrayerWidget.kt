@@ -90,6 +90,16 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) textIds.addAll(listOf(R.id.widget_next, R.id.widget_countdown))
             if (layout == R.layout.prayer_widget_royal) textIds.add(R.id.widget_clock)
             textIds.forEach { views.setTextColor(it, fg) }
+            val nowForHighlight = System.currentTimeMillis()
+            val upcoming = day?.let { d -> rows.mapNotNull { (key, _, view) ->
+                d.timings[key]?.let { time -> view to PrayerInstant.epochMillis(d.date, time, d.timezone) }
+            }.filter { it.second > nowForHighlight }.minByOrNull { it.second } }
+            val accent = when (theme) { 1 -> 0xFF8CDEC0.toInt(); 2 -> 0xFF126047.toInt(); else -> 0xFFFFD16B.toInt() }
+            if (layout != R.layout.prayer_widget_next) rows.forEach { (_, _, view) ->
+                views.setInt(view, "setBackgroundColor", if (view == upcoming?.first) (accent and 0x00FFFFFF) or 0x26000000 else 0)
+                if (view == upcoming?.first) views.setTextColor(view, accent)
+            }
+            if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) views.setTextColor(R.id.widget_next, accent)
             views.setOnClickPendingIntent(R.id.widget_settings, PendingIntent.getActivity(context, id,
                 Intent(context, PrayerWidgetSettings::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
