@@ -172,7 +172,17 @@ object PrayerAlarms {
             "Isha" -> context.getString(R.string.prayer_isha)
             else -> return
         }
-        val notification = NotificationCompat.Builder(context, CHANNEL)
+        val mode = PrayerReminderMode.mode(context, prayer)
+        if (mode == 4) return
+        val channel = if (mode == 3) "deen_prayer_vibration" else CHANNEL
+        if (mode == 3) {
+            val vibration = NotificationChannel(channel, "Deen One · Vibration", NotificationManager.IMPORTANCE_HIGH)
+            vibration.setSound(null, null)
+            vibration.enableVibration(true)
+            vibration.vibrationPattern = longArrayOf(0, 250, 150, 250)
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(vibration)
+        }
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.deen_one_notification)
             .setColor(0xFF075D55.toInt())
             .setContentTitle(context.getString(R.string.prayer_notification_title, localizedPrayer))
@@ -217,8 +227,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         if (!PrayerScheduleCoordinator.claimDelivery(context, prayer, expectedAt)) return
         ReminderHistory.add(context, "alarm", prayer + " · " + ((System.currentTimeMillis() - expectedAt) / 1000) + " s")
         PrayerAlarms.notifyPrayer(context, prayer)
-        val prefs = context.getSharedPreferences("deen_native_prayers", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("full_adhan", false) &&
+        if (PrayerReminderMode.mode(context, prayer) == 2 &&
             System.currentTimeMillis() - expectedAt <= 120_000L) {
             val audio = context.getSystemService(android.media.AudioManager::class.java)
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -228,7 +237,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 // The standard notification above remains the fallback.
                 runCatching {
                     ContextCompat.startForegroundService(context,
-                        Intent(context, AdhanPlaybackService::class.java).setAction("play"))
+                        Intent(context, AdhanPlaybackService::class.java).setAction("play").putExtra("prayer", prayer))
                 }
             }
         }

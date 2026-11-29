@@ -20,7 +20,7 @@ class AdhanPlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != "play") { stopSelf(); return START_NOT_STICKY }
-        if (!getSharedPreferences("deen_native_prayers", MODE_PRIVATE).getBoolean("full_adhan", false)) { stopSelf(); return START_NOT_STICKY }
+        if (PrayerReminderMode.mode(this, intent.getStringExtra("prayer")) != 2) { stopSelf(); return START_NOT_STICKY }
         val audio = getSystemService(android.media.AudioManager::class.java)
         if (audio.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) { stopSelf(); return START_NOT_STICKY }
         val manager = getSystemService(NotificationManager::class.java)

@@ -293,6 +293,33 @@ class MainActivity : Activity() {
                             }.setNegativeButton(words[6], null).show()
                         true
                     }
+                    "prayerModes" -> {
+                        val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
+                        val words = when (request.optString("language")) {
+                            "tr" -> arrayOf("Namaz hatırlatmaları", "Varsayılan", "Bildirim", "Ezan", "Titreşim", "Kapalı", "Kaydet", "İptal")
+                            "de" -> arrayOf("Gebetserinnerungen", "Standard", "Benachrichtigung", "Adhan", "Vibration", "Aus", "Speichern", "Abbrechen")
+                            "ar" -> arrayOf("تذكيرات الصلاة", "افتراضي", "إشعار", "أذان", "اهتزاز", "إيقاف", "حفظ", "إلغاء")
+                            "en" -> arrayOf("Prayer reminders", "Default", "Notification", "Adhan", "Vibration", "Off", "Save", "Cancel")
+                            else -> arrayOf("Rappels par prière", "Par défaut", "Notification", "Adhan", "Vibration", "Désactivé", "Enregistrer", "Annuler")
+                        }
+                        val layout = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(32, 16, 32, 16) }
+                        val choices = PrayerReminderMode.prayers.map { prayer ->
+                            layout.addView(android.widget.TextView(this).apply { text = prayer })
+                            android.widget.Spinner(this).apply {
+                                adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, words.slice(1..5))
+                                setSelection(prefs.getInt("mode_" + prayer, 0).coerceIn(0, 4))
+                                layout.addView(this)
+                            }
+                        }
+                        val scroll = android.widget.ScrollView(this).apply { addView(layout) }
+                        AlertDialog.Builder(this).setTitle(words[0]).setView(scroll)
+                            .setPositiveButton(words[6]) { _, _ ->
+                                val edit = prefs.edit()
+                                PrayerReminderMode.prayers.forEachIndexed { i, prayer -> edit.putInt("mode_" + prayer, choices[i].selectedItemPosition) }
+                                edit.apply()
+                            }.setNegativeButton(words[7], null).show()
+                        true
+                    }
                     "adhanVolume" -> {
                         val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
                         val words = when (request.optString("language")) {

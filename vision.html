@@ -1829,7 +1829,12 @@ const volume=document.createElement('button');volume.type='button';volume.classN
 const volumeLabels={fr:'Volume de l’Adhan',en:'Adhan volume',tr:'Ezan sesi',de:'Adhan-Lautstärke',ar:'مستوى صوت الأذان'};
 const updateVolume=()=>{volume.textContent=volumeLabels[lang()]||volumeLabels.fr};updateVolume();
 volume.onclick=()=>window.DeenOneAndroid.postMessage(JSON.stringify({type:'adhanVolume',language:lang()}));
-panel.appendChild(volume);window.addEventListener('focus',updateVolume);document.addEventListener('click',()=>queueMicrotask(updateVolume));
+panel.appendChild(volume);
+const modes=document.createElement('button');modes.type='button';modes.className='outline';modes.style.marginTop='8px';
+const modeLabels={fr:'Rappels par prière',en:'Prayer reminders',tr:'Namaz hatırlatmaları',de:'Gebetserinnerungen',ar:'تذكيرات الصلاة'};
+const updateModes=()=>{modes.textContent=modeLabels[lang()]||modeLabels.fr};updateModes();
+modes.onclick=()=>window.DeenOneAndroid.postMessage(JSON.stringify({type:'prayerModes',language:lang()}));
+panel.appendChild(modes);window.addEventListener('focus',updateModes);document.addEventListener('click',()=>queueMicrotask(updateModes));window.addEventListener('focus',updateVolume);document.addEventListener('click',()=>queueMicrotask(updateVolume));
 const battery=document.createElement('button');battery.type='button';battery.className='outline';battery.style.marginTop='8px';
 const batteryLabels={fr:'Diagnostic batterie',en:'Battery diagnostics',tr:'Pil tanılama',de:'Akku-Diagnose',ar:'تشخيص البطارية'};
 const updateBattery=()=>{battery.textContent=batteryLabels[lang()]||batteryLabels.fr};updateBattery();
