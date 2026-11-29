@@ -210,6 +210,9 @@ test('Hijri adjustment synchronizes home and calendar and persists after reload'
  await page.reload();
  await page.locator('[data-tab="calendar"]').first().evaluate(button=>button.click());
  await expect(offset).toHaveValue('2');
+ await page.locator('#app-language').evaluate(s=>{s.value='fr';s.dispatchEvent(new Event('change',{bubbles:true}))});
+ await expect(page.locator('#deen-hijri-offset-label')).toHaveText('Ajustement hégirien (jours)');
+ await page.locator('#today-button').click();
  const before=await page.locator('#month').textContent();
  await page.locator('#next').click();
  await expect(page.locator('#month')).not.toHaveText(before);
