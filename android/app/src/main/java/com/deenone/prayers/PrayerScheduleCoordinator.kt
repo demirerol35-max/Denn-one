@@ -63,6 +63,11 @@ object PrayerScheduleCoordinator {
         return true
     }
 
+    // The refresh worker uses only a validated, previously selected source.
+    // Expired timings are never reused, but their source remains available.
+    fun refreshSource(context: Context): PrayerWeekPayload.RefreshSource? =
+        storedWeek(context, allowExpired = true)?.refreshSource
+
     fun widgetDays(context: Context): List<PrayerSchedulePayload.Schedule> =
         storedWeek(context)?.days ?: listOfNotNull(widgetDay(context))
 
