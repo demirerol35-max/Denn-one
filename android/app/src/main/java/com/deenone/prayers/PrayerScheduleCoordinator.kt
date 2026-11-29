@@ -61,6 +61,7 @@ object PrayerScheduleCoordinator {
         old?.let { PrayerAlarms.cancelWeek(context, it.days.map { day -> day.date }) }
         PrayerAlarms.cancelAll(context)
         PrayerAlarms.scheduleWeek(context, week.days, isEnabled(context))
+        PrayerRefreshJob.reconcile(context)
         PrayerWidget.refresh(context)
         return true
     }
@@ -91,7 +92,7 @@ object PrayerScheduleCoordinator {
                 .put("params", org.json.JSONObject(source.params))).toString()
         // Do not overwrite a location or schedule changed while downloading.
         return synchronized(this) {
-            if (!isEnabled(context) || prefs.getString(WEEK, null) != original) false
+            if (Thread.currentThread().isInterrupted || !isEnabled(context) || prefs.getString(WEEK, null) != original) false
             else updateWeek(context, payload)
         }
     }
@@ -167,6 +168,7 @@ object PrayerScheduleCoordinator {
     fun setEnabled(context: Context, enabled: Boolean) {
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!preferences.edit().putBoolean(ENABLED, enabled).commit()) return
+        PrayerRefreshJob.reconcile(context)
         if (!enabled) {
             PrayerAlarms.cancelAll(context)
             storedWeek(context, allowExpired = true)?.let { PrayerAlarms.cancelWeek(context, it.days.map { day -> day.date }) }
@@ -180,6 +182,7 @@ object PrayerScheduleCoordinator {
      * never reuse expired times after reboot.
      */
     fun restore(context: Context): Boolean {
+        PrayerRefreshJob.reconcile(context)
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!preferences.getBoolean(ENABLED, false)) {
             PrayerAlarms.cancelAll(context)
@@ -235,6 +238,7 @@ object PrayerScheduleCoordinator {
         storedWeek(context, allowExpired = true)?.let { PrayerAlarms.cancelWeek(context, it.days.map { day -> day.date }) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().remove(SCHEDULE).remove(WEEK).apply()
+        PrayerRefreshJob.reconcile(context)
         PrayerWidget.refresh(context)
     }
 }
