@@ -1,0 +1,16 @@
+(()=>{
+const home=document.getElementById('home'),anchor=document.getElementById('app-theme');if(!home||!anchor)return;
+const key='deen-home-opacity-v1';let saved=100;try{const v=localStorage.getItem(key);if(v!==null&&Number.isFinite(Number(v)))saved=Math.max(0,Math.min(100,Number(v)));}catch(e){}
+const css=document.createElement('style');css.textContent=`
+#home[data-card-opacity]:not([data-card-opacity="100"]) :is(.card,.prayer-home,.makkah-clock-card){background:color-mix(in srgb,var(--home-card-base,#fff) var(--home-card-opacity,100%),transparent)!important;text-shadow:0 1px 3px var(--home-text-shadow,#ffffff)}
+html[data-theme="dark"] #home{--home-card-base:#19312b;--home-text-shadow:#000}
+html[data-palette="royal"] #home{--home-card-base:#12483b}
+html[data-palette="red"] #home{--home-card-base:#602331}
+#home[data-card-opacity]:not([data-card-opacity="100"]) :is(.card,.prayer-home,.makkah-clock-card){color:inherit}
+`;document.head.append(css);
+function apply(v){home.dataset.cardOpacity=String(v);home.style.setProperty('--home-card-opacity',v+'%');}apply(saved);
+const words={fr:['Opacité des cartes','Enregistrer','Annuler','Impossible de sauvegarder'],en:['Card opacity','Save','Cancel','Unable to save'],tr:['Kart opaklığı','Kaydet','İptal','Kaydedilemedi'],de:['Kartendeckkraft','Speichern','Abbrechen','Speichern fehlgeschlagen'],ar:['عتامة البطاقات','حفظ','إلغاء','تعذر الحفظ']};
+let draft=saved;const panel=document.createElement('details');panel.className='card';anchor.insertAdjacentElement('afterend',panel);
+function render(){const w=words[document.documentElement.lang.split('-')[0]]||words.fr;panel.replaceChildren();const title=document.createElement('summary');title.textContent=w[0];panel.append(title);const range=document.createElement('input');range.type='range';range.min='0';range.max='100';range.step='5';range.value=String(draft);range.style.width='100%';range.setAttribute('aria-label',w[0]);const value=document.createElement('output');const preview=document.createElement('div');preview.style.cssText='padding:16px;border-radius:12px;background:repeating-conic-gradient(#b99b50 0% 25%,#174437 0% 50%) 0 0/32px 32px';const tile=document.createElement('div');tile.style.cssText='padding:20px;border-radius:12px;color:white;text-shadow:0 1px 4px black;border:1px solid #ffffff66';tile.textContent='Deen One';preview.append(tile);function paint(){value.textContent=draft+'%';tile.style.backgroundColor='rgba(7,62,53,'+draft/100+')';}range.oninput=()=>{draft=Number(range.value);paint();};const status=document.createElement('p');status.className='note';status.setAttribute('role','status');const save=document.createElement('button');save.type='button';save.className='btn';save.textContent=w[1];save.onclick=()=>{try{localStorage.setItem(key,String(draft));saved=draft;apply(saved);status.textContent='✓';}catch(e){status.textContent=w[3];}};const cancel=document.createElement('button');cancel.type='button';cancel.className='outline';cancel.textContent=w[2];cancel.onclick=()=>{draft=saved;render();};panel.append(range,value,preview,save,cancel,status);paint();}
+render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+})();
