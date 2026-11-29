@@ -63,6 +63,9 @@ object PrayerScheduleCoordinator {
         return true
     }
 
+    fun widgetDays(context: Context): List<PrayerSchedulePayload.Schedule> =
+        storedWeek(context)?.days ?: listOfNotNull(widgetDay(context))
+
     fun widgetDay(context: Context): PrayerSchedulePayload.Schedule? {
         fun today(day: PrayerSchedulePayload.Schedule) =
             day.date == java.time.LocalDate.now(java.time.ZoneId.of(day.timezone))
