@@ -447,6 +447,35 @@ class MainActivity : Activity() {
                             .setNegativeButton(words[3], null).create()
                         dialog.setOnDismissListener { releasePreview() }
                         dialog.show()
+                        val fajrWords = when (lang) {
+                            "tr" -> arrayOf("Sabah ezanı", "Genel ezanı kullan")
+                            "de" -> arrayOf("Fajr-Adhan", "Standard-Adhan verwenden")
+                            "ar" -> arrayOf("أذان الفجر", "استخدام الأذان العام")
+                            "en" -> arrayOf("Fajr Adhan", "Use general Adhan")
+                            else -> arrayOf("Adhan du Fajr", "Utiliser l’Adhan général")
+                        }
+                        val fajrButton = Button(this).apply {
+                            text = fajrWords[0]
+                            setOnClickListener {
+                                releasePreview()
+                                val choices = listOf(-1) + (0 until AdhanVoices.COUNT).toList() +
+                                    (if (AdhanCache.hasCustom(this@MainActivity)) listOf(AdhanCache.CUSTOM) else emptyList())
+                                val names = arrayOf(fajrWords[1]) + AdhanVoices.labels(words[2]) +
+                                    (if (AdhanCache.hasCustom(this@MainActivity)) arrayOf(customLabel) else emptyArray<String>())
+                                var choice = choices.indexOf(prefs.getInt("adhan_fajr_voice", -1)).coerceAtLeast(0)
+                                AlertDialog.Builder(this@MainActivity).setTitle(fajrWords[0])
+                                    .setSingleChoiceItems(names, choice) { _, which -> choice = which }
+                                    .setPositiveButton(labels[1]) { _, _ ->
+                                        val voice = choices[choice]
+                                        prefs.edit().putInt("adhan_fajr_voice", voice).apply()
+                                        if (voice in 0 until AdhanVoices.COUNT) {
+                                            val app = applicationContext
+                                            Thread { AdhanCache.download(app, voice) }.start()
+                                        }
+                                    }.setNegativeButton(words[3], null).show()
+                            }
+                        }
+                        dialog.listView.addFooterView(fajrButton, null, false)
                         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                             if (preview != null) { releasePreview() }
                             else if (selected > 0 && selected != replaceChoice && (selected != customChoice || existingCustom)) {
