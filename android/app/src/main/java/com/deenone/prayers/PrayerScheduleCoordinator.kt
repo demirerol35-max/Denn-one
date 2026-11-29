@@ -18,6 +18,7 @@ object PrayerScheduleCoordinator {
      * Accepts a validated daily schedule and replaces the previous day's alarms.
      * Returns false for malformed payloads; never stores invalid data.
      */
+    @Synchronized
     fun update(context: Context, payload: String): Boolean {
         val parsed = PrayerSchedulePayload.parse(payload) ?: return false
         // Never replace a valid future schedule with an expired one.
@@ -48,6 +49,7 @@ object PrayerScheduleCoordinator {
                 PrayerWeekPayload.parse(it, requireToday = false, allowExpired = allowExpired)
             }
 
+    @Synchronized
     fun updateWeek(context: Context, payload: String): Boolean {
         val week = PrayerWeekPayload.parse(payload) ?: return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -67,6 +69,32 @@ object PrayerScheduleCoordinator {
     // Expired timings are never reused, but their source remains available.
     fun refreshSource(context: Context): PrayerWeekPayload.RefreshSource? =
         storedWeek(context, allowExpired = true)?.refreshSource
+
+    /** Fetch a complete replacement batch off the UI thread. Keep old alarms on failure. */
+    fun refreshFromNetwork(context: Context): Boolean {
+        if (!isEnabled(context)) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val original = prefs.getString(WEEK, null) ?: return false
+        val week = PrayerWeekPayload.parse(original, requireToday = false, allowExpired = true) ?: return false
+        val source = week.refreshSource ?: return false
+        val today = java.time.LocalDate.now(java.time.ZoneId.of(week.timezone))
+        val days = org.json.JSONArray()
+        val location = week.days.last()
+        for (offset in 0L..6L) {
+            val day = PrayerRefreshClient.fetchDay(source, today.plusDays(offset), week.timezone) ?: return false
+            location.city?.let { day.put("city", it) }
+            location.qibla?.let { day.put("qibla", it) }
+            days.put(day)
+        }
+        val payload = org.json.JSONObject().put("timezone", week.timezone).put("days", days)
+            .put("refreshSource", org.json.JSONObject().put("endpoint", source.endpoint)
+                .put("params", org.json.JSONObject(source.params))).toString()
+        // Do not overwrite a location or schedule changed while downloading.
+        return synchronized(this) {
+            if (!isEnabled(context) || prefs.getString(WEEK, null) != original) false
+            else updateWeek(context, payload)
+        }
+    }
 
     fun widgetDays(context: Context): List<PrayerSchedulePayload.Schedule> =
         storedWeek(context)?.days ?: listOfNotNull(widgetDay(context))
@@ -135,6 +163,7 @@ object PrayerScheduleCoordinator {
         return preferences.edit().putLong(key, expectedAt).commit()
     }
 
+    @Synchronized
     fun setEnabled(context: Context, enabled: Boolean) {
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!preferences.edit().putBoolean(ENABLED, enabled).commit()) return
@@ -200,6 +229,7 @@ object PrayerScheduleCoordinator {
         return true
     }
 
+    @Synchronized
     fun clear(context: Context) {
         PrayerAlarms.cancelAll(context)
         storedWeek(context, allowExpired = true)?.let { PrayerAlarms.cancelWeek(context, it.days.map { day -> day.date }) }
