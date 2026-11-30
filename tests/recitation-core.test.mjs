@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RecitationAttempt, selectPassage, readHistory, saveResult, teacherReview, progression, HISTORY_KEY} from '../recitation-core.mjs';
+const ref=(word,ayah=1)=>({surah:112,ayah,word});
+const event=(word,options={})=>({type:'position',state:'locked',expected:ref(word),observed:[{word:ref(word)}],...options});
+const make=(mode='memorization')=>new RecitationAttempt({surah:112,counts:[4,2,4,5],mode,now:100,id:'attempt'});
+const error=(state='confirmed',timeMs=1)=>({type:'checker',id:'e',errorClass:'wrong_word',state,location:ref(2),timeMs});
+const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}};
+test('exact direct WordRef match is required, including when expected.word is a number',()=>{
+ const a=make();assert.equal(a.position(event(2,{expected:ref(1)})),null);assert.equal(a.summary().recognized,0);
+ assert.deepEqual(a.position(event(2)),ref(2));assert.equal(a.summary().recognized,1);
+});
+test('holds, uncertain, missing, cross-surah and invalid coordinates never reveal or count',()=>{
+ for(const e of [event(1,{state:'ambiguous'}),event(1,{hold:'start'}),event(1,{spanHold:true}),event(1,{observed:[]}),event(99),event(1,{expected:{surah:1,ayah:1,word:1}})]) assert.equal(make().position(e),null);
+});
+test('repeated callbacks and skipped words never inflate progress',()=>{
+ const a=make();for(const w of [1,1,4,4])a.position(event(w));assert.equal(a.summary().recognized,2);assert.equal(a.summary().coverage,13);
+ assert.equal(a.summary().complete,false);
+});
+test('checker lifecycle deduplicates, records corrections, discards stale and uncertain accusations',()=>{
+ const a=make();a.checker(error());a.checker(error());assert.equal(a.summary().activeErrors,1);
+ a.checker(error('resolved',3));a.checker(error('confirmed',2));assert.equal(a.summary().activeErrors,0);assert.equal(a.summary().corrections,1);
+ a.checker(error('uncertain',4));assert.equal(a.summary().corrections,0);
+ assert.equal(a.checker({...error(),id:'outside',location:ref(5)}),false);
+});
+test('silence is unassessed; hints do not count as recited; partial passage cannot receive 100',()=>{
+ const a=make('exam');assert.equal(a.summary().score,null);a.hint(ref(1));assert.equal(a.summary().recognized,0);
+ a.position(event(1));assert.equal(a.summary().score,0);a.position(event(4));assert.equal(a.summary().score,7);
+});
+test('finishing is idempotent and late callbacks cannot mutate the saved result',()=>{
+ const a=make();a.position(event(1));const r=a.finish('stopped',200);a.position(event(2));a.checker(error());assert.equal(a.finish('other',300),r);assert.equal(r.recognized,1);
+});
+test('range validation, continuation cue and random starts are bounded',()=>{
+ const base={surah:112,counts:[4,2,4,5],from:1,to:4,mode:'exam'};
+ assert.deepEqual(selectPassage({...base,prompt:'continue'}),{surah:112,from:2,to:4,mode:'exam',cueAyah:1});
+ assert.equal(selectPassage({...base,prompt:'random',random:()=>1}).from,4);
+ for(const from of [0,5,1.5,NaN])assert.throws(()=>selectPassage({...base,from}));
+ assert.throws(()=>selectPassage({...base,from:4,prompt:'continue'}));
+});
+test('history persists once per attempt, rejects corrupt data and reports unavailable storage',()=>{
+ const s=storage(),a=make();a.position(event(1));const r=a.finish('stopped',200);assert.equal(saveResult(s,r),true);saveResult(s,r);assert.equal(readHistory(s).length,1);
+ assert.equal(saveResult({getItem(){throw Error()},setItem(){throw Error()}},r),false);
+ s.setItem(HISTORY_KEY,'{bad');assert.deepEqual(readHistory(s),[]);
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[{id:'fake'}]}));assert.deepEqual(readHistory(s),[]);
+});
+test('teacher assessment is separate from automatic score and cannot validate silence',()=>{
+ const a=make('teacher');assert.throws(()=>teacherReview(a.finish('stopped',200),'validated',''));
+ const b=make('teacher');b.position(event(1));const r=teacherReview(b.finish('stopped',200),'review','Repeat verse 1',250);
+ assert.equal(r.teacher.note,'Repeat verse 1');assert.equal(r.score,7);assert.throws(()=>teacherReview(make().finish('stopped',200),'validated',''));
+});
+test('statistics distinguish unassessed attempts and group repeated word errors',()=>{
+ const a=make();a.position(event(1));a.checker(error());const r=a.finish('stopped',200),silent=make().finish('stopped',200);
+ const p=progression([r,{...r,id:'second'},silent],200);assert.equal(p.average,7);assert.equal(p.review[0].count,2);assert.equal(p.todayWords,2);
+});
+
+test('translations contain each key and the same placeholders in all five languages',async()=>{
+ const {TEXT,LANGUAGES,t}=await import('../recitation-i18n.mjs');
+ for(const [key,row]of Object.entries(TEXT)){
+  assert.equal(row.length,5,key);const parameters=value=>[...value.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
+  for(let i=0;i<5;i++){assert.ok(row[i].trim(),key+' '+LANGUAGES[i]);assert.deepEqual(parameters(row[i]),parameters(row[0]),key);assert.ok(t(key,{},LANGUAGES[i]));}
+ }
+});
