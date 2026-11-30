@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -6,7 +7,14 @@ const html = readFileSync(new URL('../vision.html', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No inline scripts found');
 for (const [index, script] of scripts.entries()) {
-  new vm.Script(script[1], { filename: 'vision.html inline script #' + index });
+  const filename = 'vision.html inline script #' + index;
+  const opening = script[0].slice(0, script[0].indexOf('>') + 1);
+  if (/\btype\s*=\s*["']module["']/i.test(opening)) {
+    const checked = spawnSync(process.execPath, ['--input-type=module', '--check'], {input:script[1],encoding:'utf8'});
+    assert.equal(checked.status, 0, filename + '\n' + checked.stderr);
+  } else {
+    new vm.Script(script[1], { filename });
+  }
 }
 
 const start = html.indexOf('async function fetchPrayerJson');
