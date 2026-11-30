@@ -1767,6 +1767,16 @@ function renderStudyHistory(){
   add(entry,'p',result.recognized+' / '+result.total+' · '+result.coverage+'%');
   if(result.score!==null)add(entry,'p',tr('score',{score:result.score}));
   for(const error of result.errors.filter(e=>e.state==='confirmed'))add(entry,'p',error.location.ayah+':'+error.location.word+' · '+tr(error.errorClass));
+  const exportButton=add(entry,'button',tr('export'));exportButton.type='button';exportButton.className='outline';
+  exportButton.addEventListener('click',async()=>{
+   const lines=[tr(result.mode),new Date(result.startedAt).toLocaleString(lang),result.surah+':'+result.from+'–'+result.to,result.recognized+' / '+result.total];
+   if(result.score!==null)lines.push(tr('score',{score:result.score}));
+   for(const e of result.errors.filter(e=>e.state==='confirmed'))lines.push(e.location.ayah+':'+e.location.word+' · '+tr(e.errorClass));
+   if(result.teacher)lines.push(tr(result.teacher.outcome),result.teacher.note||'');
+   const report=lines.join('\n');
+   if(navigator.share){try{await navigator.share({title:tr(result.mode),text:report});return}catch(e){if(e.name==='AbortError')return}}
+   const url=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='deen-one-recitation.txt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
   if(result.mode==='teacher'&&result.score!==null){
    add(entry,'h4',tr('teacherTitle'));
    const note=document.createElement('textarea');note.maxLength=2000;note.placeholder=tr('teacherNote');note.setAttribute('aria-label',tr('teacherNote'));note.value=result.teacher?.note||'';entry.append(note);
