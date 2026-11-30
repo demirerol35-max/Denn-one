@@ -1,0 +1,22 @@
+// Replay the public Tilawa event contract; never tests speech-model accuracy.
+module.exports = `
+export async function createTilawa() {
+  const state = window.tilawaFixture;
+  state.created++;
+  if (state.delayCreate) await new Promise(resolve => { state.releaseCreate = resolve; });
+  return {
+    startMemorization(passage) { state.passage = passage; return makeSession(); },
+    startFreeRecitation() { state.passage = null; return makeSession(); },
+    async listen() { state.listening = true; return { async stop() { state.listening = false; state.stopped++; } }; },
+    async dispose() { state.disposed++; }
+  };
+}
+function makeSession() {
+  const state = window.tilawaFixture;
+  return {
+    subscribe(fn) { state.emit = fn; return () => {}; },
+    async end() { for (const event of state.finalEvents) state.emit(event); state.ended++; },
+    dispose() {}, onEnded() { return () => {}; }
+  };
+}
+`;

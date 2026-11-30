@@ -1,0 +1,9 @@
+{
+  "name": "deen-one",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs tests/*.test.cjs push/*.test.mjs privacy/*.test.mjs",
+    "test:recitation": "playwright test --config playwright.recitation.config.cjs"
+  },
+  "devDependencies": { "@playwright/test": "1.62.1" }
+}

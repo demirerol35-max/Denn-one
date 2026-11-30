@@ -1,0 +1,9 @@
+node_modules/
+test-results/
+playwright-report/
+android/.gradle/
+android/local.properties
+android/**/build/
+*.apk
+*.jks
+*.keystore
