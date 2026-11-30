@@ -1743,7 +1743,7 @@ save.addEventListener('click',()=>{try{localStorage.setItem('deen-quran-font',$(
 window.addEventListener('beforeunload',()=>{if(pending){const q=Number(localStorage.getItem('deen-quran-font'));const u=Number(localStorage.getItem('deen-ui-size'));if(q>=24&&q<=48)$('app-arabic-size').value=String(q);if(u>=90&&u<=130)$('app-ui-size').value=String(u)}})
 })();
 </script><script type="module" id="deen-tilawa-integration">
-import {RecitationAttempt,saveResult,readHistory,progression,selectPassage} from './recitation-core.mjs';
+import {RecitationAttempt,saveResult,readHistory,progression,selectPassage,teacherReview} from './recitation-core.mjs';
 import {t as studyText,language as studyLanguage} from './recitation-i18n.mjs';
 const studyPanel=document.createElement('details');
 studyPanel.className='practice-details';
@@ -1767,6 +1767,15 @@ function renderStudyHistory(){
   add(entry,'p',result.recognized+' / '+result.total+' · '+result.coverage+'%');
   if(result.score!==null)add(entry,'p',tr('score',{score:result.score}));
   for(const error of result.errors.filter(e=>e.state==='confirmed'))add(entry,'p',error.location.ayah+':'+error.location.word+' · '+tr(error.errorClass));
+  if(result.mode==='teacher'&&result.score!==null){
+   add(entry,'h4',tr('teacherTitle'));
+   const note=document.createElement('textarea');note.maxLength=2000;note.placeholder=tr('teacherNote');note.setAttribute('aria-label',tr('teacherNote'));note.value=result.teacher?.note||'';entry.append(note);
+   const outcome=document.createElement('select');outcome.setAttribute('aria-label',tr('teacherTitle'));
+   for(const key of ['validated','review']){const opt=document.createElement('option');opt.value=key;opt.textContent=tr(key);outcome.append(opt)}
+   outcome.value=result.teacher?.outcome||'review';entry.append(outcome);
+   const save=add(entry,'button',tr('saveReview'));save.type='button';save.className='outline';
+   save.addEventListener('click',()=>{try{if(!saveResult(localStorage,teacherReview(result,outcome.value,note.value)))throw Error('save');renderStudyHistory()}catch{add(entry,'p',tr('saveFailed'))}});
+  }
  }
  add(studyBody,'p',tr('localNote'));
 }
