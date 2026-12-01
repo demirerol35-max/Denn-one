@@ -28,9 +28,7 @@
  if(!cloudConfigured){show('Compte synchronisé en préparation. Ton prénom reste enregistré sur cet appareil.');signIn.disabled=true;signUp.disabled=true;if(google)google.disabled=true;if(reset)reset.disabled=true;email.disabled=true;password.disabled=true;signOut.hidden=true;return;}
  async function init(){
   try{
-   let sdk;
-   try {sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');}
-   catch(firstError){sdk=await import('https://esm.sh/@supabase/supabase-js@2.119.2');}
+   const sdk=await import('./vendor/supabase/supabase.mjs');
    client=sdk.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
     auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}
    });
