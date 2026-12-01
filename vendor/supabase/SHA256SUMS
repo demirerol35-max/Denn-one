@@ -1,0 +1,15 @@
+904ed12f3670abcbff3874cf5a176c1f46817a65196ac4c5ea7c5da0f3a5ed21  ./build-meta.json
+735559f5a3f9751203783ceb57adb7caf200aec659544e112147a30705a6fb72  ./dependency-tree.json
+334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936  ./licenses/node_modules/@supabase/auth-js/LICENSE
+334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936  ./licenses/node_modules/@supabase/functions-js/LICENSE
+41a686069f0199ff369d7e5277d5267385cc54d9199f1efc960bacbe2e799255  ./licenses/node_modules/@supabase/phoenix/LICENSE.md
+334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936  ./licenses/node_modules/@supabase/postgrest-js/LICENSE
+334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936  ./licenses/node_modules/@supabase/realtime-js/LICENSE
+334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936  ./licenses/node_modules/@supabase/storage-js/LICENSE
+334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936  ./licenses/node_modules/@supabase/supabase-js/LICENSE
+b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681  ./licenses/node_modules/esbuild/LICENSE.md
+e6e972dba808fb9d80863fe90ca222a47710cb850f6e6e2af95cdc0d022f79bd  ./licenses/node_modules/iceberg-js/LICENSE
+210b19e543130388c68654b7497e967119ce17145f66ab7d85688fbd70f08751  ./licenses/node_modules/tslib/LICENSE.txt
+08affd4dbeabd099518181e915364f93034a1ee2c637b89a5efa0cedfa53a3f1  ./package-lock.json
+1e8b3de01e3a4082d0e36eb596d8d3fc12f5560669666709faf74d2ad186e3b7  ./package.json
+28cfd8df5384c5453af129883254c06456e71fbbd63831155209e3646871de18  ./supabase.mjs
