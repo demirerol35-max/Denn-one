@@ -60,3 +60,12 @@ test('translations contain each key and the same placeholders in all five langua
   for(let i=0;i<5;i++){assert.ok(row[i].trim(),key+' '+LANGUAGES[i]);assert.deepEqual(parameters(row[i]),parameters(row[0]),key);assert.ok(t(key,{},LANGUAGES[i]));}
  }
 });
+
+test('unnumbered basmala does not shift word coordinates; Fatiha and stop marks are preserved',async()=>{
+ const {normalizeVerseText,verseWords}=await import('../recitation-core.mjs');
+ const basmala='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+ assert.equal(normalizeVerseText(basmala+' قُلْ هُوَ ٱللَّهُ أَحَدٌ',112,1),'قُلْ هُوَ ٱللَّهُ أَحَدٌ');
+ assert.equal(normalizeVerseText(basmala,1,1),basmala);assert.equal(normalizeVerseText(basmala+' الٓمٓ',2,1),'الٓمٓ');
+ assert.equal(verseWords('قُلْ ۖ هُوَ اللَّهُ أَحَدٌ').length,4);
+ assert.equal(verseWords('قُلْ ۖ هُوَ')[0],'قُلْ ۖ');
+});

@@ -1,0 +1,22 @@
+/* Additions retain the emerald, gold and paper Mushaf palette. */
+#self-training .recitation-study { background:#103c30; color:#f1f4ed; border:1px solid #b6a57c; border-radius:18px; padding:18px; margin:16px 0; }
+#self-training .recitation-study h3 { color:#e3c78b; margin:0 0 12px; }
+#self-training .recitation-study p, #self-training .recitation-study .note { color:#e5eee7; }
+#self-training .recitation-study label, #recitation-exam-setup label, #tilawa-range label { display:block; margin-block:10px 4px; }
+#self-training .recitation-study input, #self-training .recitation-study select, #self-training .recitation-study textarea, #tilawa-range input, #recitation-exam-setup select { box-sizing:border-box; max-width:100%; width:100%; padding:10px; min-height:44px; background:#f7f2e7; color:#12372b; border:1px solid #b6a57c; border-radius:8px; }
+#self-training .recitation-study button, #recitation-exam-setup button, #recitation-hint { white-space:normal; min-height:44px; margin-block:5px; }
+#self-training .recitation-study summary { cursor:pointer; padding-block:12px; overflow-wrap:anywhere; }
+#self-training .recitation-study fieldset { min-width:0; border:1px solid #b6a57c; border-radius:10px; margin-block:12px; }
+#self-training .recitation-study progress { width:100%; accent-color:#d7b467; }
+#recitation-frequent, #recitation-result-errors { display:grid; gap:6px; }
+#recitation-cue { font-size:28px; line-height:2; color:#e3c78b; }
+#recitation-challenge { color:#e3c78b; }
+#self-training .recitation-history-row { border-top:1px solid #678876; }
+#self-training .recitation-study [hidden], #self-training [hidden] { display:none !important; }
+#practice-page .practice-word.is-tilawa-recognized { color:#13664b; background:rgba(28,143,112,.12); }
+#practice-page.tilawa-memory-active .practice-word.tilawa-memory-hidden { color:transparent!important; -webkit-text-fill-color:transparent!important; text-shadow:none!important; background:transparent!important; border-radius:5px; opacity:1; user-select:none; }
+#practice-page .practice-word.tilawa-error { outline:2px solid #b42318; outline-offset:1px; }
+#practice-page .practice-word.tilawa-omission { outline:2px dashed #b76b00; outline-offset:1px; }
+#self-training .recitation-study button:focus-visible { outline:3px solid #e3c78b; outline-offset:3px; }
+#self-training .recitation-study button:disabled { opacity:.55; }
+@media(max-width:480px) { #self-training .recitation-study { padding:14px; } #self-training .recitation-study .row { flex-wrap:wrap; } }

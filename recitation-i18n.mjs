@@ -1,6 +1,11 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ share: ['Partager le bilan','Share summary','Özeti paylaş','Auswertung teilen','مشاركة الملخص'],
+ copy: ['Copier','Copy','Kopyala','Kopieren','نسخ'],
+ copyText: ['Texte à copier et à partager','Text to copy and share','Kopyalanıp paylaşılacak metin','Text zum Kopieren und Teilen','نص للنسخ والمشاركة'],
+ copied: ['Copié','Copied','Kopyalandı','Kopiert','تم النسخ'],
+ close: ['Fermer','Close','Kapat','Schließen','إغلاق'],
  ready: ['Prêt à réciter.','Ready to recite.','Tilavete hazır.','Bereit zur Rezitation.','جاهز للتلاوة.'],
  reading: ['📖 Lecture guidée','📖 Guided reading','📖 Rehberli okuma','📖 Geführtes Lesen','📖 قراءة موجهة'],
  memorization: ['🧠 Mémorisation','🧠 Memorization','🧠 Ezber','🧠 Auswendiglernen','🧠 حفظ'],

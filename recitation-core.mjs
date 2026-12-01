@@ -83,14 +83,19 @@ export class RecitationAttempt {
     return this.finished;
   }
 }
-function isResult(r) {
-  return r && typeof r.id === 'string' && r.id.length <= 160 && MODES.includes(r.mode) &&
+export function isResult(r) {
+  return r && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 160 && MODES.includes(r.mode) &&
     Number.isInteger(r.surah) && r.surah >= 1 && r.surah <= 114 && Number.isInteger(r.from) && r.from >= 1 &&
     Number.isInteger(r.to) && r.to >= r.from && r.to <= 286 && Number.isFinite(r.startedAt) &&
     Number.isFinite(r.endedAt) && r.endedAt >= r.startedAt && Number.isFinite(r.durationMs) && r.durationMs >= 0 &&
-    Number.isInteger(r.total) && r.total > 0 && Number.isInteger(r.recognized) && r.recognized >= 0 && r.recognized <= r.total &&
+    Number.isInteger(r.total) && r.total > 0 && r.total <= 100000 && Number.isInteger(r.recognized) && r.recognized >= 0 && r.recognized <= r.total &&
+    typeof r.complete === 'boolean' && r.coverage === Math.round(100 * r.recognized / r.total) &&
     (r.score === null || Number.isFinite(r.score) && r.score >= 0 && r.score <= 100) &&
-    Number.isInteger(r.hints) && r.hints >= 0 && Array.isArray(r.errors) && r.errors.length <= 2000 &&
+    Number.isInteger(r.hints) && r.hints >= 0 && r.hints <= r.total && Array.isArray(r.errors) && r.errors.length <= 2000 &&
+    r.activeErrors === r.errors.filter(e => e?.state === 'confirmed').length &&
+    Number.isInteger(r.corrections) && r.corrections >= 0 && r.corrections <= r.errors.length &&
+    (!r.teacher || (r.mode === 'teacher' && ['validated','review'].includes(r.teacher.outcome) &&
+      typeof r.teacher.note === 'string' && r.teacher.note.length <= 2000 && Number.isFinite(r.teacher.reviewedAt))) &&
     r.errors.every(e => e && typeof e.id === 'string' && ERROR_CLASSES.includes(e.errorClass) &&
       ['confirmed','resolved','uncertain'].includes(e.state) && e.location?.surah === r.surah &&
       Number.isInteger(e.location.ayah) && e.location.ayah >= r.from && e.location.ayah <= r.to &&
@@ -129,4 +134,21 @@ export function progression(sessions, now = Date.now()) {
     todayWords: todaySessions.reduce((n,r)=>n+r.recognized,0), streak,
     review: [...review.values()].sort((a,b)=>b.count-a.count || b.lastAt-a.lastAt),
     recent: valid.slice(-7).map(r => ({ id:r.id, score:r.score, endedAt:r.endedAt })) };
+}
+
+// AlQuran Cloud prepends the unnumbered basmala to ayah 1 except in surahs 1 and 9.
+// Tilawa coordinates refer to numbered ayah words. Keep the basmala in the page header.
+const normalizeArabic = value => value.normalize('NFKD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ـ/g,'').replace(/[^\u0621-\u064A]/g,'');
+export function normalizeVerseText(text, surah, ayah) {
+  const parts = String(text).trim().split(/\s+/);
+  if (surah !== 1 && surah !== 9 && ayah === 1 && parts.length > 4 && parts.slice(0,4).map(normalizeArabic).join(' ') === 'بسم الله الرحمن الرحيم') return parts.slice(4).join(' ');
+  return parts.join(' ');
+}
+export function verseWords(text) {
+  const tokens = [];
+  for (const part of String(text).trim().split(/\s+/).filter(Boolean)) {
+    if (normalizeArabic(part)) tokens.push(part);
+    else if (tokens.length) tokens[tokens.length-1] += ' ' + part;
+  }
+  return tokens;
 }
