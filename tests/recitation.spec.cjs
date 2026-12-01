@@ -12,7 +12,7 @@ async function openPractice(page) {
   });
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.hostname === 'esm.sh' && url.pathname.includes('@tilawa/core')) return route.fulfill({ body: tilawa, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
+    if (url.hostname === '127.0.0.1' && url.pathname.endsWith('/vendor/tilawa/tilawa.mjs')) return route.fulfill({ body: tilawa, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
     if (url.hostname === 'api.alquran.cloud' && /\/surah\/112\/ar.alafasy$/.test(url.pathname)) return route.fulfill({ json: { code: 200, data: { ayahs: verses.map((text, i) => ({ text, page: 604, numberInSurah: i + 1 })) } } });
     if (url.hostname !== '127.0.0.1') return route.abort();
     return route.continue();
