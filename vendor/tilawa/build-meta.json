@@ -1,0 +1,934 @@
+{
+  "inputs": {
+    "node_modules/onnxruntime-web/dist/ort.all.bundle.min.mjs": {
+      "bytes": 869537,
+      "imports": [
+        {
+          "path": "<runtime>",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/models.js": {
+      "bytes": 3343,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/audio.js": {
+      "bytes": 4266,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/ort.js": {
+      "bytes": 706,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/models-v1.json": {
+      "bytes": 55549,
+      "imports": [],
+      "format": "esm",
+      "with": {
+        "type": "json"
+      }
+    },
+    "node_modules/@tilawa/core/dist/runtime/registry.js": {
+      "bytes": 895,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/models-v1.json",
+          "kind": "import-statement",
+          "original": "./models-v1.json",
+          "with": {
+            "type": "json"
+          }
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/capabilities.js": {
+      "bytes": 731,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/fbank.js": {
+      "bytes": 4266,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/listener.js": {
+      "bytes": 5802,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/audio.js",
+          "kind": "import-statement",
+          "original": "./audio.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/fbank.js",
+          "kind": "import-statement",
+          "original": "./fbank.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/model.js": {
+      "bytes": 11,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/wav.js": {
+      "bytes": 1929,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/align.js": {
+      "bytes": 1394,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/events.js": {
+      "bytes": 39,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/evidence.js": {
+      "bytes": 45,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/ctc.js": {
+      "bytes": 6852,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/evidence.js",
+          "kind": "import-statement",
+          "original": "./evidence.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/fuzzy.js": {
+      "bytes": 7937,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/noisy-channel.js": {
+      "bytes": 5399,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/fuzzy.js",
+          "kind": "import-statement",
+          "original": "./fuzzy.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/listener-channel.js": {
+      "bytes": 6167,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/local.js": {
+      "bytes": 6422,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/fuzzy.js",
+          "kind": "import-statement",
+          "original": "./fuzzy.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/parallel-phrases.js": {
+      "bytes": 4576,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/slot-spans.js": {
+      "bytes": 6963,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/fuzzy.js",
+          "kind": "import-statement",
+          "original": "./fuzzy.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/parallel-phrases.js",
+          "kind": "import-statement",
+          "original": "./parallel-phrases.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/tracker.js": {
+      "bytes": 70992,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/ctc.js",
+          "kind": "import-statement",
+          "original": "./ctc.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/fuzzy.js",
+          "kind": "import-statement",
+          "original": "./fuzzy.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/events.js",
+          "kind": "import-statement",
+          "original": "./events.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/evidence.js",
+          "kind": "import-statement",
+          "original": "./evidence.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/local.js",
+          "kind": "import-statement",
+          "original": "./local.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/parallel-phrases.js",
+          "kind": "import-statement",
+          "original": "./parallel-phrases.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/slot-spans.js",
+          "kind": "import-statement",
+          "original": "./slot-spans.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/checker-lexical.js": {
+      "bytes": 17465,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/fuzzy.js",
+          "kind": "import-statement",
+          "original": "./fuzzy.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/checker-swap-tail.js": {
+      "bytes": 1084,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/gap-decode.js": {
+      "bytes": 5184,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/align.js",
+          "kind": "import-statement",
+          "original": "./align.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/mushaf-marks.js": {
+      "bytes": 27169,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/ayah-ledger.js": {
+      "bytes": 1879,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/seam-excision.js": {
+      "bytes": 1836,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/ayah-ledger.js",
+          "kind": "import-statement",
+          "original": "./ayah-ledger.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/madd-drops.js": {
+      "bytes": 3070,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/parallel-phrases.js",
+          "kind": "import-statement",
+          "original": "./parallel-phrases.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/formula-slots.js": {
+      "bytes": 1827,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/parallel-phrases.js",
+          "kind": "import-statement",
+          "original": "./parallel-phrases.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/checker.js": {
+      "bytes": 140231,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/align.js",
+          "kind": "import-statement",
+          "original": "./align.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/events.js",
+          "kind": "import-statement",
+          "original": "./events.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/ctc.js",
+          "kind": "import-statement",
+          "original": "./ctc.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/fuzzy.js",
+          "kind": "import-statement",
+          "original": "./fuzzy.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/noisy-channel.js",
+          "kind": "import-statement",
+          "original": "./noisy-channel.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/listener-channel.js",
+          "kind": "import-statement",
+          "original": "./listener-channel.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/tracker.js",
+          "kind": "import-statement",
+          "original": "./tracker.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/checker-lexical.js",
+          "kind": "import-statement",
+          "original": "./checker-lexical.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/checker-swap-tail.js",
+          "kind": "import-statement",
+          "original": "./checker-swap-tail.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/gap-decode.js",
+          "kind": "import-statement",
+          "original": "./gap-decode.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/mushaf-marks.js",
+          "kind": "import-statement",
+          "original": "./mushaf-marks.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/ayah-ledger.js",
+          "kind": "import-statement",
+          "original": "./ayah-ledger.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/seam-excision.js",
+          "kind": "import-statement",
+          "original": "./seam-excision.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/parallel-phrases.js",
+          "kind": "import-statement",
+          "original": "./parallel-phrases.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/madd-drops.js",
+          "kind": "import-statement",
+          "original": "./madd-drops.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/formula-slots.js",
+          "kind": "import-statement",
+          "original": "./formula-slots.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/slot-spans.js",
+          "kind": "import-statement",
+          "original": "./slot-spans.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/seam-insertion.js": {
+      "bytes": 5091,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/reference.js": {
+      "bytes": 2689,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/index.js": {
+      "bytes": 441,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/checker.js",
+          "kind": "import-statement",
+          "original": "./checker.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/events.js",
+          "kind": "import-statement",
+          "original": "./events.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/evidence.js",
+          "kind": "import-statement",
+          "original": "./evidence.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/ctc.js",
+          "kind": "import-statement",
+          "original": "./ctc.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/seam-insertion.js",
+          "kind": "import-statement",
+          "original": "./seam-insertion.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/parallel-phrases.js",
+          "kind": "import-statement",
+          "original": "./parallel-phrases.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/gap-decode.js",
+          "kind": "import-statement",
+          "original": "./gap-decode.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/reference.js",
+          "kind": "import-statement",
+          "original": "./reference.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/tracker.js",
+          "kind": "import-statement",
+          "original": "./tracker.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/fuzzy.js",
+          "kind": "import-statement",
+          "original": "./fuzzy.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/checker-lexical.js",
+          "kind": "import-statement",
+          "original": "./checker-lexical.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/seam-insertion.js": {
+      "bytes": 6411,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/index.js",
+          "kind": "import-statement",
+          "original": "../engine/index.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/gap-decode.js": {
+      "bytes": 6026,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/index.js",
+          "kind": "import-statement",
+          "original": "../engine/index.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/listener.js",
+          "kind": "import-statement",
+          "original": "./listener.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/session.js": {
+      "bytes": 10800,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/index.js",
+          "kind": "import-statement",
+          "original": "../engine/index.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/audio.js",
+          "kind": "import-statement",
+          "original": "./audio.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/capabilities.js",
+          "kind": "import-statement",
+          "original": "./capabilities.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/seam-insertion.js",
+          "kind": "import-statement",
+          "original": "./seam-insertion.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/gap-decode.js",
+          "kind": "import-statement",
+          "original": "./gap-decode.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/listener.js",
+          "kind": "import-statement",
+          "original": "./listener.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/latency.js": {
+      "bytes": 2386,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/index.js": {
+      "bytes": 322,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/audio.js",
+          "kind": "import-statement",
+          "original": "./audio.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/capabilities.js",
+          "kind": "import-statement",
+          "original": "./capabilities.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/fbank.js",
+          "kind": "import-statement",
+          "original": "./fbank.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/listener.js",
+          "kind": "import-statement",
+          "original": "./listener.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/model.js",
+          "kind": "import-statement",
+          "original": "./model.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/ort.js",
+          "kind": "import-statement",
+          "original": "./ort.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/wav.js",
+          "kind": "import-statement",
+          "original": "./wav.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/session.js",
+          "kind": "import-statement",
+          "original": "./session.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/models.js",
+          "kind": "import-statement",
+          "original": "./models.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/registry.js",
+          "kind": "import-statement",
+          "original": "./registry.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/latency.js",
+          "kind": "import-statement",
+          "original": "./latency.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/runtime/web.js": {
+      "bytes": 5381,
+      "imports": [
+        {
+          "path": "node_modules/onnxruntime-web/dist/ort.all.bundle.min.mjs",
+          "kind": "import-statement",
+          "original": "onnxruntime-web/all"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/audio.js",
+          "kind": "import-statement",
+          "original": "./audio.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/models.js",
+          "kind": "import-statement",
+          "original": "./models.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/ort.js",
+          "kind": "import-statement",
+          "original": "./ort.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/registry.js",
+          "kind": "import-statement",
+          "original": "./registry.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/index.js",
+          "kind": "import-statement",
+          "original": "./index.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/errors.js": {
+      "bytes": 1387,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/models.js",
+          "kind": "import-statement",
+          "original": "./runtime/models.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/engine/phrases-v1.json": {
+      "bytes": 1809,
+      "imports": [],
+      "format": "esm",
+      "with": {
+        "type": "json"
+      }
+    },
+    "node_modules/@tilawa/core/dist/defaults.js": {
+      "bytes": 980,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/util.js": {
+      "bytes": 1178,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/version.js": {
+      "bytes": 149,
+      "imports": [],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/session.js": {
+      "bytes": 9111,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/audio.js",
+          "kind": "import-statement",
+          "original": "./runtime/audio.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/session.js",
+          "kind": "import-statement",
+          "original": "./runtime/session.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/defaults.js",
+          "kind": "import-statement",
+          "original": "./defaults.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/errors.js",
+          "kind": "import-statement",
+          "original": "./errors.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/util.js",
+          "kind": "import-statement",
+          "original": "./util.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/version.js",
+          "kind": "import-statement",
+          "original": "./version.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/tilawa.js": {
+      "bytes": 6659,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/index.js",
+          "kind": "import-statement",
+          "original": "./engine/index.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/engine/phrases-v1.json",
+          "kind": "import-statement",
+          "original": "./engine/phrases-v1.json",
+          "with": {
+            "type": "json"
+          }
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/registry.js",
+          "kind": "import-statement",
+          "original": "./runtime/registry.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/defaults.js",
+          "kind": "import-statement",
+          "original": "./defaults.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/errors.js",
+          "kind": "import-statement",
+          "original": "./errors.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/session.js",
+          "kind": "import-statement",
+          "original": "./session.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/util.js",
+          "kind": "import-statement",
+          "original": "./util.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "node_modules/@tilawa/core/dist/web.js": {
+      "bytes": 8141,
+      "imports": [
+        {
+          "path": "node_modules/onnxruntime-web/dist/ort.all.bundle.min.mjs",
+          "kind": "import-statement",
+          "original": "onnxruntime-web/all"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/models.js",
+          "kind": "import-statement",
+          "original": "./runtime/models.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/web.js",
+          "kind": "import-statement",
+          "original": "./runtime/web.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/audio.js",
+          "kind": "import-statement",
+          "original": "./runtime/audio.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/errors.js",
+          "kind": "import-statement",
+          "original": "./errors.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/tilawa.js",
+          "kind": "import-statement",
+          "original": "./tilawa.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/session.js",
+          "kind": "import-statement",
+          "original": "./session.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/defaults.js",
+          "kind": "import-statement",
+          "original": "./defaults.js"
+        },
+        {
+          "path": "node_modules/@tilawa/core/dist/runtime/wav.js",
+          "kind": "import-statement",
+          "original": "./runtime/wav.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "entry.mjs": {
+      "bytes": 49,
+      "imports": [
+        {
+          "path": "node_modules/@tilawa/core/dist/web.js",
+          "kind": "import-statement",
+          "original": "@tilawa/core/web"
+        }
+      ],
+      "format": "esm"
+    }
+  },
+  "outputs": {
+    "output/tilawa.mjs.LEGAL.txt": {
+      "imports": [],
+      "exports": [],
+      "inputs": {},
+      "bytes": 3345
+    },
+    "output/tilawa.mjs": {
+      "imports": [],
+      "exports": [
+        "createTilawa"
+      ],
+      "entryPoint": "entry.mjs",
+      "inputs": {
+        "node_modules/onnxruntime-web/dist/ort.all.bundle.min.mjs": {
+          "bytesInOutput": 1099340
+        },
+        "node_modules/@tilawa/core/dist/runtime/models.js": {
+          "bytesInOutput": 2933
+        },
+        "node_modules/@tilawa/core/dist/runtime/audio.js": {
+          "bytesInOutput": 3341
+        },
+        "node_modules/@tilawa/core/dist/runtime/ort.js": {
+          "bytesInOutput": 626
+        },
+        "node_modules/@tilawa/core/dist/runtime/models-v1.json": {
+          "bytesInOutput": 34642
+        },
+        "node_modules/@tilawa/core/dist/runtime/registry.js": {
+          "bytesInOutput": 666
+        },
+        "node_modules/@tilawa/core/dist/runtime/capabilities.js": {
+          "bytesInOutput": 559
+        },
+        "node_modules/@tilawa/core/dist/runtime/fbank.js": {
+          "bytesInOutput": 3482
+        },
+        "node_modules/@tilawa/core/dist/runtime/listener.js": {
+          "bytesInOutput": 4481
+        },
+        "node_modules/@tilawa/core/dist/engine/align.js": {
+          "bytesInOutput": 1180
+        },
+        "node_modules/@tilawa/core/dist/engine/events.js": {
+          "bytesInOutput": 30
+        },
+        "node_modules/@tilawa/core/dist/engine/evidence.js": {
+          "bytesInOutput": 45
+        },
+        "node_modules/@tilawa/core/dist/engine/ctc.js": {
+          "bytesInOutput": 5604
+        },
+        "node_modules/@tilawa/core/dist/engine/fuzzy.js": {
+          "bytesInOutput": 5764
+        },
+        "node_modules/@tilawa/core/dist/engine/noisy-channel.js": {
+          "bytesInOutput": 2199
+        },
+        "node_modules/@tilawa/core/dist/engine/listener-channel.js": {
+          "bytesInOutput": 6213
+        },
+        "node_modules/@tilawa/core/dist/engine/local.js": {
+          "bytesInOutput": 4442
+        },
+        "node_modules/@tilawa/core/dist/engine/parallel-phrases.js": {
+          "bytesInOutput": 2758
+        },
+        "node_modules/@tilawa/core/dist/engine/slot-spans.js": {
+          "bytesInOutput": 5394
+        },
+        "node_modules/@tilawa/core/dist/engine/tracker.js": {
+          "bytesInOutput": 46815
+        },
+        "node_modules/@tilawa/core/dist/engine/checker-lexical.js": {
+          "bytesInOutput": 12900
+        },
+        "node_modules/@tilawa/core/dist/engine/checker-swap-tail.js": {
+          "bytesInOutput": 731
+        },
+        "node_modules/@tilawa/core/dist/engine/gap-decode.js": {
+          "bytesInOutput": 3215
+        },
+        "node_modules/@tilawa/core/dist/engine/mushaf-marks.js": {
+          "bytesInOutput": 26671
+        },
+        "node_modules/@tilawa/core/dist/engine/ayah-ledger.js": {
+          "bytesInOutput": 1176
+        },
+        "node_modules/@tilawa/core/dist/engine/seam-excision.js": {
+          "bytesInOutput": 962
+        },
+        "node_modules/@tilawa/core/dist/engine/madd-drops.js": {
+          "bytesInOutput": 2702
+        },
+        "node_modules/@tilawa/core/dist/engine/formula-slots.js": {
+          "bytesInOutput": 1371
+        },
+        "node_modules/@tilawa/core/dist/engine/checker.js": {
+          "bytesInOutput": 98929
+        },
+        "node_modules/@tilawa/core/dist/engine/index.js": {
+          "bytesInOutput": 0
+        },
+        "node_modules/@tilawa/core/dist/engine/seam-insertion.js": {
+          "bytesInOutput": 3839
+        },
+        "node_modules/@tilawa/core/dist/engine/reference.js": {
+          "bytesInOutput": 1840
+        },
+        "node_modules/@tilawa/core/dist/runtime/seam-insertion.js": {
+          "bytesInOutput": 5284
+        },
+        "node_modules/@tilawa/core/dist/runtime/gap-decode.js": {
+          "bytesInOutput": 4814
+        },
+        "node_modules/@tilawa/core/dist/runtime/session.js": {
+          "bytesInOutput": 8339
+        },
+        "node_modules/@tilawa/core/dist/runtime/web.js": {
+          "bytesInOutput": 2174
+        },
+        "node_modules/@tilawa/core/dist/errors.js": {
+          "bytesInOutput": 999
+        },
+        "node_modules/@tilawa/core/dist/engine/phrases-v1.json": {
+          "bytesInOutput": 3145
+        },
+        "node_modules/@tilawa/core/dist/defaults.js": {
+          "bytesInOutput": 730
+        },
+        "node_modules/@tilawa/core/dist/util.js": {
+          "bytesInOutput": 830
+        },
+        "node_modules/@tilawa/core/dist/version.js": {
+          "bytesInOutput": 32
+        },
+        "node_modules/@tilawa/core/dist/session.js": {
+          "bytesInOutput": 6973
+        },
+        "node_modules/@tilawa/core/dist/tilawa.js": {
+          "bytesInOutput": 5282
+        },
+        "node_modules/@tilawa/core/dist/web.js": {
+          "bytesInOutput": 5493
+        },
+        "entry.mjs": {
+          "bytesInOutput": 0
+        }
+      },
+      "bytes": 1431833
+    }
+  }
+}
