@@ -27,6 +27,8 @@ jobs:
           printf "export { createClient } from '@supabase/supabase-js';\n" > entry.mjs
           ./node_modules/.bin/esbuild entry.mjs --bundle --platform=browser --format=esm --target=es2022 --legal-comments=external --outfile=output/supabase.mjs --metafile=output/build-meta.json
           node --input-type=module -e 'import fs from "node:fs"; const meta=JSON.parse(fs.readFileSync("output/build-meta.json","utf8")); for(const output of Object.values(meta.outputs)) for(const item of output.imports) if(item.external) throw new Error("External dependency: "+item.path); const sdk=await import("./output/supabase.mjs"); if(typeof sdk.createClient!=="function") throw new Error("Missing createClient export");'
+          mkdir -p output/licenses
+          node --input-type=module -e 'import fs from "node:fs"; import path from "node:path"; const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8")); for(const [dir,entry] of Object.entries(lock.packages)){if(!dir||!fs.existsSync(dir))continue; const files=fs.readdirSync(dir).filter(n=>/^(licen[cs]e|copying|notice)([._-].*)?$/i.test(n)&&fs.statSync(path.join(dir,n)).isFile()); for(const file of files){const dest=path.join("output/licenses",dir);fs.mkdirSync(dest,{recursive:true});fs.copyFileSync(path.join(dir,file),path.join(dest,file));}}'
           cp package.json package-lock.json output/
           npm ls --all --json > output/dependency-tree.json
           cd output
