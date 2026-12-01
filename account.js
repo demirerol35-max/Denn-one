@@ -56,7 +56,7 @@
     const verified=await client.auth.getUser();
     if(user?.id!==verifyingOwner)return;
     if(verified.error){show('Session détectée, mais vérification Google indisponible : reconnecte-toi si nécessaire.');}
-    else if(verified.data.user){user=verified.data.user;render();}
+    else if(verified.data.user?.id===verifyingOwner){user=verified.data.user;render();}
    }
   }catch(err){
    clearTimeout(pendingTimeout);
@@ -80,8 +80,8 @@
   syncInFlight=true;const owner=user.id;
   try{
   let local='';try{local=JSON.parse(localStorage.getItem('deen-one-local-profile-v1')||'{}').name||'';}catch(_){}
-  const {data}=await client.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
-  if(user?.id!==owner)return;
+  const {data,error}=await client.from('profiles').select('display_name').eq('id',owner).maybeSingle();
+  if(error||user?.id!==owner)return;
   if(data?.display_name && user){localStorage.setItem('deen-one-local-profile-v1',JSON.stringify({name:data.display_name}));window.dispatchEvent(new Event('deen-profile-updated'));}
   else if(local && user)await client.from('profiles').upsert({id:user.id,display_name:local,updated_at:new Date().toISOString()});
   }finally{syncInFlight=false;}
