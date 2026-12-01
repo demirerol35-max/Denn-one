@@ -109,7 +109,7 @@ test('installed service worker serves the reader module offline and preserves ve
  const moduleBody=readFileSync(new URL('../mushaf.mjs',import.meta.url),'utf8');
  cacheStorage.open=async name=>{
   const cache=await open(name);
-  cache.add=async key=>cache.put(key,new Response(key.startsWith('./mushaf.mjs')?moduleBody:'shell'));
+  cache.add=async key=>cache.put(key,new Response(new URL(key.url || key, 'https://example.org/app/').pathname.endsWith('/mushaf.mjs')?moduleBody:'shell'));
   return cache;
  };
  cacheStorage.keys=async()=>[...cacheStorage.stores.keys()];
