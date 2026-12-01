@@ -1,0 +1,38 @@
+name: Stage reviewed Tilawa candidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/vendor-reviewed-tilawa.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify candidate archive and contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/15542364578/zip > "$RUNNER_TEMP/tilawa.zip"
+          echo "1d825b28aa7890ae69ef6ab5734dfb706874b7c17cb959ba22be17a0194281e5  $RUNNER_TEMP/tilawa.zip" | sha256sum -c -
+          mkdir -p vendor/tilawa
+          unzip -q "$RUNNER_TEMP/tilawa.zip" -d vendor/tilawa
+          cd vendor/tilawa
+          sha256sum -c SHA256SUMS
+          test -s tilawa.mjs
+          test -s package-lock.json
+          test -d licenses
+          test -d runtime
+          node --input-type=module -e 'import fs from "node:fs";const m=JSON.parse(fs.readFileSync("build-meta.json"));for(const o of Object.values(m.outputs))for(const i of o.imports||[])if(i.external)throw Error("External import: "+i.path)'
+          find runtime -type f -printf '%s %p\n'
+      - name: Stage candidate without activating it
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c review/tilawa-15542364578
+          git add vendor/tilawa
+          git commit -m "vendor: stage verified Tilawa candidate without runtime activation"
+          git push origin HEAD
