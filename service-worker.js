@@ -1,12 +1,12 @@
 // Deen One: cache only the static application shell, never user/API data.
-const CACHE = 'deen-one-shell-v24';
+const CACHE = 'deen-one-shell-v25';
 const SHELL = ['./recitation-core.mjs', './recitation-i18n.mjs', './', './index.html', './vision.html', './privacy-policy.html', './terms-of-use.html', './delete-account.html', './manifest.webmanifest', './deen-one-icon.svg', './mosques.js', './android-reminders.js', './android-reminders.js?v=20261129', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122', "./mosques.js?v=20261122-drafts2", "./welcome.js?v=20261122-auth-only9", "./account.js?v=20261122-syntax-fix13", "./home-customization.js?v=3", "./home-background.js?v=1", "./home-density.js?v=1", "./home-shortcuts.js?v=1", "./home-clock-style.js?v=1", "./home-opacity.js?v=1"];
 const SHELL_URLS = new Set(SHELL.map(path => { const url = new URL(path, self.registration.scope); return url.pathname + url.search; }));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
     // A single missing optional asset must not prevent the app shell from installing.
     await Promise.all(SHELL.map(async path => {
-      try { await cache.add(new Request(new URL(path, self.registration.scope), {cache: 'reload'})); } catch (error) { console.warn('Deen One: offline asset unavailable', path, error); }
+      try { await cache.add(path); } catch (error) { console.warn('Deen One: offline asset unavailable', path, error); }
     }));
     // The main page must be available before activating the new offline worker.
     if (!(await cache.match('./vision.html'))) {
@@ -29,13 +29,13 @@ self.addEventListener('fetch', event => {
   // Arbitrary query strings (and any private parameters) remain outside the cache.
   if (url.origin !== self.location.origin || !SHELL_URLS.has(url.pathname + url.search)) return;
   const key = new Request(url.origin + url.pathname + url.search);
-  event.respondWith(fetch(request, {cache: 'no-cache'}).then(response => {
+  event.respondWith(fetch(request).then(response => {
     if (response.ok && response.type === 'basic') {
       const copy = response.clone();
-      event.waitUntil(caches.open(CACHE).then(cache => cache.put(key, copy)).catch(error => console.warn('Deen One: shell cache write unavailable', error)));
+      event.waitUntil(caches.open(CACHE).then(cache => cache.put(key, copy)));
     }
     return response;
-  }).catch(async () => (await caches.open(CACHE).then(cache => cache.match(key)).catch(() => undefined)) || Response.error()));
+  }).catch(async () => (await caches.match(key)) || Response.error()));
 });
 
 
