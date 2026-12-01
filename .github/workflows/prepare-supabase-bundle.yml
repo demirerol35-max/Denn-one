@@ -22,7 +22,8 @@ jobs:
           cd "$RUNNER_TEMP/sdk-build"
           mkdir -p output
           printf "export { createClient } from '@supabase/supabase-js';\n" > entry.mjs
-          node node_modules/esbuild/bin/esbuild entry.mjs --bundle --platform=browser --format=esm --target=es2022 --legal-comments=external --outfile=output/supabase.mjs --metafile=output/build-meta.json
+          ./node_modules/.bin/esbuild entry.mjs --bundle --platform=browser --format=esm --target=es2022 --legal-comments=external --outfile=output/supabase.mjs --metafile=output/build-meta.json
+          node --input-type=module -e 'import fs from "node:fs"; const meta=JSON.parse(fs.readFileSync("output/build-meta.json","utf8")); for(const output of Object.values(meta.outputs)) for(const item of output.imports) if(item.external) throw new Error("External dependency: "+item.path); const sdk=await import("./output/supabase.mjs"); if(typeof sdk.createClient!=="function") throw new Error("Missing createClient export");'
           cp package.json package-lock.json output/
           npm ls --all --json > output/dependency-tree.json
           cd output
