@@ -11,8 +11,8 @@ android {
         applicationId = "com.deenone.prayers"
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.environmentVariable("DEEN_VERSION_CODE").orNull?.toIntOrNull() ?: 4
-        versionName = providers.environmentVariable("DEEN_VERSION_NAME").orNull ?: "0.1.3-dev"
+        versionCode = providers.environmentVariable("DEEN_VERSION_CODE").orNull?.toIntOrNull() ?: 5
+        versionName = providers.environmentVariable("DEEN_VERSION_NAME").orNull ?: "0.2.0-recitation"
     }
 
     compileOptions {

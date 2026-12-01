@@ -180,3 +180,60 @@ test('a storage write failure remains visible and the result can still be review
   await page.locator('#tilawa-stop').click();await expect(page.locator('#recitation-save-status')).toContainText('indisponible');
   await expect(page.locator('#recitation-export')).toBeEnabled();
 });
+
+test('default page is blank and held positions cannot expose words',async({page})=>{
+  await openPractice(page);
+  await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(15);
+  expect(await page.locator('.tilawa-memory-hidden').first().evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  await startMemory(page);
+  await emit(page,{...position(1,1),hold:'start'});await emit(page,{...position(1,2),spanHold:true});
+  await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(15);
+});
+
+test('share includes teacher feedback; cancellation does not trigger a download',async({page})=>{
+  await openPractice(page);await page.locator('#tilawa-mode').selectOption('teacher');
+  await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+  await emit(page,position(1,1));await page.locator('#tilawa-stop').click();
+  await page.locator('#recitation-teacher-note').fill('Revoir calmement.');await page.locator('#recitation-save-review').click();
+  await page.evaluate(()=>{navigator.share=async data=>{window.sharedReport=data;};});
+  await page.locator('#recitation-share').click();
+  expect(await page.evaluate(()=>window.sharedReport.text)).toContain('Revoir calmement.');
+  await page.evaluate(()=>{navigator.share=async()=>{throw new DOMException('cancel','AbortError');};});
+  await page.locator('#recitation-share').click();await expect(page.locator('#recitation-copy-dialog')).toHaveCount(0);
+  await page.evaluate(()=>{navigator.share=undefined;});await page.locator('#recitation-share').click();
+  await expect(page.locator('#recitation-copy-text')).toHaveValue(/Revoir calmement/);
+});
+
+test('remote exam completes teacher → learner → teacher → learner across isolated devices',async({page,browser})=>{
+  await openPractice(page);
+  await page.locator('#tilawa-last-verse').fill('1');await page.locator('#remote-title').fill('Examen Imene');
+  await page.locator('#remote-create').click();
+  const openRemote=async p=>{await p.locator('#remote-entries > details').first().evaluate(el=>el.open=true);};
+  const codeFrom=async(p,label)=>{
+    await p.evaluate(()=>{navigator.share=undefined;});await openRemote(p);
+    await p.locator('#remote-entries').getByRole('button',{name:label,exact:true}).first().click();
+    const code=await p.locator('#recitation-copy-text').inputValue();await p.locator('#recitation-copy-dialog').getByRole('button',{name:'Fermer',exact:true}).click();return code;
+  };
+  const send=async(p,code)=>{await p.locator('#remote-input').fill(code);await p.locator('#remote-import').click();await expect(p.locator('#remote-status')).toContainText('enregistré');};
+  const taskCode=await codeFrom(page,'Afficher / partager le code');
+  const device=await browser.newContext({baseURL:new URL(page.url()).origin,serviceWorkers:'block',locale:'fr-FR',viewport:{width:390,height:844}});
+  try {
+    const learner=await device.newPage();await openPractice(learner);await send(learner,taskCode);await openRemote(learner);
+    await learner.getByRole('button',{name:'Passer cet examen',exact:true}).click();
+    await expect(learner.locator('#remote-status')).toContainText('Consigne chargée');
+    await expect(learner.locator('#tilawa-mode')).toBeDisabled();
+    await learner.locator('#tilawa-try').click();await expect.poll(()=>learner.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+    for(let w=1;w<=4;w++)await emit(learner,position(1,w));
+    await learner.locator('#tilawa-stop').click();await expect(learner.locator('#recitation-result')).toContainText('100 %');
+    await expect(learner.locator('#recitation-teacher-review')).toBeHidden();
+    const submission=await codeFrom(learner,'Partager le code du bilan');await send(page,submission);await openRemote(page);
+    await expect(page.locator('#recitation-stats')).toContainText('0 séance');
+    await page.locator('.remote-result textarea').fill('Très bien, continue.');await page.locator('.remote-result select').selectOption('validated');
+    await page.locator('.remote-result').getByRole('button',{name:'Enregistrer l’évaluation',exact:true}).click();
+    const review=await codeFrom(page,'Partager le code de l’évaluation');await send(learner,review);
+    expect(await learner.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions[0].teacher.note)).toBe('Très bien, continue.');
+    await send(learner,review);expect(await learner.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.length)).toBe(1);
+    await learner.reload();await learner.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openRemote(learner);
+    await expect(learner.locator('.remote-result')).toContainText('Très bien, continue.');
+  } finally {await device.close();}
+});

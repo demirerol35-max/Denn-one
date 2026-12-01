@@ -1,9 +1,9 @@
 name: Intelligent recitation regression
 on:
   push:
-    paths: ['vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright.recitation.config.cjs', '.github/workflows/recitation.yml']
+    paths: ['vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright*.config.cjs', '.github/workflows/recitation.yml']
   pull_request:
-    paths: ['vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright.recitation.config.cjs', '.github/workflows/recitation.yml']
+    paths: ['vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright*.config.cjs', '.github/workflows/recitation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:recitation
+      - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

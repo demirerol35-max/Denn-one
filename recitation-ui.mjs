@@ -1,6 +1,7 @@
 import { RecitationAttempt, selectPassage, readHistory, saveResult, progression, teacherReview, MODES } from './recitation-core.mjs';
 import { t, language } from './recitation-i18n.mjs';
 import { shareReport, reportText, downloadReport } from './recitation-share.mjs';
+import { initRemoteStudy } from './recitation-remote-ui.mjs';
 
 const $ = id => document.getElementById(id);
 const root = $('self-training'), start = $('tilawa-try'), stop = $('tilawa-stop'), selector = $('practice-surah');
@@ -8,6 +9,7 @@ const mode = $('tilawa-mode'), range = $('tilawa-range'), last = $('tilawa-last-
 const classicStart = $('practice-start'), classicStop = $('practice-stop');
 let engine = null, session = null, mic = null, attempt = null, result = null, prepared = null;
 let phase = 'idle', epoch = 0, endPromise = null, statusKey = 'ready', statusParams = {}, saved = true;
+let remoteStudy = null;
 const storage = { getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) };
 const busy = () => phase !== 'idle';
 const isExam = () => mode.value === 'exam' || mode.value === 'teacher';
@@ -48,14 +50,14 @@ const first = $('tilawa-first-verse'), prompt = $('recitation-prompt');
 try { const goal = Number(storage.getItem('deen-recitation-goal')); if (Number.isInteger(goal) && goal > 0 && goal <= 10000) $('recitation-goal').value = String(goal); } catch {}
 
 function snapshot() { return window.deenTilawaPassage?.(); }
-function parameters() {
+function parameters(requestedMode = mode.value) {
   const data = snapshot();
   if (!data || data.surah !== Number(selector.value)) throw Error('invalidRange');
   const counts = data.counts;
-  const from = mode.value === 'reading' ? 1 : Number(first.value);
-  const to = mode.value === 'reading' ? counts.length : last.value.trim() ? Number(last.value) : Math.min(counts.length, from + 4);
+  const from = requestedMode === 'reading' ? 1 : Number(first.value);
+  const to = requestedMode === 'reading' ? counts.length : last.value.trim() ? Number(last.value) : Math.min(counts.length, from + 4);
   const random = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
-  return { counts, ...selectPassage({ surah: data.surah, counts, from, to, mode: mode.value, prompt: prompt.value, random }) };
+  return { counts, ...selectPassage({ surah: data.surah, counts, from, to, mode: requestedMode, prompt: prompt.value, random }) };
 }
 function setup() {
   range.hidden = mode.value === 'reading'; $('recitation-exam-setup').hidden = !isExam();
@@ -71,6 +73,7 @@ function setup() {
 function controls() {
   const locked = busy();
   for (const el of [selector, mode, first, last, prompt, $('practice-reset'), $('practice-jump-verse'), $('practice-jump-button'), $('recitation-prepare'), $('practice-transcript'), $('practice-compare')]) el.disabled = locked;
+  if (remoteStudy?.active) for (const el of [selector,mode,first,last,prompt,$('recitation-prepare'),$('practice-reset'),$('practice-jump-verse'),$('practice-jump-button')]) el.disabled = true;
   if (locked) classicStart.disabled = true;
   else classicStart.disabled = !(window.SpeechRecognition || window.webkitSpeechRecognition) || !snapshot()?.counts.length;
   stop.disabled = !locked || phase === 'stopping'; setup();
@@ -147,7 +150,7 @@ async function finish(reason = 'stopped') {
     let drainFailed = false;
     try { await oldMic?.stop(); } catch { drainFailed = true; }
     try { await oldSession?.end?.(); } catch { drainFailed = true; }
-    if (attempt && !attempt.finished) { result = attempt.finish(drainFailed ? 'interrupted' : reason); saved = saveResult(storage, result); }
+    if (attempt && !attempt.finished) { result = attempt.finish(drainFailed ? 'interrupted' : reason); result = remoteStudy?.capture(result) || result; saved = saveResult(storage, result); }
     try { oldSession?.dispose?.(); } catch {}
     try { await oldEngine?.dispose?.(); } catch {}
     if (id !== epoch) return;
@@ -219,7 +222,7 @@ function renderResult() {
   $('recitation-counts').textContent = t('counts', { errors: result.activeErrors, corrections: result.corrections, hints: result.hints });
   const list = $('recitation-result-errors'); list.replaceChildren();
   for (const issue of result.errors) list.append(element('p', `${errorText(issue)} · ${t(issue.state)}`));
-  $('recitation-teacher-review').hidden = result.mode !== 'teacher';
+  $('recitation-teacher-review').hidden = result.mode !== 'teacher' || !!result.assignmentId;
   $('recitation-save-review').disabled = result.score === null;
   if (result.teacher) {
     $('recitation-teacher-note').value = result.teacher.note; $('recitation-teacher-outcome').value = result.teacher.outcome;
@@ -228,7 +231,7 @@ function renderResult() {
   $('recitation-save-status').textContent = saved ? '' : t('saveFailed');
 }
 function retry(record, verse = null) {
-  if (busy()) return;
+  if (busy() || remoteStudy?.active) return;
   mode.value = 'memorization'; prepared = null;
   const setRange = () => { first.value = String(verse || record.from); last.value = String(verse || record.to); setup(); goTo({ surah: record.surah, ayah: verse || record.from, word: 1 }); };
   if (Number(selector.value) !== record.surah) { document.addEventListener('deen-practice-ready', setRange, { once: true }); selector.value = String(record.surah); selector.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -267,7 +270,7 @@ function renderHistory() {
     row.append(button(t('retry'), () => retry(record)));
     row.append(button(t('share'), () => void shareReport(reportText(record))));
     row.append(button(t('export'), () => downloadReport(reportText(record), 'deen-one-recitation.txt')));
-    if (record.mode === 'teacher') row.append(button(t('teacherTitle'), () => { result = record; saved = true; renderResult(); $('recitation-summary').scrollIntoView({block:'center'}); }));
+    if (record.mode === 'teacher' && !record.assignmentId) row.append(button(t('teacherTitle'), () => { result = record; saved = true; renderResult(); $('recitation-summary').scrollIntoView({block:'center'}); }));
     history.append(row);
   }
   if (!records.length) history.append(element('p', t('empty')));
@@ -291,8 +294,32 @@ function translate() {
   const demo = root.querySelector('a[href="https://tilawa.dev/"]'); if(demo) { demo.textContent=t('demo'); if(demo.nextSibling?.nodeType===Node.TEXT_NODE)demo.nextSibling.textContent=''; }
   setOwnText(root.querySelector('[data-i18n="reciteDetail3"]') || root.querySelector('.practice-legend'), t('legend'));
   for (const [id,key] of [['practice-meter','stats'],['practice-page','reading'],['practice-jump-verse','first'],['deen-mushaf-focus','focus'],['deen-focus-exit','exit'],['deen-focus-next','next'],['deen-focus-prev','previous'],['deen-focus-hint','hint'],['deen-focus-mic','start'],['deen-focus-stop','stop'],['recitation-teacher-outcome','teacherTitle']]) $(id)?.setAttribute('aria-label',t(key));
-  renderResult(); renderHistory(); renderMistakes(); renderProgress(); setup();
+  renderResult(); renderHistory(); renderMistakes(); renderProgress(); setup(); remoteStudy?.render();
 }
+remoteStudy = initRemoteStudy({storage, host:root.querySelector('.deen-practice'), getConfig:()=>parameters('teacher'), busy,
+  onChange:()=>{controls();renderHistory();},
+  async applyChallenge(challenge) {
+    if (busy()) throw Error('remoteBusy');
+    prepared = null; result = null; attempt = null; $('recitation-summary').hidden = true;
+    if (!challenge) { mode.value='memorization';controls();return; }
+    try {
+      phase='remote-loading'; controls();
+      if (Number(selector.value)!==challenge.surah || snapshot()?.surah!==challenge.surah) {
+        await new Promise((resolve,reject)=>{
+          const ready=()=>{if(snapshot()?.surah!==challenge.surah)return;cleanup();resolve();};
+          const timer=setTimeout(()=>{cleanup();reject(Error('invalidRange'));},15000);
+          const cleanup=()=>{clearTimeout(timer);document.removeEventListener('deen-practice-ready',ready);};
+          document.addEventListener('deen-practice-ready',ready);selector.value=String(challenge.surah);selector.dispatchEvent(new Event('change',{bubbles:true}));
+        });
+      }
+      const data=snapshot();
+      if(!data || data.surah!==challenge.surah)throw Error('invalidRange');
+      prepared={counts:data.counts,...selectPassage({surah:data.surah,counts:data.counts,from:challenge.from,to:challenge.to,mode:'teacher'}),cueAyah:challenge.cueAyah};
+      mode.value='teacher';first.value=String(challenge.from);last.value=String(challenge.to);prompt.value='start';
+      start.scrollIntoView({block:'center',behavior:'smooth'});
+    } finally { phase='idle';controls(); }
+  }
+});
 new MutationObserver(() => { translate(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 window.addEventListener('deen-language-changed', translate);
 $('app-language')?.addEventListener('change', () => queueMicrotask(translate));

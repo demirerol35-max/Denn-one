@@ -20,3 +20,7 @@
 #self-training .recitation-study button:focus-visible { outline:3px solid #e3c78b; outline-offset:3px; }
 #self-training .recitation-study button:disabled { opacity:.55; }
 @media(max-width:480px) { #self-training .recitation-study { padding:14px; } #self-training .recitation-study .row { flex-wrap:wrap; } }
+#recitation-copy-dialog { box-sizing:border-box; width:min(92vw,640px); max-height:85vh; padding:20px; color:#f1f4ed; background:#103c30; border:2px solid #b6a57c; border-radius:16px; }
+#recitation-copy-dialog textarea { box-sizing:border-box; display:block; width:100%; min-height:180px; margin:12px 0; padding:12px; background:#f7f2e7; color:#12372b; }
+#recitation-copy-dialog button { min-height:44px; margin-inline-end:12px; }
+#recitation-remote .remote-result { padding-block:14px; border-top:1px solid #678876; }

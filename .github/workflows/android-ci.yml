@@ -5,6 +5,7 @@ on:
     paths:
       - 'android/**'
       - 'vision.html'
+      - 'recitation*'
       - 'android-reminders.js'
       - 'scripts/check-prayer-week.mjs'
       - '.github/workflows/android-ci.yml'
@@ -12,6 +13,7 @@ on:
     paths:
       - 'android/**'
       - 'vision.html'
+      - 'recitation*'
       - 'android-reminders.js'
       - 'scripts/check-prayer-week.mjs'
       - '.github/workflows/android-ci.yml'
@@ -47,6 +49,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Retain the development signing key for future updates
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: deen-one-debug-signing-v1
+      - name: Set an increasing development version
+        run: |
+          echo "DEEN_VERSION_CODE=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+          echo "DEEN_VERSION_NAME=0.2.0-recitation.${{ github.run_number }}" >> "$GITHUB_ENV"
       - name: Compile Android and run unit tests
         run: gradle --no-daemon --console=plain :app:testDebugUnitTest
       - name: Check Android lint

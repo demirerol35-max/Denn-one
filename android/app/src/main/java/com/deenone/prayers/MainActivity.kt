@@ -66,7 +66,7 @@ class MainActivity : Activity() {
         PrayerAlarms.ensureChannel(this)
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
-            settings.userAgentString = settings.userAgentString + " DeenOneAndroid/1"
+            settings.userAgentString = settings.userAgentString + " DeenOneAndroid/2"
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
@@ -201,6 +201,16 @@ class MainActivity : Activity() {
                 val request = runCatching { JSONObject(message.data ?: "") }.getOrNull()
                 val type = request?.optString("type")
                 val success = when (type) {
+                    "shareRecitation" -> {
+                        val text = request.optString("text")
+                        text.isNotBlank() && text.length <= 200_000 && runCatching {
+                            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                setType("text/plain")
+                                putExtra(Intent.EXTRA_SUBJECT, "Deen One")
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }, null))
+                        }.isSuccess
+                    }
                     "schedule" -> {
                         val payload = request.optJSONObject("payload")?.toString()
                         payload != null && PrayerScheduleCoordinator.update(this, payload)

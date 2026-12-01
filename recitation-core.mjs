@@ -113,7 +113,7 @@ export function saveResult(storage, result) {
   } catch { return false; }
 }
 export function teacherReview(result, outcome, note, now = Date.now()) {
-  if (!isResult(result) || result.mode !== 'teacher' || !['validated','review'].includes(outcome) || result.score === null) throw new Error('invalidReview');
+  if (!isResult(result) || result.mode !== 'teacher' || !['validated','review'].includes(outcome) || result.recognized === 0) throw new Error('invalidReview');
   return { ...result, teacher: { outcome, note: String(note).slice(0, 2000), reviewedAt: now } };
 }
 const dayKey = time => { const d = new Date(time); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
