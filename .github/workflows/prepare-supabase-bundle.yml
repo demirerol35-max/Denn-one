@@ -1,6 +1,9 @@
 name: Prepare local Supabase bundle
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/prepare-supabase-bundle.yml'
 permissions:
   contents: read
 jobs:
