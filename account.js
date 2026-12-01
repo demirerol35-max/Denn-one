@@ -88,7 +88,7 @@
  }
  window.deenCloud={
   async saveName(name){if(!client||!user)return;await client.from('profiles').upsert({id:user.id,display_name:name,updated_at:new Date().toISOString()});},
-  async saveProgress(key,value){if(!client||!user)return false;const {error}=await client.from('user_progress').upsert({user_id:user.id,progress_key:key,progress_value:value,updated_at:new Date().toISOString()});return !error;},
+  async saveProgress(key,value){if(!client||!user)return false;const owner=user.id;try{const encoder=new TextEncoder();if(typeof key!=='string'||encoder.encode(key).length<1||encoder.encode(key).length>256)return false;const serialized=JSON.stringify(value);if(typeof serialized!=='string'||encoder.encode(serialized).length>262144)return false;const {error}=await client.from('user_progress').upsert({user_id:owner,progress_key:key,progress_value:JSON.parse(serialized),updated_at:new Date().toISOString()});return !error&&user?.id===owner;}catch(_){return false;}},
   async loadProgress(key){if(!client||!user)return null;const owner=user.id;const {data,error}=await client.from('user_progress').select('progress_value').eq('user_id',owner).eq('progress_key',key).maybeSingle();if(error||user?.id!==owner)return null;return data?.progress_value??null;},
   async suggest(name,location,address){if(!client||!user)return {ok:false,error:'Connecte-toi pour envoyer la proposition.'};const {error}=await client.from('mosque_suggestions').insert({user_id:user.id,name,location_input:location,address});return {ok:!error,error:error?.message};}
  };
