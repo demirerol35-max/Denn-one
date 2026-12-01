@@ -1,0 +1,41 @@
+name: Prepare local Tilawa candidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/prepare-tilawa-bundle.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve existing engine versions
+        run: |
+          mkdir -p "$RUNNER_TEMP/tilawa-build"
+          cd "$RUNNER_TEMP/tilawa-build"
+          npm init -y
+          npm install --ignore-scripts --save-exact @tilawa/core@1.0.0-rc.1 onnxruntime-web@1.31.1 esbuild@0.25.12
+          npm ci --ignore-scripts
+      - name: Build candidate and record provenance
+        run: |
+          cd "$RUNNER_TEMP/tilawa-build"
+          mkdir -p output/runtime
+          printf "export { createTilawa } from '@tilawa/core/web';\n" > entry.mjs
+          ./node_modules/.bin/esbuild entry.mjs --bundle --platform=browser --format=esm --target=es2022 --legal-comments=external --outfile=output/tilawa.mjs --metafile=output/build-meta.json
+          cp node_modules/onnxruntime-web/dist/*.wasm output/runtime/
+          cp node_modules/onnxruntime-web/dist/ort-wasm*.mjs output/runtime/
+          cp package.json package-lock.json entry.mjs output/
+          npm ls --all --json > output/dependency-tree.json
+          node --input-type=module -e 'import fs from "node:fs"; import path from "node:path"; const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8")); for(const dir of Object.keys(lock.packages)){if(!dir||!fs.existsSync(dir))continue; for(const file of fs.readdirSync(dir).filter(n=>/^(licen[cs]e|copying|notice)([._-].*)?$/i.test(n)&&fs.statSync(path.join(dir,n)).isFile())){const dest=path.join("output/licenses",dir);fs.mkdirSync(dest,{recursive:true});fs.copyFileSync(path.join(dir,file),path.join(dest,file));}}'
+          cd output
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tilawa-local-candidate
+          path: ${{ runner.temp }}/tilawa-build/output/
+          if-no-files-found: error
