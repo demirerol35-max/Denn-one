@@ -52,7 +52,9 @@
    render();
    // Verify the server-side identity without blocking initial UI or OAuth callback processing.
    if(user){
+    const verifyingOwner=user.id;
     const verified=await client.auth.getUser();
+    if(user?.id!==verifyingOwner)return;
     if(verified.error){show('Session détectée, mais vérification Google indisponible : reconnecte-toi si nécessaire.');}
     else if(verified.data.user){user=verified.data.user;render();}
    }
@@ -87,7 +89,7 @@
  window.deenCloud={
   async saveName(name){if(!client||!user)return;await client.from('profiles').upsert({id:user.id,display_name:name,updated_at:new Date().toISOString()});},
   async saveProgress(key,value){if(!client||!user)return false;const {error}=await client.from('user_progress').upsert({user_id:user.id,progress_key:key,progress_value:value,updated_at:new Date().toISOString()});return !error;},
-  async loadProgress(key){if(!client||!user)return null;const {data}=await client.from('user_progress').select('progress_value').eq('user_id',user.id).eq('progress_key',key).maybeSingle();return data?.progress_value||null;},
+  async loadProgress(key){if(!client||!user)return null;const owner=user.id;const {data,error}=await client.from('user_progress').select('progress_value').eq('user_id',owner).eq('progress_key',key).maybeSingle();if(error||user?.id!==owner)return null;return data?.progress_value??null;},
   async suggest(name,location,address){if(!client||!user)return {ok:false,error:'Connecte-toi pour envoyer la proposition.'};const {error}=await client.from('mosque_suggestions').insert({user_id:user.id,name,location_input:location,address});return {ok:!error,error:error?.message};}
  };
  async function authenticate(register){
