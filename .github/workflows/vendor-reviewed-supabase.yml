@@ -1,0 +1,33 @@
+name: Import reviewed Supabase bundle
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/vendor-reviewed-supabase.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact reviewed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/15541711629/zip > "$RUNNER_TEMP/sdk.zip"
+          echo "418dd75a5b86b7c83ea85f140502aae5a78e2bfa18926e4d788134422afa8a90  $RUNNER_TEMP/sdk.zip" | sha256sum -c -
+          mkdir -p vendor/supabase
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d vendor/supabase
+          cd vendor/supabase
+          sha256sum -c SHA256SUMS
+          test -s supabase.mjs
+          test -s package-lock.json
+          test -d licenses
+      - name: Publish isolated review branch
+        run: |
+          git switch -c review/supabase-2.119.2-15541711629
+          git add vendor/supabase
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'vendor: import reviewed Supabase SDK and notices'
+          git push origin HEAD:refs/heads/review/supabase-2.119.2-15541711629
