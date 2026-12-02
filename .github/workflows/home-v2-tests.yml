@@ -31,8 +31,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - run: npm ci
@@ -52,4 +52,6 @@ jobs:
             new vm.Script(m[2],{filename:'vision-inline-'+i+'.js'});
           }
           JS
+      - name: Validate midnight and offline prayer cache
+        run: node --test tests/home-prayer-midnight.test.mjs
       - run: npm test
