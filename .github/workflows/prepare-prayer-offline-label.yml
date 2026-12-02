@@ -1,0 +1,42 @@
+name: Prepare offline prayer status
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/prepare-prayer-offline-label.yml'
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          let html=fs.readFileSync('vision.html','utf8');
+          function replace(old,next){if(html.split(old).length!==2)throw Error('Unexpected integration point: '+old);html=html.replace(old,next)}
+          const label="({fr:'Horaires sauvegardés hors connexion',en:'Saved offline prayer times',tr:'Çevrimdışı kayıtlı namaz vakitleri',de:'Offline gespeicherte Gebetszeiten',ar:'مواقيت الصلاة المحفوظة دون اتصال'}[localStorage.getItem('deen-app-language')]||'Horaires sauvegardés hors connexion')";
+          replace("lastScheduleTimezone=apiTz;window.dispatchEvent(new CustomEvent('deen-prayer-calendar-source'", "lastScheduleTimezone=apiTz;if(!data.offline)window.dispatchEvent(new CustomEvent('deen-prayer-calendar-source'");
+          replace("strip.replaceChildren();const tz=apiTz;", "strip.replaceChildren();const tz=apiTz;");
+          replace("next.textContent=homePrayerText(2)+upcoming.label+homePrayerText(3)+upcoming.time", "next.textContent=homePrayerText(2)+upcoming.label+homePrayerText(3)+upcoming.time+(data.offline?' · '+"+label+":'')");
+          replace("next.textContent=homePrayerText(2)+homePrayerText(5)+fajr.replace(/ \\(.+\\)$/,'')", "next.textContent=homePrayerText(2)+homePrayerText(5)+fajr.replace(/ \\(.+\\)$/,'')+((data.offline||j.offline)?' · '+"+label+":'')");
+          replace("next.textContent=homePrayerText(2)+homePrayerText(6)", "next.textContent=homePrayerText(2)+homePrayerText(6)+(data.offline?' · '+"+label+":'')");
+          replace("prayerText(5)+timezoneLabel;confirmedTimezone=", "prayerText(5)+timezoneLabel+(data.offline?' · '+"+label+":'');confirmedTimezone=");
+          replace("const widgetGeo=resolved||data.data.meta;", "if(confirmedTimezone&&!data.offline)window.dispatchEvent(new CustomEvent('deen-prayer-calendar-source',{detail:{endpoint,params:Object.fromEntries(params),timezone:confirmedTimezone}}));\nconst widgetGeo=resolved||data.data.meta;");
+          fs.writeFileSync('vision.html',html);
+          JS
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/csp-apply-hashes.mjs --check
+      - run: npm ci
+      - run: npm test
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c review/prayer-offline-label-${{ github.run_id }}
+          git add vision.html
+          git commit -m 'feat: show localized offline prayer status and refresh from prayer page'
+          git push origin HEAD
