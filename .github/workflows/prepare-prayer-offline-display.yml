@@ -1,0 +1,41 @@
+name: Prepare offline prayer display
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/prepare-prayer-offline-display.yml'
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          let html=fs.readFileSync('vision.html','utf8');
+          function replace(old,next){if(html.split(old).length!==2)throw Error('Unexpected integration point');html=html.replace(old,next)}
+          const fallback="const {cachedPrayerResponse}=await import('./prayer-response-cache.mjs');const cached=cachedPrayerResponse(localStorage,url);";
+          replace(" }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}"," }catch(error){if(signal.aborted)throw error;"+fallback+"if(signal.aborted||!cached)throw error;return cached;}finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}");
+          replace("try{return await fetch(url,{signal:controller.signal})}finally{clearTimeout(timer)}","try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error('Prayer service unavailable');return response}catch(error){"+fallback+"if(!cached)throw error;return new Response(JSON.stringify(cached),{headers:{'Content-Type':'application/json'}})}finally{clearTimeout(timer)}");
+          fs.writeFileSync('vision.html',html);
+          let sw=fs.readFileSync('service-worker.js','utf8');
+          if(!sw.includes('deen-shell-v28')||!sw.includes("'./prayer-offline-bridge.mjs'"))throw Error('Unexpected service worker version');
+          sw=sw.replace('deen-shell-v28','deen-shell-v29').replace("'./prayer-offline-bridge.mjs'","'./prayer-offline-bridge.mjs','./prayer-response-cache.mjs'");
+          fs.writeFileSync('service-worker.js',sw);
+          JS
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/csp-apply-hashes.mjs --check
+      - run: npm ci
+      - run: npm test
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c review/prayer-offline-display-${{ github.run_id }}
+          git add vision.html service-worker.js
+          git commit -m 'feat: use validated offline prayer calendar when network fails'
+          git push origin HEAD
