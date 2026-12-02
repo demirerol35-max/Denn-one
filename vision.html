@@ -1947,20 +1947,26 @@ panel.appendChild(history);window.addEventListener('focus',()=>{update();updateB
  const counter=document.createElement('p');counter.className='note';counter.hidden=true;counter.setAttribute('aria-live','off');target.after(counter);
  let schedule=null,tomorrowFajr=null;
  const labels={fr:'Temps restant',en:'Time remaining',tr:'Kalan süre',de:'Verbleibende Zeit',ar:'الوقت المتبقي'};
+ function instant(date,time,zone){
+  const m=String(time||'').match(/^([01]?\d|2[0-3]):([0-5]\d)(?:\s|$)/);if(!m)return null;
+  const wall=Date.parse(date+'T'+m[1].padStart(2,'0')+':'+m[2]+':00Z');if(!Number.isFinite(wall))return null;
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  function local(t){const p=fmt.formatToParts(t),v=k=>+p.find(x=>x.type===k).value;return Date.UTC(v('year'),v('month')-1,v('day'),v('hour'),v('minute'),v('second'))}
+  const offsets=new Set([-86400000,0,86400000].map(d=>local(wall+d)-(wall+d)));
+  const candidates=[...offsets].map(o=>wall-o).filter(t=>local(t)===wall).sort((a,b)=>a-b);
+  return candidates[0]??null;
+ }
  function tick(){
   counter.hidden=true;if(!schedule)return;
   try{
-   const p=new Intl.DateTimeFormat('en-GB',{timeZone:schedule.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
-   const v=k=>p.find(x=>x.type===k).value;
-   if([v('year'),v('month'),v('day')].join('-')!==schedule.date)return;
-   const now=+v('hour')*3600+ +v('minute')*60+ +v('second');
-   const times=['Fajr','Dhuhr','Asr','Maghrib','Isha'].map(k=>String(schedule.timings?.[k]||'').match(/^([01]?\d|2[0-3]):([0-5]\d)(?:\s|$)/)).filter(Boolean).map(m=>+m[1]*3600+ +m[2]*60).filter(t=>t>now).sort((a,b)=>a-b);
-   let left=times.length?times[0]-now:null;
-   if(left===null&&tomorrowFajr?.timezone===schedule.timezone){
-    const tomorrow=new Date(schedule.date+'T00:00:00Z');tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
-    const m=String(tomorrowFajr.time).match(/^([01]?\d|2[0-3]):([0-5]\d)(?:\s|$)/);
-    if(m&&tomorrow.toISOString().slice(0,10)===tomorrowFajr.date)left=86400-now+Number(m[1])*3600+Number(m[2])*60;
-   }
+   const now=Date.now();
+   const p=new Intl.DateTimeFormat('en-CA',{timeZone:schedule.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+   const date=['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');
+   const times=date===schedule.date?['Fajr','Dhuhr','Asr','Maghrib','Isha'].map(k=>instant(schedule.date,schedule.timings?.[k],schedule.timezone)):[];
+   const tomorrow=new Date(schedule.date+'T00:00:00Z');tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+   if(tomorrowFajr?.timezone===schedule.timezone&&tomorrow.toISOString().slice(0,10)===tomorrowFajr.date&&(date===schedule.date||date===tomorrowFajr.date))times.push(instant(tomorrowFajr.date,tomorrowFajr.time,schedule.timezone));
+   const next=times.filter(t=>t!==null&&t>now).sort((a,b)=>a-b)[0];
+   const left=next===undefined?null:Math.ceil((next-now)/1000);
    if(left===null)return;
    const lang=document.documentElement.lang.split('-')[0];
    counter.textContent=(labels[lang]||labels.fr)+' : '+[Math.floor(left/3600),Math.floor(left%3600/60),left%60].map(n=>String(n).padStart(2,'0')).join(':');
