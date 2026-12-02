@@ -1,0 +1,26 @@
+name: Prepare strict CSP candidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/prepare-strict-csp.yml'
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/csp-apply-hashes.mjs --check
+          git diff --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c review/strict-csp-${{ github.run_id }}
+          git add vision.html
+          git commit -m "security: authorize inline scripts by SHA256"
+          git push origin HEAD
