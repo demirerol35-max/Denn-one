@@ -65,7 +65,7 @@
  }
  function switchProfile(previous,next){
   try{const storedOwner=localStorage.getItem(profileOwnerKey);
-   if((storedOwner && storedOwner!==next)||(previous && previous!==next))localStorage.removeItem('deen-one-local-profile-v1');
+   if(storedOwner!==next||(previous && previous!==next))localStorage.removeItem('deen-one-local-profile-v1');
    if(next)localStorage.setItem(profileOwnerKey,next);else localStorage.removeItem(profileOwnerKey);
   }catch(_){}window.dispatchEvent(new Event('deen-profile-updated'));
  }
