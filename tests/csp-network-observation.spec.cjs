@@ -10,5 +10,7 @@ test('observe application network origins',async({page},testInfo)=>{
  await page.goto('/vision.html');
  await page.waitForLoadState('load');
  await page.waitForTimeout(3000);
- await testInfo.attach('network-origins.json',{body:JSON.stringify([...origins].sort(),null,2),contentType:'application/json'});
+ const report=JSON.stringify([...origins].sort(),null,2);
+ console.log('NETWORK_ORIGINS '+report);
+ await testInfo.attach('network-origins.json',{body:report,contentType:'application/json'});
 });
