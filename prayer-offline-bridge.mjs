@@ -1,5 +1,5 @@
 import {prayerCacheKey,readPrayerDay} from './prayer-cache.mjs';
-import {dateInTimezone,refreshOfflinePrayers} from './prayer-offline.mjs';
+import {dateInTimezone,refreshOfflinePrayers,offlinePrayerDay} from './prayer-offline.mjs';
 let active=null;
 export function schedulePrayerCalendarRefresh(options){
  const today=dateInTimezone(options.timezone,options.now);
@@ -27,6 +27,14 @@ if(typeof window!=='undefined'){
  window.addEventListener('deen-prayer-calendar-source',event=>{
   const {endpoint,params,timezone}=event.detail||{};
   if(!['timings','timingsByCity'].includes(endpoint)||!params||typeof timezone!=='string')return;
-  try{schedulePrayerCalendarRefresh({storage:window.localStorage,endpoint,params,timezone}).catch(()=>{});}catch{}
+  try{
+   const options={storage:window.localStorage,endpoint,params,timezone};
+   const publish=()=>{
+    const day=offlinePrayerDay(options);
+    window.dispatchEvent(new CustomEvent('deen-home-calendar',{detail:{timezone,date:dateInTimezone(timezone),hijri:day?.hijri||null}}));
+   };
+   publish();
+   schedulePrayerCalendarRefresh(options).then(publish).catch(()=>{});
+  }catch{}
  });
 }
