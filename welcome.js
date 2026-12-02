@@ -43,7 +43,7 @@
  }
  let timezone;
  let calendar=null;
- const dates=document.createElement('p');dates.className='note';heading.before(dates);
+ const dates=document.createElement('p');dates.className='note';heading.before(dates);dates.hidden=!!document.getElementById('makkah-digital');
  const occasion=document.createElement('p');occasion.className='note deen-festive-label deen-occasion';occasion.hidden=true;wish.before(occasion);
  const months={
  fr:['Muharram','Safar','Rabi al-awwal','Rabi al-thani','Jumada al-awwal','Jumada al-thani','Rajab','Chaabane','Ramadan','Chawwal','Dhou al-qi’da','Dhou al-hijja'],
@@ -72,10 +72,11 @@
  function render(){renderDates();const name=getName();heading.textContent=name?'Salam Aleykoum '+name+' !':'Salam Aleykoum !';
   const day=Math.floor(Date.now()/86400000);wish.textContent=wishes[day%wishes.length];
   if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=daily.greeting+' !';wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
+  if(!edit||!panel||!input||!notice)return;
   edit.textContent=name?'Modifier mon prénom':'Ajouter mon prénom';edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?'Personnalisation de ton compte connecté.':'Connecte-toi pour afficher et modifier ton prénom.';
  }
- edit.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)input.focus();});
- save.addEventListener('click',()=>{const name=input.value.trim().replace(/\s+/g,' ').slice(0,40);
+ edit?.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)input.focus();});
+ save?.addEventListener('click',()=>{const name=input.value.trim().replace(/\s+/g,' ').slice(0,40);
   if(!name){notice.textContent='Indique un prénom.';return;}
   try{localStorage.setItem(key,JSON.stringify({name}));notice.textContent='Prénom enregistré sur cet appareil.';render();if(window.deenCloud?.saveName)window.deenCloud.saveName(name).catch(()=>{});}
   catch(_){notice.textContent='Impossible d’enregistrer sur cet appareil.';}
@@ -83,6 +84,6 @@
  window.addEventListener('deen-auth-state',e=>{authenticated=!!e.detail?.user;render()});
  window.addEventListener('deen-profile-updated',render);
  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- setInterval(()=>{if(!panel.contains(document.activeElement))render()},60000);
+ setInterval(()=>{if(!panel?.contains(document.activeElement))render()},60000);
  render();
 })();
