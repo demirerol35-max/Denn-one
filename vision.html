@@ -1568,6 +1568,16 @@ document.querySelector('#quran-continue').onclick=async()=>{
   else if(current===surah)status.textContent=resumeText(1);
  }catch(e){status.textContent=resumeText(2)}
 };document.querySelector('#quran-favorites').onclick=()=>{renderFavorites();favList.scrollIntoView({behavior:'smooth'})};document.querySelector('#quran-textsize').onclick=()=>{font=font>=44?26:font+4;localStorage.setItem('deen-quran-font',font);render()};document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(()=>{renderFavorites();if(ayahs.length)render()}));const homeCatalogueReady=catalogue();
+window.addEventListener('deen-resume-quran',async()=>{
+ await homeCatalogueReady;
+ let saved;try{saved=JSON.parse(localStorage.getItem('deen-quran-view-position')||'null')}catch{}
+ const s=Number(saved?.s),a=Number(saved?.a);
+ document.querySelector('[data-tab="quran"]')?.click();
+ if(!Number.isInteger(s)||s<1||s>114||!Number.isInteger(a)||a<1)return;
+ reciteStop();search.value='';sel.value=String(s);initialQuranRestore=true;
+ await loadSurah();
+ if(current===s&&ayahs.length>=a)restoreQuranVerse(s);
+});
 window.addEventListener('deen-open-al-kahf',async()=>{
  await homeCatalogueReady;
  if(!Array.from(sel.options).some(option=>option.value==='18'))return;
@@ -2020,6 +2030,22 @@ body.deen-drawer-open #deen-bottom-nav{visibility:hidden}
   buttons.forEach(({b,label,route},i)=>{label.textContent=labels[i];b.setAttribute('aria-current',document.querySelector('[data-tab="'+route+'"]')?.classList.contains('active')?'page':'false');});
  }
  const tabs=document.getElementById('deen-main-tabs');if(tabs)new MutationObserver(sync).observe(tabs,{subtree:true,attributes:true,attributeFilter:['class']});
+ document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(sync));sync();
+})();
+</script>
+<script>
+(()=>{
+ const home=document.getElementById('home'),anchor=home?.querySelector('.prayer-home');if(!anchor)return;
+ const b=document.createElement('button');b.type='button';b.className='card action gold';b.style.width='100%';b.style.marginTop='12px';
+ const labels={fr:['Reprendre ma lecture','Sourate','Verset','Lire le Coran'],en:['Resume reading','Surah','Verse','Read the Quran'],tr:['Okumaya devam et','Sure','Ayet','Kur’an oku'],de:['Weiterlesen','Sure','Vers','Koran lesen'],ar:['متابعة القراءة','السورة','الآية','قراءة القرآن']};
+ function sync(){
+  const l=labels[document.documentElement.lang.split('-')[0]]||labels.fr;
+  let p;try{p=JSON.parse(localStorage.getItem('deen-quran-view-position')||'null')}catch{}
+  const s=Number(p?.s),a=Number(p?.a);
+  b.textContent=Number.isInteger(s)&&s>=1&&s<=114&&Number.isInteger(a)&&a>=1?'📖 '+l[0]+' · '+l[1]+' '+s+' · '+l[2]+' '+a:'📖 '+l[3];
+ }
+ b.onclick=()=>window.dispatchEvent(new Event('deen-resume-quran'));anchor.after(b);
+ new MutationObserver(sync).observe(home,{attributes:true,attributeFilter:['hidden']});
  document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(sync));sync();
 })();
 </script>
