@@ -43,3 +43,9 @@ Spécification : docs/home-v2-approved.md.
 - Timezone-aware prayer countdown: 660b52f.
 - Legacy shortcuts consolidated in expandable section; original controls retained.
 - Pending: verify customization, translations, runtime navigation, DST and offline tests, all seven builds. No merge or APK validation yet.
+
+## CI recovery checkpoint
+- Personalization and accessibility: 070344e, e44ce40, 0613710.
+- Regression run 46936158257: 132/134 passed; browser recitation passed. CSP and offline calendar fixture corrected in 524c6b2 and 9cbfedd.
+- Home validation run 46937970801: 128 passed, one failed because sharp was not installed. Added npm ci in bcedbe3.
+- Awaiting new CI results; no merge or APK validation. Do not resume feature changes until regression is green.
