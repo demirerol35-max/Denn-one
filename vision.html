@@ -2001,22 +2001,14 @@ panel.appendChild(history);window.addEventListener('focus',()=>{update();updateB
   const note=document.createElement('p');note.className='note';if(!routes.length)links.append(note);
   grid.append(card);return {emoji,names,summary,buttons,note};
  });
- const heading=document.createElement('h2');heading.className='section-title';quick.before(heading,grid);
- const legacy=document.createElement('details');legacy.className='deen-more-details';
- const legacyTitle=document.createElement('summary');legacy.append(legacyTitle);quick.before(legacy);
- const secondary=home.querySelector('.deen-home-secondary');
- const secondaryTitle=secondary?.previousElementSibling;
- legacy.append(quick);
- if(secondaryTitle?.matches('h2'))legacy.append(secondaryTitle);
- if(secondary)legacy.append(secondary);
+ const heading=document.createElement('h2');heading.className='section-title';heading.id='deen-home-universes-heading';quick.before(heading,grid);
  const sectionLabels=['Mes univers','My sections','Alanlarım','Meine Bereiche','أقسامي'];
- const legacyLabels=['Tous les raccourcis','All shortcuts','Tüm kısayollar','Alle Schnellzugriffe','كل الاختصارات'];
  function translate(){
   const i=Math.max(0,langs.indexOf(document.documentElement.lang.split('-')[0]));
-  heading.textContent=sectionLabels[i];legacyTitle.textContent=legacyLabels[i];
+  heading.textContent=sectionLabels[i];
   for(const c of cards){c.summary.textContent=c.emoji+' '+c.names[i];c.note.textContent=pending[i];for(const [b,o] of c.buttons)b.textContent=(o.querySelector('strong')||o).textContent.trim();}
  }
- translate();document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(translate));
+ translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
 </script>
 <style>
