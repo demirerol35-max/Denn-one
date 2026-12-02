@@ -53,3 +53,5 @@ Spécification : docs/home-v2-approved.md.
 - Run 46937971569: validate job completed successfully, 41/41 tests passed. Full regression and Home V2 post-bcedbe3 results still unconfirmed.
 
 - User screenshot confirms full regression and recitation runs #133 (0db1140) and #134 (47e8f82) green. Home V2 dedicated workflow and remaining build gates still require confirmation before merge.
+
+- Midnight rollover: cached prayer schedule event and source invalidation in 665a7da; countdown listener and CSP hashes in aadec24. User reports green CI; exact run logs not independently verified. Dedicated midnight, DST and airplane-mode tests remain pending.
