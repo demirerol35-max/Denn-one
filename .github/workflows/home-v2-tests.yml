@@ -4,6 +4,11 @@ on:
     paths:
       - 'home-*.mjs'
       - 'welcome.js'
+      - 'vision.html'
+      - 'home-customization.js'
+      - 'prayer-*.mjs'
+      - 'tests/**'
+      - 'package.json'
       - 'tests/home-*.test.mjs'
       - 'service-worker.js'
       - '.github/workflows/home-v2-tests.yml'
@@ -11,6 +16,11 @@ on:
     paths:
       - 'home-*.mjs'
       - 'welcome.js'
+      - 'vision.html'
+      - 'home-customization.js'
+      - 'prayer-*.mjs'
+      - 'tests/**'
+      - 'package.json'
       - 'tests/home-*.test.mjs'
       - 'service-worker.js'
       - '.github/workflows/home-v2-tests.yml'
@@ -27,4 +37,18 @@ jobs:
           node-version: '22'
       - run: node --check welcome.js
       - run: node --check home-daily.mjs
-      - run: node --test tests/home-daily-v2.test.mjs
+      - run: node --check home-customization.js
+      - run: node --check prayer-offline-bridge.mjs
+      - run: node --check prayer-calendar.mjs
+      - name: Validate inline JavaScript
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          const html=fs.readFileSync('vision.html','utf8');
+          for(const [i,m] of [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].entries()){
+            if(/\bsrc\s*=|type\s*=\s*["'](?:module|application\/json|importmap|application\/ld\+json)["']/i.test(m[1]))continue;
+            new vm.Script(m[2],{filename:'vision-inline-'+i+'.js'});
+          }
+          JS
+      - run: npm test
