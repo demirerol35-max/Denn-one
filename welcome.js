@@ -11,9 +11,15 @@
  const key='deen-one-local-profile-v1';
  const wishes=['Qu’Allah facilite ta journée 🤲','Que cette journée t’apporte paix et sérénité 🌿','Qu’Allah bénisse tes efforts aujourd’hui 🤲','Une nouvelle journée pour apprendre et faire le bien ✨','Que la paix accompagne tes pas aujourd’hui 🌙'];
  let authenticated=false;
+ let dailyModule=null;
+ import('./home-daily.mjs').then(module=>{dailyModule=module;render()}).catch(()=>{});
+ const friday=document.createElement('p');friday.className='note';friday.hidden=true;wish.before(friday);
+ let timezone;
+ window.addEventListener('deen-prayer-timings',e=>{timezone=e.detail?.timezone;render()});
  function getName(){if(!authenticated)return '';try{return JSON.parse(localStorage.getItem(key)||'{}').name||'';}catch(_){return '';}}
  function render(){const name=getName();heading.textContent=name?'Salam Aleykoum '+name+' !':'Salam Aleykoum !';
   const day=Math.floor(Date.now()/86400000);wish.textContent=wishes[day%wishes.length];
+  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=daily.greeting+' !';wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
   edit.textContent=name?'Modifier mon prénom':'Ajouter mon prénom';edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?'Personnalisation de ton compte connecté.':'Connecte-toi pour afficher et modifier ton prénom.';
  }
  edit.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)input.focus();});
@@ -24,5 +30,7 @@
  });
  window.addEventListener('deen-auth-state',e=>{authenticated=!!e.detail?.user;render()});
  window.addEventListener('deen-profile-updated',render);
+ new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ setInterval(()=>{if(!panel.contains(document.activeElement))render()},60000);
  render();
 })();
