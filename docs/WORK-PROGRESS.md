@@ -27,3 +27,11 @@ Spécification : docs/home-v2-approved.md.
 - 312b59a : 12 tests Node couvrant unicité, rotation, confidentialité, RTL et vendredi selon fuseau.
 - Exécution des tests et intégration CI non confirmées.
 - Suite : vérifier la découverte des tests par CI, les caches hors connexion et les dates du calendrier.
+
+## Jalon calendrier hors connexion
+- 3b90ee1 : workflow dédié Home V2.
+- db93c7f : cache Web v30 avec home-daily.mjs.
+- d072328 : conservation des dates hégiriennes du fournisseur.
+- bba1ba5 : rafraîchissement des anciens caches sans dates hégiriennes.
+- b3d00cf : publication de la date hégirienne vers l’accueil via deen-home-calendar.
+- Tests CI non confirmés. Affichage, gestion du changement de jour et ambiances spéciales restent à intégrer et tester.
