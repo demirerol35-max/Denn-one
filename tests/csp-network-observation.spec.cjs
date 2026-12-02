@@ -10,7 +10,15 @@ test('observe application network origins',async({page},testInfo)=>{
  await page.goto('/vision.html');
  await page.waitForLoadState('load');
  await page.waitForTimeout(3000);
- const report=JSON.stringify([...origins].sort(),null,2);
+ const startup=[...origins].sort();
+ const sections={};
+ for(const tab of ['prayer','quran','mosques','self-training']){
+  origins.clear();
+  await page.locator('[data-tab="'+tab+'"]').first().evaluate(button=>button.click());
+  await page.waitForTimeout(2000);
+  sections[tab]=[...origins].sort();
+ }
+ const report=JSON.stringify({startup,sections},null,2);
  console.log('NETWORK_ORIGINS '+report);
  await testInfo.attach('network-origins.json',{body:report,contentType:'application/json'});
 });
