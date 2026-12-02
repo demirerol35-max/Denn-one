@@ -23,7 +23,7 @@ jobs:
           replace("lastScheduleTimezone=apiTz;window.dispatchEvent(new CustomEvent('deen-prayer-calendar-source'", "lastScheduleTimezone=apiTz;if(!data.offline)window.dispatchEvent(new CustomEvent('deen-prayer-calendar-source'");
           replace("strip.replaceChildren();const tz=apiTz;", "strip.replaceChildren();const tz=apiTz;");
           replace("next.textContent=homePrayerText(2)+upcoming.label+homePrayerText(3)+upcoming.time", "next.textContent=homePrayerText(2)+upcoming.label+homePrayerText(3)+upcoming.time+(data.offline?' · '+"+label+":'')");
-          replace("next.textContent=homePrayerText(2)+homePrayerText(5)+fajr.replace(/ \\(.+\\)$/,'')", "next.textContent=homePrayerText(2)+homePrayerText(5)+fajr.replace(/ \\(.+\\)$/,'')+((data.offline||j.offline)?' · '+"+label+":'')");
+          replace("next.textContent=homePrayerText(2)+homePrayerText(5)+fajr.replace(/ \\\\(.+\\\\)$/,'')", "next.textContent=homePrayerText(2)+homePrayerText(5)+fajr.replace(/ \\\\(.+\\\\)$/,'')+((data.offline||j.offline)?' · '+"+label+":'')");
           replace("next.textContent=homePrayerText(2)+homePrayerText(6)", "next.textContent=homePrayerText(2)+homePrayerText(6)+(data.offline?' · '+"+label+":'')");
           replace("prayerText(5)+timezoneLabel;confirmedTimezone=", "prayerText(5)+timezoneLabel+(data.offline?' · '+"+label+":'');confirmedTimezone=");
           replace("const widgetGeo=resolved||data.data.meta;", "if(confirmedTimezone&&!data.offline)window.dispatchEvent(new CustomEvent('deen-prayer-calendar-source',{detail:{endpoint,params:Object.fromEntries(params),timezone:confirmedTimezone}}));\nconst widgetGeo=resolved||data.data.meta;");
