@@ -1,0 +1,37 @@
+name: Prepare prayer calendar integration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/prepare-prayer-integration.yml'
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const path='vision.html';
+          const source=fs.readFileSync(path,'utf8');
+          const marker='lastScheduleDate=normalizedDate;lastScheduleTimezone=apiTz;';
+          if(source.split(marker).length!==2)throw Error('Unexpected integration point');
+          const event="window.dispatchEvent(new CustomEvent('deen-prayer-calendar-source',{detail:{endpoint,params:Object.fromEntries(params),timezone:apiTz}}));";
+          fs.writeFileSync(path,source.replace(marker,marker+event));
+          JS
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/csp-apply-hashes.mjs --check
+      - run: npm ci
+      - run: npm test
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c review/prayer-calendar-${{ github.run_id }}
+          git add vision.html
+          git commit -m 'feat: refresh offline calendar after validated home prayer response'
+          git push origin HEAD
