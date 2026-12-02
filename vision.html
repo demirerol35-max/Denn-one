@@ -1993,4 +1993,34 @@ panel.appendChild(history);window.addEventListener('focus',()=>{update();updateB
  translate();document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(translate));
 })();
 </script>
+<style>
+#deen-bottom-nav{position:fixed;inset-inline:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#123d32;color:#fff;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid #b99850}
+#deen-bottom-nav button{background:transparent;color:inherit;border:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px;font-size:clamp(10px,2.7vw,13px);overflow-wrap:anywhere}
+#deen-bottom-nav button[aria-current="page"]{color:#f3d48c;font-weight:700}
+#deen-bottom-nav button:focus-visible{outline:2px solid #f3d48c}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body.deen-drawer-open #deen-bottom-nav{visibility:hidden}
+</style>
+<script>
+(()=>{
+ const nav=document.createElement('nav');nav.id='deen-bottom-nav';
+ const words={fr:['Accueil','Prières','Coran','Apprendre','Menu'],en:['Home','Prayers','Quran','Learn','Menu'],tr:['Ana sayfa','Namaz','Kur’an','Öğren','Menü'],de:['Start','Gebete','Koran','Lernen','Menü'],ar:['الرئيسية','الصلاة','القرآن','تعلم','القائمة']};
+ const routes=['home','prayer','quran','arabic','menu'],icons=['⌂','🕌','📖','ا','☰'];
+ const buttons=routes.map((route,i)=>{
+  const b=document.createElement('button');b.type='button';
+  const icon=document.createElement('span');icon.textContent=icons[i];icon.setAttribute('aria-hidden','true');icon.style.fontSize='20px';
+  const label=document.createElement('span');b.append(icon,label);
+  b.onclick=()=>route==='menu'?document.getElementById('deen-page-menu')?.click():document.querySelector('[data-tab="'+route+'"]')?.click();
+  nav.append(b);return {b,label,route};
+ });
+ document.body.append(nav);
+ function sync(){
+  const lang=document.documentElement.lang.split('-')[0],labels=words[lang]||words.fr;
+  nav.setAttribute('aria-label',labels.join(' · '));
+  buttons.forEach(({b,label,route},i)=>{label.textContent=labels[i];b.setAttribute('aria-current',document.querySelector('[data-tab="'+route+'"]')?.classList.contains('active')?'page':'false');});
+ }
+ const tabs=document.getElementById('deen-main-tabs');if(tabs)new MutationObserver(sync).observe(tabs,{subtree:true,attributes:true,attributeFilter:['class']});
+ document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(sync));sync();
+})();
+</script>
 </body></html>
