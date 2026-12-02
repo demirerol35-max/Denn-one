@@ -22,3 +22,7 @@ Static review of vision.html, account.js, mosques.js, quran-offline.mjs, service
 local.invalid is a placeholder, not an approved remote origin.
 
 This is not a complete allowlist. Inspect bundled model loaders, runtime configuration, OAuth redirects, audio redirects, worker requests and optional providers. Distinguish navigation, media and connect-src requests. Verify actual network traffic before enforcement. Keep existing connect-src unchanged until validated on web and Android.
+
+## Tilawa bundle inspection
+
+The vendored Tilawa module declares assetBase https://tilawa.dev/v1/ for model and reference downloads. Its https://tilawa.models/ URLs are synthetic Cache API keys, not a remote service. Localizing the JS and WASM does not localize model downloads. Retain tilawa.dev connectivity pending a real model initialization and redirect trace. Do not allow tilawa.models as a remote origin.
