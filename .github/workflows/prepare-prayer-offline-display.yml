@@ -24,8 +24,8 @@ jobs:
           replace("try{return await fetch(url,{signal:controller.signal})}finally{clearTimeout(timer)}","try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error('Prayer service unavailable');return response}catch(error){"+fallback+"if(!cached)throw error;return new Response(JSON.stringify(cached),{headers:{'Content-Type':'application/json'}})}finally{clearTimeout(timer)}");
           fs.writeFileSync('vision.html',html);
           let sw=fs.readFileSync('service-worker.js','utf8');
-          if(!sw.includes('deen-shell-v28')||!sw.includes("'./prayer-offline-bridge.mjs'"))throw Error('Unexpected service worker version');
-          sw=sw.replace('deen-shell-v28','deen-shell-v29').replace("'./prayer-offline-bridge.mjs'","'./prayer-offline-bridge.mjs','./prayer-response-cache.mjs'");
+          if(!sw.includes('deen-one-shell-v28')||!sw.includes("'./prayer-offline-bridge.mjs'"))throw Error('Unexpected service worker version');
+          sw=sw.replace('deen-one-shell-v28','deen-one-shell-v29').replace("'./prayer-offline-bridge.mjs'","'./prayer-offline-bridge.mjs','./prayer-response-cache.mjs'");
           fs.writeFileSync('service-worker.js',sw);
           JS
           node scripts/csp-apply-hashes.mjs --write
