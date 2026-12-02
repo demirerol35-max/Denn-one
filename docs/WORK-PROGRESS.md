@@ -55,3 +55,5 @@ Spécification : docs/home-v2-approved.md.
 - User screenshot confirms full regression and recitation runs #133 (0db1140) and #134 (47e8f82) green. Home V2 dedicated workflow and remaining build gates still require confirmation before merge.
 
 - Midnight rollover: cached prayer schedule event and source invalidation in 665a7da; countdown listener and CSP hashes in aadec24. User reports green CI; exact run logs not independently verified. Dedicated midnight, DST and airplane-mode tests remain pending.
+
+- Added three focused prayer cache/date tests in 820649e. CI d034046 explicitly runs these tests and upgrades checkout/setup-node to v5. No push or pull-request runs returned for d034046; latest visible Home V2 run #12 is older. Do not merge until current tests are verified.
