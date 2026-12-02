@@ -1,6 +1,14 @@
 /* Deen One — optional on-device profile, not a server account. */
 (()=>{
  const root=document.getElementById('deen-welcome');if(!root)return;
+ const festiveStyle=document.createElement('style');
+ festiveStyle.textContent=`
+ #deen-welcome[data-friday="true"],#deen-welcome[data-occasion="ramadan"],#deen-welcome[data-occasion="eid-fitr"],#deen-welcome[data-occasion="eid-adha"]{outline:1px solid #b99850;outline-offset:-1px}
+ #deen-welcome .deen-festive-label{font-weight:600;letter-spacing:.025em;border-inline-start:3px solid #b99850;padding-inline-start:.65rem}
+ #deen-welcome[data-occasion="ramadan"] .deen-occasion:not([hidden])::before{content:"☾ ";color:#b99850}
+ #deen-welcome[data-occasion="eid-fitr"] .deen-occasion:not([hidden])::before,#deen-welcome[data-occasion="eid-adha"] .deen-occasion:not([hidden])::before{content:"✦ ";color:#b99850}
+ `;
+ document.head.append(festiveStyle);
  const heading=root.querySelector('#deen-welcome-title');
  const wish=root.querySelector('#deen-welcome-wish');
  const input=document.getElementById('deen-profile-name');
@@ -13,11 +21,11 @@
  let authenticated=false;
  let dailyModule=null;
  import('./home-daily.mjs').then(module=>{dailyModule=module;render()}).catch(()=>{});
- const friday=document.createElement('p');friday.className='note';friday.hidden=true;wish.before(friday);
+ const friday=document.createElement('p');friday.className='note deen-festive-label';friday.hidden=true;wish.before(friday);
  let timezone;
  let calendar=null;
  const dates=document.createElement('p');dates.className='note';heading.before(dates);
- const occasion=document.createElement('p');occasion.className='note';occasion.hidden=true;wish.before(occasion);
+ const occasion=document.createElement('p');occasion.className='note deen-festive-label deen-occasion';occasion.hidden=true;wish.before(occasion);
  const months={
  fr:['Muharram','Safar','Rabi al-awwal','Rabi al-thani','Jumada al-awwal','Jumada al-thani','Rajab','Chaabane','Ramadan','Chawwal','Dhou al-qi’da','Dhou al-hijja'],
  en:['Muharram','Safar','Rabi I','Rabi II','Jumada I','Jumada II','Rajab','Sha’ban','Ramadan','Shawwal','Dhu al-Qi’dah','Dhu al-Hijjah'],
