@@ -21,3 +21,9 @@ Spécification : docs/home-v2-approved.md.
 - Mettre à jour ce journal à chaque jalon, avec résultats réels des tests et prochaine étape.
 - Ne pas fusionner de modifications non validées.
 - Préserver toutes les fonctionnalités existantes, notamment Tilawa, microphone, Mushaf et prières hors connexion.
+
+## Jalon messages quotidiens
+- 6a2cbb7 : 365 entrées par langue, obtenues par combinaison de thèmes et souhaits, rotation locale hors réseau.
+- 312b59a : 12 tests Node couvrant unicité, rotation, confidentialité, RTL et vendredi selon fuseau.
+- Exécution des tests et intégration CI non confirmées.
+- Suite : vérifier la découverte des tests par CI, les caches hors connexion et les dates du calendrier.
