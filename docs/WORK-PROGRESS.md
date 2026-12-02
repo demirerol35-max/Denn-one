@@ -51,3 +51,5 @@ Spécification : docs/home-v2-approved.md.
 - Awaiting new CI results; no merge or APK validation. Do not resume feature changes until regression is green.
 
 - Run 46937971569: validate job completed successfully, 41/41 tests passed. Full regression and Home V2 post-bcedbe3 results still unconfirmed.
+
+- User screenshot confirms full regression and recitation runs #133 (0db1140) and #134 (47e8f82) green. Home V2 dedicated workflow and remaining build gates still require confirmation before merge.
