@@ -2038,7 +2038,7 @@ body.deen-drawer-open #deen-bottom-nav{visibility:hidden}
   buttons.forEach(({b,label,route},i)=>{label.textContent=labels[i];b.setAttribute('aria-current',document.querySelector('[data-tab="'+route+'"]')?.classList.contains('active')?'page':'false');});
  }
  const tabs=document.getElementById('deen-main-tabs');if(tabs)new MutationObserver(sync).observe(tabs,{subtree:true,attributes:true,attributeFilter:['class']});
- document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(sync));sync();
+ new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});sync();
 })();
 </script>
 <script>
@@ -2054,7 +2054,21 @@ body.deen-drawer-open #deen-bottom-nav{visibility:hidden}
  }
  b.onclick=()=>window.dispatchEvent(new Event('deen-resume-quran'));anchor.after(b);
  new MutationObserver(sync).observe(home,{attributes:true,attributeFilter:['hidden']});
- document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(sync));sync();
+ new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});sync();
 })();
 </script>
+<style id="deen-home-v2-accessibility">
+#deen-home-universes{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#deen-home-universes details{min-width:0;border:1px solid #b99850;border-radius:16px}
+#deen-home-universes summary{min-height:48px;padding-block:12px;overflow-wrap:anywhere;font-weight:650}
+#deen-home-universes button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#deen-home-universes :focus-visible,#deen-welcome :focus-visible{outline:2px solid #986d21;outline-offset:3px}
+html[data-theme="dark"] #deen-home-universes :focus-visible,html[data-theme="dark"] #deen-welcome :focus-visible{outline-color:#f3d48c}
+html[data-theme="dark"] #deen-home-universes details{background:#19312b;color:#e5f0e8}
+#deen-bottom-nav{direction:inherit}
+#deen-bottom-nav button span{max-width:100%;overflow-wrap:anywhere}
+#home [hidden]{display:none!important}
+@media(max-width:340px){#deen-home-universes{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#deen-home-universes *,#deen-bottom-nav *{transition:none!important;animation:none!important}}
+</style>
 </body></html>
