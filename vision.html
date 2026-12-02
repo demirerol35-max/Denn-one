@@ -1962,4 +1962,35 @@ panel.appendChild(history);window.addEventListener('focus',()=>{update();updateB
  setInterval(tick,1000);
 })();
 </script>
+<script>
+(()=>{
+ const home=document.getElementById('home'),quick=home?.querySelector('.deen-home-essentials');if(!quick)return;
+ const groups=[
+ ['📖',['Coran','Quran','Kur’an','Koran','القرآن'],['quran','self-training']],
+ ['🎓',['Apprentissage','Learning','Öğrenme','Lernen','التعلم'],['arabic','quiz','verse-training']],
+ ['📿',['Vie spirituelle','Spiritual life','Manevi yaşam','Spirituelles Leben','الحياة الروحية'],['prayer','dhikr','duas','calendar']],
+ ['👨‍👩‍👧‍👦',['Famille','Family','Aile','Familie','الأسرة'],[]],
+ ['🕌',['Communauté','Community','Topluluk','Gemeinschaft','المجتمع'],['mosques','events','solidarity']],
+ ['🌿',['Ma progression','My progress','İlerlemem','Mein Fortschritt','تقدمي'],['routine']]
+ ];
+ const langs=['fr','en','tr','de','ar'],pending=['En préparation','In preparation','Hazırlanıyor','In Vorbereitung','قيد الإعداد'];
+ const grid=document.createElement('div');grid.className='grid';grid.id='deen-home-universes';
+ const cards=groups.map(([emoji,names,routes])=>{
+  const card=document.createElement('details');card.className='card';const summary=document.createElement('summary');summary.style.cursor='pointer';card.append(summary);
+  const links=document.createElement('div');links.className='grid';card.append(links);
+  const buttons=routes.map(route=>{
+   const original=home.querySelector('[data-go="'+route+'"]');if(!original)return null;
+   const b=document.createElement('button');b.type='button';b.className='outline';b.onclick=()=>original.click();links.append(b);return [b,original];
+  }).filter(Boolean);
+  const note=document.createElement('p');note.className='note';if(!routes.length)links.append(note);
+  grid.append(card);return {emoji,names,summary,buttons,note};
+ });
+ quick.before(grid);
+ function translate(){
+  const i=Math.max(0,langs.indexOf(document.documentElement.lang.split('-')[0]));
+  for(const c of cards){c.summary.textContent=c.emoji+' '+c.names[i];c.note.textContent=pending[i];for(const [b,o] of c.buttons)b.textContent=(o.querySelector('strong')||o).textContent.trim();}
+ }
+ translate();document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(translate));
+})();
+</script>
 </body></html>
