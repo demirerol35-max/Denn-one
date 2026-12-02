@@ -15,9 +15,34 @@
  import('./home-daily.mjs').then(module=>{dailyModule=module;render()}).catch(()=>{});
  const friday=document.createElement('p');friday.className='note';friday.hidden=true;wish.before(friday);
  let timezone;
+ let calendar=null;
+ const dates=document.createElement('p');dates.className='note';heading.before(dates);
+ const occasion=document.createElement('p');occasion.className='note';occasion.hidden=true;wish.before(occasion);
+ const months={
+ fr:['Muharram','Safar','Rabi al-awwal','Rabi al-thani','Jumada al-awwal','Jumada al-thani','Rajab','Chaabane','Ramadan','Chawwal','Dhou al-qi’da','Dhou al-hijja'],
+ en:['Muharram','Safar','Rabi I','Rabi II','Jumada I','Jumada II','Rajab','Sha’ban','Ramadan','Shawwal','Dhu al-Qi’dah','Dhu al-Hijjah'],
+ tr:['Muharrem','Safer','Rebiülevvel','Rebiülahir','Cemaziyelevvel','Cemaziyelahir','Recep','Şaban','Ramazan','Şevval','Zilkade','Zilhicce'],
+ de:['Muharram','Safar','Rabi I','Rabi II','Dschumada I','Dschumada II','Radschab','Schaaban','Ramadan','Schawwal','Dhu al-Qa’da','Dhu al-Hiddscha'],
+ ar:['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة']};
+ const occasions={fr:['Ramadan Moubarak','Aïd al-Fitr Moubarak','Aïd al-Adha Moubarak'],en:['Ramadan Mubarak','Eid al-Fitr Mubarak','Eid al-Adha Mubarak'],tr:['Ramazanınız mübarek olsun','Ramazan Bayramınız kutlu olsun','Kurban Bayramınız kutlu olsun'],de:['Gesegneter Ramadan','Gesegnetes Fastenbrechenfest','Gesegnetes Opferfest'],ar:['رمضان مبارك','عيد الفطر مبارك','عيد الأضحى مبارك']};
+ function renderDates(){
+  const raw=document.documentElement.lang.split('-')[0],lang=Object.hasOwn(months,raw)?raw:'fr';
+  const now=new Date(),zone=timezone||calendar?.timezone;
+  let opts={timeZone:zone};
+  try{new Intl.DateTimeFormat(lang,opts).format(now)}catch{opts={};}
+  const parts=new Intl.DateTimeFormat('en-CA',{...opts,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const day=['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+  const h=calendar?.date===day&&calendar?.timezone===zone?calendar.hijri:null;
+  const valid=h&&Number.isInteger(h.year)&&h.year>0&&Number.isInteger(h.month)&&h.month>=1&&h.month<=12&&Number.isInteger(h.day)&&h.day>=1&&h.day<=30;
+  dates.textContent=new Intl.DateTimeFormat(lang,{...opts,hour:'2-digit',minute:'2-digit'}).format(now)+' · '+new Intl.DateTimeFormat(lang,{...opts,dateStyle:'full'}).format(now)+(valid?' · '+new Intl.NumberFormat(lang,{useGrouping:false}).format(h.day)+' '+months[lang][h.month-1]+' '+new Intl.NumberFormat(lang,{useGrouping:false}).format(h.year):'');
+  const index=valid?(h.month===9?0:h.month===10&&h.day===1?1:h.month===12&&h.day===10?2:-1):-1;
+  occasion.hidden=index<0;occasion.textContent=index<0?'':occasions[lang][index];root.dataset.occasion=index<0?'': ['ramadan','eid-fitr','eid-adha'][index];
+ }
+ window.addEventListener('deen-home-calendar',e=>{calendar=e.detail;renderDates()});
+ setInterval(renderDates,15000);
  window.addEventListener('deen-prayer-timings',e=>{timezone=e.detail?.timezone;render()});
  function getName(){if(!authenticated)return '';try{return JSON.parse(localStorage.getItem(key)||'{}').name||'';}catch(_){return '';}}
- function render(){const name=getName();heading.textContent=name?'Salam Aleykoum '+name+' !':'Salam Aleykoum !';
+ function render(){renderDates();const name=getName();heading.textContent=name?'Salam Aleykoum '+name+' !':'Salam Aleykoum !';
   const day=Math.floor(Date.now()/86400000);wish.textContent=wishes[day%wishes.length];
   if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=daily.greeting+' !';wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
   edit.textContent=name?'Modifier mon prénom':'Ajouter mon prénom';edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?'Personnalisation de ton compte connecté.':'Connecte-toi pour afficher et modifier ton prénom.';
