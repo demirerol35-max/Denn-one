@@ -13,3 +13,11 @@ export function schedulePrayerCalendarRefresh(options){
  active={identity,controller,promise};
  return promise;
 }
+
+if(typeof window!=='undefined'){
+ window.addEventListener('deen-prayer-calendar-source',event=>{
+  const {endpoint,params,timezone}=event.detail||{};
+  if(!['timings','timingsByCity'].includes(endpoint)||!params||typeof timezone!=='string')return;
+  try{schedulePrayerCalendarRefresh({storage:window.localStorage,endpoint,params,timezone}).catch(()=>{});}catch{}
+ });
+}
