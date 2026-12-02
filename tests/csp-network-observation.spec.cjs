@@ -1,6 +1,12 @@
 const {test}=require('@playwright/test');
 test('observe application network origins',async({page},testInfo)=>{
  const origins=new Map();
+ const failures=new Map();
+ page.on('requestfailed',request=>{
+  const url=new URL(request.url());
+  if(!['https:','http:'].includes(url.protocol)) return;
+  failures.set(url.origin,(failures.get(url.origin)||0)+1);
+ });
  page.on('request',request=>{
   const url=new URL(request.url());
   if(!['https:','http:','wss:','ws:'].includes(url.protocol)) return;
@@ -18,7 +24,7 @@ test('observe application network origins',async({page},testInfo)=>{
   await page.waitForTimeout(2000);
   sections[tab]=[...origins].sort();
  }
- const report=JSON.stringify({startup,sections},null,2);
+ const report=JSON.stringify({startup,sections,failedOrigins:[...failures].sort()},null,2);
  console.log('NETWORK_ORIGINS '+report);
  await testInfo.attach('network-origins.json',{body:report,contentType:'application/json'});
 });
