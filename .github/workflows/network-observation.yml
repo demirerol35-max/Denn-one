@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/network-observation.yml'
+      - 'tests/csp-network-observation.spec.cjs'
+      - 'playwright.network.config.cjs'
 permissions:
   contents: read
 jobs:
