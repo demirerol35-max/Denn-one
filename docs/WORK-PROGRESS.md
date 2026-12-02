@@ -49,3 +49,5 @@ Spécification : docs/home-v2-approved.md.
 - Regression run 46936158257: 132/134 passed; browser recitation passed. CSP and offline calendar fixture corrected in 524c6b2 and 9cbfedd.
 - Home validation run 46937970801: 128 passed, one failed because sharp was not installed. Added npm ci in bcedbe3.
 - Awaiting new CI results; no merge or APK validation. Do not resume feature changes until regression is green.
+
+- Run 46937971569: validate job completed successfully, 41/41 tests passed. Full regression and Home V2 post-bcedbe3 results still unconfirmed.
