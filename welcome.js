@@ -69,14 +69,17 @@
  setInterval(renderDates,15000);
  window.addEventListener('deen-prayer-timings',e=>{timezone=e.detail?.timezone;render()});
  function getName(){if(!authenticated)return '';try{return JSON.parse(localStorage.getItem(key)||'{}').name||'';}catch(_){return '';}}
- function render(){renderDates();const name=getName();heading.textContent=name?'Salam Aleykoum '+name+' !':'Salam Aleykoum !';
+ function render(){renderDates();const name=getName();
+  const lang=document.documentElement.lang.split('-')[0];
+  const ui=({fr:['Bienvenue','Modifier mon prénom','Ajouter mon prénom','Personnalisation de ton compte connecté.','Connecte-toi pour personnaliser ton accueil.'],en:['Welcome','Edit my first name','Add my first name','Customize your signed-in account.','Sign in to personalize your home.'],tr:['Hoş geldiniz','Adımı düzenle','Adımı ekle','Hesabını kişiselleştir.','Ana sayfanı kişiselleştirmek için giriş yap.'],de:['Willkommen','Vornamen ändern','Vornamen hinzufügen','Dein angemeldetes Konto personalisieren.','Melde dich zur Personalisierung an.'],ar:['مرحباً','تعديل اسمي','إضافة اسمي','تخصيص حسابك المتصل.','سجل الدخول لتخصيص الصفحة الرئيسية.']})[lang]||['Bienvenue','Modifier mon prénom','Ajouter mon prénom','Personnalisation de ton compte connecté.','Connecte-toi pour personnaliser ton accueil.'];
+  heading.textContent=authenticated?('Selam Aleykoum'+(name?' '+name:'')+' !'):ui[0];
   const day=Math.floor(Date.now()/86400000);wish.textContent=wishes[day%wishes.length];
-  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=daily.greeting+' !';wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
+  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=authenticated?daily.greeting+' !':ui[0];wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
   if(!edit||!panel||!input||!notice)return;
-  edit.textContent=name?'Modifier mon prénom':'Ajouter mon prénom';edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?'Personnalisation de ton compte connecté.':'Connecte-toi pour afficher et modifier ton prénom.';
+  edit.textContent=name?ui[1]:ui[2];edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?ui[3]:ui[4];
  }
  edit?.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)input.focus();});
- save?.addEventListener('click',()=>{const name=input.value.trim().replace(/\s+/g,' ').slice(0,40);
+ save?.addEventListener('click',()=>{if(!authenticated)return;const name=input.value.trim().replace(/\s+/g,' ').slice(0,40);
   if(!name){notice.textContent='Indique un prénom.';return;}
   try{localStorage.setItem(key,JSON.stringify({name}));notice.textContent='Prénom enregistré sur cet appareil.';render();if(window.deenCloud?.saveName)window.deenCloud.saveName(name).catch(()=>{});}
   catch(_){notice.textContent='Impossible d’enregistrer sur cet appareil.';}
