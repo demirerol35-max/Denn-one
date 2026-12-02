@@ -6,7 +6,8 @@ export function schedulePrayerCalendarRefresh(options){
  const key=prayerCacheKey(options.endpoint,options.params);
  const complete=Array.from({length:30},(_,i)=>{
   const date=new Date(today+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+i);
-  return readPrayerDay(options.storage,key,date.toISOString().slice(0,10))?.timezone===options.timezone;
+  const cached=readPrayerDay(options.storage,key,date.toISOString().slice(0,10));
+  return cached?.timezone===options.timezone && !!cached.hijri;
  }).every(Boolean);
  if(complete)return Promise.resolve(true);
  const identity=JSON.stringify([options.endpoint,[...new URLSearchParams(options.params)].sort(),options.timezone]);
