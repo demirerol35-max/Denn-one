@@ -22,6 +22,24 @@
  let dailyModule=null;
  import('./home-daily.mjs').then(module=>{dailyModule=module;render()}).catch(()=>{});
  const friday=document.createElement('p');friday.className='note deen-festive-label';friday.hidden=true;wish.before(friday);
+ const fridayDetails=document.createElement('div');fridayDetails.hidden=true;friday.after(fridayDetails);
+ const fridayWords={
+ fr:['Lire la sourate Al-Kahf (18)','Prends un moment pour les salawat.','Pense à la prière du vendredi et vérifie l’horaire auprès de ta mosquée.','Qu’Allah accepte nos prières et nous accorde Sa miséricorde.'],
+ en:['Read Surah Al-Kahf (18)','Take a moment for salawat.','Remember Friday prayer and check the time with your mosque.','May Allah accept our prayers and grant us His mercy.'],
+ tr:['Kehf suresini oku (18)','Salavat getirmek için zaman ayır.','Cuma namazını hatırla ve saatini caminden öğren.','Allah dualarımızı kabul etsin ve bize merhamet etsin.'],
+ de:['Lies Sure Al-Kahf (18)','Nimm dir Zeit für Salawat.','Denke an das Freitagsgebet und erkundige dich bei deiner Moschee nach der Uhrzeit.','Möge Allah unsere Gebete annehmen und uns Barmherzigkeit schenken.'],
+ ar:['اقرأ سورة الكهف (١٨)','خصص وقتاً للصلاة على النبي.','تذكر صلاة الجمعة وتحقق من موعدها لدى مسجدك.','اللهم تقبل دعاءنا وارحمنا.']};
+ function renderFridayDetails(isFriday){
+  const lang=document.documentElement.lang.split('-')[0];
+  const words=Object.hasOwn(fridayWords,lang)?fridayWords[lang]:fridayWords.fr;
+  fridayDetails.hidden=!isFriday;
+  fridayDetails.replaceChildren();
+  if(!isFriday)return;
+  for(const word of words){
+   const p=document.createElement('p');p.className='note';p.textContent=word;fridayDetails.append(p);
+  }
+  const salawat=document.createElement('p');salawat.lang='ar';salawat.dir='rtl';salawat.textContent='اللهم صل وسلم على نبينا محمد';fridayDetails.append(salawat);
+ }
  let timezone;
  let calendar=null;
  const dates=document.createElement('p');dates.className='note';heading.before(dates);
@@ -52,7 +70,7 @@
  function getName(){if(!authenticated)return '';try{return JSON.parse(localStorage.getItem(key)||'{}').name||'';}catch(_){return '';}}
  function render(){renderDates();const name=getName();heading.textContent=name?'Salam Aleykoum '+name+' !':'Salam Aleykoum !';
   const day=Math.floor(Date.now()/86400000);wish.textContent=wishes[day%wishes.length];
-  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=daily.greeting+' !';wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
+  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=daily.greeting+' !';wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
   edit.textContent=name?'Modifier mon prénom':'Ajouter mon prénom';edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?'Personnalisation de ton compte connecté.':'Connecte-toi pour afficher et modifier ton prénom.';
  }
  edit.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)input.focus();});
