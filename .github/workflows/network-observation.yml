@@ -1,0 +1,27 @@
+name: Network origin observation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/network-observation.yml'
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config playwright.network.config.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-origin-report
+          path: network-observation-report/
+          retention-days: 7
+          if-no-files-found: error
