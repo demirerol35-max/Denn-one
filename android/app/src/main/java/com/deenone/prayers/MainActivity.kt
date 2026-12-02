@@ -577,9 +577,15 @@ class MainActivity : Activity() {
     // code or OAuth error is forwarded to the trusted Deen One page; never tokens.
     private fun oauthCallbackUrl(uri: Uri?): String? {
         if (uri?.scheme != "deenone" || uri.host != "auth" || uri.path != "/callback") return null
+        if (uri.encodedAuthority != "auth" || uri.encodedPath != "/callback" || uri.fragment != null) return null
         val allowed = setOf("code", "error", "error_code", "error_description")
+        if (uri.queryParameterNames.any { it !in allowed }) return null
+        if (uri.queryParameterNames.any { uri.getQueryParameters(it).size != 1 }) return null
+        val code = uri.getQueryParameter("code")
+        val error = uri.getQueryParameter("error")
+        if ((code.isNullOrBlank()) == (error.isNullOrBlank())) return null
         val builder = Uri.parse("https://demirerol35-max.github.io/Denn-one/vision.html").buildUpon()
-        uri.queryParameterNames.filter { it in allowed }.forEach { key ->
+        uri.queryParameterNames.forEach { key ->
             uri.getQueryParameter(key)?.let { builder.appendQueryParameter(key, it) }
         }
         return builder.build().toString()
