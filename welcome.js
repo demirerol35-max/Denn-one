@@ -66,6 +66,7 @@
   occasion.hidden=index<0;occasion.textContent=index<0?'':occasions[lang][index];root.dataset.occasion=index<0?'': ['ramadan','eid-fitr','eid-adha'][index];
  }
  window.addEventListener('deen-home-calendar',e=>{calendar=e.detail;renderDates()});
+ window.addEventListener('deen-prayer-schedule-cleared',()=>{calendar=null;timezone=undefined;render()});
  setInterval(renderDates,15000);
  window.addEventListener('deen-prayer-timings',e=>{timezone=e.detail?.timezone;render()});
  function getName(){if(!authenticated)return '';try{return JSON.parse(localStorage.getItem(key)||'{}').name||'';}catch(_){return '';}}
