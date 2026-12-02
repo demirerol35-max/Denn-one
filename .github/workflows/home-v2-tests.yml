@@ -4,6 +4,7 @@ on:
     paths:
       - 'home-*.mjs'
       - 'welcome.js'
+      - 'account.js'
       - 'vision.html'
       - 'home-customization.js'
       - 'prayer-*.mjs'
@@ -16,6 +17,7 @@ on:
     paths:
       - 'home-*.mjs'
       - 'welcome.js'
+      - 'account.js'
       - 'vision.html'
       - 'home-customization.js'
       - 'prayer-*.mjs'
@@ -37,6 +39,7 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: node --check welcome.js
+      - run: node --check account.js
       - run: node --check home-daily.mjs
       - run: node --check home-customization.js
       - run: node --check prayer-offline-bridge.mjs
