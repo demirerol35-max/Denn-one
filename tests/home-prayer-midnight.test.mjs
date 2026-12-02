@@ -21,3 +21,12 @@ test('offline cache selects new local day and never another city',()=>{
  assert.equal(offlinePrayerDay({...options,params:{...params,city:'Paris'}}),null);
  assert.equal(offlinePrayerDay({...options,now:new Date('2026-12-04T12:00:00Z')}),null);
 });
+
+test('offline cache rejects a mismatched timezone',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const timings=Object.fromEntries(['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].map(k=>[k,'06:30']));
+ assert.ok(savePrayerCalendar(storage,prayerCacheKey(endpoint,params),[{date:'2026-12-02',timezone,timings}],'2026-12-02'));
+ const options={storage,endpoint,params,timezone,now:new Date('2026-12-02T12:00:00Z')};
+ assert.equal(offlinePrayerDay(options)?.timings.Fajr,'06:30');
+ assert.equal(offlinePrayerDay({...options,timezone:'Europe/Istanbul'}),null);
+});
