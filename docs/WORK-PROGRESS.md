@@ -35,3 +35,11 @@ Spécification : docs/home-v2-approved.md.
 - bba1ba5 : rafraîchissement des anciens caches sans dates hégiriennes.
 - b3d00cf : publication de la date hégirienne vers l’accueil via deen-home-calendar.
 - Tests CI non confirmés. Affichage, gestion du changement de jour et ambiances spéciales restent à intégrer et tester.
+
+## Checkpoint — Home V2 audit
+- Six universes, bottom navigation, Quran resume implemented in vision.html.
+- Welcome privacy and duplicate clock guards: e5eb88b, 3e23bd7.
+- Offline calendar and midnight rollover: ea7d20c, c3a4898.
+- Timezone-aware prayer countdown: 660b52f.
+- Legacy shortcuts consolidated in expandable section; original controls retained.
+- Pending: verify customization, translations, runtime navigation, DST and offline tests, all seven builds. No merge or APK validation yet.
