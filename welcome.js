@@ -35,7 +35,8 @@
   fridayDetails.hidden=!isFriday;
   fridayDetails.replaceChildren();
   if(!isFriday)return;
-  for(const word of words){
+  const kahf=document.createElement('button');kahf.type='button';kahf.className='outline';kahf.textContent=words[0];kahf.addEventListener('click',()=>window.dispatchEvent(new Event('deen-open-al-kahf')));fridayDetails.append(kahf);
+  for(const word of words.slice(1)){
    const p=document.createElement('p');p.className='note';p.textContent=word;fridayDetails.append(p);
   }
   const salawat=document.createElement('p');salawat.lang='ar';salawat.dir='rtl';salawat.textContent='اللهم صل وسلم على نبينا محمد';fridayDetails.append(salawat);
