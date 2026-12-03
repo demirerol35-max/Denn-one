@@ -71,3 +71,28 @@ test('local midnight updates Friday and Hijri date without a reload',async({page
  const before=await page.locator('#hijri-today').innerText();await page.clock.runFor(4000);
  await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','true');await expect(page.locator('#hijri-today')).not.toHaveText(before);
 });
+
+test('saved home layout survives reload',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>localStorage.setItem('deen-home-layout-v1',JSON.stringify([{id:'prayers',on:true},{id:'clock',on:false},{id:'universes',on:true}])));
+ await page.reload();
+ await expect(page.locator('.makkah-clock-card')).toBeHidden();
+ await expect(page.locator('.prayer-home')).toBeVisible();
+});
+test('personal greeting requires authentication',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>{localStorage.setItem('deen-one-local-profile-v1',JSON.stringify({name:'Testeur'}));window.dispatchEvent(new Event('deen-profile-updated'))});
+ await expect(page.locator('#deen-welcome-title')).not.toContainText('Testeur');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-auth-state',{detail:{user:{id:'test-user'}}})));
+ await expect(page.locator('#deen-welcome-title')).toContainText('Testeur');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-auth-state',{detail:{user:null}})));
+ await expect(page.locator('#deen-welcome-title')).not.toContainText('Testeur');
+});
+test('home resume opens saved Quran surah',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>{localStorage.setItem('deen-quran-view-position',JSON.stringify({s:18,a:3}));document.documentElement.lang='en';document.documentElement.lang='fr'});
+ await expect(page.locator('#deen-home-resume')).toContainText('18');
+ await page.locator('#deen-home-resume').click();
+ await expect(page.locator('#quran')).toBeVisible();
+ await expect(page.locator('#surah')).toHaveValue('18');
+});
