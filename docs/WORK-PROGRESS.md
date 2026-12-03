@@ -83,3 +83,7 @@ Spécification : docs/home-v2-approved.md.
 - Accueil par défaut : horloge, prières, reprise Coran, routine et six univers. Les blocs historiques restent disponibles dans Personnaliser l’accueil ; les choix déjà enregistrés sont conservés.
 - Carte de reprise intégrée à la personnalisation ; état de connexion, menu de compte et raccourci mosquées traduits en cinq langues.
 - Prochaine étape : sauvegarde/restauration des préférences, connexion simulée, reprise Coran, hors connexion puis validation CI du résultat final.
+
+### Reprise après interruption Work
+- Commit 4dfe05cb330589775f0469ed83ff993bbc6820c9 : huit workflows push terminés avec succès, vérifiés via GitHub Actions (Home V2 47156467216, Android 47156466994, régression 47156467429, récitation 47156466956, hors ligne 47156467072, Mushaf navigateur 47156467164, éditions 47156467225, dépendances 47156467207).
+- Restent à vérifier : persistance des préférences, connexion simulée et reprise Coran en conditions réelles. Aucun test physique ni fusion effectué.
