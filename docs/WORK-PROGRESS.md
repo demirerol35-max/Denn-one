@@ -87,3 +87,8 @@ Spécification : docs/home-v2-approved.md.
 ### Reprise après interruption Work
 - Commit 4dfe05cb330589775f0469ed83ff993bbc6820c9 : huit workflows push terminés avec succès, vérifiés via GitHub Actions (Home V2 47156467216, Android 47156466994, régression 47156467429, récitation 47156466956, hors ligne 47156467072, Mushaf navigateur 47156467164, éditions 47156467225, dépendances 47156467207).
 - Restent à vérifier : persistance des préférences, connexion simulée et reprise Coran en conditions réelles. Aucun test physique ni fusion effectué.
+
+### Blocage Android constaté sur téléphone
+- Capture utilisateur du 3 décembre : ancien accueil, absence de navigation basse et de compte à rebours.
+- MainActivity.kt charge https://demirerol35-max.github.io/Denn-one/vision.html, sans sélectionner la branche review/home-v2. La compilation Android ne prouve donc pas le déploiement de cette branche sur Pages.
+- Vérifier la source de publication Pages et prévoir une prévisualisation isolée ou un déploiement validé avant de déclarer l'APK conforme. Préserver origine OAuth, stockage local, service worker et bridge natif. Aucune fusion ni modification de l'origine effectuée.
