@@ -57,3 +57,9 @@ Spécification : docs/home-v2-approved.md.
 - Midnight rollover: cached prayer schedule event and source invalidation in 665a7da; countdown listener and CSP hashes in aadec24. User reports green CI; exact run logs not independently verified. Dedicated midnight, DST and airplane-mode tests remain pending.
 
 - Added three focused prayer cache/date tests in 820649e. CI d034046 explicitly runs these tests and upgrades checkout/setup-node to v5. No push or pull-request runs returned for d034046; latest visible Home V2 run #12 is older. Do not merge until current tests are verified.
+
+## 3 décembre 2026 — reprise vérifiée depuis dc24f2d
+- Nouvelle copie de travail propre ; les modifications non publiées des anciennes sessions sont conservées dans leurs dossiers d’origine.
+- GitHub vérifié : Home V2 46948390434, non-régression 46948390301 et récitation 46948390584 réussis sur dc24f2d.
+- Dépendances locales installées. Audit comportemental en cours : calendrier configuré, compte à rebours, langues, personnalisation, navigation et reprise Coran.
+- Aucun APK ni fusion validés pour cette reprise à ce stade.
