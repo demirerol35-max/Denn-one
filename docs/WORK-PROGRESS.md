@@ -76,3 +76,10 @@ Spécification : docs/home-v2-approved.md.
 - Fajr du lendemain contrôlé par date et fuseau ; rafraîchissement à la fin de la journée ; cache shell version 31.
 - Deux tests temporels passent (été/hiver, heure inexistante/doublée, transition exacte, cache périmé et fuseau différent).
 - Suite navigateur ajoutée pour les cinq langues, 13 destinations des univers, 5 boutons de navigation, fêtes, minuit et Al-Kahf ; exécution en cours. Les premiers lancements locaux ont été bloqués par l’absence du binaire Chromium, pas par l’application.
+
+### Jalon parcours réels
+- 12/12 tests navigateur passent après correction du bouton Menu (propagation du clic) et d’une course au démarrage du compte à rebours.
+- 142/142 tests Node passent avant les dernières retouches de présentation.
+- Accueil par défaut : horloge, prières, reprise Coran, routine et six univers. Les blocs historiques restent disponibles dans Personnaliser l’accueil ; les choix déjà enregistrés sont conservés.
+- Carte de reprise intégrée à la personnalisation ; état de connexion, menu de compte et raccourci mosquées traduits en cinq langues.
+- Prochaine étape : sauvegarde/restauration des préférences, connexion simulée, reprise Coran, hors connexion puis validation CI du résultat final.
