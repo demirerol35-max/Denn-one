@@ -70,3 +70,9 @@ Spécification : docs/home-v2-approved.md.
 - Les fêtes de l’accueil utilisent maintenant le même calendrier Umm al-Qura et le même ajustement utilisateur que la page Calendrier, sans dépendance au réseau ni à une ville de prière.
 - Actualisation de la date hégirienne et des messages au changement de jour local et au retour au premier plan.
 - Validation navigateur en préparation ; aucune fusion.
+
+### Jalon synchronisation des prières
+- Compte à rebours extrait dans home-prayer.mjs ; nom et surlignage changent à la même seconde que la prochaine prière.
+- Fajr du lendemain contrôlé par date et fuseau ; rafraîchissement à la fin de la journée ; cache shell version 31.
+- Deux tests temporels passent (été/hiver, heure inexistante/doublée, transition exacte, cache périmé et fuseau différent).
+- Suite navigateur ajoutée pour les cinq langues, 13 destinations des univers, 5 boutons de navigation, fêtes, minuit et Al-Kahf ; exécution en cours. Les premiers lancements locaux ont été bloqués par l’absence du binaire Chromium, pas par l’application.
