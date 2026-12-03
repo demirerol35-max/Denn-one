@@ -63,3 +63,10 @@ Spécification : docs/home-v2-approved.md.
 - GitHub vérifié : Home V2 46948390434, non-régression 46948390301 et récitation 46948390584 réussis sur dc24f2d.
 - Dépendances locales installées. Audit comportemental en cours : calendrier configuré, compte à rebours, langues, personnalisation, navigation et reprise Coran.
 - Aucun APK ni fusion validés pour cette reprise à ce stade.
+
+### Jalon calendrier et fêtes
+- Les 140 tests de base passent localement.
+- Correction : date civile explicitement grégorienne dans les cinq langues, y compris arabe, avec année.
+- Les fêtes de l’accueil utilisent maintenant le même calendrier Umm al-Qura et le même ajustement utilisateur que la page Calendrier, sans dépendance au réseau ni à une ville de prière.
+- Actualisation de la date hégirienne et des messages au changement de jour local et au retour au premier plan.
+- Validation navigateur en préparation ; aucune fusion.

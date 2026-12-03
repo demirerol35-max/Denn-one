@@ -41,8 +41,7 @@
   }
   const salawat=document.createElement('p');salawat.lang='ar';salawat.dir='rtl';salawat.textContent='اللهم صل وسلم على نبينا محمد';fridayDetails.append(salawat);
  }
- let timezone;
- let calendar=null;
+
  const dates=document.createElement('p');dates.className='note';heading.before(dates);dates.hidden=!!document.getElementById('makkah-digital');
  const occasion=document.createElement('p');occasion.className='note deen-festive-label deen-occasion';occasion.hidden=true;wish.before(occasion);
  const months={
@@ -54,28 +53,27 @@
  const occasions={fr:['Ramadan Moubarak','Aïd al-Fitr Moubarak','Aïd al-Adha Moubarak'],en:['Ramadan Mubarak','Eid al-Fitr Mubarak','Eid al-Adha Mubarak'],tr:['Ramazanınız mübarek olsun','Ramazan Bayramınız kutlu olsun','Kurban Bayramınız kutlu olsun'],de:['Gesegneter Ramadan','Gesegnetes Fastenbrechenfest','Gesegnetes Opferfest'],ar:['رمضان مبارك','عيد الفطر مبارك','عيد الأضحى مبارك']};
  function renderDates(){
   const raw=document.documentElement.lang.split('-')[0],lang=Object.hasOwn(months,raw)?raw:'fr';
-  const now=new Date(),zone=timezone||calendar?.timezone;
-  let opts={timeZone:zone};
-  try{new Intl.DateTimeFormat(lang,opts).format(now)}catch{opts={};}
-  const parts=new Intl.DateTimeFormat('en-CA',{...opts,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
-  const day=['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
-  const h=calendar?.date===day&&calendar?.timezone===zone?calendar.hijri:null;
+  const now=new Date(),configured=window.deenConfiguredCalendar?.(now),zone=configured?.timezone;
+  const opts={timeZone:zone,calendar:'gregory'};
+  const h=configured?.hijri;
   const valid=h&&Number.isInteger(h.year)&&h.year>0&&Number.isInteger(h.month)&&h.month>=1&&h.month<=12&&Number.isInteger(h.day)&&h.day>=1&&h.day<=30;
   dates.textContent=new Intl.DateTimeFormat(lang,{...opts,hour:'2-digit',minute:'2-digit'}).format(now)+' · '+new Intl.DateTimeFormat(lang,{...opts,dateStyle:'full'}).format(now)+(valid?' · '+new Intl.NumberFormat(lang,{useGrouping:false}).format(h.day)+' '+months[lang][h.month-1]+' '+new Intl.NumberFormat(lang,{useGrouping:false}).format(h.year):'');
   const index=valid?(h.month===9?0:h.month===10&&h.day===1?1:h.month===12&&h.day===10?2:-1):-1;
   occasion.hidden=index<0;occasion.textContent=index<0?'':occasions[lang][index];root.dataset.occasion=index<0?'': ['ramadan','eid-fitr','eid-adha'][index];
  }
- window.addEventListener('deen-home-calendar',e=>{calendar=e.detail;renderDates()});
- window.addEventListener('deen-prayer-schedule-cleared',()=>{calendar=null;timezone=undefined;render()});
+ window.addEventListener('deen-hijri-offset-changed',render);
+ window.addEventListener('deen-local-day-changed',render);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
  setInterval(renderDates,15000);
- window.addEventListener('deen-prayer-timings',e=>{timezone=e.detail?.timezone;render()});
+ // Greetings and celebrations share the local clock and configured calendar.
+ // A manually selected prayer city does not change the user's local Friday.
  function getName(){if(!authenticated)return '';try{return JSON.parse(localStorage.getItem(key)||'{}').name||'';}catch(_){return '';}}
  function render(){renderDates();const name=getName();
   const lang=document.documentElement.lang.split('-')[0];
   const ui=({fr:['Bienvenue','Modifier mon prénom','Ajouter mon prénom','Personnalisation de ton compte connecté.','Connecte-toi pour personnaliser ton accueil.'],en:['Welcome','Edit my first name','Add my first name','Customize your signed-in account.','Sign in to personalize your home.'],tr:['Hoş geldiniz','Adımı düzenle','Adımı ekle','Hesabını kişiselleştir.','Ana sayfanı kişiselleştirmek için giriş yap.'],de:['Willkommen','Vornamen ändern','Vornamen hinzufügen','Dein angemeldetes Konto personalisieren.','Melde dich zur Personalisierung an.'],ar:['مرحباً','تعديل اسمي','إضافة اسمي','تخصيص حسابك المتصل.','سجل الدخول لتخصيص الصفحة الرئيسية.']})[lang]||['Bienvenue','Modifier mon prénom','Ajouter mon prénom','Personnalisation de ton compte connecté.','Connecte-toi pour personnaliser ton accueil.'];
   heading.textContent=authenticated?('Selam Aleykoum'+(name?' '+name:'')+' !'):ui[0];
   const day=Math.floor(Date.now()/86400000);wish.textContent=wishes[day%wishes.length];
-  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],timezone,authenticated,name});heading.textContent=authenticated?daily.greeting+' !':ui[0];wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
+  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],authenticated,name});heading.textContent=authenticated?daily.greeting+' !':ui[0];wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
   if(!edit||!panel||!input||!notice)return;
   edit.textContent=name?ui[1]:ui[2];edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?ui[3]:ui[4];
  }
