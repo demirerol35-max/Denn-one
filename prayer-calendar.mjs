@@ -19,6 +19,13 @@ export async function fetchPrayerCalendar(endpoint,params,today,{fetcher=fetch,s
    if(!parts)continue;
    const timings=Object.fromEntries(['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].map(k=>[k,String(item.timings?.[k]||'').match(/^([01]\d|2[0-3]):[0-5]\d(?=\s|$)/)?.[0]||'']));
    const day={date:parts[3]+'-'+parts[2]+'-'+parts[1],timezone:item.meta?.timezone,timings};
+   // Preserve the configured provider's Hijri date when available.
+   // Missing or malformed optional metadata must not discard prayer timings.
+   const h=item.date?.hijri;
+   const hy=Number(h?.year),hm=Number(h?.month?.number),hd=Number(h?.day);
+   if(Number.isInteger(hy)&&hy>0&&hy<=9999&&Number.isInteger(hm)&&hm>=1&&hm<=12&&Number.isInteger(hd)&&hd>=1&&hd<=30){
+    day.hijri={year:hy,month:hm,day:hd};
+   }
    if(validPrayerDay(day)&&day.date.startsWith(month+'-'))days.push(day);
   }
  }

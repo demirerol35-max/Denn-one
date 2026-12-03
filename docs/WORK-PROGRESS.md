@@ -1,0 +1,94 @@
+# Deen One — suivi de développement
+
+## 2 décembre 2026 — reprise accueil V2
+
+Base vérifiée : c5b24549eaa83d37a7079eacca472eb15e43ad63.
+Spécification : docs/home-v2-approved.md.
+
+### Constat vérifié
+- welcome.js charge home-daily.mjs et affiche la salutation et le vendredi.
+- home-daily.mjs contient sept messages par langue, pas encore 365.
+- Tests et compilations non vérifiés lors de cette reprise.
+
+### Prochaines étapes
+- Vérifier le calendrier hors connexion et les caches.
+- Étendre les messages à 365 par langue et tester la rotation locale.
+- Compléter vendredi, Ramadan, Aïd, horaires et navigation selon la spécification.
+- Vérifier les sept compilations avant fusion et préparation APK.
+
+### Règles de reprise
+- Commit publié à chaque étape terminée ; sauvegarde intermédiaire au plus tard après cinq minutes de modifications lorsque possible.
+- Mettre à jour ce journal à chaque jalon, avec résultats réels des tests et prochaine étape.
+- Ne pas fusionner de modifications non validées.
+- Préserver toutes les fonctionnalités existantes, notamment Tilawa, microphone, Mushaf et prières hors connexion.
+
+## Jalon messages quotidiens
+- 6a2cbb7 : 365 entrées par langue, obtenues par combinaison de thèmes et souhaits, rotation locale hors réseau.
+- 312b59a : 12 tests Node couvrant unicité, rotation, confidentialité, RTL et vendredi selon fuseau.
+- Exécution des tests et intégration CI non confirmées.
+- Suite : vérifier la découverte des tests par CI, les caches hors connexion et les dates du calendrier.
+
+## Jalon calendrier hors connexion
+- 3b90ee1 : workflow dédié Home V2.
+- db93c7f : cache Web v30 avec home-daily.mjs.
+- d072328 : conservation des dates hégiriennes du fournisseur.
+- bba1ba5 : rafraîchissement des anciens caches sans dates hégiriennes.
+- b3d00cf : publication de la date hégirienne vers l’accueil via deen-home-calendar.
+- Tests CI non confirmés. Affichage, gestion du changement de jour et ambiances spéciales restent à intégrer et tester.
+
+## Checkpoint — Home V2 audit
+- Six universes, bottom navigation, Quran resume implemented in vision.html.
+- Welcome privacy and duplicate clock guards: e5eb88b, 3e23bd7.
+- Offline calendar and midnight rollover: ea7d20c, c3a4898.
+- Timezone-aware prayer countdown: 660b52f.
+- Legacy shortcuts consolidated in expandable section; original controls retained.
+- Pending: verify customization, translations, runtime navigation, DST and offline tests, all seven builds. No merge or APK validation yet.
+
+## CI recovery checkpoint
+- Personalization and accessibility: 070344e, e44ce40, 0613710.
+- Regression run 46936158257: 132/134 passed; browser recitation passed. CSP and offline calendar fixture corrected in 524c6b2 and 9cbfedd.
+- Home validation run 46937970801: 128 passed, one failed because sharp was not installed. Added npm ci in bcedbe3.
+- Awaiting new CI results; no merge or APK validation. Do not resume feature changes until regression is green.
+
+- Run 46937971569: validate job completed successfully, 41/41 tests passed. Full regression and Home V2 post-bcedbe3 results still unconfirmed.
+
+- User screenshot confirms full regression and recitation runs #133 (0db1140) and #134 (47e8f82) green. Home V2 dedicated workflow and remaining build gates still require confirmation before merge.
+
+- Midnight rollover: cached prayer schedule event and source invalidation in 665a7da; countdown listener and CSP hashes in aadec24. User reports green CI; exact run logs not independently verified. Dedicated midnight, DST and airplane-mode tests remain pending.
+
+- Added three focused prayer cache/date tests in 820649e. CI d034046 explicitly runs these tests and upgrades checkout/setup-node to v5. No push or pull-request runs returned for d034046; latest visible Home V2 run #12 is older. Do not merge until current tests are verified.
+
+## 3 décembre 2026 — reprise vérifiée depuis dc24f2d
+- Nouvelle copie de travail propre ; les modifications non publiées des anciennes sessions sont conservées dans leurs dossiers d’origine.
+- GitHub vérifié : Home V2 46948390434, non-régression 46948390301 et récitation 46948390584 réussis sur dc24f2d.
+- Dépendances locales installées. Audit comportemental en cours : calendrier configuré, compte à rebours, langues, personnalisation, navigation et reprise Coran.
+- Aucun APK ni fusion validés pour cette reprise à ce stade.
+
+### Jalon calendrier et fêtes
+- Les 140 tests de base passent localement.
+- Correction : date civile explicitement grégorienne dans les cinq langues, y compris arabe, avec année.
+- Les fêtes de l’accueil utilisent maintenant le même calendrier Umm al-Qura et le même ajustement utilisateur que la page Calendrier, sans dépendance au réseau ni à une ville de prière.
+- Actualisation de la date hégirienne et des messages au changement de jour local et au retour au premier plan.
+- Validation navigateur en préparation ; aucune fusion.
+
+### Jalon synchronisation des prières
+- Compte à rebours extrait dans home-prayer.mjs ; nom et surlignage changent à la même seconde que la prochaine prière.
+- Fajr du lendemain contrôlé par date et fuseau ; rafraîchissement à la fin de la journée ; cache shell version 31.
+- Deux tests temporels passent (été/hiver, heure inexistante/doublée, transition exacte, cache périmé et fuseau différent).
+- Suite navigateur ajoutée pour les cinq langues, 13 destinations des univers, 5 boutons de navigation, fêtes, minuit et Al-Kahf ; exécution en cours. Les premiers lancements locaux ont été bloqués par l’absence du binaire Chromium, pas par l’application.
+
+### Jalon parcours réels
+- 12/12 tests navigateur passent après correction du bouton Menu (propagation du clic) et d’une course au démarrage du compte à rebours.
+- 142/142 tests Node passent avant les dernières retouches de présentation.
+- Accueil par défaut : horloge, prières, reprise Coran, routine et six univers. Les blocs historiques restent disponibles dans Personnaliser l’accueil ; les choix déjà enregistrés sont conservés.
+- Carte de reprise intégrée à la personnalisation ; état de connexion, menu de compte et raccourci mosquées traduits en cinq langues.
+- Prochaine étape : sauvegarde/restauration des préférences, connexion simulée, reprise Coran, hors connexion puis validation CI du résultat final.
+
+### Reprise après interruption Work
+- Commit 4dfe05cb330589775f0469ed83ff993bbc6820c9 : huit workflows push terminés avec succès, vérifiés via GitHub Actions (Home V2 47156467216, Android 47156466994, régression 47156467429, récitation 47156466956, hors ligne 47156467072, Mushaf navigateur 47156467164, éditions 47156467225, dépendances 47156467207).
+- Restent à vérifier : persistance des préférences, connexion simulée et reprise Coran en conditions réelles. Aucun test physique ni fusion effectué.
+
+### Blocage Android constaté sur téléphone
+- Capture utilisateur du 3 décembre : ancien accueil, absence de navigation basse et de compte à rebours.
+- MainActivity.kt charge https://demirerol35-max.github.io/Denn-one/vision.html, sans sélectionner la branche review/home-v2. La compilation Android ne prouve donc pas le déploiement de cette branche sur Pages.
+- Vérifier la source de publication Pages et prévoir une prévisualisation isolée ou un déploiement validé avant de déclarer l'APK conforme. Préserver origine OAuth, stockage local, service worker et bridge natif. Aucune fusion ni modification de l'origine effectuée.

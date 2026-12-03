@@ -1,0 +1,78 @@
+name: Home V2 validation
+on:
+  push:
+    paths:
+      - 'home-*.mjs'
+      - 'welcome.js'
+      - 'account.js'
+      - 'vision.html'
+      - 'home-customization.js'
+      - 'prayer-*.mjs'
+      - 'tests/**'
+      - 'package.json'
+      - 'tests/home-*.test.mjs'
+      - 'service-worker.js'
+      - '.github/workflows/home-v2-tests.yml'
+  pull_request:
+    paths:
+      - 'home-*.mjs'
+      - 'welcome.js'
+      - 'account.js'
+      - 'vision.html'
+      - 'home-customization.js'
+      - 'prayer-*.mjs'
+      - 'tests/**'
+      - 'package.json'
+      - 'tests/home-*.test.mjs'
+      - 'service-worker.js'
+      - '.github/workflows/home-v2-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --check welcome.js
+      - run: node --check account.js
+      - run: node --check home-daily.mjs
+      - run: node --check home-customization.js
+      - run: node --check prayer-offline-bridge.mjs
+      - run: node --check prayer-calendar.mjs
+      - name: Validate inline JavaScript
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          const html=fs.readFileSync('vision.html','utf8');
+          for(const [i,m] of [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].entries()){
+            if(/\bsrc\s*=|type\s*=\s*["'](?:module|application\/json|importmap|application\/ld\+json)["']/i.test(m[1]))continue;
+            new vm.Script(m[2],{filename:'vision-inline-'+i+'.js'});
+          }
+          JS
+      - name: Validate midnight and offline prayer cache
+        run: node --test tests/home-prayer-midnight.test.mjs
+      - run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:home
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: home-v2-browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore

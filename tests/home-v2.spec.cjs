@@ -1,0 +1,98 @@
+const {test,expect}=require('@playwright/test');
+const times={Fajr:'06:00',Sunrise:'07:30',Dhuhr:'12:00',Asr:'15:00',Maghrib:'17:00',Isha:'19:00'};
+async function openHome(page,{language='fr',now='2026-12-04T10:59:58Z',offset=0}={}){
+ await page.clock.install({time:new Date(now)});
+ await page.addInitScript(({language,offset})=>{
+  sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language',language);localStorage.setItem('deen-hijri-offset',String(offset));
+  localStorage.setItem('deen-home-location-mode','manual');localStorage.setItem('deen-prayer-location',JSON.stringify({city:'Mulhouse',country:'FR',method:'12'}));
+ },{language,offset});
+ await page.route('**/*',async r=>{
+  const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();
+  if(u.hostname==='api.aladhan.com'){
+   if(u.pathname.includes('calendar'))return r.abort();
+   let d=u.pathname.match(/\d{2}-\d{2}-\d{4}/)?.[0];
+   if(!d)d=await page.evaluate(()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris'}).format(new Date()).replaceAll('/','-'));
+   return r.fulfill({json:{code:200,data:{timings:times,date:{gregorian:{date:d}},meta:{timezone:'Europe/Paris'}}}});
+  }
+  if(u.hostname==='api.alquran.cloud'){
+   const n=Number(u.pathname.match(/\/surah\/(\d+)/)?.[1]||112);
+   const ayahs=Array.from({length:7},(_,i)=>({number:i+1,numberInSurah:i+1,text:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',page:1}));
+   if(u.pathname.endsWith('/surah'))return r.fulfill({json:{code:200,data:Array.from({length:114},(_,i)=>({number:i+1,name:'سورة '+(i+1),englishName:'Surah '+(i+1),numberOfAyahs:7}))}});
+   return r.fulfill({json:{code:200,data:{number:n,name:'سورة '+n,englishName:'Surah '+n,ayahs}}});
+  }
+  return r.abort();
+ });
+ await page.goto('/vision.html');
+ await expect(page.locator('#deen-home-universes details')).toHaveCount(6);
+ await expect(page.locator('#home-prayer-times .prayer-item')).toHaveCount(5);
+}
+for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and bottom navigation: ${language}`,async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await openHome(page,{language});
+ await expect(page.locator('html')).toHaveAttribute('dir',language==='ar'?'rtl':'ltr');
+ await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','true');
+ const clock=await page.locator('#makkah-date').innerText();expect(clock).toMatch(/2026|٢٠٢٦/);
+ await expect(page.locator('#deen-welcome-title')).not.toContainText('Selam');
+ const groups=page.locator('#deen-home-universes details');
+ for(let i=0;i<6;i++){
+  await groups.nth(i).locator('summary').click();
+  const buttons=groups.nth(i).locator('button');const count=await buttons.count();
+  if(i===3){expect(count).toBe(0);await expect(groups.nth(i).locator('p')).not.toBeEmpty();}
+  for(let j=0;j<count;j++){
+   await buttons.nth(j).click();await expect(page.locator('#home')).toBeHidden();
+   await page.locator('#deen-bottom-nav button').nth(0).click();await expect(page.locator('#home')).toBeVisible();
+  }
+ }
+ for(const [i,id] of ['home','prayer','quran','arabic'].entries()){
+  await page.locator('#deen-bottom-nav button').nth(i).click();await expect(page.locator('#'+id)).toBeVisible();await expect(page.locator('#deen-bottom-nav button').nth(i)).toHaveAttribute('aria-current','page');
+ }
+ await page.locator('#deen-bottom-nav button').nth(4).click();await expect(page.locator('#deen-main-tabs')).toHaveClass(/deen-menu-open/);
+ await page.locator('#deen-drawer-close').click();await expect(page.locator('#deen-bottom-nav')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+test('name, next prayer, highlight and countdown switch at the prayer instant',async({page})=>{
+ await openHome(page);await expect(page.locator('#home-next-prayer')).toContainText('Dhuhr');
+ await page.clock.runFor(3000);await expect(page.locator('#home-next-prayer')).toContainText('Asr');
+ await expect(page.locator('#home-prayer-times .next')).toContainText('Asr');await expect(page.locator('#home-prayer-countdown')).toContainText('02:59:');
+});
+test('after Isha uses tomorrow actual Fajr',async({page})=>{
+ await openHome(page,{now:'2026-12-04T17:59:58Z'});await page.clock.runFor(3000);
+ await expect(page.locator('#home-next-prayer')).toContainText('Fajr demain');await expect(page.locator('#home-prayer-countdown')).toBeVisible();
+});
+for(const [now,occasion] of [['2027-02-08T12:00:00Z','ramadan'],['2027-03-09T12:00:00Z','eid-fitr'],['2027-05-16T12:00:00Z','eid-adha']])test(`configured calendar celebration: ${occasion}`,async({page})=>{
+ await openHome(page,{now});await expect(page.locator('#deen-welcome')).toHaveAttribute('data-occasion',occasion);
+ await page.evaluate(()=>{localStorage.setItem('deen-hijri-offset','-2');window.dispatchEvent(new Event('deen-hijri-offset-changed'))});
+ await expect(page.locator('#deen-welcome')).not.toHaveAttribute('data-occasion',occasion);
+});
+test('Friday Al-Kahf opens surah 18',async({page})=>{
+ await openHome(page);await page.locator('#deen-welcome button').filter({hasText:'Al-Kahf'}).click();await expect(page.locator('#quran')).toBeVisible();await expect(page.locator('#surah')).toHaveValue('18');
+});
+test('local midnight updates Friday and Hijri date without a reload',async({page})=>{
+ await openHome(page,{now:'2026-12-03T22:59:58Z'});await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','false');
+ const before=await page.locator('#hijri-today').innerText();await page.clock.runFor(4000);
+ await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','true');await expect(page.locator('#hijri-today')).not.toHaveText(before);
+});
+
+test('saved home layout survives reload',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>localStorage.setItem('deen-home-layout-v1',JSON.stringify([{id:'prayers',on:true},{id:'clock',on:false},{id:'universes',on:true}])));
+ await page.reload();
+ await expect(page.locator('.makkah-clock-card')).toBeHidden();
+ await expect(page.locator('.prayer-home')).toBeVisible();
+});
+test('personal greeting requires authentication',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>{localStorage.setItem('deen-one-local-profile-v1',JSON.stringify({name:'Testeur'}));window.dispatchEvent(new Event('deen-profile-updated'))});
+ await expect(page.locator('#deen-welcome-title')).not.toContainText('Testeur');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-auth-state',{detail:{user:{id:'test-user'}}})));
+ await expect(page.locator('#deen-welcome-title')).toContainText('Testeur');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-auth-state',{detail:{user:null}})));
+ await expect(page.locator('#deen-welcome-title')).not.toContainText('Testeur');
+});
+test('home resume opens saved Quran surah',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>{localStorage.setItem('deen-quran-view-position',JSON.stringify({s:18,a:3}));document.documentElement.lang='en';document.documentElement.lang='fr'});
+ await expect(page.locator('#deen-home-resume')).toContainText('18');
+ await page.locator('#deen-home-resume').click();
+ await expect(page.locator('#quran')).toBeVisible();
+ await expect(page.locator('#surah')).toHaveValue('18');
+});
