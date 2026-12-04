@@ -111,3 +111,7 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - Aucun changement des moteurs Tilawa, microphone ou Mushaf. Suite : 189 pensées, intégration, CSP, rendu mobile, huit workflows et APK.
 - Lot 2 : 239 pensées disponibles dans la nouvelle source, avec 63 textes supplémentaires sur la famille et les échanges respectueux. 126 restent à rédiger. Les 113 entrées originales sont conservées dans le même ordre.
 - Lot 3 : 302 pensées rédigées en cinq langues ; entraide, travail collectif, ressources et respect des lieux. Dernier lot de 63 en cours. Les sauvegardes GitHub utilisent le connecteur authentifié, le push shell ne disposant pas d’identifiants.
+- Catalogue terminé : 365 pensées originales, 1 825 textes, sans citations religieuses attribuées. Vérification automatique : 365 textes uniques par langue, cinq traductions pour chaque entrée, conservation exacte des 113 premières entrées.
+- home-daily.mjs et la carte V3 utilisent désormais la même source ; ancien générateur combinatoire retiré. Catalogue et module de carte mis en cache hors connexion (shell v32).
+- Carte des fêtes V3 alignée sur le calendrier configuré et son ajustement ; actualisation au changement de jour. CSP régénérée (54 scripts inline, politique stricte conservée).
+- Validation visuelle et nouveaux tests de régression en cours ; aucune fusion.
