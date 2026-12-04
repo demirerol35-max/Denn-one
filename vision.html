@@ -2126,4 +2126,15 @@ html[data-theme="dark"] #deen-home-universes details{background:#19312b;color:#e
 html:not([data-palette="red"]):not([data-palette="royal"]) #deen-home-universes .deen-universe-card{background:#153e33;color:#fff}
 html:not([data-palette="red"]):not([data-palette="royal"]) #deen-home-universes .deen-universe-glyph{color:#e2c47f}
 #deen-bottom-nav{box-shadow:0 -4px 18px #00000012}
+</style><style id="deen-v3-theme-contrast">
+html{--deen-dialog-bg:#123d32;--deen-dialog-fg:#f4f8f5;--deen-dialog-muted:#c6d9ce;--deen-dialog-accent:#e2c47f}
+html[data-theme="light"]{--deen-dialog-bg:#f8fbf8;--deen-dialog-fg:#153e33;--deen-dialog-muted:#49645a;--deen-dialog-accent:#795b20}
+html:is([data-palette="royal"],[data-palette="red"]){--deen-dialog-bg:var(--palette-card);--deen-dialog-fg:var(--palette-accent);--deen-dialog-muted:var(--palette-accent);--deen-dialog-accent:var(--palette-accent)}
+.deen-universe-dialog{background:var(--deen-dialog-bg);color:var(--deen-dialog-fg);border-color:var(--deen-dialog-accent);text-align:start}
+.deen-universe-dialog .deen-catalog-entry small{color:var(--deen-dialog-muted);opacity:1}
+.deen-universe-dialog button{background:transparent;color:var(--deen-dialog-fg);border:1px solid var(--deen-dialog-accent);border-radius:12px}
+.deen-universe-dialog button:focus-visible{outline:2px solid var(--deen-dialog-accent);outline-offset:3px}
+#deen-bottom-nav{color:var(--palette-accent,#fff)}
+#deen-bottom-nav button[aria-current="page"]{text-decoration:underline;text-underline-offset:4px}
+.deen-universe-dialog h2{overflow-wrap:normal;line-height:1.4;margin-block:0 20px}
 </style></body></html>
