@@ -28,8 +28,13 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Identify the installable build
+        run: |
+          echo "DEEN_VERSION_CODE=$((1000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "DEEN_VERSION_NAME=0.2.0-v3.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          printf 'Source commit: %s\nBranch: %s\nWeb entry: https://demirerol35-max.github.io/Denn-one/vision.html\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > build-info.txt
       - name: Validate web scripts and weekly prayer bridge
-        run: node ../scripts/check-prayer-week.mjs && node --check ../android-reminders.js
+        run: node ../scripts/check-prayer-week.mjs && node --check ../android-reminders.js && node ../scripts/csp-apply-hashes.mjs --check
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -87,4 +92,11 @@ jobs:
         with:
           name: deen-one-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload source identification
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deen-one-build-info
+          path: android/build-info.txt
           if-no-files-found: error

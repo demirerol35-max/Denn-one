@@ -23,7 +23,7 @@ async function openHome(page,{language='fr',now='2026-12-04T10:59:58Z',offset=0}
   return r.abort();
  });
  await page.goto('/vision.html');
- await expect(page.locator('#deen-home-universes details')).toHaveCount(6);
+ await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
  await expect(page.locator('#home-prayer-times .prayer-item')).toHaveCount(5);
 }
 for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and bottom navigation: ${language}`,async({page})=>{
@@ -32,14 +32,26 @@ for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and b
  await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','true');
  const clock=await page.locator('#makkah-date').innerText();expect(clock).toMatch(/2026|٢٠٢٦/);
  await expect(page.locator('#deen-welcome-title')).not.toContainText('Selam');
- const groups=page.locator('#deen-home-universes details');
+ const groups=page.locator('#deen-home-universes .deen-universe-card');
  for(let i=0;i<6;i++){
-  await groups.nth(i).locator('summary').click();
-  const buttons=groups.nth(i).locator('button');const count=await buttons.count();
-  if(i===3){expect(count).toBe(0);await expect(groups.nth(i).locator('p')).not.toBeEmpty();}
+  const trigger=groups.nth(i).locator('.deen-universe-trigger');
+  await trigger.click();
+  const dialog=page.locator('dialog.deen-universe-dialog[open]');
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog.locator('h2')).not.toBeEmpty();
+  const buttons=dialog.locator('.deen-universe-links > button');
+  const count=await buttons.count();
+  if(i===3){expect(count).toBe(0);await expect(dialog.locator('.deen-catalog-entry')).toHaveCount(9);}
+  await dialog.locator(':scope > button').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
   for(let j=0;j<count;j++){
-   await buttons.nth(j).click();await expect(page.locator('#home')).toBeHidden();
-   await page.locator('#deen-bottom-nav button').nth(0).click();await expect(page.locator('#home')).toBeVisible();
+   await trigger.click();
+   await buttons.nth(j).click();
+   await expect(page.locator('#home')).toBeHidden();
+   await expect(dialog).toHaveCount(0);
+   await page.locator('#deen-bottom-nav button').nth(0).click();
+   await expect(page.locator('#home')).toBeVisible();
   }
  }
  for(const [i,id] of ['home','prayer','quran','arabic'].entries()){
@@ -64,7 +76,7 @@ for(const [now,occasion] of [['2027-02-08T12:00:00Z','ramadan'],['2027-03-09T12:
  await expect(page.locator('#deen-welcome')).not.toHaveAttribute('data-occasion',occasion);
 });
 test('Friday Al-Kahf opens surah 18',async({page})=>{
- await openHome(page);await page.locator('#deen-welcome button').filter({hasText:'Al-Kahf'}).click();await expect(page.locator('#quran')).toBeVisible();await expect(page.locator('#surah')).toHaveValue('18');
+ await openHome(page);await page.locator('#deen-occasion button').filter({hasText:'Al-Kahf'}).click();await expect(page.locator('#quran')).toBeVisible();await expect(page.locator('#surah')).toHaveValue('18');
 });
 test('local midnight updates Friday and Hijri date without a reload',async({page})=>{
  await openHome(page,{now:'2026-12-03T22:59:58Z'});await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','false');
@@ -95,4 +107,67 @@ test('home resume opens saved Quran surah',async({page})=>{
  await page.locator('#deen-home-resume').click();
  await expect(page.locator('#quran')).toBeVisible();
  await expect(page.locator('#surah')).toHaveValue('18');
+});
+
+test('visible daily card follows the shared catalogue, language and local midnight',async({page})=>{
+ await openHome(page,{now:'2026-12-03T22:59:58Z'});
+ const before=await page.locator('#deen-daily-reflection p').innerText();
+ await page.clock.runFor(4000);
+ await expect(page.locator('#deen-daily-reflection p')).not.toHaveText(before);
+ for(const language of ['fr','en','tr','de','ar']){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},language);
+  const expected=await page.evaluate(async l=>(await import('./home-daily.mjs')).homeDaily({language:l}).message,language);
+  await expect(page.locator('#deen-daily-reflection p')).toHaveText(expected);
+  await expect(page.locator('#deen-daily-reflection')).toHaveAttribute('dir',language==='ar'?'rtl':'ltr');
+  await expect(page.locator('#deen-welcome-wish')).toBeHidden();
+ }
+});
+
+test('visible seasonal card honors calendar adjustments immediately',async({page})=>{
+ await openHome(page,{now:'2027-03-09T12:00:00Z'});
+ await expect(page.locator('#deen-occasion')).toHaveAttribute('data-kind','eid');
+ await expect(page.locator('#deen-occasion>strong')).toContainText('Fitr');
+ await page.evaluate(()=>{localStorage.setItem('deen-hijri-offset','-2');window.dispatchEvent(new Event('deen-hijri-offset-changed'))});
+ await expect(page.locator('#deen-occasion')).toHaveAttribute('data-kind','ramadan');
+ await expect(page.locator('#deen-occasion>strong')).toHaveText('Ramadan');
+});
+
+for(const theme of ['light','dark','royal','red'])test(`readable mobile home and keyboard dialogs: ${theme}`,async({page})=>{
+ await page.addInitScript(t=>localStorage.setItem('deen-app-theme',t),theme);
+ await openHome(page);
+ for(const language of ['fr','en','tr','de','ar']){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},language);
+  await page.setViewportSize({width:320,height:780});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const welcome=await page.locator('#deen-welcome').boundingBox();
+  const header=await page.locator('body>header').boundingBox();
+  expect(welcome.y).toBeGreaterThanOrEqual(header.y+header.height);
+  const clockColors=await page.locator('#makkah-digital').evaluate(el=>({fg:getComputedStyle(el).color,bg:getComputedStyle(el.closest('.makkah-clock-card')).backgroundImage}));
+  expect(clockColors.fg).toBe('rgb(255, 255, 255)');
+  expect(clockColors.bg).toContain('gradient');
+  const trigger=page.locator('.deen-universe-trigger').first();await trigger.click();
+  const dialog=page.locator('dialog[open]');await expect(dialog).toBeVisible();
+  expect((await dialog.boundingBox()).width).toBeLessThanOrEqual(320);
+  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();
+ }
+});
+
+test.describe('offline home',()=>{
+ test.use({serviceWorkers:'allow'});
+ test('daily text, styles and modules survive an offline reload',async({page,context})=>{
+  await openHome(page);
+  await page.evaluate(async()=>{
+   const registration=await navigator.serviceWorker.register('./service-worker.js');await navigator.serviceWorker.ready;
+   if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+  });
+  await expect.poll(()=>page.evaluate(async()=>{
+   const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
+   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+  })).toBe(true);
+  const text=await page.locator('#deen-daily-reflection p').innerText();
+  await context.setOffline(true);await page.reload();
+  await expect(page.locator('#deen-daily-reflection p')).toHaveText(text);
+  await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
+  expect(await page.locator('#makkah-digital').evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
+ });
 });

@@ -92,3 +92,33 @@ Spécification : docs/home-v2-approved.md.
 - Capture utilisateur du 3 décembre : ancien accueil, absence de navigation basse et de compte à rebours.
 - MainActivity.kt charge https://demirerol35-max.github.io/Denn-one/vision.html, sans sélectionner la branche review/home-v2. La compilation Android ne prouve donc pas le déploiement de cette branche sur Pages.
 - Vérifier la source de publication Pages et prévoir une prévisualisation isolée ou un déploiement validé avant de déclarer l'APK conforme. Préserver origine OAuth, stockage local, service worker et bridge natif. Aucune fusion ni modification de l'origine effectuée.
+
+
+## 2026-12-04 — Home visual V3
+Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c, 9368af8, 0bcec2b, d31a5d6, 3735014 : lisibilité mobile, dialogues indépendants, pictogrammes SVG, catalogue de 65 entrées en cinq langues, distinction des accès existants et prévisionnels, navigation basse et surfaces de prière. Les maquettes conversationnelles ne constituent pas des captures réelles. À vérifier : rendu Android, contrastes et palettes, navigation retour et focus, traductions, horaires et compte à rebours, absence de régression Tilawa/Mushaf/offline. Aucun test ni compilation V3 confirmé. Ne pas fusionner avant validation.
+
+
+## 2026-12-04 — Home Visual V3 checkpoint
+- 113 daily reflections in five languages (565 texts); 252 remaining. Editorial review pending.
+- CSP hashes regenerated in 2024360; seven workflows passed, Home V2 browser tests still used obsolete details selectors.
+- 28fec87 updated browser tests for universe dialogs and focus restoration; Home V2, full regression and intelligent recitation workflows all passed on that commit. Other five passed on 2024360, not rerun on test-only commit.
+- Next: append reflections in batches, regenerate CSP hashes whenever inline scripts change, verify CI before further changes. Physical Android visual acceptance and merge remain pending.
+
+## 4 décembre 2026 — reprise depuis cbaad1d
+- Nouvelle copie propre sur review/home-visual-v3 ; 142/142 tests Node passent localement.
+- Extraction sans modification des 113 pensées vers home-reflections.mjs ; premier lot de 63 pensées originales FR/EN/TR/DE/AR ajouté (176 au total). Intégration de cette source unique après achèvement des 365 entrées.
+- Anomalies repérées : deux sources de messages concurrentes ; la carte V3 des fêtes ignore l’ajustement hégirien ; APK charge la version Pages et non la branche.
+- Aucun changement des moteurs Tilawa, microphone ou Mushaf. Suite : 189 pensées, intégration, CSP, rendu mobile, huit workflows et APK.
+- Lot 2 : 239 pensées disponibles dans la nouvelle source, avec 63 textes supplémentaires sur la famille et les échanges respectueux. 126 restent à rédiger. Les 113 entrées originales sont conservées dans le même ordre.
+- Lot 3 : 302 pensées rédigées en cinq langues ; entraide, travail collectif, ressources et respect des lieux. Dernier lot de 63 en cours. Les sauvegardes GitHub utilisent le connecteur authentifié, le push shell ne disposant pas d’identifiants.
+- Catalogue terminé : 365 pensées originales, 1 825 textes, sans citations religieuses attribuées. Vérification automatique : 365 textes uniques par langue, cinq traductions pour chaque entrée, conservation exacte des 113 premières entrées.
+- home-daily.mjs et la carte V3 utilisent désormais la même source ; ancien générateur combinatoire retiré. Catalogue et module de carte mis en cache hors connexion (shell v32).
+- Carte des fêtes V3 alignée sur le calendrier configuré et son ajustement ; actualisation au changement de jour. CSP régénérée (54 scripts inline, politique stricte conservée).
+- Validation visuelle et nouveaux tests de régression en cours ; aucune fusion.
+
+### Validation des pensées et finition visuelle V3
+- Huit workflows push vérifiés réussis sur 3cc64b0 : Android 47432455666, Home 47432455749, régression 47432455671, récitation 47432455657, Coran hors ligne 47432455654, Mushaf navigateur 47432455684, éditions 47432455647, dépendances 47432455602.
+- Finition locale : horloge lisible en mode clair/sombre et palettes, en-tête compact sans recouvrement, pensées affichées une seule fois, une seule carte festive avec Al-Kahf et invocations dépliables, pied de page traduit. Les options de personnalisation sont conservées ; les cartes quotidiennes suivent leurs blocs lors d’un réordonnancement.
+- 144/144 tests Node et 22/22 tests navigateur passent localement : cinq langues, quatre thèmes à 320 px, rotation au minuit local, année bissextile, calendrier ajusté, navigation/focus, Coran, hors connexion réel via service worker.
+- Android : numérotation de version par compilation et identification du commit source ; contrôle CSP avant compilation. La source Web reste l’origine existante pour conserver OAuth, stockage et permissions.
+- Prochaine étape : huit workflows sur la finition, fusion uniquement après succès, vérification de la version publiée et récupération de l’APK. Aucun test physique du téléphone effectué.
