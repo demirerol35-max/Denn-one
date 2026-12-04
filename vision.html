@@ -2005,7 +2005,7 @@ import {nextHomePrayer} from './home-prayer.mjs';
   const note=document.createElement('p');note.className='note';const catalogList=document.createElement('div');catalogList.className='deen-catalog-list';links.append(catalogList);
   grid.append(card);return {emoji,names,summary,buttons,note,close,title,catalogList,groupIndex};
  });
- const heading=document.createElement('h2');heading.className='section-title';heading.id='deen-home-universes-heading';quick.before(heading,grid);
+ const heading=document.createElement('h2');heading.className='section-title';heading.id='deen-home-universes-heading';quick.before(heading,grid);const secondary=home.querySelector('.deen-home-secondary');const more=home.querySelector('.deen-more-details');const roadmap=home.querySelector('#deen-roadmap');const secondaryHeading=secondary?.previousElementSibling;if(secondaryHeading?.matches('h2[data-i18n="homeFull22"]'))secondaryHeading.hidden=true;for(const el of [quick,secondary,more,roadmap])if(el)el.hidden=true;
  const sectionLabels=['Mes univers','My sections','Alanlarım','Meine Bereiche','أقسامي'];
  function translate(){
   const i=Math.max(0,langs.indexOf(document.documentElement.lang.split('-')[0]));
@@ -2149,4 +2149,4 @@ html[dir="rtl"] .deen-universe-dialog,html[dir="rtl"] #deen-home-universes,html[
 #deen-home-universes .deen-universe-trigger:focus-visible{outline-offset:-4px}
 @media(max-width:360px){#home .prayer-strip{grid-template-columns:repeat(3,minmax(0,1fr))}#deen-home-universes .deen-universe-trigger{padding:10px 6px}}
 @media(prefers-reduced-motion:reduce){.deen-universe-dialog,.deen-universe-dialog *{animation:none!important;transition:none!important}}
-</style><style id="deen-nav-vector-icons">#deen-bottom-nav .deen-nav-glyph{display:block;width:24px;height:24px;flex:none}#deen-bottom-nav .deen-nav-glyph svg{display:block;width:100%;height:100%}#deen-bottom-nav button{gap:5px;min-height:54px}#deen-bottom-nav button[aria-current="page"] .deen-nav-glyph{color:var(--palette-accent,#f3d48c)}body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}</style></body></html>
+</style><style id="deen-nav-vector-icons">#deen-bottom-nav .deen-nav-glyph{display:block;width:24px;height:24px;flex:none}#deen-bottom-nav .deen-nav-glyph svg{display:block;width:100%;height:100%}#deen-bottom-nav button{gap:5px;min-height:54px}#deen-bottom-nav button[aria-current="page"] .deen-nav-glyph{color:var(--palette-accent,#f3d48c)}body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}</style><style id="deen-home-v3-deduplicate">#home .deen-home-essentials[hidden],#home .deen-home-secondary[hidden],#home .deen-more-details[hidden],#home #deen-roadmap[hidden]{display:none!important}</style></body></html>
