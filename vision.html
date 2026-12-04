@@ -2137,4 +2137,16 @@ html:is([data-palette="royal"],[data-palette="red"]){--deen-dialog-bg:var(--pale
 #deen-bottom-nav{color:var(--palette-accent,#fff)}
 #deen-bottom-nav button[aria-current="page"]{text-decoration:underline;text-underline-offset:4px}
 .deen-universe-dialog h2{overflow-wrap:normal;line-height:1.4;margin-block:0 20px}
+</style><style id="deen-v3-responsive-accessibility">
+#deen-home-universes .deen-universe-trigger{font-size:clamp(.875rem,3.7vw,1.0625rem);height:auto;overflow-wrap:break-word}
+#deen-home-universes .deen-universe-trigger span:last-child{max-inline-size:100%;min-inline-size:0}
+.deen-universe-dialog{max-inline-size:calc(100vw - 24px);padding:clamp(12px,4vw,24px);overscroll-behavior:contain}
+.deen-universe-dialog>button{float:none;display:block;margin-inline-start:auto;margin-block-end:12px}
+.deen-universe-dialog .deen-catalog-entry{overflow-wrap:break-word}
+.deen-universe-dialog button{min-block-size:44px;white-space:normal;overflow-wrap:break-word}
+html[dir="rtl"] .deen-universe-dialog,html[dir="rtl"] #deen-home-universes,html[dir="rtl"] #deen-bottom-nav{direction:rtl}
+#home-prayer-countdown{direction:ltr;unicode-bidi:isolate}
+#deen-home-universes .deen-universe-trigger:focus-visible{outline-offset:-4px}
+@media(max-width:360px){#home .prayer-strip{grid-template-columns:repeat(3,minmax(0,1fr))}#deen-home-universes .deen-universe-trigger{padding:10px 6px}}
+@media(prefers-reduced-motion:reduce){.deen-universe-dialog,.deen-universe-dialog *{animation:none!important;transition:none!important}}
 </style></body></html>
