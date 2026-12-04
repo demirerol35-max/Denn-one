@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'home-*.mjs'
+      - 'home-*.css'
+      - 'playwright.home.config.cjs'
       - 'welcome.js'
       - 'account.js'
       - 'vision.html'
@@ -16,6 +18,8 @@ on:
   pull_request:
     paths:
       - 'home-*.mjs'
+      - 'home-*.css'
+      - 'playwright.home.config.cjs'
       - 'welcome.js'
       - 'account.js'
       - 'vision.html'

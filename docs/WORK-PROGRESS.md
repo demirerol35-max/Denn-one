@@ -115,3 +115,10 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - home-daily.mjs et la carte V3 utilisent désormais la même source ; ancien générateur combinatoire retiré. Catalogue et module de carte mis en cache hors connexion (shell v32).
 - Carte des fêtes V3 alignée sur le calendrier configuré et son ajustement ; actualisation au changement de jour. CSP régénérée (54 scripts inline, politique stricte conservée).
 - Validation visuelle et nouveaux tests de régression en cours ; aucune fusion.
+
+### Validation des pensées et finition visuelle V3
+- Huit workflows push vérifiés réussis sur 3cc64b0 : Android 47432455666, Home 47432455749, régression 47432455671, récitation 47432455657, Coran hors ligne 47432455654, Mushaf navigateur 47432455684, éditions 47432455647, dépendances 47432455602.
+- Finition locale : horloge lisible en mode clair/sombre et palettes, en-tête compact sans recouvrement, pensées affichées une seule fois, une seule carte festive avec Al-Kahf et invocations dépliables, pied de page traduit. Les options de personnalisation sont conservées ; les cartes quotidiennes suivent leurs blocs lors d’un réordonnancement.
+- 144/144 tests Node et 22/22 tests navigateur passent localement : cinq langues, quatre thèmes à 320 px, rotation au minuit local, année bissextile, calendrier ajusté, navigation/focus, Coran, hors connexion réel via service worker.
+- Android : numérotation de version par compilation et identification du commit source ; contrôle CSP avant compilation. La source Web reste l’origine existante pour conserver OAuth, stockage et permissions.
+- Prochaine étape : huit workflows sur la finition, fusion uniquement après succès, vérification de la version publiée et récupération de l’APK. Aucun test physique du téléphone effectué.

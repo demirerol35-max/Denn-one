@@ -1,0 +1,45 @@
+/* Home V3: readable surfaces, compact heading, and a single seasonal card. */
+body:not(.deen-inside-page)>header{padding-bottom:36px}
+body>header .hero{margin-top:12px}
+body>header .hero h1,body>header .hero>p:not(.bismillah){display:none}
+body>header .hero .bismillah{margin:0;color:#e8cf91}
+#home #deen-welcome{border:0;background:transparent;box-shadow:none;padding:0 4px;margin-bottom:14px!important}
+#home #deen-welcome-title{font-size:clamp(20px,5vw,25px)!important;color:var(--text,#153e33)}
+html[data-theme="dark"] #home #deen-welcome-title{color:#f3f5ef}
+html:is([data-palette="royal"],[data-palette="red"]) #home #deen-welcome-title{color:var(--palette-accent)}
+#home .makkah-clock-card{background:linear-gradient(120deg,#0b4639,#17624e);color:#fff;justify-content:flex-start;padding:20px 16px;gap:18px;border-color:#b99a50}
+#home .makkah-clock-info strong{color:#fff}
+#home .makkah-clock-info span:not(.makkah-eyebrow),#home .makkah-calendar-link{color:#e6f2ec}
+#home .makkah-clock-info .makkah-eyebrow,#home .makkah-clock-info .makkah-hijri{color:#f2d89a}
+#home .makkah-clock-info small{color:#d8e9df}
+#home .makkah-clock-info>small{display:none}
+#home .makkah-clock-face{width:80px;height:80px}
+html:is([data-palette="royal"],[data-palette="red"]) #home .makkah-clock-card{background:linear-gradient(120deg,var(--palette-card),var(--palette-bg))}
+/* Transparent custom cards follow the foreground of the user's chosen theme. */
+#home[data-card-opacity]:not([data-card-opacity="100"]) .makkah-clock-info :is(strong,span,small,a){color:inherit}
+#home #home-next-prayer{background:#edf4ef;color:#143f33;margin:14px 0 6px;padding:12px;font-size:clamp(16px,4.2vw,20px);line-height:1.4}
+#home #home-prayer-countdown{display:block;color:#244c3e;font-weight:600;margin:0 0 16px;padding-inline:12px;font-size:15px}
+html[data-theme="dark"] #home #home-next-prayer{background:#243e34;color:#f0f5ef}
+html[data-theme="dark"] #home #home-prayer-countdown{color:#d0e3d6}
+html:is([data-palette="royal"],[data-palette="red"]) #home #home-next-prayer{background:var(--palette-bg);color:var(--palette-accent)}
+html:is([data-palette="royal"],[data-palette="red"]) #home #home-prayer-countdown{color:var(--palette-accent)}
+#deen-occasion .deen-friday-details{margin-top:12px}
+#deen-occasion .deen-friday-details>button{width:100%;text-align:start;background:transparent;color:inherit;border:1px solid var(--deen-dialog-accent);border-radius:12px;min-height:44px}
+#deen-occasion .deen-friday-details summary{cursor:pointer;min-height:44px;align-content:center;font-size:.875rem}
+#deen-occasion .deen-friday-details p{font-size:.875rem;line-height:1.6}
+#deen-daily-reflection{padding:16px 18px;line-height:1.6}
+#deen-daily-reflection small{font-weight:600;letter-spacing:.025em}
+#deen-daily-reflection p{font-size:.9375rem;margin-top:6px}
+#home #deen-home-resume{display:flex;align-items:center;font-weight:600;border-radius:16px}
+#deen-home-universes .deen-universe-trigger{gap:10px;padding:18px 10px;min-height:128px}
+#deen-home-universes .deen-universe-count{font-size:.75rem;line-height:1.4;color:#d4e5dc;opacity:1}
+html:is([data-palette="royal"],[data-palette="red"]) #deen-home-universes .deen-universe-card{background:var(--palette-card);color:var(--palette-accent)}
+html:is([data-palette="royal"],[data-palette="red"]) #deen-home-universes .deen-universe-count{color:var(--palette-accent)}
+#deen-bottom-nav button[aria-current="page"]{text-decoration:none;background:#ffffff0d;border-radius:12px;box-shadow:inset 0 2px var(--palette-accent,#e2c47f)}
+#deen-bottom-nav button:focus-visible{outline:2px solid #e2c47f;outline-offset:-3px}
+@media(max-width:360px){#home .makkah-clock-card{padding:16px 12px;gap:12px}#home .makkah-clock-face{width:64px;height:64px}#home .prayer-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:700px){#deen-home-universes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+body:not(.deen-inside-page)>header{padding-bottom:18px}
+body:not(.deen-inside-page)>main{margin-top:18px;padding-bottom:24px}
+#home #deen-welcome{outline:none!important}
+#home .makkah-clock-card[data-clock-style="digital"]{justify-content:center}

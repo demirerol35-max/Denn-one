@@ -28,3 +28,25 @@ test('daily message is stable within a local day',()=>{
  assert.equal(a.message,b.message);
  assert.ok(a.fridayGreeting);
 });
+
+test('365 authored rows have complete translations and no generated combinations',async()=>{
+ const {reflections,reflectionLanguages}=await import('../home-reflections.mjs');
+ assert.equal(reflections.length,365);
+ assert.deepEqual(reflectionLanguages,['fr','en','tr','de','ar']);
+ for(const row of reflections){
+  assert.equal(row.length,5);
+  assert.ok(row.every(text=>typeof text==='string'&&text.trim()===text&&text.length>10));
+  assert.match(row[4],/[\u0600-\u06ff]/);
+ }
+ assert.equal(dailyMessages('fr')[0],'Accorde un moment au silence et à la gratitude.');
+ assert.equal(dailyMessages('fr')[112],'Renouvelle ton intention de faire le bien.');
+ assert.deepEqual(dailyMessages('unknown'),dailyMessages('fr'));
+ assert.equal(homeDaily({language:'unknown',now:new Date('2026-12-04T10:00:00Z')}).message,homeDaily({language:'fr',now:new Date('2026-12-04T10:00:00Z')}).message);
+});
+test('rotation advances exactly once across leap day and the year boundary',()=>{
+ for(const iso of ['2028-02-28','2028-02-29','2026-12-31']){
+  const now=new Date(iso+'T12:00:00Z'),next=new Date(now.getTime()+86400000);
+  const messages=dailyMessages('fr'),a=messages.indexOf(homeDaily({now,timezone:'UTC'}).message),b=messages.indexOf(homeDaily({now:next,timezone:'UTC'}).message);
+  assert.equal(b,(a+1)%365);
+ }
+});

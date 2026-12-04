@@ -13,7 +13,7 @@ const universeLabels={fr:'Mes univers',en:'My sections',tr:'Alanlarım',de:'Mein
 const resumeLabels={fr:'Reprendre ma lecture',en:'Resume reading',tr:'Okumaya devam et',de:'Weiterlesen',ar:'متابعة القراءة'};
 for(const [locale,labels] of Object.entries(words))labels.splice(9,0,universeLabels[locale],resumeLabels[locale]);
 const lang=()=>words[document.documentElement.lang?.split('-')[0]]||words.fr;
-function apply(){for(const item of state){const b=blocks.find(x=>x.id===item.id);if(!b)continue;if(b.heading){b.heading.hidden=!item.on;home.append(b.heading);}b.node.hidden=!item.on;home.append(b.node);}}
+function apply(){for(const item of state){const b=blocks.find(x=>x.id===item.id);if(!b)continue;if(b.heading){b.heading.hidden=!item.on;home.append(b.heading);}b.node.hidden=!item.on;home.append(b.node);if(item.id==='prayers'){const occasion=document.getElementById('deen-occasion');if(occasion)home.append(occasion);}if(item.id==='clock'){const reflection=document.getElementById('deen-daily-reflection');if(reflection)home.append(reflection);}}}
 let committed=state.map(x=>({...x}));
 const panel=document.createElement('div');panel.id='deen-home-customization';panel.className='card';theme.insertAdjacentElement('afterend',panel);
 function render(){panel.replaceChildren();const w=lang();const title=document.createElement('strong');title.textContent=w[0];panel.append(title);

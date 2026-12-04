@@ -22,7 +22,7 @@
  let dailyModule=null;
  import('./home-daily.mjs').then(module=>{dailyModule=module;render()}).catch(()=>{});
  const friday=document.createElement('p');friday.className='note deen-festive-label';friday.hidden=true;wish.before(friday);
- const fridayDetails=document.createElement('div');fridayDetails.hidden=true;friday.after(fridayDetails);
+ const fridayDetails=document.createElement('div');fridayDetails.className='deen-friday-details';fridayDetails.hidden=true;(document.getElementById('deen-occasion')||root).append(fridayDetails);
  const fridayWords={
  fr:['Lire la sourate Al-Kahf (18)','Prends un moment pour les salawat.','Pense à la prière du vendredi et vérifie l’horaire auprès de ta mosquée.','Qu’Allah accepte nos prières et nous accorde Sa miséricorde.'],
  en:['Read Surah Al-Kahf (18)','Take a moment for salawat.','Remember Friday prayer and check the time with your mosque.','May Allah accept our prayers and grant us His mercy.'],
@@ -33,13 +33,17 @@
   const lang=document.documentElement.lang.split('-')[0];
   const words=Object.hasOwn(fridayWords,lang)?fridayWords[lang]:fridayWords.fr;
   fridayDetails.hidden=!isFriday;
+  const expanded=fridayDetails.querySelector('details')?.open||false;
   fridayDetails.replaceChildren();
   if(!isFriday)return;
   const kahf=document.createElement('button');kahf.type='button';kahf.className='outline';kahf.textContent=words[0];kahf.addEventListener('click',()=>window.dispatchEvent(new Event('deen-open-al-kahf')));fridayDetails.append(kahf);
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent=({fr:'Invocations et rappels',en:'Supplications and reminders',tr:'Dualar ve hatırlatmalar',de:'Bittgebete und Erinnerungen',ar:'أدعية وتذكيرات'})[lang]||'Supplications and reminders';
+  details.append(summary);details.open=expanded;fridayDetails.append(details);
   for(const word of words.slice(1)){
-   const p=document.createElement('p');p.className='note';p.textContent=word;fridayDetails.append(p);
+   const p=document.createElement('p');p.className='note';p.textContent=word;details.append(p);
   }
-  const salawat=document.createElement('p');salawat.lang='ar';salawat.dir='rtl';salawat.textContent='اللهم صل وسلم على نبينا محمد';fridayDetails.append(salawat);
+  const salawat=document.createElement('p');salawat.lang='ar';salawat.dir='rtl';salawat.textContent='اللهم صل وسلم على نبينا محمد';details.append(salawat);
  }
 
  const dates=document.createElement('p');dates.className='note';heading.before(dates);dates.hidden=!!document.getElementById('makkah-digital');
@@ -59,7 +63,7 @@
   const valid=h&&Number.isInteger(h.year)&&h.year>0&&Number.isInteger(h.month)&&h.month>=1&&h.month<=12&&Number.isInteger(h.day)&&h.day>=1&&h.day<=30;
   dates.textContent=new Intl.DateTimeFormat(lang,{...opts,hour:'2-digit',minute:'2-digit'}).format(now)+' · '+new Intl.DateTimeFormat(lang,{...opts,dateStyle:'full'}).format(now)+(valid?' · '+new Intl.NumberFormat(lang,{useGrouping:false}).format(h.day)+' '+months[lang][h.month-1]+' '+new Intl.NumberFormat(lang,{useGrouping:false}).format(h.year):'');
   const index=valid?(h.month===9?0:h.month===10&&h.day===1?1:h.month===12&&h.day===10?2:-1):-1;
-  occasion.hidden=index<0;occasion.textContent=index<0?'':occasions[lang][index];root.dataset.occasion=index<0?'': ['ramadan','eid-fitr','eid-adha'][index];
+  occasion.hidden=index<0||!!document.getElementById('deen-occasion');occasion.textContent=index<0?'':occasions[lang][index];root.dataset.occasion=index<0?'': ['ramadan','eid-fitr','eid-adha'][index];
  }
  window.addEventListener('deen-hijri-offset-changed',render);
  window.addEventListener('deen-local-day-changed',render);
@@ -73,7 +77,7 @@
   const ui=({fr:['Bienvenue','Modifier mon prénom','Ajouter mon prénom','Personnalisation de ton compte connecté.','Connecte-toi pour personnaliser ton accueil.'],en:['Welcome','Edit my first name','Add my first name','Customize your signed-in account.','Sign in to personalize your home.'],tr:['Hoş geldiniz','Adımı düzenle','Adımı ekle','Hesabını kişiselleştir.','Ana sayfanı kişiselleştirmek için giriş yap.'],de:['Willkommen','Vornamen ändern','Vornamen hinzufügen','Dein angemeldetes Konto personalisieren.','Melde dich zur Personalisierung an.'],ar:['مرحباً','تعديل اسمي','إضافة اسمي','تخصيص حسابك المتصل.','سجل الدخول لتخصيص الصفحة الرئيسية.']})[lang]||['Bienvenue','Modifier mon prénom','Ajouter mon prénom','Personnalisation de ton compte connecté.','Connecte-toi pour personnaliser ton accueil.'];
   heading.textContent=authenticated?('Selam Aleykoum'+(name?' '+name:'')+' !'):ui[0];
   const day=Math.floor(Date.now()/86400000);wish.textContent=wishes[day%wishes.length];
-  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],authenticated,name});heading.textContent=authenticated?daily.greeting+' !':ui[0];wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday;renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
+  if(dailyModule){try{const daily=dailyModule.homeDaily({language:document.documentElement.lang.split('-')[0],authenticated,name});heading.textContent=authenticated?daily.greeting+' !':ui[0];wish.textContent=daily.message;friday.textContent=daily.fridayGreeting;friday.hidden=!daily.isFriday||!!document.getElementById('deen-occasion');renderFridayDetails(daily.isFriday);root.dir=daily.direction;root.dataset.friday=String(daily.isFriday)}catch{}}
   if(!edit||!panel||!input||!notice)return;
   edit.textContent=name?ui[1]:ui[2];edit.hidden=!authenticated;panel.hidden=!authenticated||!!name;input.value=name;notice.textContent=authenticated?ui[3]:ui[4];
  }

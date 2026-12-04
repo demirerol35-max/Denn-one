@@ -14,6 +14,8 @@ if(clock){
   const language=document.documentElement.lang.split('-')[0];
   const daily=homeDaily({language});
   label.textContent=labels[language]||labels.fr;
+  const footer=document.querySelector('main>footer');
+  if(footer)footer.textContent='Deen One · '+({fr:'Gratuit et sans publicité',en:'Free and ad-free',tr:'Ücretsiz ve reklamsız',de:'Kostenlos und werbefrei',ar:'مجاني وبدون إعلانات'})[Object.hasOwn(labels,language)?language:'fr'];
   body.textContent=daily.message;card.dir=daily.direction;
  }
  render();
