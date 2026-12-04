@@ -23,7 +23,7 @@ async function openHome(page,{language='fr',now='2026-12-04T10:59:58Z',offset=0}
   return r.abort();
  });
  await page.goto('/vision.html');
- await expect(page.locator('#deen-home-universes details')).toHaveCount(6);
+ await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
  await expect(page.locator('#home-prayer-times .prayer-item')).toHaveCount(5);
 }
 for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and bottom navigation: ${language}`,async({page})=>{
@@ -32,14 +32,26 @@ for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and b
  await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','true');
  const clock=await page.locator('#makkah-date').innerText();expect(clock).toMatch(/2026|٢٠٢٦/);
  await expect(page.locator('#deen-welcome-title')).not.toContainText('Selam');
- const groups=page.locator('#deen-home-universes details');
+ const groups=page.locator('#deen-home-universes .deen-universe-card');
  for(let i=0;i<6;i++){
-  await groups.nth(i).locator('summary').click();
-  const buttons=groups.nth(i).locator('button');const count=await buttons.count();
-  if(i===3){expect(count).toBe(0);await expect(groups.nth(i).locator('p')).not.toBeEmpty();}
+  const trigger=groups.nth(i).locator('.deen-universe-trigger');
+  await trigger.click();
+  const dialog=page.locator('dialog.deen-universe-dialog[open]');
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog.locator('h2')).not.toBeEmpty();
+  const buttons=dialog.locator('.deen-universe-links > button');
+  const count=await buttons.count();
+  if(i===3){expect(count).toBe(0);await expect(dialog.locator('.deen-catalog-entry')).toHaveCount(9);}
+  await dialog.locator(':scope > button').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
   for(let j=0;j<count;j++){
-   await buttons.nth(j).click();await expect(page.locator('#home')).toBeHidden();
-   await page.locator('#deen-bottom-nav button').nth(0).click();await expect(page.locator('#home')).toBeVisible();
+   await trigger.click();
+   await buttons.nth(j).click();
+   await expect(page.locator('#home')).toBeHidden();
+   await expect(dialog).toHaveCount(0);
+   await page.locator('#deen-bottom-nav button').nth(0).click();
+   await expect(page.locator('#home')).toBeVisible();
   }
  }
  for(const [i,id] of ['home','prayer','quran','arabic'].entries()){
