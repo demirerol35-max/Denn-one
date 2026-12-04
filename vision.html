@@ -1993,14 +1993,16 @@ import {nextHomePrayer} from './home-prayer.mjs';
  const langs=['fr','en','tr','de','ar'],pending=['En préparation','In preparation','Hazırlanıyor','In Vorbereitung','قيد الإعداد'];
  const grid=document.createElement('div');grid.className='grid';grid.id='deen-home-universes';
  const cards=groups.map(([emoji,names,routes])=>{
-  const card=document.createElement('details');card.className='card';const summary=document.createElement('summary');summary.style.cursor='pointer';card.append(summary);
-  const links=document.createElement('div');links.className='grid';card.append(links);
+  const card=document.createElement('div');card.className='card deen-universe-card';const summary=document.createElement('button');summary.type='button';summary.className='deen-universe-trigger';card.append(summary);
+  const links=document.createElement('div');links.className='deen-universe-links';
+  const dialog=document.createElement('dialog');dialog.className='deen-universe-dialog';const title=document.createElement('h2');const close=document.createElement('button');close.type='button';close.className='outline';close.textContent='×';close.setAttribute('aria-label','Close');close.onclick=()=>dialog.close();dialog.append(close,title,links);document.body.append(dialog);
+  summary.onclick=()=>{title.textContent=summary.textContent;dialog.showModal()};dialog.addEventListener('close',()=>summary.focus());
   const buttons=routes.map(route=>{
    const original=home.querySelector('[data-go="'+route+'"]');if(!original)return null;
-   const b=document.createElement('button');b.type='button';b.className='outline';b.onclick=()=>original.click();links.append(b);return [b,original];
+   const b=document.createElement('button');b.type='button';b.className='outline';b.onclick=()=>{dialog.close();original.click()};links.append(b);return [b,original];
   }).filter(Boolean);
   const note=document.createElement('p');note.className='note';if(!routes.length)links.append(note);
-  grid.append(card);return {emoji,names,summary,buttons,note};
+  grid.append(card);return {emoji,names,summary,buttons,note,close,title};
  });
  const heading=document.createElement('h2');heading.className='section-title';heading.id='deen-home-universes-heading';quick.before(heading,grid);
  const sectionLabels=['Mes univers','My sections','Alanlarım','Meine Bereiche','أقسامي'];
@@ -2008,7 +2010,7 @@ import {nextHomePrayer} from './home-prayer.mjs';
   const i=Math.max(0,langs.indexOf(document.documentElement.lang.split('-')[0]));
   heading.textContent=sectionLabels[i];
   const mosque=home.querySelector('[data-go="mosques"]');if(mosque){mosque.querySelector('strong').textContent=['Mosquées à proximité','Nearby mosques','Yakındaki camiler','Moscheen in der Nähe','المساجد القريبة'][i];mosque.querySelector('p').textContent=['Autour de moi ou par ville.','Near me or by city.','Yakınımda veya şehre göre.','In meiner Nähe oder nach Stadt.','بالقرب مني أو حسب المدينة'][i];}
-  for(const c of cards){c.summary.textContent=c.emoji+' '+c.names[i];c.note.textContent=pending[i];for(const [b,o] of c.buttons)b.textContent=(o.querySelector('strong')||o).textContent.trim();}
+  for(const c of cards){c.summary.textContent=c.emoji+' '+c.names[i];c.title.textContent=c.names[i];c.close.setAttribute('aria-label',['Fermer','Close','Kapat','Schließen','إغلاق'][i]);c.note.textContent=pending[i];for(const [b,o] of c.buttons)b.textContent=(o.querySelector('strong')||o).textContent.trim();}
  }
  translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
@@ -2093,4 +2095,12 @@ html[data-theme="dark"] #deen-home-universes details{background:#19312b;color:#e
 #deen-bottom-nav button span{white-space:normal;line-height:1.2;text-align:center}
 @media(max-width:340px){#deen-home-universes{grid-template-columns:1fr}}
 </style>
-</body></html>
+<style id="deen-universe-pages">
+#deen-home-universes .deen-universe-card{padding:0;min-width:0;border:0;border-radius:16px;overflow:hidden}
+#deen-home-universes .deen-universe-trigger{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:88px;padding:12px;background:transparent;color:inherit;font-weight:650;font-size:clamp(13px,3.7vw,17px);border:0}
+.deen-universe-dialog{box-sizing:border-box;width:min(94vw,560px);max-height:85dvh;overflow:auto;border:1px solid #b99850;border-radius:20px;padding:20px;background:var(--palette-card,#123d32);color:inherit}
+.deen-universe-dialog::backdrop{background:#0009}
+.deen-universe-dialog>button{float:inline-end;min-width:44px;min-height:44px}
+.deen-universe-links{display:grid;grid-template-columns:1fr;gap:10px;clear:both}
+.deen-universe-links button{min-height:48px;white-space:normal;word-break:normal;overflow-wrap:normal}
+</style></body></html>
