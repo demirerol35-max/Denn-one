@@ -96,3 +96,10 @@ Spécification : docs/home-v2-approved.md.
 
 ## 2026-12-04 — Home visual V3
 Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c, 9368af8, 0bcec2b, d31a5d6, 3735014 : lisibilité mobile, dialogues indépendants, pictogrammes SVG, catalogue de 65 entrées en cinq langues, distinction des accès existants et prévisionnels, navigation basse et surfaces de prière. Les maquettes conversationnelles ne constituent pas des captures réelles. À vérifier : rendu Android, contrastes et palettes, navigation retour et focus, traductions, horaires et compte à rebours, absence de régression Tilawa/Mushaf/offline. Aucun test ni compilation V3 confirmé. Ne pas fusionner avant validation.
+
+
+## 2026-12-04 — Home Visual V3 checkpoint
+- 113 daily reflections in five languages (565 texts); 252 remaining. Editorial review pending.
+- CSP hashes regenerated in 2024360; seven workflows passed, Home V2 browser tests still used obsolete details selectors.
+- 28fec87 updated browser tests for universe dialogs and focus restoration; Home V2, full regression and intelligent recitation workflows all passed on that commit. Other five passed on 2024360, not rerun on test-only commit.
+- Next: append reflections in batches, regenerate CSP hashes whenever inline scripts change, verify CI before further changes. Physical Android visual acceptance and merge remain pending.
