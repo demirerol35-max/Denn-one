@@ -103,3 +103,10 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - CSP hashes regenerated in 2024360; seven workflows passed, Home V2 browser tests still used obsolete details selectors.
 - 28fec87 updated browser tests for universe dialogs and focus restoration; Home V2, full regression and intelligent recitation workflows all passed on that commit. Other five passed on 2024360, not rerun on test-only commit.
 - Next: append reflections in batches, regenerate CSP hashes whenever inline scripts change, verify CI before further changes. Physical Android visual acceptance and merge remain pending.
+
+## 4 décembre 2026 — reprise depuis cbaad1d
+- Nouvelle copie propre sur review/home-visual-v3 ; 142/142 tests Node passent localement.
+- Extraction sans modification des 113 pensées vers home-reflections.mjs ; premier lot de 63 pensées originales FR/EN/TR/DE/AR ajouté (176 au total). Intégration de cette source unique après achèvement des 365 entrées.
+- Anomalies repérées : deux sources de messages concurrentes ; la carte V3 des fêtes ignore l’ajustement hégirien ; APK charge la version Pages et non la branche.
+- Aucun changement des moteurs Tilawa, microphone ou Mushaf. Suite : 189 pensées, intégration, CSP, rendu mobile, huit workflows et APK.
+- Lot 2 : 239 pensées disponibles dans la nouvelle source, avec 63 textes supplémentaires sur la famille et les échanges respectueux. 126 restent à rédiger. Les 113 entrées originales sont conservées dans le même ordre.
