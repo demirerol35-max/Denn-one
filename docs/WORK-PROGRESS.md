@@ -92,3 +92,7 @@ Spécification : docs/home-v2-approved.md.
 - Capture utilisateur du 3 décembre : ancien accueil, absence de navigation basse et de compte à rebours.
 - MainActivity.kt charge https://demirerol35-max.github.io/Denn-one/vision.html, sans sélectionner la branche review/home-v2. La compilation Android ne prouve donc pas le déploiement de cette branche sur Pages.
 - Vérifier la source de publication Pages et prévoir une prévisualisation isolée ou un déploiement validé avant de déclarer l'APK conforme. Préserver origine OAuth, stockage local, service worker et bridge natif. Aucune fusion ni modification de l'origine effectuée.
+
+
+## 2026-12-04 — Home visual V3
+Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c, 9368af8, 0bcec2b, d31a5d6, 3735014 : lisibilité mobile, dialogues indépendants, pictogrammes SVG, catalogue de 65 entrées en cinq langues, distinction des accès existants et prévisionnels, navigation basse et surfaces de prière. Les maquettes conversationnelles ne constituent pas des captures réelles. À vérifier : rendu Android, contrastes et palettes, navigation retour et focus, traductions, horaires et compte à rebours, absence de régression Tilawa/Mushaf/offline. Aucun test ni compilation V3 confirmé. Ne pas fusionner avant validation.
