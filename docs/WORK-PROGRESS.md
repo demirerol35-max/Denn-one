@@ -110,3 +110,4 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - Anomalies repérées : deux sources de messages concurrentes ; la carte V3 des fêtes ignore l’ajustement hégirien ; APK charge la version Pages et non la branche.
 - Aucun changement des moteurs Tilawa, microphone ou Mushaf. Suite : 189 pensées, intégration, CSP, rendu mobile, huit workflows et APK.
 - Lot 2 : 239 pensées disponibles dans la nouvelle source, avec 63 textes supplémentaires sur la famille et les échanges respectueux. 126 restent à rédiger. Les 113 entrées originales sont conservées dans le même ordre.
+- Lot 3 : 302 pensées rédigées en cinq langues ; entraide, travail collectif, ressources et respect des lieux. Dernier lot de 63 en cours. Les sauvegardes GitHub utilisent le connecteur authentifié, le push shell ne disposant pas d’identifiants.
