@@ -3,17 +3,19 @@ on:
   push:
     paths:
       - 'vision.html'
-      - 'quran-offline.mjs'
+      - 'quran-*.mjs'
+      - 'quran-reader.css'
       - 'service-worker.js'
-      - 'tests/quran-offline*'
+      - 'tests/quran-*'
       - 'playwright.quran.config.cjs'
       - '.github/workflows/quran-offline.yml'
   pull_request:
     paths:
       - 'vision.html'
-      - 'quran-offline.mjs'
+      - 'quran-*.mjs'
+      - 'quran-reader.css'
       - 'service-worker.js'
-      - 'tests/quran-offline*'
+      - 'tests/quran-*'
       - 'playwright.quran.config.cjs'
       - '.github/workflows/quran-offline.yml'
   workflow_dispatch:

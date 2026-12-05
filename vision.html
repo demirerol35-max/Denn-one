@@ -1535,7 +1535,7 @@ const quranReaderReady=import('./quran-reader.mjs').then(({initQuranReader})=>{
    let tracks=ayahs.map((v,i)=>({verse:i+1,url:v.audio}));
    if(reciter!=='ar.alafasy'){
     const cache=await caches.open('deen-quran-audio-queues-v1'),key='./quran-audio-queue/'+n+'-'+reciter+'.json';
-    try{const module=await quranOfflineModule();const edition=module.validateQuranEdition(await module.fetchQuranJSON('/surah/'+n+'/'+reciter),n,reciter,ayahs.length);tracks=edition.ayahs.map((v,i)=>({verse:i+1,url:v.audio}))}
+    try{const module=await quranOfflineModule();const edition=await module.fetchQuranJSON('/surah/'+n+'/'+reciter);if(edition?.number!==n||edition?.edition?.identifier!==reciter||edition.numberOfAyahs!==ayahs.length||!Array.isArray(edition.ayahs)||edition.ayahs.length!==ayahs.length||edition.ayahs.some((v,i)=>v.numberInSurah!==i+1))throw Error('Mismatched audio edition');tracks=edition.ayahs.map((v,i)=>({verse:i+1,url:v.audio}))}
     catch(error){const saved=await cache.match(key);if(!saved)throw error;return saved.json()}
    }
    return {surah:n,title,reciter,tracks};

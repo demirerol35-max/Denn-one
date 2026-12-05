@@ -26,7 +26,8 @@ async function openQuran(page,state={}){
  await expect(page.locator('#verses .quran-ayah')).toHaveCount(4);
 }
 async function choose(page,n){await page.locator('#surah').selectOption(String(n));await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');}
-async function openDownloads(page){const panel=page.locator('#quran-download-options');if(!(await panel.getAttribute('open')!==null))await panel.locator('summary').click();await expect(panel).toHaveAttribute('open','');}
+async function openTools(page){if(await page.locator('#quran-tools').getAttribute('open')===null)await page.locator('#quran-tools > summary').click();}
+async function openDownloads(page){await openTools(page);const panel=page.locator('#quran-download-options');if(!(await panel.getAttribute('open')!==null))await panel.locator('summary').click();await expect(panel).toHaveAttribute('open','');}
 async function save(page){await openDownloads(page);await expect(page.locator('#quran-offline-save')).toBeEnabled();await page.locator('#quran-offline-save').click();await expect(page.locator('#quran-offline-message')).toContainText('saved on this device');}
 
 test('explicit save survives a truly offline reload, restores reading position, and can be deleted',async({page,context})=>{
@@ -43,7 +44,7 @@ test('explicit save survives a truly offline reload, restores reading position, 
  await expect(page.locator('#surah')).toHaveValue('18');
  await expect(page.locator('#ayah-18-3 .quran-french-line')).toHaveText('Fixture 18 fr.hamidullah verse 3');
  await expect(page.locator('#quran-continue')).toBeHidden();
- await page.locator('#quran details.quran-options:has(#quran-translation-language) > summary').click();
+ await openTools(page);await page.locator('#quran details.quran-options:has(> div #quran-translation-language) > summary').last().click();
  await expect(page.locator('#quran-continue')).toBeVisible();
  await page.locator('#quran-continue').click();
  await expect(page.locator('#quran-status')).toContainText('local copy');
@@ -60,7 +61,7 @@ test('explicit save survives a truly offline reload, restores reading position, 
 test('saved translation languages are distinct and an unavailable language is never substituted',async({page})=>{
  const state={};await openQuran(page,state);await choose(page,18);await save(page);
  await expect(page.locator('#quran-translation-language')).toBeHidden();
- await page.locator('#quran details.quran-options:has(#quran-translation-language) > summary').click();
+ await openTools(page);await page.locator('#quran details.quran-options:has(> div #quran-translation-language) > summary').last().click();
  await expect(page.locator('#quran-translation-language')).toBeVisible();
  await page.locator('#quran-translation-language').selectOption('tr');await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');await save(page);
  state.offline=true;

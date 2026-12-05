@@ -39,6 +39,8 @@ async function openReader(page,{edition='hafs',tamper=false,state={revision:0}}=
  // Invoke the application's existing route handler; this suite targets the reader component.
  await page.locator('[data-tab="quran"]').first().evaluate(button=>button.click());
  await expect(page.locator('#quran')).toBeVisible();
+ await page.locator('#quran-tools > summary').click();
+ await page.locator('#quran-mushaf-options > summary').click();
  await page.locator('#mushaf-open-'+edition).click();
  await expect(page.locator('#mushaf-reader')).toBeVisible();
 }

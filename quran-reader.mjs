@@ -3,7 +3,7 @@ import {READER_WORDS} from './quran-reader-i18n.mjs';
 export function initQuranReader(context) {
  const $=id=>document.getElementById(id),section=$('quran'),tools=$('quran-tools');
  const native=globalThis.DeenOneMedia?new NativeMedia(globalThis.DeenOneMedia):null,web=native?null:new WebQuranPlayer();
- let state={},lastSaved=0,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=true,playRequest=0;
+ let state={},lastSaved=0,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=!!native,playRequest=0;
  const word=key=>(READER_WORDS[localStorage.getItem('deen-app-language')]||READER_WORDS.fr)[key]||key;
  const panel=document.createElement('details');panel.className='quran-options';panel.id='quran-audio-options';
  panel.innerHTML='<summary data-reader-text="audio"></summary><div class="quran-player-settings"><label><span data-reader-text="reciter"></span><select id="quran-reciter"></select></label><label><span data-reader-text="speed"></span><select id="quran-speed"><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option></select></label><label><span data-reader-text="sleep"></span><select id="quran-sleep"><option value="0" data-reader-text="off"></option><option value="15">15</option><option value="30">30</option><option value="60">60</option><option value="90">90</option></select></label><label><input id="quran-follow" type="checkbox" checked><span data-reader-text="follow"></span></label></div><p data-reader-text="hint" class="note"></p><div class="row"><button id="quran-audio-download" class="outline" type="button" data-reader-text="download"></button><button id="quran-audio-cancel" class="outline" type="button" data-reader-text="cancel" hidden></button><button id="quran-audio-delete" class="outline" type="button" data-reader-text="remove"></button></div><p id="quran-audio-message" class="note" role="status"></p><p class="note" data-reader-text="downloadText"></p>';
@@ -65,5 +65,5 @@ export function initQuranReader(context) {
  $('app-language').addEventListener('change',()=>queueMicrotask(translate));
  const controls=section.querySelector('.quran-mini-controls');new ResizeObserver(()=>section.style.setProperty('--quran-player-height',controls.getBoundingClientRect().height+'px')).observe(controls);
  translate();
- return {play,pause:()=>command('pause').catch(error),stop:()=>{if(!restoreActive)void command('stop').catch(error)},get restoring(){return restoreActive},refresh:()=>{lastVerse='';renderHistory()},get state(){return state}};
+ return {play,pause:()=>command('pause').catch(error),stop:()=>{if(!restoreActive&&!initialNative)void command('stop').catch(error)},get restoring(){return restoreActive},refresh:()=>{lastVerse='';renderHistory()},get state(){return state}};
 }
