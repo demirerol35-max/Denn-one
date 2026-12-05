@@ -53,6 +53,9 @@ test('audio download and text copy survive offline reload and can be removed',as
  await setup(page);await openAudio(page);await page.locator('#quran-audio-download').click();await expect(page.locator('#quran-audio-message')).toContainText('Audio enregistré');
  expect(await page.evaluate(async()=> (await (await caches.open('deen-quran-audio-v1')).keys()).length)).toBe(40);
  await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ await page.route('https://api.alquran.cloud/**',route=>route.abort('internetdisconnected'));
+ await page.route('https://cdn.islamic.network/**',route=>route.abort('internetdisconnected'));
+ expect(await page.evaluate(async()=> (await (await caches.open('deen-quran-text-v1')).keys()).length)).toBeGreaterThan(0);
  await context.setOffline(true);await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#quran-status')).toContainText('copie locale');
  await page.locator('#recite-play').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.at(-1)?.src?.startsWith('blob:'))).toBe(true);
  await openAudio(page);await page.locator('#quran-audio-delete').click();await expect(page.locator('#quran-audio-message')).toContainText('supprimés');expect(await page.evaluate(()=>caches.has('deen-quran-audio-v1'))).toBe(false);
