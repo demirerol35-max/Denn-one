@@ -41,6 +41,9 @@ test('explicit save survives a truly offline reload, restores reading position, 
  await expect(page.locator('#quran-status')).toContainText('local copy');
  await expect(page.locator('#surah')).toHaveValue('18');
  await expect(page.locator('#ayah-18-3 .quran-french-line')).toHaveText('Fixture 18 fr.hamidullah verse 3');
+ await expect(page.locator('#quran-continue')).toBeHidden();
+ await page.locator('#quran .quran-options summary').click();
+ await expect(page.locator('#quran-continue')).toBeVisible();
  await page.locator('#quran-continue').click();
  await expect(page.locator('#quran-status')).toContainText('local copy');
  await expect(page.locator('#ayah-18-3')).toBeInViewport();
@@ -54,6 +57,9 @@ test('explicit save survives a truly offline reload, restores reading position, 
 
 test('saved translation languages are distinct and an unavailable language is never substituted',async({page})=>{
  const state={};await openQuran(page,state);await choose(page,18);await save(page);
+ await expect(page.locator('#quran-translation-language')).toBeHidden();
+ await page.locator('#quran .quran-options summary').click();
+ await expect(page.locator('#quran-translation-language')).toBeVisible();
  await page.locator('#quran-translation-language').selectOption('tr');await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');await save(page);
  state.offline=true;
  await page.locator('#quran-translation-language').selectOption('de');
