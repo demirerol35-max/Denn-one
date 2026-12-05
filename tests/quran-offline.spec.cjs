@@ -26,7 +26,8 @@ async function openQuran(page,state={}){
  await expect(page.locator('#verses .quran-ayah')).toHaveCount(4);
 }
 async function choose(page,n){await page.locator('#surah').selectOption(String(n));await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');}
-async function save(page){await expect(page.locator('#quran-offline-save')).toBeEnabled();await page.locator('#quran-offline-save').click();await expect(page.locator('#quran-offline-message')).toContainText('saved on this device');}
+async function openDownloads(page){const panel=page.locator('#quran-download-options');if(!(await panel.getAttribute('open')!==null))await panel.locator('summary').click();await expect(panel).toHaveAttribute('open','');}
+async function save(page){await openDownloads(page);await expect(page.locator('#quran-offline-save')).toBeEnabled();await page.locator('#quran-offline-save').click();await expect(page.locator('#quran-offline-message')).toContainText('saved on this device');}
 
 test('explicit save survives a truly offline reload, restores reading position, and can be deleted',async({page,context})=>{
  const state={};await openQuran(page,state);await choose(page,18);
@@ -47,6 +48,7 @@ test('explicit save survives a truly offline reload, restores reading position, 
  await page.locator('#quran-continue').click();
  await expect(page.locator('#quran-status')).toContainText('local copy');
  await expect(page.locator('#ayah-18-3')).toBeInViewport();
+ await openDownloads(page);
  await page.locator('#quran-offline-list').selectOption('18:fr');await page.locator('#quran-offline-delete').click();
  await expect(page.locator('#quran-offline-message')).toHaveText('Copy deleted.');
  await expect(page.locator('#quran-offline-list')).toHaveValue('');
@@ -95,6 +97,7 @@ test('partial editions disable saving while Arabic remains readable',async({page
 test('quota errors never claim success and do not interrupt reading',async({page})=>{
  await openQuran(page);
  await page.evaluate(()=>{const put=Cache.prototype.put;Cache.prototype.put=function(request,response){if(String(request).includes('quran-offline/'))return Promise.reject(new DOMException('Full','QuotaExceededError'));return put.call(this,request,response)}});
+ await openDownloads(page);
  await page.locator('#quran-offline-save').click();
  await expect(page.locator('#quran-offline-message')).toContainText('Unable to save');
  await expect(page.locator('#verses .quran-ayah-text')).toHaveCount(4);
