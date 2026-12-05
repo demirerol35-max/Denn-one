@@ -65,6 +65,7 @@ class MainActivity : Activity() {
         // Create the notification channel before checking its permission state.
         // Users can then manage prayer reminders in Android system settings.
         PrayerAlarms.ensureChannel(this)
+        val bundledWeb = BundledWebContent(this).also { it.installWorkerHandler() }
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.userAgentString = settings.userAgentString + " DeenOneAndroid/1"
@@ -121,6 +122,7 @@ class MainActivity : Activity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? = bundledWeb.intercept(request)
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     mainPageFailed = false
                     pendingMicrophone?.deny()
@@ -145,6 +147,7 @@ class MainActivity : Activity() {
                         isTrustedPrayerPage() &&
                         !mainPageFailed) {
                         offlineNotice.visibility = View.GONE
+                        openQuranFromNotification()
                     }
                 }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -597,8 +600,16 @@ class MainActivity : Activity() {
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
+        openQuranFromNotification()
         oauthCallbackUrl(newIntent.data)?.let { callback ->
             if (::webView.isInitialized) webView.loadUrl(callback)
+        }
+    }
+
+    private fun openQuranFromNotification() {
+        if (::webView.isInitialized && isTrustedPrayerPage() && intent?.getBooleanExtra("openQuran", false) == true) {
+            intent.removeExtra("openQuran")
+            webView.evaluateJavascript("document.querySelector('[data-tab=quran]')?.click()", null)
         }
     }
 

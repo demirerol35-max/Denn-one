@@ -30,3 +30,17 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
+
+// Package this commit's lightweight shell. Large Tilawa models keep their existing
+// verified network/offline-cache path; no microphone/runtime replacement.
+val bundleWebShell by tasks.registering(Sync::class) {
+    from(rootProject.projectDir.parentFile) {
+        include("*.html", "*.css", "*.js", "*.mjs", "*.webmanifest", "*.svg")
+        include("privacy/progress-backup.mjs", "vendor/supabase/supabase.mjs", "data/*.json")
+        exclude("service-worker.js")
+    }
+    from(rootProject.projectDir.parentFile.resolve("service-worker.js"))
+    into(layout.buildDirectory.dir("generated/deenAssets/web"))
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/deenAssets"))
+tasks.named("preBuild").configure { dependsOn(bundleWebShell) }

@@ -40,7 +40,7 @@ class QuranMediaBridge(private val activity: Activity, private val view: WebView
                 }
             }.isSuccess
             proxy.postMessage(JSONObject().put("id", request.optInt("id")).put("ok", ok)
-                .put("version", 1).put("state", QuranPlaybackService.state)
+                .put("version", 1).put("state", QuranPlaybackService.snapshot(activity))
                 .put("download", QuranAudioStore.progress).put("downloading", QuranAudioStore.busy).toString())
         }
     }

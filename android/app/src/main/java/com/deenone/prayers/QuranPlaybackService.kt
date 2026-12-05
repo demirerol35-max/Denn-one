@@ -29,6 +29,7 @@ class QuranPlaybackService : MediaSessionService() {
     private var repeatSingle = false
     private var gapMs = 0L
     private var waiting = false
+    private var pendingAdvance = false
     private var sleepAt = 0L
     private var reason = "paused"
     private var lastSave = 0L
@@ -58,11 +59,19 @@ class QuranPlaybackService : MediaSessionService() {
         }
         val activity = PendingIntent.getActivity(this, 820, Intent(this, MainActivity::class.java)
             .putExtra("openQuran", true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        session = MediaSession.Builder(this, transport).setSessionActivity(activity).build()
+        session = MediaSession.Builder(this, transport).setSessionActivity(activity)
+            .setCallback(object : MediaSession.Callback {
+                override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+                            .remove(Player.COMMAND_SET_MEDIA_ITEM).remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
+                            .remove(Player.COMMAND_SET_REPEAT_MODE).remove(Player.COMMAND_SET_SHUFFLE_MODE).build()).build()
+                }
+            }).build()
         player.addListener(object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, changeReason: Int) {
                 if (!playWhenReady && changeReason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-                    waiting = true; reason = "gap"
+                    waiting = true; pendingAdvance = true; reason = "gap"
                     handler.removeCallbacks(next); handler.postDelayed(next, gapMs)
                 } else if (!playWhenReady && changeReason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
                     cancelGap(); reason = "interrupted"
@@ -71,7 +80,7 @@ class QuranPlaybackService : MediaSessionService() {
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED && !waiting) {
-                    waiting = true; handler.removeCallbacks(next); handler.postDelayed(next, gapMs)
+                    waiting = true; pendingAdvance = true; handler.removeCallbacks(next); handler.postDelayed(next, gapMs)
                 }
                 publish()
             }
@@ -114,7 +123,7 @@ class QuranPlaybackService : MediaSessionService() {
     }
     private fun load(raw: JSONObject, play: Boolean) {
         val queue = QuranMediaPolicy.validate(raw)
-        cancelGap(); repeated = 0; playlist = queue
+        cancelGap(); pendingAdvance = false; repeated = 0; playlist = queue
         settings(queue)
         val tracks = queue.getJSONArray("tracks")
         val items = (0 until tracks.length()).map { i ->
@@ -142,7 +151,7 @@ class QuranPlaybackService : MediaSessionService() {
     private fun cancelGap() { handler.removeCallbacks(next); waiting = false }
     private fun advanceAfterVerse() {
         if (!waiting) return
-        waiting = false; repeated++
+        waiting = false; pendingAdvance = false; repeated++
         if (repeatSingle || repeated < repeatCount) {
             if (repeated >= repeatCount) repeated = 0
             player.seekTo(player.currentMediaItemIndex, 0); player.play(); reason = "playing"
@@ -154,19 +163,21 @@ class QuranPlaybackService : MediaSessionService() {
     private fun resumePlayback() {
         cancelGap()
         if (player.mediaItemCount == 0) return
+        if (pendingAdvance) { waiting = true; advanceAfterVerse(); return }
         if (player.playbackState == Player.STATE_ENDED) { repeated = 0; player.seekTo(0, 0) }
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         reason = "playing"; player.play(); publish(true)
     }
     private fun pausePlayback(why: String) { cancelGap(); player.pause(); reason = why; publish(true) }
     private fun stopPlayback() {
+        pendingAdvance = false
         pausePlayback("stopped"); handler.removeCallbacks(sleeper); sleepAt = 0
         player.seekTo(player.currentMediaItemIndex.coerceAtLeast(0), 0)
         player.stop(); publish(true)
         stopSelf()
     }
     private fun skip(delta: Int) {
-        cancelGap(); repeated = 0
+        cancelGap(); pendingAdvance = false; repeated = 0
         if (player.mediaItemCount == 0) return
         player.seekTo((player.currentMediaItemIndex + delta).coerceIn(0, player.mediaItemCount - 1), 0)
         resumePlayback()
@@ -200,6 +211,17 @@ class QuranPlaybackService : MediaSessionService() {
         var instance: QuranPlaybackService? = null; private set
         var state = JSONObject(); private set
         var listener: ((JSONObject) -> Unit)? = null
+        fun snapshot(context: android.content.Context): JSONObject {
+            if (state.has("surah")) return state
+            return runCatching {
+                val prefs = context.getSharedPreferences(PREFS, MODE_PRIVATE)
+                val queue = QuranMediaPolicy.validate(JSONObject(prefs.getString("queue", null) ?: return JSONObject()))
+                JSONObject().put("surah", queue.getInt("surah")).put("title", queue.getString("title"))
+                    .put("reciter", queue.getString("reciter")).put("index", prefs.getInt("index", 0))
+                    .put("position", prefs.getLong("position", 0)).put("total", queue.getJSONArray("tracks").length())
+                    .put("playing", false).put("reason", "paused").put("speed", queue.optDouble("speed", 1.0))
+            }.getOrDefault(JSONObject())
+        }
         fun interrupt() { instance?.pausePlayback("interrupted") }
     }
 }
