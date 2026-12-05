@@ -128,3 +128,5 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - Audit : trois menus encore ouverts par défaut ; absence de service Android Coran ; moteur audio Web dépendant des timers JavaScript.
 - Premier jalon : sélection de sourate en haut, outils regroupés et tous repliés, commandes audio fixes indépendantes des menus. Styles limités à la rubrique Coran ; accueil V3 inchangé.
 - Tests de base en cours. Les contrôles avancés et le service natif ne sont pas encore intégrés ; aucune fusion ni validation physique.
+- Jalon natif : service Media3 distinct de l’Adhan, session multimédia et métadonnées par verset, file autonome, répétitions/pauses, vitesse, minuterie, sauvegarde de position, interruption explicite avant Adhan et audio focus. Canal Web restreint à l’origine et au chemin Deen One. Téléchargements explicites avec plafond de 200 Mio, annulation et fichiers temporaires atomiques. Intégration Web et validation Android encore en cours.
+- Base locale : 144/144 tests Node réussis. Aucun test physique effectué.

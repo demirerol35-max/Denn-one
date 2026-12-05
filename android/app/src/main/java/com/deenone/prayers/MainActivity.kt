@@ -33,6 +33,7 @@ import android.widget.TextView
  * The origin-restricted WebView message bridge schedules native prayer alarms.
  */
 class MainActivity : Activity() {
+    private var quranMediaBridge: QuranMediaBridge? = null
     private lateinit var webView: WebView
     private lateinit var offlineNotice: View
     private var mainPageFailed = false
@@ -563,6 +564,8 @@ class MainActivity : Activity() {
             }
         }
 
+        quranMediaBridge = QuranMediaBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
+
         if (savedInstanceState == null) {
             webView.loadUrl(oauthCallbackUrl(intent?.data) ?: "https://demirerol35-max.github.io/Denn-one/vision.html")
             // The native permission must not depend on browser Notification API
@@ -771,6 +774,7 @@ class MainActivity : Activity() {
         pendingMicrophone = null
         pendingLocation?.let { (origin, callback) -> callback.invoke(origin, false, false) }
         pendingLocation = null
+        quranMediaBridge?.close()
         webView.destroy()
         super.onDestroy()
     }

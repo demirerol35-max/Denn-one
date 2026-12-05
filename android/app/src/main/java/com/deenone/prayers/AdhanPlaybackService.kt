@@ -41,6 +41,7 @@ class AdhanPlaybackService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        QuranPlaybackService.interrupt()
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         val request = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)

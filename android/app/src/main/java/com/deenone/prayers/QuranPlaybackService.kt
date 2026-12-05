@@ -1,0 +1,205 @@
+package com.deenone.prayers
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import org.json.JSONObject
+
+/** Owns the entire queue: no WebView callback is needed to advance a verse. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class QuranPlaybackService : MediaSessionService() {
+    private lateinit var player: ExoPlayer
+    private var session: MediaSession? = null
+    private var playlist: JSONObject? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var repeated = 0
+    private var repeatCount = 1
+    private var repeatSingle = false
+    private var gapMs = 0L
+    private var waiting = false
+    private var sleepAt = 0L
+    private var reason = "paused"
+    private var lastSave = 0L
+    private val next = Runnable { advanceAfterVerse() }
+    private val sleeper = Runnable { sleepAt = 0; pausePlayback("sleep") }
+    private val ticker = object : Runnable {
+        override fun run() { publish(); handler.postDelayed(this, 1000) }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        player = ExoPlayer.Builder(this).build().apply {
+            setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
+            setHandleAudioBecomingNoisy(true)
+            setWakeMode(C.WAKE_MODE_NETWORK)
+            pauseAtEndOfMediaItems = true
+        }
+        val transport = object : ForwardingPlayer(player) {
+            override fun play() { resumePlayback() }
+            override fun pause() { pausePlayback("paused") }
+            override fun stop() { stopPlayback() }
+            override fun seekToNext() { skip(1) }
+            override fun seekToNextMediaItem() { skip(1) }
+            override fun seekToPrevious() { skip(-1) }
+            override fun seekToPreviousMediaItem() { skip(-1) }
+        }
+        val activity = PendingIntent.getActivity(this, 820, Intent(this, MainActivity::class.java)
+            .putExtra("openQuran", true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        session = MediaSession.Builder(this, transport).setSessionActivity(activity).build()
+        player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, changeReason: Int) {
+                if (!playWhenReady && changeReason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                    waiting = true; reason = "gap"
+                    handler.removeCallbacks(next); handler.postDelayed(next, gapMs)
+                } else if (!playWhenReady && changeReason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                    cancelGap(); reason = "interrupted"
+                }
+                publish(true)
+            }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && !waiting) {
+                    waiting = true; handler.removeCallbacks(next); handler.postDelayed(next, gapMs)
+                }
+                publish()
+            }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, transitionReason: Int) { publish(true) }
+            override fun onPlayerError(error: PlaybackException) { cancelGap(); reason = "error"; player.pause(); publish(true) }
+        })
+        runCatching {
+            val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+            val raw = prefs.getString("queue", null)
+            if (raw != null) load(JSONObject(raw).put("index", prefs.getInt("index", 0)).put("position", prefs.getLong("position", 0)), false)
+        }
+        handler.post(ticker)
+    }
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION) {
+            runCatching {
+                val request = JSONObject(intent.getStringExtra("request") ?: "{}")
+                when (request.getString("type")) {
+                    "load" -> load(request.getJSONObject("payload"), true)
+                    "play" -> resumePlayback()
+                    "pause" -> pausePlayback("paused")
+                    "stop" -> stopPlayback()
+                    "next" -> skip(1)
+                    "previous" -> skip(-1)
+                    "settings" -> settings(request.getJSONObject("payload"))
+                    "sleep" -> {
+                        val minutes = request.getJSONObject("payload").optInt("minutes").coerceIn(0, 120)
+                        handler.removeCallbacks(sleeper)
+                        sleepAt = if (minutes > 0) SystemClock.elapsedRealtime() + minutes * 60000L else 0
+                        if (minutes > 0) handler.postDelayed(sleeper, minutes * 60000L)
+                    }
+                }
+            }.onFailure { pausePlayback("error") }
+            publish(true)
+            return START_NOT_STICKY
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+    private fun load(raw: JSONObject, play: Boolean) {
+        val queue = QuranMediaPolicy.validate(raw)
+        cancelGap(); repeated = 0; playlist = queue
+        settings(queue)
+        val tracks = queue.getJSONArray("tracks")
+        val items = (0 until tracks.length()).map { i ->
+            val track = tracks.getJSONObject(i)
+            MediaItem.Builder().setMediaId("${queue.getInt("surah")}:${i + 1}:${queue.getString("reciter")}")
+                .setUri(QuranAudioStore.source(this, track.getString("url")))
+                .setMediaMetadata(MediaMetadata.Builder()
+                    .setTitle(queue.getString("title") + " · " + (i + 1) + "/" + tracks.length())
+                    .setArtist(queue.optString("reciterName", queue.getString("reciter")))
+                    .setAlbumTitle("Deen One · Qur’an").setTrackNumber(i + 1).setTotalTrackCount(tracks.length()).build()).build()
+        }
+        player.setMediaItems(items, queue.optInt("index", 0), queue.optLong("position", 0).coerceIn(0, 3600000))
+        player.prepare()
+        reason = if (play) "playing" else "paused"
+        player.playWhenReady = play
+        publish(true)
+    }
+    private fun settings(raw: JSONObject) {
+        repeatCount = QuranMediaPolicy.repetitions(raw.optInt("repeatCount", repeatCount))
+        gapMs = QuranMediaPolicy.gap(raw.optInt("gap", (gapMs / 1000).toInt()))
+        repeatSingle = raw.optBoolean("repeat", repeatSingle)
+        player.setPlaybackSpeed(QuranMediaPolicy.speed(raw.optDouble("speed", player.playbackParameters.speed.toDouble())))
+        repeated = 0
+    }
+    private fun cancelGap() { handler.removeCallbacks(next); waiting = false }
+    private fun advanceAfterVerse() {
+        if (!waiting) return
+        waiting = false; repeated++
+        if (repeatSingle || repeated < repeatCount) {
+            if (repeated >= repeatCount) repeated = 0
+            player.seekTo(player.currentMediaItemIndex, 0); player.play(); reason = "playing"
+        } else if (player.hasNextMediaItem()) {
+            repeated = 0; player.seekToNextMediaItem(); player.play(); reason = "playing"
+        } else { reason = "ended"; player.pause() }
+        publish(true)
+    }
+    private fun resumePlayback() {
+        cancelGap()
+        if (player.mediaItemCount == 0) return
+        if (player.playbackState == Player.STATE_ENDED) { repeated = 0; player.seekTo(0, 0) }
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        reason = "playing"; player.play(); publish(true)
+    }
+    private fun pausePlayback(why: String) { cancelGap(); player.pause(); reason = why; publish(true) }
+    private fun stopPlayback() {
+        pausePlayback("stopped"); handler.removeCallbacks(sleeper); sleepAt = 0
+        player.seekTo(player.currentMediaItemIndex.coerceAtLeast(0), 0)
+        player.stop(); publish(true)
+        stopSelf()
+    }
+    private fun skip(delta: Int) {
+        cancelGap(); repeated = 0
+        if (player.mediaItemCount == 0) return
+        player.seekTo((player.currentMediaItemIndex + delta).coerceIn(0, player.mediaItemCount - 1), 0)
+        resumePlayback()
+    }
+    private fun publish(forceSave: Boolean = false) {
+        val queue = playlist ?: return
+        val index = player.currentMediaItemIndex.coerceAtLeast(0)
+        val position = player.currentPosition.coerceAtLeast(0)
+        state = JSONObject().put("surah", queue.getInt("surah")).put("title", queue.getString("title"))
+            .put("reciter", queue.getString("reciter")).put("reciterName", queue.optString("reciterName"))
+            .put("index", index).put("position", position).put("total", player.mediaItemCount)
+            .put("playing", player.playWhenReady || waiting).put("reason", reason)
+            .put("speed", player.playbackParameters.speed.toDouble()).put("sleepRemaining", (sleepAt - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+        if (forceSave || SystemClock.elapsedRealtime() - lastSave > 5000) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("queue", queue.toString())
+                .putInt("index", index).putLong("position", position).apply()
+            lastSave = SystemClock.elapsedRealtime()
+        }
+        listener?.invoke(state)
+    }
+    override fun onDestroy() {
+        publish(true); handler.removeCallbacksAndMessages(null)
+        session?.release(); player.release(); session = null; instance = null
+        state = JSONObject(state.toString()).put("playing", false)
+        listener?.invoke(state)
+        super.onDestroy()
+    }
+    companion object {
+        const val ACTION = "com.deenone.prayers.QURAN_MEDIA"
+        const val PREFS = "deen_quran_media"
+        var instance: QuranPlaybackService? = null; private set
+        var state = JSONObject(); private set
+        var listener: ((JSONObject) -> Unit)? = null
+        fun interrupt() { instance?.pausePlayback("interrupted") }
+    }
+}
