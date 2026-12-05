@@ -1,0 +1,69 @@
+import {WebQuranPlayer,NativeMedia,readHistory,saveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
+import {READER_WORDS} from './quran-reader-i18n.mjs';
+export function initQuranReader(context) {
+ const $=id=>document.getElementById(id),section=$('quran'),tools=$('quran-tools');
+ const native=globalThis.DeenOneMedia?new NativeMedia(globalThis.DeenOneMedia):null,web=native?null:new WebQuranPlayer();
+ let state={},lastSaved=0,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=true,playRequest=0;
+ const word=key=>(READER_WORDS[localStorage.getItem('deen-app-language')]||READER_WORDS.fr)[key]||key;
+ const panel=document.createElement('details');panel.className='quran-options';panel.id='quran-audio-options';
+ panel.innerHTML='<summary data-reader-text="audio"></summary><div class="quran-player-settings"><label><span data-reader-text="reciter"></span><select id="quran-reciter"></select></label><label><span data-reader-text="speed"></span><select id="quran-speed"><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option></select></label><label><span data-reader-text="sleep"></span><select id="quran-sleep"><option value="0" data-reader-text="off"></option><option value="15">15</option><option value="30">30</option><option value="60">60</option><option value="90">90</option></select></label><label><input id="quran-follow" type="checkbox" checked><span data-reader-text="follow"></span></label></div><p data-reader-text="hint" class="note"></p><div class="row"><button id="quran-audio-download" class="outline" type="button" data-reader-text="download"></button><button id="quran-audio-cancel" class="outline" type="button" data-reader-text="cancel" hidden></button><button id="quran-audio-delete" class="outline" type="button" data-reader-text="remove"></button></div><p id="quran-audio-message" class="note" role="status"></p><p class="note" data-reader-text="downloadText"></p>';
+ tools.append(panel);
+ const history=document.createElement('details');history.className='quran-options';history.id='quran-history-options';history.innerHTML='<summary data-reader-text="history"></summary><div id="quran-listening-history"></div><button id="quran-history-clear" type="button" class="outline" data-reader-text="clear"></button>';tools.append(history);
+ const currentButton=document.createElement('button');currentButton.id='quran-current-verse';currentButton.type='button';currentButton.className='outline';currentButton.dataset.readerText='seekCurrent';$('quran-reading-modes').append(currentButton);
+ for(const [id,name]of Object.entries(RECITERS)){const option=new Option(name,id);$('quran-reciter').add(option)}
+ $('quran-reciter').value=Object.hasOwn(RECITERS,localStorage.getItem('deen-quran-reciter'))?localStorage.getItem('deen-quran-reciter'):'ar.alafasy';
+ $('quran-speed').value=['0.75','1','1.25','1.5'].includes(localStorage.getItem('deen-quran-speed'))?localStorage.getItem('deen-quran-speed'):'1';
+ $('quran-follow').checked=localStorage.getItem('deen-quran-follow')!=='false';
+ const settings=()=>({speed:Number($('quran-speed').value),repeat:$('recite-repeat').checked,repeatCount:Number($('recite-count').value),gap:Number($('recite-gap').value)});
+ function message(key,values=''){messageKey=key;messageValues=values;$('quran-audio-message').textContent=word(key)+(values?' · '+values:'')}
+ function error(){message(native?'nativeError':'error')}
+ async function command(type,payload){if(['pause','stop','next','previous'].includes(type))playRequest++;if(native)return native.request(type,payload);if(type==='load')return web.load(payload,payload.index||0,payload.position||0);if(type==='settings')return web.configure(payload);if(type==='sleep')return web.setSleep(payload.minutes);if(type==='next'||type==='previous')return web.skip(type==='next'?1:-1);return web[type]?.()}
+ function seekCurrent(force=false){if(!state.surah||section.hidden||(!force&&!$('quran-follow').checked))return;const el=$('ayah-'+state.surah+'-'+(state.index+1));if(!el)return;context.showVerse?.(state.index+1);el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+ function renderState(){
+  if(!state.surah)return;
+  const reason=state.reason==='sleep'?'sleepDone':state.reason||'paused';
+  $('recite-state').textContent=state.title+' · '+word('verse')+' '+(state.index+1)+' / '+state.total+' · '+word(reason)+' · '+(RECITERS[state.reciter]||'');
+  $('recite-play').disabled=!!state.playing;$('recite-pause').disabled=!state.playing;
+  $('quran-listen-resume').hidden=false;
+  if(!native&&navigator.mediaSession){try{navigator.mediaSession.metadata=new MediaMetadata({title:state.title+' · '+word('verse')+' '+(state.index+1),artist:RECITERS[state.reciter],album:'Deen One'});navigator.mediaSession.playbackState=state.playing?'playing':'paused'}catch{}}
+ }
+ function receive(value){
+  if(!value?.surah)return;state=value;context.onIndex?.(state.index,state.surah);
+  const key=state.surah+':'+state.index;
+  if(key!==lastVerse){document.querySelectorAll('#verses .is-listening').forEach(el=>el.classList.remove('is-listening'));$('ayah-'+state.surah+'-'+(state.index+1))?.classList.add('is-listening');if(state.playing)seekCurrent();lastVerse=key}
+  if(Date.now()-lastSaved>5000||!state.playing||state.reason==='ended'){saveListening(state);lastSaved=Date.now();renderHistory()}
+  if(state.sleepRemaining===0&&state.reason==='sleep')$('quran-sleep').value='0';renderState();
+ }
+ if(native)native.onstate=receive;else web.onstate=receive;
+ async function queue(){const q=await context.getQueue($('quran-reciter').value);if(!validQueue(q))throw Error('Missing audio');return {...q,...settings(),reciterName:RECITERS[q.reciter]}}
+ async function play(index,position=0){const request=++playRequest;try{context.stopLegacy();const q=await queue();if(request!==playRequest||q.surah!==context.currentSurah())return;await command('settings',settings());await command('load',{...q,index:Math.max(0,Math.min(q.tracks.length-1,index)),position})}catch{error()}}
+ async function resume(entry=readHistory()[0]){if(!entry)return;restoreActive=true;try{await command('pause');context.stopLegacy();$('quran-reciter').value=entry.reciter;localStorage.setItem('deen-quran-reciter',entry.reciter);await context.openSurah(entry.surah);await play(entry.index,entry.position)}catch{error()}finally{restoreActive=false}}
+ function renderHistory(){const root=$('quran-listening-history');root.replaceChildren();const entries=readHistory();$('quran-listen-resume').hidden=!entries.length;$('quran-history-clear').disabled=!entries.length;if(!entries.length){root.textContent=word('empty');return}for(const entry of entries){const b=document.createElement('button');b.type='button';b.className='outline';b.textContent=entry.title+' · '+word('verse')+' '+(entry.index+1)+' · '+RECITERS[entry.reciter];b.onclick=()=>void resume(entry);root.append(b)}}
+ function translate(){section.querySelectorAll('[data-reader-text]').forEach(el=>el.textContent=word(el.dataset.readerText));$('quran-immersive').textContent=word(document.body.classList.contains('quran-immersive')?'exitImmersive':'immersive');for(const opt of $('quran-sleep').options)if(opt.value!=='0')opt.textContent=opt.value+' '+word('minutes');if(messageKey)message(messageKey,messageValues);renderHistory();renderState()}
+ $('quran-immersive').onclick=()=>{const enabled=document.body.classList.toggle('quran-immersive');$('quran-immersive').setAttribute('aria-pressed',String(enabled));translate();if(enabled)$('surah').scrollIntoView({block:'start'})};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('quran-immersive')){document.body.classList.remove('quran-immersive');$('quran-immersive').setAttribute('aria-pressed','false');translate();$('quran-immersive').focus()}});
+ $('quran-listen-resume').onclick=()=>void resume();currentButton.onclick=()=>seekCurrent(true);
+ $('quran-history-clear').onclick=()=>{localStorage.removeItem('deen-quran-listening');renderHistory()};
+ $('recite-play').onclick=()=>{if(state.surah===context.currentSurah()&&state.reciter===$('quran-reciter').value&&state.reason!=='stopped'){void command('play').catch(error)}else{const entry=readHistory().find(x=>x.surah===context.currentSurah()&&x.reciter===$('quran-reciter').value);void play(entry?.index||0,entry?.position||0)}};
+ $('recite-pause').onclick=()=>void command('pause').catch(error);$('recite-stop').onclick=()=>{context.stopLegacy();void command('stop').catch(error)};
+ for(const [id,type]of [['recite-prev','previous'],['recite-next','next']])$(id).onclick=()=>{if(state.surah===context.currentSurah())void command(type).catch(error);else void play(0)};
+ for(const id of ['recite-repeat','recite-count','recite-gap','quran-speed'])$(id).addEventListener('change',()=>{localStorage.setItem('deen-quran-speed',$('quran-speed').value);void command('settings',settings()).catch(error)});
+ $('quran-follow').onchange=()=>localStorage.setItem('deen-quran-follow',String($('quran-follow').checked));
+ $('quran-sleep').onchange=()=>void command('sleep',{minutes:Number($('quran-sleep').value)}).catch(error);
+ $('quran-reciter').onchange=()=>{void command('stop').catch(error);localStorage.setItem('deen-quran-reciter',$('quran-reciter').value)};
+ function downloadUI(){ $('quran-audio-download').disabled=downloading;$('quran-audio-cancel').hidden=!downloading;$('quran-audio-delete').disabled=downloading; }
+ $('quran-audio-download').onclick=async()=>{if(downloading)return;downloading=true;downloadUI();message('saving');try{const q=await queue();await context.saveText();const meta=await caches.open('deen-quran-audio-queues-v1');await meta.put('./quran-audio-queue/'+q.surah+'-'+q.reciter+'.json',new Response(JSON.stringify(q),{headers:{'content-type':'application/json'}}));if(native){await command('download',q)}else{downloadAbort=new AbortController();await downloadAudio(q,{signal:downloadAbort.signal,onprogress:p=>message('saving',p.done+' / '+p.total)});message('saved')}}catch{message(downloadAbort?.signal.aborted?'cancelled':'storageError');downloading=false;downloadUI()}finally{if(!native){downloading=false;downloadUI()}downloadAbort=null}};
+ $('quran-audio-cancel').onclick=()=>{if(native)void command('cancelDownload').catch(error);else downloadAbort?.abort()};
+ $('quran-audio-delete').onclick=async()=>{try{await command('stop');if(native)await command('clearDownloads');else await caches.delete(AUDIO_CACHE);message('deleted')}catch{message('storageError')}};
+ async function nativeStatus(){if(!native)return;try{const r=await native.request('status');downloading=!!r.downloading;downloadUI();if(r.download?.status)message(r.download.status,r.download.total?r.download.done+' / '+r.download.total:'');if(initialNative){initialNative=false;if(r.state?.surah){restoreActive=true;try{$('quran-reciter').value=r.state.reciter;await context.openSurah(r.state.surah);receive(r.state)}finally{restoreActive=false}}}else receive(r.state)}catch{error()}}
+ if(native){void nativeStatus();setInterval(()=>{if(!document.hidden)void nativeStatus()},2000)}else{web.configure(settings());if(navigator.mediaSession)for(const [action,type]of [['play','play'],['pause','pause'],['stop','stop'],['previoustrack','previous'],['nexttrack','next']])try{navigator.mediaSession.setActionHandler(action,()=>void command(type).catch(error))}catch{}}
+ // Pause before a microphone capture or another local audio source starts.
+ document.addEventListener('play',e=>{if(e.target instanceof HTMLMediaElement&&e.target!==web?.audio)void command('pause').catch(error)},true);
+ for(const id of ['adhan-play','adhan-test-sound','self-play','recite-start','tilawa-start'])$(id)?.addEventListener('click',()=>void command('pause').catch(error),true);
+ document.querySelectorAll('[data-tab="self-training"],[data-go="self-training"]').forEach(el=>el.addEventListener('click',()=>void command('pause').catch(error),true));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(native)void nativeStatus();else if(web.sleepAt&&Date.now()>=web.sleepAt){web.setSleep(0);web.pause('sleep')}seekCurrent()}else if(state.surah)saveListening(state)});
+ $('app-language').addEventListener('change',()=>queueMicrotask(translate));
+ const controls=section.querySelector('.quran-mini-controls');new ResizeObserver(()=>section.style.setProperty('--quran-player-height',controls.getBoundingClientRect().height+'px')).observe(controls);
+ translate();
+ return {play,pause:()=>command('pause').catch(error),stop:()=>{if(!restoreActive)void command('stop').catch(error)},get restoring(){return restoreActive},refresh:()=>{lastVerse='';renderHistory()},get state(){return state}};
+}
