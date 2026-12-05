@@ -20,3 +20,6 @@ Branche créée et spécification enregistrée. Aucun changement fonctionnel ni 
 ## Progress
 - Fixed offline browser tests for collapsed reading preferences (25c9ee5); four triggered workflows passed.
 - Next: compact advanced Quran controls and implement Android media integration.
+
+## Extension du périmètre — 5 décembre 2026
+Objectif : rubrique Coran complète avant passage à une autre rubrique. Revoir la lecture immersive et le mode livre, accès direct aux réglages de texte, traduction et translittération indépendantes, navigation sourate/verset/page/Juz/Hizb, recherche, favoris, historique, objectifs, thèmes et stockage hors connexion. Préserver les fonctions existantes et la récitation intelligente. Vérifier le lecteur natif, notification, commandes écran verrouillé, Bluetooth, Wear OS, interruptions et reprise. Hafs et Warsh uniquement avec sources vérifiées ; ne pas déclarer une édition disponible avant validation. Cinq langues, gratuit sans abonnement. Ce périmètre constitue des objectifs à vérifier et non des fonctions déjà livrées. Tests CI et physiques requis avant fusion.
