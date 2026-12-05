@@ -144,3 +144,6 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - 9fe1a1c : constante Media3 SessionError corrigée ; Android 47545982627 et régression 47545982536 réussis.
 - 0419333 : blocage explicite des réponses simulées en mode hors connexion et contrôle du cache texte ; hors connexion 47546321440, régression 47546321529, accueil 47546321441 et récitation 47546321437 réussis.
 - Mushaf réussi sur 3606139 (47544995137). Les résultats couvrent plusieurs commits, pas huit workflows sur une même révision. Validation complète et test physique Android, Bluetooth, écran verrouillé et Wear OS encore nécessaires. Aucune fusion.
+
+### 5 décembre — lecture immersive
+Contrôles directs phonétique/traduction et taille de texte ajoutés. Correction de la relance audio en fin de sourate. Le test de changement de langue devait accepter la confirmation des paramètres ; correction 01bb0f7. Quatre workflows verts sur ce commit : régression 47577365681, Coran hors ligne 47577365705, récitation 47577365682, accueil 47577365724. Audit Mushaf : validation SHA-256, manifeste éditorial obligatoire, cache limité à 12 pages et double page existants. Prochaine étape : navigation et ergonomie Mushaf, sans contourner les validations éditoriales. Taille de texte et lecture native restent à vérifier physiquement. Aucune fusion.
