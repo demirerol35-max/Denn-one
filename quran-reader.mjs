@@ -4,7 +4,8 @@ export function initQuranReader(context) {
  const $=id=>document.getElementById(id),section=$('quran'),tools=$('quran-tools');
  const native=globalThis.DeenOneMedia?new NativeMedia(globalThis.DeenOneMedia):null,web=native?null:new WebQuranPlayer();
  let pendingSleep=0,state={},lastSaved=0,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=!!native,playRequest=0;
- const word=key=>(READER_WORDS[localStorage.getItem('deen-app-language')]||READER_WORDS.fr)[key]||key;
+ const language=()=>$('app-language')?.value||localStorage.getItem('deen-app-language')||'fr';
+ const word=key=>(READER_WORDS[language()]||READER_WORDS.fr)[key]||key;
  const panel=document.createElement('details');panel.className='quran-options';panel.id='quran-audio-options';
  panel.innerHTML='<summary data-reader-text="audio"></summary><div class="quran-player-settings"><label><span data-reader-text="reciter"></span><select id="quran-reciter"></select></label><label><span data-reader-text="speed"></span><select id="quran-speed"><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option></select></label><label><span data-reader-text="sleep"></span><select id="quran-sleep"><option value="0" data-reader-text="off"></option><option value="15">15</option><option value="30">30</option><option value="60">60</option><option value="90">90</option></select></label><label><input id="quran-follow" type="checkbox" checked><span data-reader-text="follow"></span></label></div><p data-reader-text="hint" class="note"></p><div class="row"><button id="quran-audio-download" class="outline" type="button" data-reader-text="download"></button><button id="quran-audio-cancel" class="outline" type="button" data-reader-text="cancel" hidden></button><button id="quran-audio-delete" class="outline" type="button" data-reader-text="remove"></button></div><p id="quran-audio-message" class="note" role="status"></p><p class="note" data-reader-text="downloadText"></p>';
  tools.append(panel);
@@ -22,7 +23,7 @@ export function initQuranReader(context) {
  function syncReadingSettings(){
   const active=document.body.classList.contains('quran-immersive');
   readingSettings.hidden=!active;readingSettings.style.display=active?'flex':'none';
-  const labels=readingLabels[localStorage.getItem('deen-app-language')]||readingLabels.fr;
+  const labels=readingLabels[language()]||readingLabels.fr;
   readingButtons.forEach((b,i)=>{b.textContent=labels[i];if(i<2)b.setAttribute('aria-pressed',String($(i===0?'quran-latin':'quran-french').checked))});
  }
  for(const id of ['quran-latin','quran-french'])$(id).addEventListener('change',syncReadingSettings);
@@ -80,6 +81,7 @@ export function initQuranReader(context) {
  document.querySelectorAll('[data-tab="self-training"],[data-go="self-training"]').forEach(el=>el.addEventListener('click',()=>void command('pause').catch(error),true));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(native)void nativeStatus();else if(web.sleepAt&&Date.now()>=web.sleepAt){web.setSleep(0);web.pause('sleep')}seekCurrent()}else if(state.surah)saveListening(state)});
  $('app-language').addEventListener('change',()=>queueMicrotask(translate));
+ window.addEventListener('deen-language-changed',translate);
  const controls=section.querySelector('.quran-mini-controls');new ResizeObserver(()=>section.style.setProperty('--quran-player-height',controls.getBoundingClientRect().height+'px')).observe(controls);
  translate();
  return {play,pause:()=>command('pause').catch(error),stop:()=>{if(!restoreActive&&!initialNative)void command('stop').catch(error)},get restoring(){return restoreActive},refresh:()=>{lastVerse='';renderHistory()},get state(){return state}};
