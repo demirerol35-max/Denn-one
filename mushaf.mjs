@@ -133,3 +133,9 @@ export async function loadVerifiedMushafPage(page,{fetcher=globalThis.fetch,cach
 }
 
 
+
+// A rightward swipe turns the next page of a right-to-left book.
+export function mushafSwipeDirection(dx,dy,zoom=100){
+ if(!Number.isFinite(dx)||!Number.isFinite(dy)||zoom>100||Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return null;
+ return dx>0?'next':'previous';
+}
