@@ -1,0 +1,25 @@
+/* Scoped to the Quran reader: the approved Home V3 is unchanged. */
+#quran .quran-reader-card { padding: 14px; }
+#quran .quran-mini-surah label { display: flex; flex-wrap: wrap; gap: 5px; font-size: 13px; }
+#quran .quran-mini-surah select { width: 100%; min-height: 46px; margin: 0!important; }
+#quran .quran-reader-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 10px 4px; }
+#quran .quran-reader-toolbar button { min-height: 44px; font-size: 13px; }
+#quran #quran-tools { margin-block: 6px 12px; }
+#quran .quran-mini-controls { box-sizing: border-box; max-width: 760px; margin-inline: auto; padding: 8px 12px; border-radius: 16px 16px 0 0; }
+#quran .quran-mini-controls button { min-height: 44px; }
+#quran:not([hidden]) { padding-bottom: calc(var(--quran-player-height, 110px) + 88px + env(safe-area-inset-bottom, 0px)); }
+#quran .quran-ayah { scroll-margin-block: 70px calc(var(--quran-player-height, 110px) + 90px); }
+#quran .quran-ayah.is-listening { border-inline-start: 3px solid #ba9348; background: #e8f3ec; border-radius: 8px; }
+html[data-theme="dark"] #quran .quran-ayah.is-listening { background: #28463a; }
+#quran .quran-player-settings { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+#quran .quran-player-settings label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#quran .quran-player-settings select { min-height: 44px; }
+#quran #quran-listening-history { display: flex; flex-wrap: wrap; gap: 8px; }
+#quran #quran-listening-history button { min-height: 44px; }
+#quran [hidden] { display: none!important; }
+body.quran-immersive:has(#quran:not([hidden])) > header,
+body.quran-immersive:has(#quran:not([hidden])) #deen-page-toolbar,
+body.quran-immersive:has(#quran:not([hidden])) #deen-tabs-shell,
+body.quran-immersive:has(#quran:not([hidden])) #quran > .section-title { display: none!important; }
+body.quran-immersive:has(#quran:not([hidden])) .main { padding-top: 8px; }
+@media (prefers-reduced-motion: reduce) { #quran * { scroll-behavior: auto!important; } }

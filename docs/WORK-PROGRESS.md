@@ -122,3 +122,9 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - 144/144 tests Node et 22/22 tests navigateur passent localement : cinq langues, quatre thèmes à 320 px, rotation au minuit local, année bissextile, calendrier ajusté, navigation/focus, Coran, hors connexion réel via service worker.
 - Android : numérotation de version par compilation et identification du commit source ; contrôle CSP avant compilation. La source Web reste l’origine existante pour conserver OAuth, stockage et permissions.
 - Prochaine étape : huit workflows sur la finition, fusion uniquement après succès, vérification de la version publiée et récupération de l’APK. Aucun test physique du téléphone effectué.
+
+## 5 décembre 2026 — reprise Coran depuis a892184
+- Branche review/quran-reader-v1 vérifiée au commit a8921840d7c4f34adddc6fcea172eb13b309a92f. Quatre workflows déclenchés sur ce commit sont verts (récitation, régression, hors connexion, accueil) ; les quatre autres ne se sont pas déclenchés sur ce changement de test.
+- Audit : trois menus encore ouverts par défaut ; absence de service Android Coran ; moteur audio Web dépendant des timers JavaScript.
+- Premier jalon : sélection de sourate en haut, outils regroupés et tous repliés, commandes audio fixes indépendantes des menus. Styles limités à la rubrique Coran ; accueil V3 inchangé.
+- Tests de base en cours. Les contrôles avancés et le service natif ne sont pas encore intégrés ; aucune fusion ni validation physique.
