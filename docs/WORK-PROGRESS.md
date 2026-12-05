@@ -139,3 +139,8 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 - Tests Android ajoutés pour les limites de file, récitateurs, URL, vitesse et répétitions. Validation du nouveau package en cours.
 - Validation locale : 153/153 tests Node, 22/22 tests accueil V3 et 16/16 tests navigateur Coran réussis. Parcours couverts : cinq langues, commandes fixes après long défilement, immersion/Échap, zéro double audio natif/Web, reprise à la seconde, vitesse, téléchargement puis rechargement hors réseau, suppression et favoris.
 - Corrections supplémentaires : pause à l’ouverture du microphone, bouton Arrêter de la notification traduit, verrou CPU borné pendant les pauses entre répétitions, minuterie choisie avant la première lecture native. Tests Mushaf réadaptés pour ouvrir les nouveaux menus après rechargement.
+
+### Reprise après interruption Work — corrections CI
+- 9fe1a1c : constante Media3 SessionError corrigée ; Android 47545982627 et régression 47545982536 réussis.
+- 0419333 : blocage explicite des réponses simulées en mode hors connexion et contrôle du cache texte ; hors connexion 47546321440, régression 47546321529, accueil 47546321441 et récitation 47546321437 réussis.
+- Mushaf réussi sur 3606139 (47544995137). Les résultats couvrent plusieurs commits, pas huit workflows sur une même révision. Validation complète et test physique Android, Bluetooth, écran verrouillé et Wear OS encore nécessaires. Aucune fusion.
