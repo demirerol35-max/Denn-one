@@ -9,3 +9,14 @@
 
 ## Avancement
 Branche créée et spécification enregistrée. Aucun changement fonctionnel ni test exécuté à ce stade. Prochaine étape : intégrer le mini-lecteur en réutilisant les contrôles existants.
+
+
+## Android media playback (approved 2026-12-05)
+- Add native media session and foreground media playback service, with notification and lock-screen controls (play/pause, previous/next verse, stop).
+- Synchronize surah, reciter and verse metadata with the existing reader; avoid duplicate playback and preserve repeat settings.
+- Validate background playback, screen lock, Bluetooth and Wear OS media controls on physical devices; do not claim support before validation.
+- Preserve prayer notifications, Tilawa microphone and offline reading.
+
+## Progress
+- Fixed offline browser tests for collapsed reading preferences (25c9ee5); four triggered workflows passed.
+- Next: compact advanced Quran controls and implement Android media integration.
