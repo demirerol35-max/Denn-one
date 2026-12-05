@@ -26,6 +26,7 @@ async function setup(page,{language='fr',native=false}={}){
 async function openAudio(page){if(await page.locator('#quran-tools').getAttribute('open')===null)await page.locator('#quran-tools > summary').click();if(await page.locator('#quran-audio-options').getAttribute('open')===null)await page.locator('#quran-audio-options > summary').click()}
 for(const lang of ['fr','en','tr','de','ar'])test(`compact reader, fixed controls, immersive exit and language: ${lang}`,async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await setup(page,{language:lang});await expect(page.locator('#quran details[open]')).toHaveCount(0);
+ if(lang==='fr')await page.screenshot({path:test.info().outputPath('reader-mobile.png')});
  const top=await page.locator('#verses .quran-ayah').first().boundingBox();expect(top.y).toBeLessThan(570);
  await page.locator('#verses .quran-ayah').last().scrollIntoViewIfNeeded();for(const id of ['recite-play','recite-pause','recite-stop','recite-next','recite-prev'])await expect(page.locator('#'+id)).toBeInViewport();
  const controls=await page.locator('.quran-mini-controls').boundingBox();expect(controls.height).toBeLessThan(160);

@@ -81,6 +81,7 @@ test('corrupted copies are rejected, remain removable and never replace text',as
  await page.evaluate(async()=>{const cache=await caches.open('deen-quran-text-v1');await cache.put('./quran-offline/surah-18-fr.json',new Response('broken'));});
  state.offline=true;await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(button=>button.click());
  await expect(page.locator('#quran-status')).toContainText('no copy');
+ await openDownloads(page);
  await page.locator('#quran-offline-list').selectOption('18:fr');
  await expect(page.locator('#quran-offline-open')).toBeDisabled();
  await expect(page.locator('#quran-offline-delete')).toBeEnabled();

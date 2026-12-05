@@ -81,6 +81,7 @@ class MainActivity : Activity() {
                         request.deny()
                         return
                     }
+                    QuranPlaybackService.interrupt()
                     if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                         request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
                     } else {

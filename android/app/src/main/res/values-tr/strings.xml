@@ -9,4 +9,5 @@
     <string name="prayer_isha">Yatsı</string>
     <string name="prayer_channel_name">Namaz hatırlatıcıları</string>
     <string name="prayer_channel_description">Beş vakit namaz için bildirimler</string>
+    <string name="quran_media_stop">Durdur</string>
 </resources>

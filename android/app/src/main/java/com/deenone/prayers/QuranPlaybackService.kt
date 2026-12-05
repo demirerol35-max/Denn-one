@@ -15,6 +15,13 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.CommandButton
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import android.os.Bundle
+import android.os.PowerManager
 import org.json.JSONObject
 
 /** Owns the entire queue: no WebView callback is needed to advance a verse. */
@@ -33,6 +40,8 @@ class QuranPlaybackService : MediaSessionService() {
     private var sleepAt = 0L
     private var reason = "paused"
     private var lastSave = 0L
+    private var gapWakeLock: PowerManager.WakeLock? = null
+    private val stopCommand = SessionCommand("deen.quran.stop", Bundle.EMPTY)
     private val next = Runnable { advanceAfterVerse() }
     private val sleeper = Runnable { sleepAt = 0; pausePlayback("sleep") }
     private val ticker = object : Runnable {
@@ -63,16 +72,23 @@ class QuranPlaybackService : MediaSessionService() {
             .setCallback(object : MediaSession.Callback {
                 override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
                     return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(stopCommand).build())
                         .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
                             .remove(Player.COMMAND_SET_MEDIA_ITEM).remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
                             .remove(Player.COMMAND_SET_REPEAT_MODE).remove(Player.COMMAND_SET_SHUFFLE_MODE).build()).build()
                 }
-            }).build()
+                override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle): ListenableFuture<SessionResult> {
+                    if (customCommand.customAction != stopCommand.customAction) return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+                    stopPlayback()
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+            }).setCustomLayout(listOf(CommandButton.Builder().setDisplayName(getString(R.string.quran_media_stop))
+                .setIconResId(android.R.drawable.ic_menu_close_clear_cancel).setSessionCommand(stopCommand).build())).build()
         player.addListener(object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, changeReason: Int) {
                 if (!playWhenReady && changeReason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                     waiting = true; pendingAdvance = true; reason = "gap"
-                    handler.removeCallbacks(next); handler.postDelayed(next, gapMs)
+                    scheduleNext()
                 } else if (!playWhenReady && changeReason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
                     cancelGap(); reason = "interrupted"
                 }
@@ -80,9 +96,13 @@ class QuranPlaybackService : MediaSessionService() {
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED && !waiting) {
-                    waiting = true; pendingAdvance = true; handler.removeCallbacks(next); handler.postDelayed(next, gapMs)
+                    waiting = true; pendingAdvance = true; scheduleNext()
                 }
                 publish()
+            }
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                reason = if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) "interrupted" else if (player.playWhenReady) "playing" else reason
+                publish(true)
             }
             override fun onMediaItemTransition(mediaItem: MediaItem?, transitionReason: Int) { publish(true) }
             override fun onPlayerError(error: PlaybackException) { cancelGap(); reason = "error"; player.pause(); publish(true) }
@@ -148,10 +168,18 @@ class QuranPlaybackService : MediaSessionService() {
         player.setPlaybackSpeed(QuranMediaPolicy.speed(raw.optDouble("speed", player.playbackParameters.speed.toDouble())))
         repeated = 0
     }
-    private fun cancelGap() { handler.removeCallbacks(next); waiting = false }
+    private fun releaseGapWakeLock() { gapWakeLock?.let { if (it.isHeld) it.release() }; gapWakeLock = null }
+    private fun scheduleNext() {
+        handler.removeCallbacks(next); releaseGapWakeLock()
+        if (gapMs > 0) {
+            gapWakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DeenOne:QuranGap").apply { acquire(gapMs + 30000) }
+        }
+        handler.postDelayed(next, gapMs)
+    }
+    private fun cancelGap() { handler.removeCallbacks(next); waiting = false; releaseGapWakeLock() }
     private fun advanceAfterVerse() {
         if (!waiting) return
-        waiting = false; pendingAdvance = false; repeated++
+        waiting = false; pendingAdvance = false; releaseGapWakeLock(); repeated++
         if (repeatSingle || repeated < repeatCount) {
             if (repeated >= repeatCount) repeated = 0
             player.seekTo(player.currentMediaItemIndex, 0); player.play(); reason = "playing"
@@ -189,7 +217,7 @@ class QuranPlaybackService : MediaSessionService() {
         state = JSONObject().put("surah", queue.getInt("surah")).put("title", queue.getString("title"))
             .put("reciter", queue.getString("reciter")).put("reciterName", queue.optString("reciterName"))
             .put("index", index).put("position", position).put("total", player.mediaItemCount)
-            .put("playing", player.playWhenReady || waiting).put("reason", reason)
+            .put("playing", (player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE) || waiting).put("reason", reason)
             .put("speed", player.playbackParameters.speed.toDouble()).put("sleepRemaining", (sleepAt - SystemClock.elapsedRealtime()).coerceAtLeast(0))
         if (forceSave || SystemClock.elapsedRealtime() - lastSave > 5000) {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("queue", queue.toString())
@@ -199,7 +227,7 @@ class QuranPlaybackService : MediaSessionService() {
         listener?.invoke(state)
     }
     override fun onDestroy() {
-        publish(true); handler.removeCallbacksAndMessages(null)
+        publish(true); handler.removeCallbacksAndMessages(null); releaseGapWakeLock()
         session?.release(); player.release(); session = null; instance = null
         state = JSONObject(state.toString()).put("playing", false)
         listener?.invoke(state)
