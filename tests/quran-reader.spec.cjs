@@ -68,6 +68,7 @@ test('listening resume survives reload without automatic sound, favorites remain
 });
 
 test('immersive reading exposes independent text controls in all five languages',async({page})=>{
+ page.on('dialog',dialog=>dialog.accept());
  await setup(page);await page.locator('#quran-immersive').click();
  const controls=page.locator('.quran-immersive-settings');await expect(controls).toBeVisible();
  const latin=controls.locator('button').nth(0),translation=controls.locator('button').nth(1);
