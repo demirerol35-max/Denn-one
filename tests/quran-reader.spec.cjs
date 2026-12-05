@@ -66,3 +66,15 @@ test('listening resume survives reload without automatic sound, favorites remain
  await page.locator('#quran-listen-resume').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.at(-1)?.currentTime)).toBe(17);
  await page.locator('#ayah-112-1 .quran-actions button').first().click();await expect(page.locator('#ayah-112-1')).toHaveClass(/marked/);
 });
+
+test('immersive reading exposes independent text controls in all five languages',async({page})=>{
+ await setup(page);await page.locator('#quran-immersive').click();
+ const controls=page.locator('.quran-immersive-settings');await expect(controls).toBeVisible();
+ const latin=controls.locator('button').nth(0),translation=controls.locator('button').nth(1);
+ const original=await page.locator('#quran-latin').isChecked();await latin.click();expect(await page.locator('#quran-latin').isChecked()).toBe(!original);
+ const translated=await page.locator('#quran-french').isChecked();await translation.click();expect(await page.locator('#quran-french').isChecked()).toBe(!translated);expect(await page.locator('#quran-latin').isChecked()).toBe(!original);
+ for(const [lang,label] of [['en','Translation'],['tr','Çeviri'],['de','Übersetzung'],['ar','الترجمة'],['fr','Traduction']]){
+ await page.locator('#app-language').evaluate((el,lang)=>{el.value=lang;el.dispatchEvent(new Event('change',{bubbles:true}))},lang);await expect(translation).toHaveText(label);
+ }
+ await page.keyboard.press('Escape');await expect(controls).toBeHidden();
+});
