@@ -169,3 +169,11 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Tests de positions, fermeture et annulation du microphone simulé, dictée et cinq langues (233ff8f, 9b4d850, 63cdb4f, 590256d, 2b261b4).
 - Sur 2b261b4 : régression générale 47672794072, récitation 47672794018, accueil 47672794115, Coran hors connexion 47672794017 : tous réussis.
 - Restent : audit de concurrence microphone Tilawa et dictée, vérification des résultats enrichis et navigation réelle, support Web Speech Android WebView (non garanti), tests physiques audio en arrière-plan, écran verrouillé, Bluetooth, Wear OS ; validation éditoriale des éditions et divisions ; sauvegarde privée. Préparer APK de la révision actuelle et vérifier huit workflows sur une même révision avant fusion. Aucune fusion effectuée.
+
+
+## 6 décembre 2026 — reprise S25 Ultra depuis dec336c
+- Copie propre de la branche ; les anciens dossiers non publiés sont préservés.
+- Cause identifiée dans le code : démarrage par intent interne sans MediaController, donc sans appel à onGetSession ni enregistrement de session. Ajout explicite de la session au service pour activer le suivi Media3, la notification et le premier plan.
+- Lecture continue déléguée à la timeline ExoPlayer ; pause en fin de verset seulement si répétition ou intervalle demandé. Ajout de durée/position et de la commande de déplacement pour la barre de progression.
+- Ce jalon est une correction en cours de validation, pas une confirmation sur appareil. Prochaines étapes : tests natifs sur émulateur, lecteur compact/extensible, cinq langues, huit workflows et APK.
+- Ne pas fusionner : confirmation réelle sur le S25 Ultra requise, ainsi que contrôles Bluetooth/voiture/Wear OS.

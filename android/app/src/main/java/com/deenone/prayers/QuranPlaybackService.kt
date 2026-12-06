@@ -56,7 +56,7 @@ class QuranPlaybackService : MediaSessionService() {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_NETWORK)
-            pauseAtEndOfMediaItems = true
+            pauseAtEndOfMediaItems = false
         }
         val transport = object : ForwardingPlayer(player) {
             override fun play() { resumePlayback() }
@@ -85,6 +85,10 @@ class QuranPlaybackService : MediaSessionService() {
                 }
             }).setCustomLayout(listOf(CommandButton.Builder().setDisplayName(getString(R.string.quran_media_stop))
                 .setIconResId(android.R.drawable.ic_menu_close_clear_cancel).setSessionCommand(stopCommand).build())).build()
+        // The WebView starts us with an explicit intent, not a bound MediaController.
+        // onGetSession is therefore not called on first play. Register now so Media3
+        // observes the player, publishes the notification and promotes the service.
+        addSession(requireNotNull(session))
         player.addListener(object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, changeReason: Int) {
                 if (!playWhenReady && changeReason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
@@ -97,7 +101,9 @@ class QuranPlaybackService : MediaSessionService() {
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED && !waiting) {
-                    waiting = true; pendingAdvance = true; scheduleNext()
+                    if (repeatSingle || repeated + 1 < repeatCount) {
+                        waiting = true; pendingAdvance = true; reason = "gap"; scheduleNext()
+                    } else { pendingAdvance = false; reason = "ended"; player.pause() }
                 }
                 publish()
             }
@@ -128,6 +134,7 @@ class QuranPlaybackService : MediaSessionService() {
                     "stop" -> stopPlayback()
                     "next" -> skip(1)
                     "previous" -> skip(-1)
+                    "seek" -> seek(request.getJSONObject("payload").optLong("position", 0))
                     "settings" -> settings(request.getJSONObject("payload"))
                     "sleep" -> {
                         val minutes = request.getJSONObject("payload").optInt("minutes").coerceIn(0, 120)
@@ -173,7 +180,17 @@ class QuranPlaybackService : MediaSessionService() {
             put("repeat", repeatSingle)
             put("speed", player.playbackParameters.speed.toDouble())
         }
+        // Let ExoPlayer advance its native timeline without a Handler round-trip
+        // during ordinary listening, including while the screen is off.
+        player.pauseAtEndOfMediaItems = repeatSingle || repeatCount > 1 || gapMs > 0
         repeated = 0
+    }
+    private fun seek(position: Long) {
+        if (player.mediaItemCount == 0) return
+        cancelGap(); pendingAdvance = false
+        val duration = player.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: 3600000L
+        player.seekTo(position.coerceIn(0, duration))
+        publish(true)
     }
     private fun releaseGapWakeLock() { gapWakeLock?.let { if (it.isHeld) it.release() }; gapWakeLock = null }
     private fun scheduleNext() {
@@ -224,7 +241,7 @@ class QuranPlaybackService : MediaSessionService() {
         val position = player.currentPosition.coerceAtLeast(0)
         state = JSONObject().put("surah", queue.getInt("surah")).put("title", queue.getString("title"))
             .put("reciter", queue.getString("reciter")).put("reciterName", queue.optString("reciterName"))
-            .put("index", index).put("position", position).put("total", player.mediaItemCount)
+            .put("index", index).put("position", position).put("duration", player.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: 0).put("total", player.mediaItemCount)
             .put("playing", (player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE) || waiting).put("reason", reason)
             .put("speed", player.playbackParameters.speed.toDouble()).put("sleepRemaining", (sleepAt - SystemClock.elapsedRealtime()).coerceAtLeast(0))
         if (forceSave || SystemClock.elapsedRealtime() - lastSave > 5000) {

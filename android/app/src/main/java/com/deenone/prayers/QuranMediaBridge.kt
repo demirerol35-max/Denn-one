@@ -29,7 +29,7 @@ class QuranMediaBridge(private val activity: Activity, private val view: WebView
                     "download" -> check(QuranAudioStore.download(activity, request.getJSONObject("payload")))
                     "cancelDownload" -> QuranAudioStore.cancel()
                     "clearDownloads" -> check(QuranAudioStore.clear(activity))
-                    "load", "play", "pause", "stop", "next", "previous", "settings", "sleep" -> {
+                    "load", "play", "pause", "stop", "next", "previous", "seek", "settings", "sleep" -> {
                         val type = request.getString("type")
                         if (type == "load") QuranMediaPolicy.validate(request.getJSONObject("payload"))
                         if (type in listOf("load", "play") || QuranPlaybackService.instance != null) {
