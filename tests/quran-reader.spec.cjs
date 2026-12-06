@@ -28,26 +28,26 @@ for(const lang of ['fr','en','tr','de','ar'])test(`compact reader, fixed control
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await setup(page,{language:lang});await expect(page.locator('#quran details[open]')).toHaveCount(0);
  if(lang==='fr')await page.screenshot({path:test.info().outputPath('reader-mobile.png')});
  const top=await page.locator('#verses .quran-ayah').first().boundingBox();expect(top.y).toBeLessThan(570);
- await page.locator('#verses .quran-ayah').last().scrollIntoViewIfNeeded();for(const id of ['recite-play','recite-pause','recite-stop','recite-next','recite-prev'])await expect(page.locator('#'+id)).toBeInViewport();
+ await page.locator('#verses .quran-ayah').last().scrollIntoViewIfNeeded();for(const id of ['quran-play-toggle','recite-stop','recite-next','recite-prev'])await expect(page.locator('#'+id)).toBeInViewport();
  const controls=await page.locator('.quran-mini-controls').boundingBox();expect(controls.height).toBeLessThan(160);
  await page.locator('#quran-immersive').click();await expect(page.locator('#quran-immersive')).toHaveAttribute('aria-pressed','true');await page.keyboard.press('Escape');await expect(page.locator('#quran-immersive')).toHaveAttribute('aria-pressed','false');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);
 });
 test('web pause, resume, speed, repeat cancellation and surah changes keep one player',async({page})=>{
- await setup(page);await page.locator('#recite-play').click();await expect(page.locator('#recite-state')).toContainText('Lecture');
- await page.evaluate(()=>{window.testSounds.at(-1).currentTime=12.5});await page.locator('#recite-pause').click();await expect(page.locator('#recite-state')).toContainText('En pause');await page.locator('#recite-play').click();
+ await setup(page);await page.locator('#quran-play-toggle').click();await expect(page.locator('#recite-state')).toContainText('Lecture');
+ await page.evaluate(()=>{window.testSounds.at(-1).currentTime=12.5});await page.locator('#quran-play-toggle').click();await expect(page.locator('#recite-state')).toContainText('En pause');await page.locator('#quran-play-toggle').click();
  expect(await page.evaluate(()=>window.testSounds.at(-1).currentTime)).toBe(12.5);
  await openAudio(page);await page.locator('#quran-speed').selectOption('0.75');expect(await page.evaluate(()=>window.testSounds.at(-1).playbackRate)).toBe(.75);
  await page.locator('#recite-next').click();await expect(page.locator('#recite-state')).toContainText('Verset 2');
  await page.locator('#surah').selectOption('18');await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(0);
- await page.locator('#recite-play').click();await expect(page.locator('#recite-state')).toContainText('18');expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(1);
+ await page.locator('#quran-play-toggle').click();await expect(page.locator('#recite-state')).toContainText('18');expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(1);
 });
 test('native bridge receives queue and controls without starting HTML audio',async({page})=>{
- await setup(page,{native:true});await page.locator('#recite-play').click();await expect.poll(()=>page.evaluate(()=>window.mediaCalls.filter(c=>c.type==='load').length)).toBe(1);
+ await setup(page,{native:true});await page.locator('#quran-play-toggle').click();await expect.poll(()=>page.evaluate(()=>window.mediaCalls.filter(c=>c.type==='load').length)).toBe(1);
  expect(await page.evaluate(()=>window.testSounds.length)).toBe(0);
  const payload=await page.evaluate(()=>window.mediaCalls.find(c=>c.type==='load').payload);expect(payload.tracks).toHaveLength(40);expect(payload.reciter).toBe('ar.alafasy');
  await page.evaluate(()=>window.DeenOneMedia.onmessage({data:JSON.stringify({event:'state',state:{surah:112,title:'Surah 112',reciter:'ar.alafasy',index:9,total:40,position:2500,playing:true,reason:'playing'}})}));
- await expect(page.locator('#recite-state')).toContainText('Verset 10');await expect(page.locator('#ayah-112-10')).toHaveClass(/is-listening/);await page.locator('#recite-pause').click();expect(await page.evaluate(()=>window.mediaCalls.at(-1).type)).toBe('pause');
+ await expect(page.locator('#recite-state')).toContainText('Verset 10');await expect(page.locator('#ayah-112-10')).toHaveClass(/is-listening/);await page.locator('#quran-play-toggle').click();expect(await page.evaluate(()=>window.mediaCalls.at(-1).type)).toBe('pause');
 });
 test('audio download and text copy survive offline reload and can be removed',async({page,context})=>{
  await setup(page);await openAudio(page);await page.locator('#quran-audio-download').click();await expect(page.locator('#quran-audio-message')).toContainText('Audio enregistré');
@@ -57,11 +57,11 @@ test('audio download and text copy survive offline reload and can be removed',as
  await page.route('https://cdn.islamic.network/**',route=>route.abort('internetdisconnected'));
  expect(await page.evaluate(async()=> (await (await caches.open('deen-quran-text-v1')).keys()).length)).toBeGreaterThan(0);
  await context.setOffline(true);await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#quran-status')).toContainText('copie locale');
- await page.locator('#recite-play').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.at(-1)?.src?.startsWith('blob:'))).toBe(true);
+ await page.locator('#quran-play-toggle').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.at(-1)?.src?.startsWith('blob:'))).toBe(true);
  await openAudio(page);await page.locator('#quran-audio-delete').click();await expect(page.locator('#quran-audio-message')).toContainText('supprimés');expect(await page.evaluate(()=>caches.has('deen-quran-audio-v1'))).toBe(false);
 });
 test('listening resume survives reload without automatic sound, favorites remain available',async({page})=>{
- await setup(page);await page.locator('#recite-play').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.some(a=>!a.paused))).toBe(true);await page.evaluate(()=>{const a=window.testSounds.at(-1);a.currentTime=17;a.ontimeupdate?.()});await page.locator('#recite-pause').click();
+ await setup(page);await page.locator('#quran-play-toggle').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.some(a=>!a.paused))).toBe(true);await page.evaluate(()=>{const a=window.testSounds.at(-1);a.currentTime=17;a.ontimeupdate?.()});await page.locator('#quran-play-toggle').click();
  await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#quran-listen-resume')).toBeVisible();expect(await page.evaluate(()=>window.testSounds.length)).toBe(0);
  await page.locator('#quran-listen-resume').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.at(-1)?.currentTime)).toBe(17);
  await page.locator('#ayah-112-1 .quran-actions button').first().click();await expect(page.locator('#ayah-112-1')).toHaveClass(/marked/);

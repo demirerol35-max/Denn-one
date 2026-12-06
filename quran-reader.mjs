@@ -1,3 +1,4 @@
+import {initCompactPlayer} from './quran-player-ui.mjs';
 import {WebQuranPlayer,NativeMedia,readHistory,saveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
 import {READER_WORDS} from './quran-reader-i18n.mjs';
 // Validate division indexes before exposing navigation; no guessed verse locations.
@@ -18,6 +19,7 @@ export function initQuranReader(context) {
  let pendingSleep=0,state={},lastSaved=0,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=!!native,playRequest=0;
  const language=()=>$('app-language')?.value||localStorage.getItem('deen-app-language')||'fr';
  const word=key=>(READER_WORDS[language()]||READER_WORDS.fr)[key]||key;
+ const playerUI=initCompactPlayer({root:section.querySelector('.quran-mini-controls'),word,onToggle:()=>$(state.playing?'recite-pause':'recite-play').click(),onSeek:position=>void command('seek',{position}).catch(error)});
  const panel=document.createElement('details');panel.className='quran-options';panel.id='quran-audio-options';
  panel.innerHTML='<summary data-reader-text="audio"></summary><div class="quran-player-settings"><label><span data-reader-text="reciter"></span><select id="quran-reciter"></select></label><label><span data-reader-text="speed"></span><select id="quran-speed"><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option></select></label><label><span data-reader-text="sleep"></span><select id="quran-sleep"><option value="0" data-reader-text="off"></option><option value="15">15</option><option value="30">30</option><option value="60">60</option><option value="90">90</option></select></label><label><input id="quran-follow" type="checkbox" checked><span data-reader-text="follow"></span></label></div><p data-reader-text="hint" class="note"></p><div class="row"><button id="quran-audio-download" class="outline" type="button" data-reader-text="download"></button><button id="quran-audio-cancel" class="outline" type="button" data-reader-text="cancel" hidden></button><button id="quran-audio-delete" class="outline" type="button" data-reader-text="remove"></button></div><p id="quran-audio-message" class="note" role="status"></p><p class="note" data-reader-text="downloadText"></p>';
  tools.append(panel);
@@ -67,9 +69,10 @@ export function initQuranReader(context) {
  const settings=()=>({speed:Number($('quran-speed').value),repeat:$('recite-repeat').checked,repeatCount:Number($('recite-count').value),gap:Number($('recite-gap').value)});
  function message(key,values=''){messageKey=key;messageValues=values;$('quran-audio-message').textContent=word(key)+(values?' · '+values:'')}
  function error(){message(native?'nativeError':'error')}
- async function command(type,payload){if(['pause','stop','next','previous'].includes(type))playRequest++;if(native)return native.request(type,payload);if(type==='load')return web.load(payload,payload.index||0,payload.position||0);if(type==='settings')return web.configure(payload);if(type==='sleep')return web.setSleep(payload.minutes);if(type==='next'||type==='previous')return web.skip(type==='next'?1:-1);return web[type]?.()}
+ async function command(type,payload){if(['pause','stop','next','previous'].includes(type))playRequest++;if(native)return native.request(type,payload);if(type==='load')return web.load(payload,payload.index||0,payload.position||0);if(type==='seek')return web.seek(payload.position);if(type==='settings')return web.configure(payload);if(type==='sleep')return web.setSleep(payload.minutes);if(type==='next'||type==='previous')return web.skip(type==='next'?1:-1);return web[type]?.()}
  function seekCurrent(force=false){if(!state.surah||section.hidden||(!force&&!$('quran-follow').checked))return;const el=$('ayah-'+state.surah+'-'+(state.index+1));if(!el)return;context.showVerse?.(state.index+1);el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
  function renderState(){
+  playerUI.update({...state,reciterName:RECITERS[state.reciter]||state.reciterName||''});
   if(!state.surah)return;
   const reason=state.reason==='sleep'?'sleepDone':state.reason||'paused';
   $('recite-state').textContent=state.title+' · '+word('verse')+' '+(state.index+1)+' / '+state.total+' · '+word(reason)+' · '+(RECITERS[state.reciter]||'');
@@ -241,7 +244,7 @@ export function initQuranReader(context) {
  for(const id of ['adhan-play','adhan-test-sound','self-play','practice-start','tilawa-try'])$(id)?.addEventListener('click',event=>{stopVoice();if(reciteController){stopReciteSearch();if(['self-play','practice-start','tilawa-try'].includes(id)){event.preventDefault();event.stopImmediatePropagation();return}}void command('pause').catch(error)},true);
  document.querySelectorAll('[data-tab="self-training"],[data-go="self-training"]').forEach(el=>el.addEventListener('click',()=>void command('pause').catch(error),true));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(native)void nativeStatus();else if(web.sleepAt&&Date.now()>=web.sleepAt){web.setSleep(0);web.pause('sleep')}seekCurrent()}else if(state.surah)saveListening(state)});
- $('app-language').addEventListener('change',()=>queueMicrotask(translate));
+ $('app-language').addEventListener('change',()=>queueMicrotask(()=>{translate();queueMicrotask(()=>playerUI.translate())}));
  window.addEventListener('deen-language-changed',translate);
  const controls=section.querySelector('.quran-mini-controls');new ResizeObserver(()=>section.style.setProperty('--quran-player-height',controls.getBoundingClientRect().height+'px')).observe(controls);
  translate();

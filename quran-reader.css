@@ -43,3 +43,21 @@ body:has(#quran:not([hidden])) #deen-page-toolbar { display:none!important; }
 #quran .quran-mini-controls #recite-next { order:3; }
 #quran .quran-mini-controls #recite-stop { order:4; }
 #quran .quran-mini-controls #recite-state { order:-1; }
+
+/* Compact transport with one stable play/pause button and an optional detail row. */
+#quran .quran-mini-controls { display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;align-items:center;color:#f8eed5; }
+#quran .quran-player-heading { grid-column:1/5;min-width:0;order:-5;display:grid;gap:2px; }
+#quran #quran-player-title,#quran #quran-player-subtitle { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+#quran #quran-player-title { font-size:14px;line-height:1.4; }
+#quran #quran-player-subtitle { font-size:11px;color:#e3ddca; }
+#quran #quran-player-expand { grid-column:5;order:-4;border:0!important;background:transparent!important; }
+#quran .quran-mini-controls svg { display:block;width:22px;height:22px;margin:auto; }
+#quran #recite-prev { grid-column:1;order:0; }
+#quran #quran-play-toggle { grid-column:2;order:0;background:#eac260!important;color:#123d32!important;border-radius:50%;width:44px;justify-self:center; }
+#quran #recite-next { grid-column:3;order:0; }
+#quran #recite-stop { grid-column:4/6;order:0; }
+#quran #quran-player-progress { grid-column:1/-1;order:5;width:100%;height:18px;margin:0;accent-color:#eac260;cursor:pointer; }
+#quran .quran-player-times { grid-column:1/-1;order:6;display:flex;justify-content:space-between;font-size:10px;font-variant-numeric:tabular-nums;margin-top:-5px;color:#e3ddca; }
+#quran #quran-player-extra { grid-column:1/-1;order:7;max-height:22vh;overflow:auto;border-top:1px solid #537467;padding-top:6px; }
+#quran #quran-player-extra #recite-state { color:#f8eed5!important;font-size:12px;line-height:1.45; }
+#quran #quran-player-extra button { width:100%;margin-top:5px; }

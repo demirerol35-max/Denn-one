@@ -24,12 +24,12 @@ export class NativeMedia {
 }
 export class WebQuranPlayer {
  constructor({audioFactory=()=>new Audio(),cacheStorage=globalThis.caches,now=()=>Date.now()}={}) {
-  this.audioFactory=audioFactory;this.cacheStorage=cacheStorage;this.now=now;this.settings=normalizeSettings();this.queue=null;this.index=0;this.repeated=0;this.token=0;this.audio=null;this.playing=false;this.position=0;this.gapTimer=null;this.sleepTimer=null;this.sleepAt=0;this.onstate=()=>{};this.reason='paused';this.objectUrl=null;
+  this.audioFactory=audioFactory;this.cacheStorage=cacheStorage;this.now=now;this.settings=normalizeSettings();this.queue=null;this.index=0;this.repeated=0;this.token=0;this.audio=null;this.playing=false;this.position=0;this.duration=0;this.gapTimer=null;this.sleepTimer=null;this.sleepAt=0;this.onstate=()=>{};this.reason='paused';this.objectUrl=null;
  }
- state(){return {...(this.queue?{surah:this.queue.surah,title:this.queue.title,reciter:this.queue.reciter,total:this.queue.tracks.length}:{}),index:this.index,position:this.audio?Math.round((this.audio.currentTime||0)*1000):this.position,playing:this.playing,reason:this.reason,speed:this.settings.speed,sleepRemaining:Math.max(0,this.sleepAt-this.now())}}
+ state(){return {...(this.queue?{surah:this.queue.surah,title:this.queue.title,reciter:this.queue.reciter,total:this.queue.tracks.length}:{}),index:this.index,position:this.audio?Math.round((this.audio.currentTime||0)*1000):this.position,duration:this.audio&&Number.isFinite(this.audio.duration)?Math.round(this.audio.duration*1000):this.duration,playing:this.playing,reason:this.reason,speed:this.settings.speed,sleepRemaining:Math.max(0,this.sleepAt-this.now())}}
  emit(){this.onstate(this.state())}
- cancel(){this.token++;clearTimeout(this.gapTimer);this.gapTimer=null;if(this.audio){this.position=Math.round((this.audio.currentTime||0)*1000);this.audio.onended=null;this.audio.ontimeupdate=null;this.audio.onerror=null;this.audio.onpause=null;this.audio.onplay=null;this.audio.pause()}if(this.objectUrl){URL.revokeObjectURL(this.objectUrl);this.objectUrl=null}}
- async load(queue,index=0,position=0){if(!validQueue(queue)||!Number.isInteger(index)||index<0||index>=queue.tracks.length)throw Error('Invalid playlist');this.cancel();this.queue=queue;this.index=index;this.position=position;this.repeated=0;this.audio=null;return this.playTrack(position)}
+ cancel(){this.token++;clearTimeout(this.gapTimer);this.gapTimer=null;if(this.audio){this.position=Math.round((this.audio.currentTime||0)*1000);this.audio.onended=null;this.audio.ontimeupdate=null;this.audio.onerror=null;this.audio.onpause=null;this.audio.onplay=null;this.duration=Number.isFinite(this.audio.duration)?Math.round(this.audio.duration*1000):0;this.audio.pause()}if(this.objectUrl){URL.revokeObjectURL(this.objectUrl);this.objectUrl=null}}
+ async load(queue,index=0,position=0){if(!validQueue(queue)||!Number.isInteger(index)||index<0||index>=queue.tracks.length)throw Error('Invalid playlist');this.cancel();this.queue=queue;this.index=index;this.duration=0;this.position=position;this.repeated=0;this.audio=null;return this.playTrack(position)}
  async playTrack(position=0){
   this.cancel();const token=this.token;this.playing=true;this.reason='loading';this.emit();
   const url=this.queue.tracks[this.index].url;let source=url;
@@ -51,6 +51,7 @@ export class WebQuranPlayer {
  async play(){if(!this.queue)return;if(this.reason==='ended')return this.load(this.queue,0,0);if(this.playing)return;return this.playTrack(this.position)}
  pause(reason='paused'){this.cancel();this.audio=null;this.playing=false;this.reason=reason;this.emit()}
  stop(){this.pause('stopped');this.position=0;this.setSleep(0);this.emit()}
+ seek(position){const duration=this.state().duration||3600000;this.position=Math.max(0,Math.min(duration,Number(position)||0));if(this.audio)this.audio.currentTime=this.position/1000;this.emit()}
  async skip(delta){if(this.queue)return this.load(this.queue,Math.max(0,Math.min(this.queue.tracks.length-1,this.index+delta)),0)}
  configure(settings){this.settings=normalizeSettings({...this.settings,...settings});this.repeated=0;if(this.audio)this.audio.playbackRate=this.settings.speed;this.emit()}
  setSleep(minutes){clearTimeout(this.sleepTimer);const ms=Math.min(120,Math.max(0,Number(minutes)||0))*60000;this.sleepAt=ms?this.now()+ms:0;if(ms)this.sleepTimer=setTimeout(()=>{this.sleepAt=0;this.pause('sleep')},ms);this.emit()}

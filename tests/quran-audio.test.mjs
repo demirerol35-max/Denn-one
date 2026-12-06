@@ -52,3 +52,9 @@ test('downloads are explicit, reusable, cancellable and reject non-audio content
 test('every reader label has a nonempty translation in the five languages',()=>{
  const keys=Object.keys(READER_WORDS.fr).sort();for(const lang of ['fr','en','tr','de','ar']){assert.deepEqual(Object.keys(READER_WORDS[lang]).sort(),keys);for(const value of Object.values(READER_WORDS[lang]))assert.ok(value.trim())}
 });
+test('progress reports duration and seeking preserves play or pause',async t=>{
+ const {p,sounds}=player(t);await p.load(queue);assert.equal(p.state().duration,20000);
+ p.seek(7500);assert.equal(sounds[0].currentTime,7.5);assert.equal(p.state().playing,true);
+ p.pause();p.seek(9500);assert.equal(p.state().position,9500);assert.equal(p.state().playing,false);
+ await p.play();assert.equal(sounds.at(-1).currentTime,9.5);p.seek(99999);assert.equal(p.state().position,20000);
+});

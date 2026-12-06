@@ -177,3 +177,6 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Lecture continue déléguée à la timeline ExoPlayer ; pause en fin de verset seulement si répétition ou intervalle demandé. Ajout de durée/position et de la commande de déplacement pour la barre de progression.
 - Ce jalon est une correction en cours de validation, pas une confirmation sur appareil. Prochaines étapes : tests natifs sur émulateur, lecteur compact/extensible, cinq langues, huit workflows et APK.
 - Ne pas fusionner : confirmation réelle sur le S25 Ultra requise, ainsi que contrôles Bluetooth/voiture/Wear OS.
+- f9f639d publié : 168 tests Node passent ; régression GitHub 47688286810 réussie, Android 47688286851 en cours lors de ce point.
+- Interface : un bouton stable Lecture/Pause, icônes SVG, titre/récitateur/verset, progression déplaçable et détails extensibles. Traductions FR/EN/TR/DE/AR, module mis en cache (v36). Contrôles historiques conservés pour la compatibilité des autres parcours.
+- Premier lancement navigateur local bloqué avant les tests : wrapper Chromium installé sans exécutable. Configuration du navigateur de test en cours ; aucun résultat applicatif revendiqué pour ce lancement.
