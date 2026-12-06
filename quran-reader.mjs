@@ -44,6 +44,21 @@ export function initQuranReader(context) {
  function syncResumeReading(){resumeReading.textContent=readingResumeLabels[language()]||readingResumeLabels.fr;resumeReading.disabled=!$('quran-continue')||$('quran-continue').disabled}
  resumeReading.onclick=()=>$('quran-continue')?.click();
  $('quran-reading-modes').append(resumeReading);
+ const autoResume=document.createElement('button');autoResume.type='button';autoResume.className='outline';autoResume.id='quran-auto-resume';
+ const autoLabels={fr:'Dernier verset consulté',en:'Last viewed verse',tr:'Son görüntülenen ayet',de:'Zuletzt gelesener Vers',ar:'آخر آية تمت مشاهدتها'};
+ function readAutoPosition(){try{const p=JSON.parse(localStorage.getItem('deen-quran-auto-position')||'null');return p&&Number.isInteger(p.s)&&p.s>=1&&p.s<=114&&Number.isInteger(p.a)&&p.a>=1&&p.a<=286?p:null}catch{return null}}
+ function syncAutoResume(){autoResume.textContent=autoLabels[language()]||autoLabels.fr;autoResume.disabled=!readAutoPosition()}
+ let positionTimer,restoringPosition=false;
+ function recordVisibleVerse(){
+  if(restoringPosition||section.hidden||document.hidden||$('verses').getAttribute('aria-busy')!=='false'||state.playing)return;
+  const surah=context.currentSurah(),center=innerHeight/2;
+  const visible=[...$('verses').querySelectorAll('.quran-ayah')].filter(el=>el.getBoundingClientRect().top<innerHeight&&el.getBoundingClientRect().bottom>0).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-center)-Math.abs(b.getBoundingClientRect().top-center));
+  const match=visible[0]?.id.match(/^ayah-(\d+)-(\d+)$/);if(!match||Number(match[1])!==surah)return;
+  try{localStorage.setItem('deen-quran-auto-position',JSON.stringify({s:surah,a:Number(match[2])}));syncAutoResume()}catch{}
+ }
+ document.addEventListener('scroll',()=>{clearTimeout(positionTimer);positionTimer=setTimeout(recordVisibleVerse,900)},{capture:true,passive:true});
+ autoResume.onclick=async()=>{const p=readAutoPosition();if(!p||restoringPosition)return;restoringPosition=true;clearTimeout(positionTimer);try{await context.openSurah(p.s);if(context.currentSurah()===p.s)$('ayah-'+p.s+'-'+p.a)?.scrollIntoView({block:'center'})}finally{restoringPosition=false}};
+ $('quran-reading-modes').append(autoResume);
  const currentButton=document.createElement('button');currentButton.id='quran-current-verse';currentButton.type='button';currentButton.className='outline';currentButton.dataset.readerText='seekCurrent';$('quran-reading-modes').append(currentButton);
  for(const [id,name]of Object.entries(RECITERS)){const option=new Option(name,id);$('quran-reciter').add(option)}
  $('quran-reciter').value=Object.hasOwn(RECITERS,localStorage.getItem('deen-quran-reciter'))?localStorage.getItem('deen-quran-reciter'):'ar.alafasy';
@@ -100,7 +115,7 @@ export function initQuranReader(context) {
    });divisionReady=true;
   }catch{divisionFailed=true}finally{divisionLoading=false;translateDivisions()}
  });
- function translate(){syncResumeReading();translateDivisions();syncReadingSettings();section.querySelectorAll('[data-reader-text]').forEach(el=>el.textContent=word(el.dataset.readerText));$('quran-immersive').textContent=word(document.body.classList.contains('quran-immersive')?'exitImmersive':'immersive');for(const opt of $('quran-sleep').options)if(opt.value!=='0')opt.textContent=opt.value+' '+word('minutes');if(messageKey)message(messageKey,messageValues);renderHistory();renderState()}
+ function translate(){syncAutoResume();syncResumeReading();translateDivisions();syncReadingSettings();section.querySelectorAll('[data-reader-text]').forEach(el=>el.textContent=word(el.dataset.readerText));$('quran-immersive').textContent=word(document.body.classList.contains('quran-immersive')?'exitImmersive':'immersive');for(const opt of $('quran-sleep').options)if(opt.value!=='0')opt.textContent=opt.value+' '+word('minutes');if(messageKey)message(messageKey,messageValues);renderHistory();renderState()}
  $('quran-immersive').onclick=()=>{const enabled=document.body.classList.toggle('quran-immersive');$('quran-immersive').setAttribute('aria-pressed',String(enabled));translate();if(enabled)$('surah').scrollIntoView({block:'start'})};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('quran-immersive')){document.body.classList.remove('quran-immersive');$('quran-immersive').setAttribute('aria-pressed','false');translate();$('quran-immersive').focus()}});
  $('quran-listen-resume').onclick=()=>void resume();currentButton.onclick=()=>seekCurrent(true);
