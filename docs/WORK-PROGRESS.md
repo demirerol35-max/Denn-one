@@ -147,3 +147,6 @@ Branche review/home-visual-v3, non fusionnée. Commits d67e794, a400e1f, 6ede30c
 
 ### 5 décembre — lecture immersive
 Contrôles directs phonétique/traduction et taille de texte ajoutés. Correction de la relance audio en fin de sourate. Le test de changement de langue devait accepter la confirmation des paramètres ; correction 01bb0f7. Quatre workflows verts sur ce commit : régression 47577365681, Coran hors ligne 47577365705, récitation 47577365682, accueil 47577365724. Audit Mushaf : validation SHA-256, manifeste éditorial obligatoire, cache limité à 12 pages et double page existants. Prochaine étape : navigation et ergonomie Mushaf, sans contourner les validations éditoriales. Taille de texte et lecture native restent à vérifier physiquement. Aucune fusion.
+
+### 6 décembre — Mushaf mobile
+Navigation tactile RTL raccordée (149b834), tests de direction et gestes accidentels (80cbb33), marges plein écran mobile réduites (655214e). Les huit workflows du commit 655214e sont verts, dont Android 47630125080 et Mushaf navigateur 47630125050. Accès direct aux pages et marque-pages déjà présents. Validation physique, disponibilité des éditions vérifiées et contrôles multimédia natifs restent nécessaires avant fusion.
