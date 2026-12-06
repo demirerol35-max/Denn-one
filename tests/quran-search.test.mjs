@@ -31,3 +31,25 @@ test('free recitation rejects uncertain or invalid positions',()=>{
  for(const event of [position(112,1,1,'uncertain'),position(112,5),position(115,1),position(1,0),position(1,1,0),position(1,1,1.5),{type:'checker',state:'locked'},null])assert.equal(recitationSearchPosition(event,counts),null);
  assert.equal(recitationSearchPosition(position(1,1),[]),null);
 });
+
+import {startRecitationSearch} from '../quran-search.mjs';
+function fakeRecitation(){
+ const calls=[];let emit;
+ const session={subscribe(fn){emit=fn},dispose(){calls.push('session')}};
+ const engine={startFreeRecitation:()=>session,listen:async()=>({stop:async()=>{calls.push('mic')}}),dispose:async()=>{calls.push('engine')}};
+ return {calls,engine,emit:e=>emit(e),options:{load:async()=>({createTilawa:async()=>engine}),fetcher:async()=>({ok:true,json:async()=>({verseCounts:counts})})}};
+}
+test('recitation search stops microphone and disposes resources exactly once',async()=>{
+ const f=fakeRecitation(),positions=[];const handle=await startRecitationSearch({...f.options,onPosition:p=>positions.push(p)});
+ f.emit(position(112,1));f.emit(position(112,1,2));f.emit(position(112,2));assert.equal(positions.length,2);
+ await Promise.all([handle.stop(),handle.stop()]);f.emit(position(112,3));assert.equal(positions.length,2);assert.deepEqual(f.calls,['mic','session','engine']);
+});
+test('abort while microphone permission is pending releases late microphone',async()=>{
+ const f=fakeRecitation(),controller=new AbortController();let release,entered;const ready=new Promise(r=>entered=r);
+ f.engine.listen=()=>new Promise(r=>{release=r;entered()});
+ const pending=startRecitationSearch({...f.options,signal:controller.signal});await ready;controller.abort();release({stop:async()=>{f.calls.push('mic')}});
+ await assert.rejects(pending,{name:'AbortError'});assert.deepEqual(f.calls,['mic','session','engine']);
+});
+test('already aborted search never loads engine',async()=>{
+ const controller=new AbortController();controller.abort();await assert.rejects(startRecitationSearch({signal:controller.signal,load:()=>{throw Error('unexpected load')}}),{name:'AbortError'});
+});
