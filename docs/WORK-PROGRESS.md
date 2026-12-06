@@ -191,3 +191,5 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 
 - Premier job instrumenté (47688815299) arrêté à la compilation du nouveau test : propriétés MediaMetadata/PlaybackState nullables sous API 35. Assertions explicites ajoutées ; l’APK applicatif et le lint compilaient déjà. Aucun test appareil n’a été exécuté dans ce job.
 - Les huit workflows d’acceptation sont désormais déclenchés aussi par les changements Android, pour contrôler une même révision. Harmonisation des commandes externes playWhenReady et seek avec le transport interne.
+- 22/22 tests navigateur accueil passent aussi localement. Sept contrôles non Android réussis sur 564ee59 ; la compilation applicative Android est réussie, le test instrumenté de cette révision contient encore l'erreur de nullabilité corrigée ensuite dans 2c147f8.
+- Ajout du protocole physique `docs/quran-media-device-qa.md`. Le filtre YAML compact du workflow récitation a aussi été adapté pour inclure Android.

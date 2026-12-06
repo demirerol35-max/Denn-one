@@ -1,9 +1,9 @@
 name: Intelligent recitation regression
 on:
   push:
-    paths: ['vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright.recitation.config.cjs', '.github/workflows/recitation.yml']
+    paths: ['android/**', 'quran-player-ui.mjs', 'vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright.recitation.config.cjs', '.github/workflows/recitation.yml']
   pull_request:
-    paths: ['vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright.recitation.config.cjs', '.github/workflows/recitation.yml']
+    paths: ['android/**', 'quran-player-ui.mjs', 'vision.html', 'recitation*.mjs', 'recitation*.css', 'service-worker.js', 'tests/**', 'package*.json', 'playwright.recitation.config.cjs', '.github/workflows/recitation.yml']
   workflow_dispatch:
 permissions:
   contents: read
