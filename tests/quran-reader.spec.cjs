@@ -155,3 +155,11 @@ test('interrupted Khatm archive recovers exactly once after reload',async({page}
  expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-start'))).toBe('2026-02-01');
  }
 });
+
+test('voice search fills editable query and stops when search closes',async({page})=>{
+ await page.addInitScript(()=>{window.voiceStops=0;window.SpeechRecognition=class{start(){window.activeVoice=this}abort(){window.voiceStops++;this.onend?.()}}});
+ await setup(page);await page.locator('#quran-tools > summary').click();await page.locator('#quran-global-search > summary').click();
+ const voice=page.locator('#quran-voice-search');await voice.click();await expect(voice).toHaveAttribute('aria-pressed','true');
+ await page.evaluate(()=>window.activeVoice.onresult({results:[[{transcript:'Miséricorde'}]]}));await expect(page.locator('#quran-global-search input[type=search]')).toHaveValue('Miséricorde');
+ await page.locator('#quran-global-search > summary').click();await expect(voice).toHaveAttribute('aria-pressed','false');expect(await page.evaluate(()=>window.voiceStops)).toBe(1);
+});
