@@ -9,6 +9,9 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.PowerManager
 import android.os.SystemClock
+import android.webkit.WebView
+import android.view.ViewGroup
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -64,8 +67,25 @@ class QuranPlaybackServiceTest {
             File(File(context.filesDir, "quran-audio").apply { mkdirs() }, name).writeBytes(wave.array())
             tracks.put(JSONObject().put("verse", verse).put("url", url))
         }
-        command("load", JSONObject().put("surah", 112).put("title", "Al-Ikhlas").put("reciter", "ar.alafasy")
-            .put("reciterName", "Mishary Rashid Alafasy").put("tracks", tracks))
+        val payload = JSONObject().put("surah", 112).put("title", "Al-Ikhlas").put("reciter", "ar.alafasy")
+            .put("reciterName", "Mishary Rashid Alafasy").put("tracks", tracks)
+        val bridgeReady = AtomicBoolean(false)
+        eventually("Packaged WebView media bridge unavailable") {
+            scenario!!.onActivity { activity ->
+                val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
+                (root.getChildAt(0) as WebView).evaluateJavascript(
+                    "typeof DeenOneMedia === 'object' && location.pathname === '/Denn-one/vision.html'"
+                ) { value -> bridgeReady.set(value == "true") }
+            }
+            bridgeReady.get()
+        }
+        val request = JSONObject().put("id", 90001).put("type", "load").put("payload", payload).toString()
+        scenario!!.onActivity { activity ->
+            val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
+            (root.getChildAt(0) as WebView).evaluateJavascript("DeenOneMedia.postMessage(" + JSONObject.quote(request) + ")", null)
+        }
+        eventually("WebView command did not start native playback") { snapshot().optBoolean("playing") }
+
     }
     @After fun cleanUp() {
         shell("input keyevent KEYCODE_WAKEUP")

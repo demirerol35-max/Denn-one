@@ -61,3 +61,7 @@ body:has(#quran:not([hidden])) #deen-page-toolbar { display:none!important; }
 #quran #quran-player-extra { grid-column:1/-1;order:7;max-height:22vh;overflow:auto;border-top:1px solid #537467;padding-top:6px; }
 #quran #quran-player-extra #recite-state { color:#f8eed5!important;font-size:12px;line-height:1.45; }
 #quran #quran-player-extra button { width:100%;margin-top:5px; }
+#quran #recite-prev,#quran #quran-play-toggle,#quran #recite-next,#quran #recite-stop { grid-row:2; }
+body:has(#quran:not([hidden])) #quran > .section-title { color:#f5e4b4; }
+#quran .quran-mini-surah label,#quran .quran-mini-surah label span { color:#285c4d!important; }
+html[data-theme="dark"] #quran .quran-mini-surah label,html[data-theme="dark"] #quran .quran-mini-surah label span { color:#f5e4b4!important; }

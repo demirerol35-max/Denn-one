@@ -184,3 +184,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - c8e2be5 : lecteur compact sauvegardé. Android natif f9f639d compilé avec succès (47688286851). Régression, récitation, accueil et éditions réussis sur c8e2be5 ; navigateur Coran encore en cours.
 - Ajout de tests instrumentés Android API 35 : ExoPlayer réel avec audio PCM local, notification avant connexion d’un contrôleur, lecture de plusieurs versets écran éteint, commandes de session, pause dans les répétitions et interruption Adhan/microphone. Exécution désormais incluse dans le workflow Android ; résultats non encore disponibles.
 - Cinq parcours navigateur supplémentaires pour le bouton unique, la progression, le focus, le panneau extensible et la largeur 320 px.
+
+- Correction de la grille du lecteur : les transports restent sur une seule ligne (hauteur compacte 152 px) ; contraste du titre et du choix de sourate amélioré. Vérification visuelle réelle en Chromium effectuée.
+- 169/169 tests Node et 34/34 tests navigateur Coran passent localement, dont cinq langues, progression, focus, hors connexion, recherche vocale, historique et objectifs. CSP vérifiée.
+- Le test Android passe désormais par le bridge du WebView réellement embarqué pour lancer la file, et non uniquement par un intent de test. Attente du résultat instrumenté avant livraison.
