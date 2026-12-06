@@ -29,3 +29,12 @@ export function searchQuranRecords(query,records,{limit=100}={}){
  }
  return results;
 }
+
+export async function searchSavedQuran(query,language,{cacheStorage=globalThis.caches,limit=100}={}){
+ const {listSavedSurahs,readSurahOffline}=await import('./quran-offline.mjs');
+ const selected=language==='ar'?'fr':language;
+ const entries=await listSavedSurahs({cacheStorage});
+ const records=[];
+ for(const entry of entries){if(!entry.valid||entry.language!==selected)continue;const copy=await readSurahOffline(entry.surah,entry.language,{cacheStorage});if(copy)records.push(language==='ar'?{surah:copy.record.surah,arabic:copy.record.arabic}:copy.record)}
+ return {results:searchQuranRecords(query,records,{limit}),searchedSurahs:records.length,totalSurahs:114};
+}
