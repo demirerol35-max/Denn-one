@@ -65,3 +65,6 @@ body:has(#quran:not([hidden])) #deen-page-toolbar { display:none!important; }
 body:has(#quran:not([hidden])) #quran > .section-title { color:#f5e4b4; }
 #quran .quran-mini-surah label,#quran .quran-mini-surah label span { color:#285c4d!important; }
 html[data-theme="dark"] #quran .quran-mini-surah label,html[data-theme="dark"] #quran .quran-mini-surah label span { color:#f5e4b4!important; }
+
+/* Shared navigation: avoid duplicating Home when the bottom dock exists. */
+body:has(#deen-bottom-nav):not(.deen-drawer-open) #deen-page-toolbar [data-go="home"] { display:none!important; }
