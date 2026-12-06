@@ -142,3 +142,16 @@ test('completed Khatm restart requires confirmation and preserves history',async
  page.once('dialog',d=>d.accept());await restart.click();await expect(restart).toBeDisabled();await expect(goals.getByRole('progressbar',{name:'Pages confirmées',exact:true})).toHaveJSProperty('value',0);
  const history=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-khatm-history')));expect(history).toHaveLength(2);expect(history[0].completed).toBe('2025-12-31');expect(history[1].started).toBe('2026-01-01');
 });
+
+test('interrupted Khatm archive recovers exactly once after reload',async({page})=>{
+ await setup(page);
+ const history=[{completed:'2026-01-31',started:'2026-01-01'}];
+ await page.evaluate(history=>{localStorage.setItem('deen-quran-plan-pages',JSON.stringify(Array.from({length:604},(_,i)=>i+1)));localStorage.setItem('deen-quran-khatm-history',JSON.stringify(history));localStorage.setItem('deen-quran-khatm-pending',JSON.stringify({history,pages:[],start:'2026-02-01'}));},history);
+ for(let i=0;i<2;i++){
+ await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');
+ await expect.poll(()=>page.evaluate(()=>localStorage.getItem('deen-quran-khatm-pending'))).toBe(null);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-khatm-history')))).toEqual(history);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-plan-pages')))).toEqual([]);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-start'))).toBe('2026-02-01');
+ }
+});
