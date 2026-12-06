@@ -49,3 +49,12 @@ export async function searchCompleteQuran(query,language,{fetcher=globalThis.fet
  const records=editions[0].map((arabic,i)=>({surah:i+1,arabic,transliteration:editions[1]?.[i],translation:editions[2]?.[i]}));
  return {results:searchQuranRecords(query,records,{limit}),searchedSurahs:114,totalSurahs:114};
 }
+
+// Only locked Tilawa positions are candidates; never infer a verse from uncertain events.
+export function recitationSearchPosition(event,verseCounts){
+ if(event?.type!=='position'||event.state!=='locked'||!Array.isArray(verseCounts)||verseCounts.length!==114)return null;
+ const loc=event.observed?.[0]?.word;if(!loc)return null;
+ const surah=Number(loc.surah),verse=Number(loc.ayah),word=Number(loc.word);
+ if(!Number.isInteger(surah)||surah<1||surah>114||!Number.isInteger(verse)||verse<1||verse>verseCounts[surah-1]||!Number.isInteger(word)||word<1)return null;
+ return {surah,verse,word};
+}
