@@ -68,3 +68,5 @@ html[data-theme="dark"] #quran .quran-mini-surah label,html[data-theme="dark"] #
 
 /* Shared navigation: avoid duplicating Home when the bottom dock exists. */
 body:has(#deen-bottom-nav):not(.deen-drawer-open) #deen-page-toolbar [data-go="home"] { display:none!important; }
+
+#quran .quran-mini-controls .quran-status-accessible { position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap; }
