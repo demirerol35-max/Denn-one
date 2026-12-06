@@ -61,6 +61,8 @@ class QuranPlaybackService : MediaSessionService() {
         val transport = object : ForwardingPlayer(player) {
             override fun play() { resumePlayback() }
             override fun pause() { pausePlayback("paused") }
+            override fun setPlayWhenReady(playWhenReady: Boolean) { if (playWhenReady) resumePlayback() else pausePlayback("paused") }
+            override fun seekTo(positionMs: Long) { seek(positionMs) }
             override fun stop() { stopPlayback() }
             override fun seekToNext() { skip(1) }
             override fun seekToNextMediaItem() { skip(1) }

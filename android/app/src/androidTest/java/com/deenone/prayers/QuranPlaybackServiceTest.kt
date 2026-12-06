@@ -109,8 +109,8 @@ class QuranPlaybackServiceTest {
         @Suppress("DEPRECATION")
         val token = mediaNotification()!!.extras.getParcelable<MediaSession.Token>(Notification.EXTRA_MEDIA_SESSION)!!
         val controller = MediaController(context, token)
-        assertTrue(controller.metadata.getString(MediaMetadata.METADATA_KEY_TITLE).contains("Al-Ikhlas"))
-        assertEquals("Mishary Rashid Alafasy", controller.metadata.getString(MediaMetadata.METADATA_KEY_ARTIST))
+        assertTrue(requireNotNull(controller.metadata).getString(MediaMetadata.METADATA_KEY_TITLE).contains("Al-Ikhlas"))
+        assertEquals("Mishary Rashid Alafasy", requireNotNull(controller.metadata).getString(MediaMetadata.METADATA_KEY_ARTIST))
         controller.transportControls.pause()
         eventually("External pause failed") { !snapshot().optBoolean("playing") }
         controller.transportControls.seekTo(500)
@@ -121,7 +121,7 @@ class QuranPlaybackServiceTest {
         eventually("External previous failed") { snapshot().optInt("index") == 1 }
         controller.transportControls.skipToNext()
         eventually("External next failed") { snapshot().optInt("index") == 2 }
-        assertTrue(controller.playbackState.actions and PlaybackState.ACTION_PLAY_PAUSE != 0L)
+        assertTrue(requireNotNull(controller.playbackState).actions and PlaybackState.ACTION_PLAY_PAUSE != 0L)
         command("stop")
         eventually("Stop did not stop playback") { !snapshot().optBoolean("playing") }
     }

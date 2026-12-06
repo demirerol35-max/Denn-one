@@ -2,6 +2,8 @@ name: Home V2 validation
 on:
   push:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'home-*.mjs'
       - 'home-*.css'
       - 'playwright.home.config.cjs'
@@ -17,6 +19,8 @@ on:
       - '.github/workflows/home-v2-tests.yml'
   pull_request:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'home-*.mjs'
       - 'home-*.css'
       - 'playwright.home.config.cjs'

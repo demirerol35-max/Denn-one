@@ -188,3 +188,6 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Correction de la grille du lecteur : les transports restent sur une seule ligne (hauteur compacte 152 px) ; contraste du titre et du choix de sourate amélioré. Vérification visuelle réelle en Chromium effectuée.
 - 169/169 tests Node et 34/34 tests navigateur Coran passent localement, dont cinq langues, progression, focus, hors connexion, recherche vocale, historique et objectifs. CSP vérifiée.
 - Le test Android passe désormais par le bridge du WebView réellement embarqué pour lancer la file, et non uniquement par un intent de test. Attente du résultat instrumenté avant livraison.
+
+- Premier job instrumenté (47688815299) arrêté à la compilation du nouveau test : propriétés MediaMetadata/PlaybackState nullables sous API 35. Assertions explicites ajoutées ; l’APK applicatif et le lint compilaient déjà. Aucun test appareil n’a été exécuté dans ce job.
+- Les huit workflows d’acceptation sont désormais déclenchés aussi par les changements Android, pour contrôler une même révision. Harmonisation des commandes externes playWhenReady et seek avec le transport interne.

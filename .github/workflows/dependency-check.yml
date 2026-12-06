@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'account.js'
       - 'vision.html'
       - '.github/workflows/dependency-check.yml'

@@ -2,6 +2,8 @@ name: Mushaf edition validation
 on:
   push:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'mushaf.mjs'
       - 'vision.html'
       - 'tests/mushaf-reader.test.mjs'
@@ -12,6 +14,8 @@ on:
       - '.github/workflows/mushaf-tests.yml'
   pull_request:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'mushaf.mjs'
       - 'vision.html'
       - 'tests/mushaf-reader.test.mjs'

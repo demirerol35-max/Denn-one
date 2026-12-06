@@ -2,6 +2,8 @@ name: Quran offline reading
 on:
   push:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'vision.html'
       - 'quran-*.mjs'
       - 'quran-reader.css'
@@ -11,6 +13,8 @@ on:
       - '.github/workflows/quran-offline.yml'
   pull_request:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'vision.html'
       - 'quran-*.mjs'
       - 'quran-reader.css'

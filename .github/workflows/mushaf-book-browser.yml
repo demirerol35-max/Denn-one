@@ -2,6 +2,8 @@ name: Mushaf book browser tests
 on:
   push:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'vision.html'
       - 'mushaf.mjs'
       - 'tests/mushaf-book.spec.cjs'
@@ -9,6 +11,8 @@ on:
       - '.github/workflows/mushaf-book-browser.yml'
   pull_request:
     paths:
+      - 'android/**'
+      - 'quran-player-ui.mjs'
       - 'vision.html'
       - 'mushaf.mjs'
       - 'tests/mushaf-book.spec.cjs'
