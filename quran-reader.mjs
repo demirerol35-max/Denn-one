@@ -97,6 +97,16 @@ export function initQuranReader(context) {
  function readGoal(){try{const v=JSON.parse(localStorage.getItem('deen-quran-daily-goal')||'null');return {target:Number.isInteger(v?.target)&&v.target>=1&&v.target<=6236?v.target:10,day:goalDay(),verses:v?.day===goalDay()&&Array.isArray(v.verses)?[...new Set(v.verses.filter(x=>typeof x==='string'&&/^\d{1,3}:\d{1,3}$/.test(x)))].slice(0,6236):[]}}catch{return {target:10,day:goalDay(),verses:[]}}}
  const goalStats=document.createElement('p');goals.append(goalStats);
  const goalChart=document.createElement('div');goalChart.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0';goals.append(goalChart);
+ const goalCalendar=document.createElement('div');goalCalendar.id='quran-reading-calendar';goals.append(goalCalendar);
+ function renderGoalCalendar(h){
+  const locale=({fr:'fr-FR',en:'en-GB',tr:'tr-TR',de:'de-DE',ar:'ar'})[language()]||'fr-FR',now=new Date(),year=now.getFullYear(),month=now.getMonth();
+  const heading=document.createElement('h4'),grid=document.createElement('div');heading.textContent=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric'}).format(now);grid.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center';
+  const first=new Date(year,month,1),offset=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate();
+  for(let i=0;i<7;i++){const label=document.createElement('small');label.textContent=new Intl.DateTimeFormat(locale,{weekday:'narrow'}).format(new Date(2024,0,1+i));grid.append(label)}
+  for(let i=0;i<offset;i++)grid.append(document.createElement('span'));
+  for(let day=1;day<=days;day++){const d=new Date(year,month,day),key=[year,String(month+1).padStart(2,'0'),String(day).padStart(2,'0')].join('-'),n=h[key]||0,cell=document.createElement('span');cell.textContent=String(day)+(n?' ✓':'');cell.style.cssText='padding:5px 0;border-radius:5px;'+(n?'background:#16856b;color:white;':'');cell.title=new Intl.DateTimeFormat(locale,{dateStyle:'full'}).format(d)+' : '+n;cell.setAttribute('aria-label',cell.title);if(day===now.getDate())cell.setAttribute('aria-current','date');grid.append(cell)}
+  goalCalendar.replaceChildren(heading,grid);
+ }
  function renderGoalChart(h){
   const locale=({fr:'fr-FR',en:'en-GB',tr:'tr-TR',de:'de-DE',ar:'ar'})[language()]||'fr-FR';
   const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return {d,n:h[k]||0}});
@@ -106,7 +116,7 @@ export function initQuranReader(context) {
 
  const statsWords={fr:['7 derniers jours','30 derniers jours'],en:['Last 7 days','Last 30 days'],tr:['Son 7 gün','Son 30 gün'],de:['Letzte 7 Tage','Letzte 30 Tage'],ar:['آخر ٧ أيام','آخر ٣٠ يومًا']};
  function goalHistory(){try{const raw=JSON.parse(localStorage.getItem('deen-quran-goal-history')||'{}');return Object.fromEntries(Object.entries(raw||{}).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isInteger(v)&&v>=0&&v<=6236).sort(([a],[b])=>b.localeCompare(a)).slice(0,366))}catch{return {}}}
- function renderGoalStats(v){const h=goalHistory();h[v.day]=v.verses.length;const labels=statsWords[language()]||statsWords.fr;const total=n=>{let sum=0;for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');sum+=h[k]||0}return sum};goalStats.textContent=labels[0]+' : '+total(7)+' · '+labels[1]+' : '+total(30);renderGoalChart(h)}
+ function renderGoalStats(v){const h=goalHistory();h[v.day]=v.verses.length;const labels=statsWords[language()]||statsWords.fr;const total=n=>{let sum=0;for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');sum+=h[k]||0}return sum};goalStats.textContent=labels[0]+' : '+total(7)+' · '+labels[1]+' : '+total(30);renderGoalChart(h);renderGoalCalendar(h)}
  function saveGoal(v){try{localStorage.setItem('deen-quran-daily-goal',JSON.stringify(v));const h=goalHistory();h[v.day]=v.verses.length;localStorage.setItem('deen-quran-goal-history',JSON.stringify(Object.fromEntries(Object.entries(h).sort(([a],[b])=>b.localeCompare(a)).slice(0,366))))}catch{}renderGoal()}
  function renderGoal(){const w=goalWords[language()]||goalWords.fr,v=readGoal();goalTitle.textContent=w[0];goalName.textContent=w[1];goalInput.value=String(v.target);goalAdd.textContent=w[2];goalAdd.disabled=!readAutoPosition();goalProgress.max=v.target;goalProgress.value=Math.min(v.target,v.verses.length);goalProgress.setAttribute('aria-label',w[3]);goalStatus.textContent=w[3]+' : '+v.verses.length+' / '+v.target;renderGoalStats(v)}
  goalInput.onchange=()=>{const v=readGoal(),n=Number(goalInput.value);if(Number.isInteger(n)&&n>=1&&n<=6236)v.target=n;saveGoal(v)};
