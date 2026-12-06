@@ -118,3 +118,16 @@ test('daily reading goals deduplicate confirmations and preserve previous days',
  const history=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-goal-history')));expect(Object.values(history).sort()).toEqual([1,2]);
  await expect(goals.locator('#quran-reading-calendar [aria-current="date"]')).toHaveCount(1);
 });
+
+test('Hafs reading plan counts unique valid pages independently of verse goals',async({page})=>{
+ await setup(page);
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+ const goals=page.locator('#quran-daily-goals'),input=goals.getByRole('spinbutton',{name:'Page Hafs lue',exact:true}),confirm=goals.getByRole('button',{name:'Confirmer la page',exact:true}),meter=goals.getByRole('progressbar',{name:'Pages confirmées',exact:true});
+ await input.fill('1');await confirm.click();await confirm.click();await expect(meter).toHaveJSProperty('value',1);
+ await input.fill('605');await confirm.click();await expect(meter).toHaveJSProperty('value',1);
+ await input.fill('604');await confirm.click();await expect(meter).toHaveJSProperty('value',2);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-plan-pages')))).toEqual([1,604]);
+ await expect(goals.getByRole('progressbar',{name:'Versets confirmés',exact:true})).toHaveJSProperty('value',0);
+ await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();await expect(meter).toHaveJSProperty('value',2);
+});
