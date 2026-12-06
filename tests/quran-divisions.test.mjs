@@ -21,3 +21,15 @@ test('requires first division to start at the first verse',()=>{
  const entries=fixture(60);entries[0].verse=2;
  assert.throws(()=>validateDivisionIndex(entries,60,counts));
 });
+
+import {readFileSync} from 'node:fs';
+test('bundled division metadata has consistent Juz, Hizb and quarter boundaries',()=>{
+ const data=JSON.parse(readFileSync(new URL('../data/quran-divisions.json',import.meta.url),'utf8'));
+ assert.equal(data.verseCounts.reduce((a,b)=>a+b,0),6236);
+ const juz=validateDivisionIndex(data.juz,30,data.verseCounts),hizb=validateDivisionIndex(data.hizb,60,data.verseCounts),quarters=validateDivisionIndex(data.quarters,240,data.verseCounts);
+ const location=e=>[e.surah,e.verse];
+ juz.forEach((e,i)=>assert.deepEqual(location(e),location(hizb[i*2])));
+ hizb.forEach((e,i)=>assert.deepEqual(location(e),location(quarters[i*4])));
+ const broken=quarters.map(e=>({...e}));broken[239].verse=999;
+ assert.throws(()=>validateDivisionIndex(broken,240,data.verseCounts));
+});
