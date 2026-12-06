@@ -79,3 +79,18 @@ test('immersive reading exposes independent text controls in all five languages'
  }
  await page.keyboard.press('Escape');await expect(controls).toBeHidden();
 });
+
+test('Juz and Hizb selectors navigate without starting audio',async({page})=>{
+ await setup(page);
+ await page.locator('#quran-tools > summary').click();
+ await page.locator('#quran-divisions > summary').click();
+ const juz=page.locator('#quran-division-30'),hizb=page.locator('#quran-division-60');
+ await expect(juz.locator('option')).toHaveCount(30);
+ await expect(hizb.locator('option')).toHaveCount(60);
+ await juz.selectOption('1');await page.locator('#quran-divisions button').nth(0).click();
+ await expect(page.locator('#surah')).toHaveValue('1');await expect(page.locator('#ayah-1-1')).toBeVisible();
+ await expect(page.locator('#quran-divisions button').nth(0)).toBeEnabled();
+ await hizb.selectOption('1');await page.locator('#quran-divisions button').nth(1).click();
+ await expect(page.locator('#quran-divisions button').nth(1)).toBeEnabled();
+ expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(0);
+});
