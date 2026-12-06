@@ -193,12 +193,13 @@ class QuranPlaybackService : MediaSessionService() {
         cancelGap()
         if (player.mediaItemCount == 0) return
         if (pendingAdvance) { waiting = true; advanceAfterVerse(); return }
-        if (player.playbackState == Player.STATE_ENDED) { repeated = 0; player.seekTo(0, 0) }
+        if (reason == "ended" || player.playbackState == Player.STATE_ENDED) { repeated = 0; player.seekTo(0, 0) }
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         reason = "playing"; player.play(); publish(true)
     }
     private fun pausePlayback(why: String) { cancelGap(); player.pause(); reason = why; publish(true) }
     private fun stopPlayback() {
+        if (player.mediaItemCount == 0) { stopSelf(); return }
         pendingAdvance = false
         pausePlayback("stopped"); handler.removeCallbacks(sleeper); sleepAt = 0
         player.seekTo(player.currentMediaItemIndex.coerceAtLeast(0), 0)
