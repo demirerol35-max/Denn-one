@@ -94,3 +94,17 @@ test('Juz and Hizb selectors navigate without starting audio',async({page})=>{
  await expect(page.locator('#quran-divisions button').nth(1)).toBeEnabled();
  expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(0);
 });
+
+test('automatic reading position survives reload independently of manual bookmark',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>localStorage.setItem('deen-quran-last',JSON.stringify({s:1,a:2})));
+ await page.locator('#ayah-112-20').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-auto-position')||'null')?.s)).toBe(112);
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-quran-auto-position'));
+ await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());
+ await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('#quran-auto-resume')).toBeEnabled();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-auto-position'))).toBe(saved);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-last')))).toEqual({s:1,a:2});
+ expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(0);
+});
