@@ -32,13 +32,13 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
 function ui(moduleOverrides={}){
  const nodes=new Map(),saved=new Map(),revoked=[];
  const get=id=>{
-  if(!nodes.has(id))nodes.set(id,{hidden:false,value:'',textContent:'',style:{},attributes:{},listeners:{},children:[],
+  if(!nodes.has(id))nodes.set(id,{hidden:false,value:'',textContent:'',style:{},dataset:{},attributes:{},listeners:{},children:[],
    replaceChildren(...children){this.children=children},
    append(child){this.children.push(child)},
    addEventListener(type,handler){this.listeners[type]=handler},
    setAttribute(name,value){this.attributes[name]=value},
    getAttribute(name){return this.attributes[name]??null},
-   removeAttribute(name){delete this[name];delete this.attributes[name]},
+   removeAttribute(name){delete this[name];delete this.attributes[name];if(name.startsWith('data-'))delete this.dataset[name.slice(5)]},
    decode:async()=>{}
   });
   return nodes.get(id);
@@ -66,6 +66,7 @@ test('switching edition cancels the previous manifest and ignores its late resul
  assert.equal(oldSignal.aborted,true);
  pending.resolve({manifest:{pages:[{number:1,image:'mushaf-assets/hafs/1.webp'}]}});await old;
  assert.equal(get('mushaf-reader-title').textContent,'Warsh d’après Nâfi‘');
+ assert.equal(get('mushaf-page-image').dataset.edition,'warsh');
  assert.equal(JSON.parse(saved.get('deen-mushaf-position-warsh')).page,1);
  assert.equal(saved.has('deen-mushaf-position-hafs'),false);
 });
