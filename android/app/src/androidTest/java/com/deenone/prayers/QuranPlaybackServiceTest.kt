@@ -47,7 +47,7 @@ class QuranPlaybackServiceTest {
     }
     private fun mediaNotification(): Notification? = context.getSystemService(NotificationManager::class.java).activeNotifications
         .map { it.notification }.firstOrNull { it.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) }
-    private fun prepare() {
+    private fun prepare(repeatCount: Int = 1, gap: Int = 0) {
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
@@ -69,6 +69,7 @@ class QuranPlaybackServiceTest {
         }
         val payload = JSONObject().put("surah", 112).put("title", "Al-Ikhlas").put("reciter", "ar.alafasy")
             .put("reciterName", "Mishary Rashid Alafasy").put("tracks", tracks)
+            .put("repeatCount", repeatCount).put("gap", gap)
         val bridgeReady = AtomicBoolean(false)
         eventually("Packaged WebView media bridge unavailable") {
             scenario!!.onActivity { activity ->
@@ -126,8 +127,7 @@ class QuranPlaybackServiceTest {
         eventually("Stop did not stop playback") { !snapshot().optBoolean("playing") }
     }
     @Test fun repeatGapCanBePausedAndAdhanInterruptionDoesNotRestartPlayback() {
-        prepare()
-        command("settings", JSONObject().put("repeatCount", 3).put("gap", 3))
+        prepare(repeatCount = 3, gap = 3)
         eventually("Repeat gap not reached", 12000) { snapshot().optString("reason") == "gap" }
         command("pause")
         SystemClock.sleep(3500)
