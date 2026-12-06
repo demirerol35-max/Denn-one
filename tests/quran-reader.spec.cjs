@@ -163,3 +163,8 @@ test('voice search fills editable query and stops when search closes',async({pag
  await page.evaluate(()=>window.activeVoice.onresult({results:[[{transcript:'Miséricorde'}]]}));await expect(page.locator('#quran-global-search input[type=search]')).toHaveValue('Miséricorde');
  await page.locator('#quran-global-search > summary').click();await expect(voice).toHaveAttribute('aria-pressed','false');expect(await page.evaluate(()=>window.voiceStops)).toBe(1);
 });
+
+for(const [lang,locale,label] of [['fr','fr-FR','Dicter'],['en','en-US','Dictate'],['tr','tr-TR','Sesle ara'],['de','de-DE','Diktieren'],['ar','ar-SA','بحث صوتي']])test('voice search locale and label: '+lang,async({page})=>{
+ await page.addInitScript(()=>{window.SpeechRecognition=class{start(){window.voiceLocale=this.lang}abort(){}}});
+ await setup(page,{language:lang});await page.locator('#quran-tools > summary').click();await page.locator('#quran-global-search > summary').click();const voice=page.locator('#quran-voice-search');await expect(voice).toContainText(label);await voice.click();expect(await page.evaluate(()=>window.voiceLocale)).toBe(locale);await voice.click();await expect(voice).toHaveAttribute('aria-pressed','false');
+});
