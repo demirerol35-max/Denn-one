@@ -9,3 +9,13 @@ test('RTL page navigation stays within edition bounds',()=>{assert.equal(nextPag
 
 test('rejects a Warsh page path in a Hafs manifest',()=>assert.throws(()=>validateMushafManifest({version:1,edition:'hafs',source:'publisher',license:'permission',reviewed:true,pages:Array.from({length:604},(_,i)=>i===0?{...page(1),image:'mushaf-assets/warsh/1.webp'}:page(i+1))},'hafs')));
 test('verifies actual page bytes against SHA-256',async()=>{const bytes=new TextEncoder().encode('verified-page');const hash=await crypto.subtle.digest('SHA-256',bytes);const hex=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');assert.equal(await verifyPageBytes(bytes,hex),true);assert.equal(await verifyPageBytes(new TextEncoder().encode('tampered-page'),hex),false)});
+
+import {mushafSwipeDirection} from '../mushaf.mjs';
+test('RTL swipe advances rightward and returns leftward',()=>{
+ assert.equal(mushafSwipeDirection(90,10),'next');
+ assert.equal(mushafSwipeDirection(-90,10),'previous');
+});
+test('Mushaf ignores short, vertical, zoomed and invalid gestures',()=>{
+ for(const args of [[64,0],[90,100],[100,0,125],[NaN,0],[100,Infinity]])assert.equal(mushafSwipeDirection(...args),null);
+ assert.equal(mushafSwipeDirection(65,0,100),'next');
+});
