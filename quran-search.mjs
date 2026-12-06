@@ -71,3 +71,15 @@ export async function startRecitationSearch({signal,onPosition,onProgress,onErro
   mic=await engine.listen(session,{onError});check();signal?.addEventListener('abort',abort,{once:true});return {stop};
  }catch(error){await stop().catch(()=>{});throw error}
 }
+
+export async function recitationResultDetails(surah,verse,language,{signal,fetcher=globalThis.fetch,cacheStorage=globalThis.caches}={}){
+ const {readSurahOffline,fetchQuranJSON,validateQuranEdition,TRANSLATIONS}=await import('./quran-offline.mjs');
+ if(!Number.isInteger(surah)||surah<1||surah>114||!Number.isInteger(verse)||verse<1||verse>286)throw Error('Invalid reference');
+ const lang=language==='ar'?'fr':language;if(!TRANSLATIONS[lang])throw Error('Invalid language');
+ const saved=await readSurahOffline(surah,lang,{cacheStorage});
+ let arabic=saved?.record.arabic,translation=saved?.record.translation;
+ if(!arabic){arabic=validateQuranEdition(await fetchQuranJSON('/surah/'+surah+'/ar.alafasy',{signal,fetcher}),surah,'ar.alafasy');if(language!=='ar'){try{translation=validateQuranEdition(await fetchQuranJSON('/surah/'+surah+'/'+TRANSLATIONS[lang],{signal,fetcher}),surah,TRANSLATIONS[lang],arabic.numberOfAyahs)}catch{}}}
+ if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+ if(!arabic.ayahs[verse-1])throw Error('Invalid verse');
+ return {surah,verse,name:arabic.englishName,arabic:arabic.ayahs[verse-1].text,translation:language==='ar'?null:translation?.ayahs[verse-1]?.text||null};
+}
