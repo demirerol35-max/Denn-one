@@ -13,7 +13,8 @@ export function initCompactPlayer({root,word,onToggle,onSeek}) {
  const times=document.createElement('div');times.className='quran-player-times';times.dir='ltr';const current=document.createElement('span'),total=document.createElement('span');times.append(current,total);
  const extra=document.createElement('div');extra.id='quran-player-extra';extra.hidden=true;
  const openSettings=document.createElement('button');openSettings.type='button';openSettings.className='outline';openSettings.onclick=()=>{$('quran-tools').open=true;$('quran-audio-options').open=true;$('quran-reciter').focus();$('quran-audio-options').scrollIntoView({block:'center'})};
- extra.append($('recite-state'),openSettings);
+ const legacyStatus=$('recite-state');legacyStatus.classList.add('quran-status-accessible');
+ extra.append(openSettings);root.append(legacyStatus);
  root.prepend(heading,expand);root.append(toggle,track,times,extra);
  let state={},dragging=false;
  const clock=ms=>{const s=Math.floor(Math.max(0,Number(ms)||0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
