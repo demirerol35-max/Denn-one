@@ -113,8 +113,8 @@ test('daily reading goals deduplicate confirmations and preserve previous days',
  await setup(page);
  await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()-1);const day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');localStorage.setItem('deen-quran-daily-goal',JSON.stringify({target:15,day,verses:['1:1','1:2']}));localStorage.setItem('deen-quran-goal-history',JSON.stringify({[day]:2}));localStorage.setItem('deen-quran-auto-position',JSON.stringify({s:112,a:1}));});
  await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
- const goals=page.locator('#quran-daily-goals');await expect(goals.locator('input')).toHaveValue('15');await expect(goals.locator('progress')).toHaveJSProperty('value',0);
- await goals.locator('button').click();await goals.locator('button').click();await expect(goals.locator('progress')).toHaveJSProperty('value',1);
+ const goals=page.locator('#quran-daily-goals');await expect(goals.getByRole('spinbutton',{name:'Versets par jour',exact:true})).toHaveValue('15');await expect(goals.getByRole('progressbar',{name:'Versets confirmés',exact:true})).toHaveJSProperty('value',0);
+ await goals.getByRole('button',{name:'Confirmer le dernier verset consulté',exact:true}).click();await goals.getByRole('button',{name:'Confirmer le dernier verset consulté',exact:true}).click();await expect(goals.getByRole('progressbar',{name:'Versets confirmés',exact:true})).toHaveJSProperty('value',1);
  const history=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-goal-history')));expect(Object.values(history).sort()).toEqual([1,2]);
  await expect(goals.locator('#quran-reading-calendar [aria-current="date"]')).toHaveCount(1);
 });
