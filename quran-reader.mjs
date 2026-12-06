@@ -1,5 +1,17 @@
 import {WebQuranPlayer,NativeMedia,readHistory,saveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
 import {READER_WORDS} from './quran-reader-i18n.mjs';
+// Validate division indexes before exposing navigation; no guessed verse locations.
+export function validateDivisionIndex(entries,count,verseCounts){
+ if(![30,60].includes(count)||!Array.isArray(entries)||entries.length!==count||!Array.isArray(verseCounts)||verseCounts.length!==114)throw Error('Invalid division index');
+ let previous=0;
+ return entries.map((entry,i)=>{
+  const {number,surah,verse}=entry||{};
+  if(number!==i+1||!Number.isInteger(surah)||surah<1||surah>114||!Number.isInteger(verse)||verse<1||verse>verseCounts[surah-1]||!Number.isInteger(verseCounts[surah-1]))throw Error('Invalid division location');
+  const order=surah*1000+verse;
+  if(order<=previous||(i===0&&(surah!==1||verse!==1)))throw Error('Invalid division order');
+  previous=order;return Object.freeze({number,surah,verse});
+ });
+}
 export function initQuranReader(context) {
  const $=id=>document.getElementById(id),section=$('quran'),tools=$('quran-tools');
  const native=globalThis.DeenOneMedia?new NativeMedia(globalThis.DeenOneMedia):null,web=native?null:new WebQuranPlayer();
