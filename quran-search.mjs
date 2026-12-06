@@ -13,3 +13,19 @@ export function parseQuranReference(query){
  const surah=Number(match[1]),verse=Number(match[2]);
  return surah>=1&&surah<=114&&verse>=1&&verse<=286?{surah,verse}:null;
 }
+
+// Search only validated records supplied by the existing Quran data layer.
+export function searchQuranRecords(query,records,{limit=100}={}){
+ if(!normalizeQuranSearch(query)||!Array.isArray(records))return [];
+ const results=[],seen=new Set(),max=Math.min(200,Math.max(1,Number.isInteger(limit)?limit:100));
+ for(const record of records){
+  if(!Number.isInteger(record?.surah)||record.surah<1||record.surah>114||!Array.isArray(record.arabic?.ayahs))continue;
+  for(const [i,ayah] of record.arabic.ayahs.entries()){
+   const verse=ayah.numberInSurah;if(!Number.isInteger(verse)||verse!==i+1)continue;
+   const arabic=ayah.text,transliteration=record.transliteration?.ayahs?.[i]?.text,translation=record.translation?.ayahs?.[i]?.text;
+   const key=record.surah+':'+verse;if(seen.has(key)||!matchesQuranSearch(query,[arabic,transliteration,translation]))continue;
+   seen.add(key);results.push({surah:record.surah,verse,arabic,transliteration,translation});if(results.length>=max)return results;
+  }
+ }
+ return results;
+}
