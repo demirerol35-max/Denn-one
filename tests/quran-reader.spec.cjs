@@ -61,7 +61,7 @@ test('audio download and text copy survive offline reload and can be removed',as
  await openAudio(page);await page.locator('#quran-audio-delete').click();await expect(page.locator('#quran-audio-message')).toContainText('supprimés');expect(await page.evaluate(()=>caches.has('deen-quran-audio-v1'))).toBe(false);
 });
 test('listening resume survives reload without automatic sound, favorites remain available',async({page})=>{
- await setup(page);await page.locator('#recite-play').click();await page.evaluate(()=>{const a=window.testSounds.at(-1);a.currentTime=17;a.ontimeupdate?.()});await page.locator('#recite-pause').click();
+ await setup(page);await page.locator('#recite-play').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.some(a=>!a.paused))).toBe(true);await page.evaluate(()=>{const a=window.testSounds.at(-1);a.currentTime=17;a.ontimeupdate?.()});await page.locator('#recite-pause').click();
  await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#quran-listen-resume')).toBeVisible();expect(await page.evaluate(()=>window.testSounds.length)).toBe(0);
  await page.locator('#quran-listen-resume').click();await expect.poll(()=>page.evaluate(()=>window.testSounds.at(-1)?.currentTime)).toBe(17);
  await page.locator('#ayah-112-1 .quran-actions button').first().click();await expect(page.locator('#ayah-112-1')).toHaveClass(/marked/);
