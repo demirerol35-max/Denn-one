@@ -131,3 +131,14 @@ test('Hafs reading plan counts unique valid pages independently of verse goals',
  await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');
  await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();await expect(meter).toHaveJSProperty('value',2);
 });
+
+test('completed Khatm restart requires confirmation and preserves history',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>{localStorage.setItem('deen-quran-plan-pages',JSON.stringify(Array.from({length:603},(_,i)=>i+1)));localStorage.setItem('deen-quran-plan-start','2026-01-01');localStorage.setItem('deen-quran-khatm-history',JSON.stringify([{completed:'2025-12-31'}]));});
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+ const goals=page.locator('#quran-daily-goals'),restart=goals.getByRole('button',{name:'Commencer un nouveau Khatm',exact:true});
+ await expect(restart).toBeDisabled();await goals.getByRole('spinbutton',{name:'Page Hafs lue',exact:true}).fill('604');await goals.getByRole('button',{name:'Confirmer la page',exact:true}).click();await expect(restart).toBeEnabled();
+ page.once('dialog',d=>d.dismiss());await restart.click();await expect(restart).toBeEnabled();
+ page.once('dialog',d=>d.accept());await restart.click();await expect(restart).toBeDisabled();await expect(goals.getByRole('progressbar',{name:'Pages confirmées',exact:true})).toHaveJSProperty('value',0);
+ const history=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-khatm-history')));expect(history).toHaveLength(2);expect(history[0].completed).toBe('2025-12-31');expect(history[1].started).toBe('2026-01-01');
+});
