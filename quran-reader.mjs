@@ -69,7 +69,33 @@ export function initQuranReader(context) {
  async function play(index,position=0){const request=++playRequest;try{context.stopLegacy();const q=await queue();if(request!==playRequest||q.surah!==context.currentSurah())return;await command('settings',settings());if(request!==playRequest)return;await command('load',{...q,index:Math.max(0,Math.min(q.tracks.length-1,index)),position});if(native&&pendingSleep){await command('sleep',{minutes:pendingSleep});pendingSleep=0}}catch{error()}}
  async function resume(entry=readHistory()[0]){if(!entry)return;restoreActive=true;try{await command('pause');context.stopLegacy();$('quran-reciter').value=entry.reciter;localStorage.setItem('deen-quran-reciter',entry.reciter);await context.openSurah(entry.surah);await play(entry.index,entry.position)}catch{error()}finally{restoreActive=false}}
  function renderHistory(){const root=$('quran-listening-history');root.replaceChildren();const entries=readHistory();$('quran-listen-resume').hidden=!entries.length;$('quran-history-clear').disabled=!entries.length;if(!entries.length){root.textContent=word('empty');return}for(const entry of entries){const b=document.createElement('button');b.type='button';b.className='outline';b.textContent=entry.title+' · '+word('verse')+' '+(entry.index+1)+' · '+RECITERS[entry.reciter];b.onclick=()=>void resume(entry);root.append(b)}}
- function translate(){syncReadingSettings();section.querySelectorAll('[data-reader-text]').forEach(el=>el.textContent=word(el.dataset.readerText));$('quran-immersive').textContent=word(document.body.classList.contains('quran-immersive')?'exitImmersive':'immersive');for(const opt of $('quran-sleep').options)if(opt.value!=='0')opt.textContent=opt.value+' '+word('minutes');if(messageKey)message(messageKey,messageValues);renderHistory();renderState()}
+ const divisions=document.createElement('details');divisions.className='quran-options';divisions.id='quran-divisions';
+ const divisionTitle=document.createElement('summary');divisions.append(divisionTitle);
+ const divisionLabels={fr:['Navigation par Juz et Hizb','Juz','Hizb','Afficher','Index indisponible'],en:['Juz and Hizb navigation','Juz','Hizb','Go','Index unavailable'],tr:['Cüz ve Hizb seçimi','Cüz','Hizb','Göster','Dizin kullanılamıyor'],de:['Juz- und Hizb-Navigation','Juz','Hizb','Anzeigen','Index nicht verfügbar'],ar:['التنقل بالأجزاء والأحزاب','الجزء','الحزب','عرض','الفهرس غير متاح']};
+ const divisionStatus=document.createElement('p');divisionStatus.setAttribute('role','status');
+ const divisionControls=[30,60].map(count=>{
+  const label=document.createElement('label'),name=document.createElement('span'),select=document.createElement('select'),go=document.createElement('button');
+  select.id='quran-division-'+count;go.type='button';go.className='outline';go.disabled=true;select.disabled=true;
+  label.append(name,select);divisions.append(label,go);return {count,name,select,go};
+ });
+ divisions.append(divisionStatus);tools.prepend(divisions);
+ let divisionFailed=false,divisionLoading=false,divisionReady=false;
+ function translateDivisions(){const labels=divisionLabels[language()]||divisionLabels.fr;divisionTitle.textContent=labels[0];divisionControls.forEach((c,i)=>{c.name.textContent=labels[i+1];c.go.textContent=labels[3]});divisionStatus.textContent=divisionFailed?labels[4]:''}
+ divisions.addEventListener('toggle',async()=>{
+  if(!divisions.open||divisionLoading||divisionReady)return;
+  divisionLoading=true;divisionFailed=false;translateDivisions();
+  try{
+   const response=await fetch('./data/quran-divisions.json');if(!response.ok)throw Error('Index unavailable');
+   const data=await response.json();
+   const indexes=[validateDivisionIndex(data.juz,30,data.verseCounts),validateDivisionIndex(data.hizb,60,data.verseCounts)];
+   divisionControls.forEach((c,i)=>{
+    const entries=indexes[i];c.select.replaceChildren(...entries.map(e=>new Option(String(e.number),String(e.number))));
+    c.select.disabled=false;c.go.disabled=false;
+    c.go.onclick=async()=>{const entry=entries[Number(c.select.value)-1];if(!entry)return;c.go.disabled=true;try{await context.openSurah(entry.surah);if(context.currentSurah()!==entry.surah)throw Error('Surah unavailable');context.showVerse?.(entry.verse);const target=$('ayah-'+entry.surah+'-'+entry.verse);if(!target)throw Error('Verse unavailable');target.scrollIntoView({block:'center'});divisionFailed=false}catch{divisionFailed=true}finally{c.go.disabled=false;translateDivisions()}};
+   });divisionReady=true;
+  }catch{divisionFailed=true}finally{divisionLoading=false;translateDivisions()}
+ });
+ function translate(){translateDivisions();syncReadingSettings();section.querySelectorAll('[data-reader-text]').forEach(el=>el.textContent=word(el.dataset.readerText));$('quran-immersive').textContent=word(document.body.classList.contains('quran-immersive')?'exitImmersive':'immersive');for(const opt of $('quran-sleep').options)if(opt.value!=='0')opt.textContent=opt.value+' '+word('minutes');if(messageKey)message(messageKey,messageValues);renderHistory();renderState()}
  $('quran-immersive').onclick=()=>{const enabled=document.body.classList.toggle('quran-immersive');$('quran-immersive').setAttribute('aria-pressed',String(enabled));translate();if(enabled)$('surah').scrollIntoView({block:'start'})};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('quran-immersive')){document.body.classList.remove('quran-immersive');$('quran-immersive').setAttribute('aria-pressed','false');translate();$('quran-immersive').focus()}});
  $('quran-listen-resume').onclick=()=>void resume();currentButton.onclick=()=>seekCurrent(true);
