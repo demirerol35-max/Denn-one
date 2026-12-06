@@ -51,6 +51,9 @@ class QuranPlaybackServiceTest {
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+        main { context.stopService(Intent(context, QuranPlaybackService::class.java)) }
+        eventually("Previous media notification still active") { mediaNotification() == null }
+        instrumentation.waitForIdleSync()
         context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         // Generated PCM fixture decoded by ExoPlayer; only test files use synthetic audio.
@@ -91,8 +94,11 @@ class QuranPlaybackServiceTest {
     @After fun cleanUp() {
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
-        main { context.stopService(Intent(context, QuranPlaybackService::class.java)) }
         scenario?.close()
+        scenario = null
+        main { context.stopService(Intent(context, QuranPlaybackService::class.java)) }
+        eventually("Media notification survived cleanup") { mediaNotification() == null }
+        instrumentation.waitForIdleSync()
         context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
         QuranAudioStore.clear(context)
     }
