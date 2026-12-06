@@ -32,3 +32,14 @@ body:has(#quran:not([hidden])) #deen-page-toolbar { display:none!important; }
 #quran .quran-mini-controls button:disabled { opacity:.45; }
 #quran .quran-mini-controls button:focus-visible { outline:2px solid #eac260; outline-offset:2px; }
 #quran .quran-mini-controls #recite-state { font-weight:600; padding:2px 3px; }
+
+/* Keep the original accessible commands; show only the applicable transport action. */
+#quran .quran-mini-controls { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#quran .quran-mini-controls #recite-pause:disabled,
+#quran .quran-mini-controls #recite-play:disabled { display:none!important; }
+#quran .quran-mini-controls #recite-pause { background:#eac260!important;color:#123d32!important;font-weight:700; }
+#quran .quran-mini-controls #recite-prev { order:1; }
+#quran .quran-mini-controls #recite-play,#quran .quran-mini-controls #recite-pause { order:2; }
+#quran .quran-mini-controls #recite-next { order:3; }
+#quran .quran-mini-controls #recite-stop { order:4; }
+#quran .quran-mini-controls #recite-state { order:-1; }
