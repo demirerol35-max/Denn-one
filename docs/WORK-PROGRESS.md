@@ -153,3 +153,11 @@ Navigation tactile RTL raccordée (149b834), tests de direction et gestes accide
 
 ### 6 décembre — divisions du Coran
 Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v34 (ed31a96), test navigateur sans démarrage audio (3b3609d), quarts de Hizb (e4e1b51), cohérence des données réelles (bf051bf). Deux workflows verts sur e4e1b51 et quatre sur bf051bf. Restent à tester : navigation intermédiaire et quarts dans le navigateur, index hors connexion et inclusion APK, validation éditoriale indépendante. Prochaine phase : audit des favoris, marque-pages, reprise de lecture et objectifs. Aucune fusion.
+
+
+## Point de reprise — 6 décembre 2026 — suivi de lecture et Khatm
+- Reprise manuelle et automatique du dernier verset distinctes, objectifs quotidiens explicites, historique 7/30 jours, graphique et calendrier mensuel.
+- Programme Hafs 604 pages sur 7/15/30/60 jours, confirmation manuelle unique par page, progression persistante, date cible et rythme restant, bouton Mushaf, archivage des cycles terminés après confirmation.
+- Commits de référence : 776966c, 0755446, dbe8a66, a339362, 2bba643 (sélecteurs de tests corrigés), bd4e79d, da9fa40, 404e395, 2a6a820, 4c239de.
+- Sur 4c239de : quatre workflows réussis, régression générale 47644762145, Coran hors connexion 47644762179, récitation 47644762146, accueil 47644762140.
+- Restent à sécuriser : atomicité de l'archivage et de la remise à zéro, identification explicite de l'édition Mushaf indépendante du texte traduit, double page, tests de date cible, sauvegarde/restauration privée. Validation physique Android et huit workflows sur une même révision avant fusion. Ne pas considérer Warsh ni les commandes multimédias physiques comme validés.
