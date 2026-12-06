@@ -2,7 +2,7 @@ import {WebQuranPlayer,NativeMedia,readHistory,saveListening,downloadAudio,AUDIO
 import {READER_WORDS} from './quran-reader-i18n.mjs';
 // Validate division indexes before exposing navigation; no guessed verse locations.
 export function validateDivisionIndex(entries,count,verseCounts){
- if(![30,60].includes(count)||!Array.isArray(entries)||entries.length!==count||!Array.isArray(verseCounts)||verseCounts.length!==114)throw Error('Invalid division index');
+ if(![30,60,240].includes(count)||!Array.isArray(entries)||entries.length!==count||!Array.isArray(verseCounts)||verseCounts.length!==114)throw Error('Invalid division index');
  let previous=0;
  return entries.map((entry,i)=>{
   const {number,surah,verse}=entry||{};
@@ -73,23 +73,23 @@ export function initQuranReader(context) {
  const divisionTitle=document.createElement('summary');divisions.append(divisionTitle);
  const divisionLabels={fr:['Navigation par Juz et Hizb','Juz','Hizb','Afficher','Index indisponible'],en:['Juz and Hizb navigation','Juz','Hizb','Go','Index unavailable'],tr:['Cüz ve Hizb seçimi','Cüz','Hizb','Göster','Dizin kullanılamıyor'],de:['Juz- und Hizb-Navigation','Juz','Hizb','Anzeigen','Index nicht verfügbar'],ar:['التنقل بالأجزاء والأحزاب','الجزء','الحزب','عرض','الفهرس غير متاح']};
  const divisionStatus=document.createElement('p');divisionStatus.setAttribute('role','status');
- const divisionControls=[30,60].map(count=>{
+ const divisionControls=[30,60,240].map(count=>{
   const label=document.createElement('label'),name=document.createElement('span'),select=document.createElement('select'),go=document.createElement('button');
   select.id='quran-division-'+count;go.type='button';go.className='outline';go.disabled=true;select.disabled=true;
   label.append(name,select);divisions.append(label,go);return {count,name,select,go};
  });
  divisions.append(divisionStatus);tools.prepend(divisions);
  let divisionFailed=false,divisionLoading=false,divisionReady=false;
- function translateDivisions(){const labels=divisionLabels[language()]||divisionLabels.fr;divisionTitle.textContent=labels[0];divisionControls.forEach((c,i)=>{c.name.textContent=labels[i+1];c.go.textContent=labels[3]});divisionStatus.textContent=divisionFailed?labels[4]:''}
+ function translateDivisions(){const labels=divisionLabels[language()]||divisionLabels.fr;divisionTitle.textContent=labels[0];divisionControls.forEach((c,i)=>{c.name.textContent=i===2?({fr:'Quart de Hizb',en:'Hizb quarter',tr:'Hizb çeyreği',de:'Hizb-Viertel',ar:'ربع الحزب'}[language()]||'Quart de Hizb'):labels[i+1];c.go.textContent=labels[3]});divisionStatus.textContent=divisionFailed?labels[4]:''}
  divisions.addEventListener('toggle',async()=>{
   if(!divisions.open||divisionLoading||divisionReady)return;
   divisionLoading=true;divisionFailed=false;translateDivisions();
   try{
    const response=await fetch('./data/quran-divisions.json');if(!response.ok)throw Error('Index unavailable');
    const data=await response.json();
-   const indexes=[validateDivisionIndex(data.juz,30,data.verseCounts),validateDivisionIndex(data.hizb,60,data.verseCounts)];
+   const indexes=[validateDivisionIndex(data.juz,30,data.verseCounts),validateDivisionIndex(data.hizb,60,data.verseCounts),validateDivisionIndex(data.quarters,240,data.verseCounts)];
    divisionControls.forEach((c,i)=>{
-    const entries=indexes[i];c.select.replaceChildren(...entries.map(e=>new Option(String(e.number),String(e.number))));
+    const entries=indexes[i];c.select.replaceChildren(...entries.map(e=>new Option(c.count===240?Math.ceil(e.number/4)+' · '+((e.number-1)%4+1)+'/4':String(e.number),String(e.number))));
     c.select.disabled=false;c.go.disabled=false;
     c.go.onclick=async()=>{const entry=entries[Number(c.select.value)-1];if(!entry)return;c.go.disabled=true;try{await context.openSurah(entry.surah);if(context.currentSurah()!==entry.surah)throw Error('Surah unavailable');context.showVerse?.(entry.verse);const target=$('ayah-'+entry.surah+'-'+entry.verse);if(!target)throw Error('Verse unavailable');target.scrollIntoView({block:'center'});divisionFailed=false}catch{divisionFailed=true}finally{c.go.disabled=false;translateDivisions()}};
    });divisionReady=true;
