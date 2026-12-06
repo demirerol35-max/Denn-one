@@ -58,3 +58,16 @@ export function recitationSearchPosition(event,verseCounts){
  if(!Number.isInteger(surah)||surah<1||surah>114||!Number.isInteger(verse)||verse<1||verse>verseCounts[surah-1]||!Number.isInteger(word)||word<1)return null;
  return {surah,verse,word};
 }
+
+export async function startRecitationSearch({signal,onPosition,onProgress,onError,load=()=>import('./vendor/tilawa/tilawa.mjs'),fetcher=globalThis.fetch}={}){
+ let engine,session,mic,closed=false,closing;
+ const stop=()=>closing??=(async()=>{closed=true;signal?.removeEventListener('abort',abort);try{await mic?.stop()}finally{try{session?.dispose?.()}finally{await engine?.dispose?.()}}})();
+ const abort=()=>{stop().catch(()=>{})};
+ const check=()=>{if(closed||signal?.aborted)throw new DOMException('Aborted','AbortError')};
+ try{
+  check();const response=await fetcher('./data/quran-divisions.json',{signal});if(!response.ok)throw Error('Index unavailable');const {verseCounts}=await response.json();if(!Array.isArray(verseCounts)||verseCounts.length!==114||verseCounts.some(n=>!Number.isInteger(n)||n<1||n>286)||verseCounts.reduce((a,b)=>a+b,0)!==6236)throw Error('Invalid index');
+  const lib=await load();check();engine=await lib.createTilawa({tier:'lite',providers:['wasm'],threads:1,wasmPaths:new URL('./vendor/tilawa/runtime/',document.baseURI).href,signal,onProgress});check();
+  session=engine.startFreeRecitation();let last='';session.subscribe(event=>{if(closed||signal?.aborted)return;const p=recitationSearchPosition(event,verseCounts);if(!p)return;const key=p.surah+':'+p.verse;if(key!==last){last=key;onPosition?.(p)}});
+  mic=await engine.listen(session,{onError});check();signal?.addEventListener('abort',abort,{once:true});return {stop};
+ }catch(error){await stop().catch(()=>{});throw error}
+}
