@@ -167,6 +167,12 @@ class QuranPlaybackService : MediaSessionService() {
         gapMs = QuranMediaPolicy.gap(raw.optInt("gap", (gapMs / 1000).toInt()))
         repeatSingle = raw.optBoolean("repeat", repeatSingle)
         player.setPlaybackSpeed(QuranMediaPolicy.speed(raw.optDouble("speed", player.playbackParameters.speed.toDouble())))
+        playlist?.apply {
+            put("repeatCount", repeatCount)
+            put("gap", (gapMs / 1000).toInt())
+            put("repeat", repeatSingle)
+            put("speed", player.playbackParameters.speed.toDouble())
+        }
         repeated = 0
     }
     private fun releaseGapWakeLock() { gapWakeLock?.let { if (it.isHeld) it.release() }; gapWakeLock = null }
