@@ -187,9 +187,11 @@ class QuranPlaybackService : MediaSessionService() {
     }
     private fun seek(position: Long) {
         if (player.mediaItemCount == 0) return
+        val resumeAfterSeek = waiting
         cancelGap(); pendingAdvance = false
         val duration = player.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: 3600000L
         player.seekTo(position.coerceIn(0, duration))
+        if (resumeAfterSeek) { reason = "playing"; player.play() }
         publish(true)
     }
     private fun releaseGapWakeLock() { gapWakeLock?.let { if (it.isHeld) it.release() }; gapWakeLock = null }

@@ -1,0 +1,123 @@
+package com.deenone.prayers
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.PowerManager
+import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
+
+/** Real ExoPlayer + Android notification/session, no network and no mocked player. */
+@RunWith(AndroidJUnit4::class)
+class QuranPlaybackServiceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private var scenario: ActivityScenario<MainActivity>? = null
+    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+    private fun shell(command: String) { instrumentation.uiAutomation.executeShellCommand(command).use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+    private fun eventually(message: String, timeout: Long = 15000, check: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + timeout
+        while (SystemClock.elapsedRealtime() < end) { if (check()) return; SystemClock.sleep(100) }
+        fail(message + ": " + snapshot())
+    }
+    private fun snapshot(): JSONObject { var value = JSONObject(); main { value = JSONObject(QuranPlaybackService.snapshot(context).toString()) }; return value }
+    private fun command(type: String, payload: JSONObject = JSONObject()) = main {
+        context.startService(Intent(context, QuranPlaybackService::class.java).setAction(QuranPlaybackService.ACTION)
+            .putExtra("request", JSONObject().put("type", type).put("payload", payload).toString()))
+    }
+    private fun mediaNotification(): Notification? = context.getSystemService(NotificationManager::class.java).activeNotifications
+        .map { it.notification }.firstOrNull { it.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) }
+    private fun prepare() {
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+        context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        // Generated PCM fixture decoded by ExoPlayer; only test files use synthetic audio.
+        val samples = 8000 * 4
+        val wave = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN)
+        wave.put("RIFF".toByteArray()).putInt(36 + samples * 2).put("WAVEfmt ".toByteArray())
+        wave.putInt(16).putShort(1.toShort()).putShort(1.toShort()).putInt(8000).putInt(16000)
+        wave.putShort(2.toShort()).putShort(16.toShort()).put("data".toByteArray()).putInt(samples * 2)
+        repeat(samples) { wave.putShort(if (it % 32 < 16) 1000.toShort() else (-1000).toShort()) }
+        val tracks = JSONArray()
+        for (verse in 1..4) {
+            val url = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/${6221 + verse}.mp3"
+            val name = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) } + ".mp3"
+            File(File(context.filesDir, "quran-audio").apply { mkdirs() }, name).writeBytes(wave.array())
+            tracks.put(JSONObject().put("verse", verse).put("url", url))
+        }
+        command("load", JSONObject().put("surah", 112).put("title", "Al-Ikhlas").put("reciter", "ar.alafasy")
+            .put("reciterName", "Mishary Rashid Alafasy").put("tracks", tracks))
+    }
+    @After fun cleanUp() {
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        main { context.stopService(Intent(context, QuranPlaybackService::class.java)) }
+        scenario?.close()
+        context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
+        QuranAudioStore.clear(context)
+    }
+    @Test fun notificationAndScreenOffQueueWorkBeforeAnyControllerConnects() {
+        prepare()
+        // Crucially, no MediaController has connected: this failed without addSession.
+        eventually("MediaStyle notification missing") { mediaNotification() != null }
+        assertTrue(mediaNotification()!!.flags and Notification.FLAG_FOREGROUND_SERVICE != 0)
+        eventually("Audio did not start") { snapshot().optLong("position") > 300 }
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        shell("input keyevent KEYCODE_SLEEP")
+        eventually("Screen did not turn off") { !context.getSystemService(PowerManager::class.java).isInteractive }
+        eventually("Queue stalled after the first verse", 22000) { snapshot().optInt("index") >= 2 && snapshot().optBoolean("playing") }
+        assertNotNull(mediaNotification())
+        @Suppress("DEPRECATION")
+        val token = mediaNotification()!!.extras.getParcelable<MediaSession.Token>(Notification.EXTRA_MEDIA_SESSION)!!
+        val controller = MediaController(context, token)
+        assertTrue(controller.metadata.getString(MediaMetadata.METADATA_KEY_TITLE).contains("Al-Ikhlas"))
+        assertEquals("Mishary Rashid Alafasy", controller.metadata.getString(MediaMetadata.METADATA_KEY_ARTIST))
+        controller.transportControls.pause()
+        eventually("External pause failed") { !snapshot().optBoolean("playing") }
+        controller.transportControls.seekTo(500)
+        eventually("External seek failed") { snapshot().optLong("position") in 400..700 }
+        controller.transportControls.play()
+        eventually("External resume failed") { snapshot().optBoolean("playing") }
+        controller.transportControls.skipToPrevious()
+        eventually("External previous failed") { snapshot().optInt("index") == 1 }
+        controller.transportControls.skipToNext()
+        eventually("External next failed") { snapshot().optInt("index") == 2 }
+        assertTrue(controller.playbackState.actions and PlaybackState.ACTION_PLAY_PAUSE != 0L)
+        command("stop")
+        eventually("Stop did not stop playback") { !snapshot().optBoolean("playing") }
+    }
+    @Test fun repeatGapCanBePausedAndAdhanInterruptionDoesNotRestartPlayback() {
+        prepare()
+        command("settings", JSONObject().put("repeatCount", 3).put("gap", 3))
+        eventually("Repeat gap not reached", 12000) { snapshot().optString("reason") == "gap" }
+        command("pause")
+        SystemClock.sleep(3500)
+        assertFalse(snapshot().optBoolean("playing"))
+        assertEquals(0, snapshot().optInt("index"))
+        command("play")
+        eventually("Repeat resume failed") { snapshot().optString("reason") == "playing" && snapshot().optLong("position") > 200 }
+        main { QuranPlaybackService.interrupt() }
+        eventually("Adhan/microphone interruption failed") { snapshot().optString("reason") == "interrupted" && !snapshot().optBoolean("playing") }
+        SystemClock.sleep(3500)
+        assertFalse(snapshot().optBoolean("playing"))
+    }
+}

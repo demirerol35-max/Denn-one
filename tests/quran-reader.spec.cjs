@@ -168,3 +168,18 @@ for(const [lang,locale,label] of [['fr','fr-FR','Dicter'],['en','en-US','Dictate
  await page.addInitScript(()=>{window.SpeechRecognition=class{start(){window.voiceLocale=this.lang}abort(){}}});
  await setup(page,{language:lang});await page.locator('#quran-tools > summary').click();await page.locator('#quran-global-search > summary').click();const voice=page.locator('#quran-voice-search');await expect(voice).toContainText(label);await voice.click();expect(await page.evaluate(()=>window.voiceLocale)).toBe(locale);await voice.click();await expect(voice).toHaveAttribute('aria-pressed','false');
 });
+
+for(const lang of ['fr','en','tr','de','ar'])test(`player toggle, seek and expansion preserve focus: ${lang}`,async({page})=>{
+ await setup(page,{language:lang});await page.setViewportSize({width:320,height:780});
+ const toggle=page.locator('#quran-play-toggle');
+ await expect(page.locator('#recite-play')).toBeHidden();await expect(page.locator('#recite-pause')).toBeHidden();
+ const playLabel=await toggle.getAttribute('aria-label');await toggle.click();await expect(toggle).not.toHaveAttribute('aria-label',playLabel);
+ await expect(toggle).toBeFocused();await expect(page.locator('#quran-player-progress')).toBeEnabled();
+ await page.locator('#quran-player-progress').evaluate(el=>{el.value='17500';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
+ expect(await page.evaluate(()=>window.testSounds.at(-1).currentTime)).toBe(17.5);
+ await toggle.click();await expect(toggle).toHaveAttribute('aria-label',playLabel);
+ await page.locator('#quran-player-expand').click();await expect(page.locator('#quran-player-extra')).toBeVisible();
+ await page.locator('#quran-player-expand').click();await expect(page.locator('#quran-player-extra')).toBeHidden();
+ await expect(page.locator('#deen-page-toolbar')).toBeHidden();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

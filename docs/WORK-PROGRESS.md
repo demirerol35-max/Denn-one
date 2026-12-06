@@ -180,3 +180,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - f9f639d publié : 168 tests Node passent ; régression GitHub 47688286810 réussie, Android 47688286851 en cours lors de ce point.
 - Interface : un bouton stable Lecture/Pause, icônes SVG, titre/récitateur/verset, progression déplaçable et détails extensibles. Traductions FR/EN/TR/DE/AR, module mis en cache (v36). Contrôles historiques conservés pour la compatibilité des autres parcours.
 - Premier lancement navigateur local bloqué avant les tests : wrapper Chromium installé sans exécutable. Configuration du navigateur de test en cours ; aucun résultat applicatif revendiqué pour ce lancement.
+
+- c8e2be5 : lecteur compact sauvegardé. Android natif f9f639d compilé avec succès (47688286851). Régression, récitation, accueil et éditions réussis sur c8e2be5 ; navigateur Coran encore en cours.
+- Ajout de tests instrumentés Android API 35 : ExoPlayer réel avec audio PCM local, notification avant connexion d’un contrôleur, lecture de plusieurs versets écran éteint, commandes de session, pause dans les répétitions et interruption Adhan/microphone. Exécution désormais incluse dans le workflow Android ; résultats non encore disponibles.
+- Cinq parcours navigateur supplémentaires pour le bouton unique, la progression, le focus, le panneau extensible et la largeur 320 px.

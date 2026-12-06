@@ -5,6 +5,9 @@ on:
     paths:
       - 'android/**'
       - 'vision.html'
+      - 'quran-*.mjs'
+      - 'quran-reader.css'
+      - 'service-worker.js'
       - 'android-reminders.js'
       - 'scripts/check-prayer-week.mjs'
       - '.github/workflows/android-ci.yml'
@@ -12,6 +15,9 @@ on:
     paths:
       - 'android/**'
       - 'vision.html'
+      - 'quran-*.mjs'
+      - 'quran-reader.css'
+      - 'service-worker.js'
       - 'android-reminders.js'
       - 'scripts/check-prayer-week.mjs'
       - '.github/workflows/android-ci.yml'
@@ -100,3 +106,43 @@ jobs:
           name: deen-one-build-info
           path: android/build-info.txt
           if-no-files-found: error
+
+  media-device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify native notification, locked-screen queue and external transport
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: cd android && gradle --no-daemon --console=plain :app:connectedDebugAndroidTest
+      - name: Upload native media device reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deen-one-native-media-device-tests
+          path: |
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/
+          if-no-files-found: warn
