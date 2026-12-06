@@ -161,3 +161,11 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Commits de référence : 776966c, 0755446, dbe8a66, a339362, 2bba643 (sélecteurs de tests corrigés), bd4e79d, da9fa40, 404e395, 2a6a820, 4c239de.
 - Sur 4c239de : quatre workflows réussis, régression générale 47644762145, Coran hors connexion 47644762179, récitation 47644762146, accueil 47644762140.
 - Restent à sécuriser : atomicité de l'archivage et de la remise à zéro, identification explicite de l'édition Mushaf indépendante du texte traduit, double page, tests de date cible, sauvegarde/restauration privée. Validation physique Android et huit workflows sur une même révision avant fusion. Ne pas considérer Warsh ni les commandes multimédias physiques comme validés.
+
+## Point de reprise — 6 décembre 2026 — recherche et suivi du Coran
+- Khatm : journal de récupération (9f023d2), double page (ecd7243), édition explicite via dataset (9d7c226, e0e628b), correction DOM simulé (d753dd0), désactivation des pages déjà comptées (0d7c7e0).
+- Recherche normalisée multilingue, références directes, recherche dans les sourates enregistrées ou dans les 114 sourates en ligne, annulation et délai réseau ; cache statique v35. Commits 906fd72, a9b2786, b38cfd0, fc493f8, e132475, 3438881, 17711ff, 6f7a480.
+- Dictée Web Speech (dc11022), recherche par récitation Tilawa avec positions verrouillées (8487508, 7f08aef, 58c9551), résultats enrichis avec texte arabe et traduction (5605fda, f7b9c10).
+- Tests de positions, fermeture et annulation du microphone simulé, dictée et cinq langues (233ff8f, 9b4d850, 63cdb4f, 590256d, 2b261b4).
+- Sur 2b261b4 : régression générale 47672794072, récitation 47672794018, accueil 47672794115, Coran hors connexion 47672794017 : tous réussis.
+- Restent : audit de concurrence microphone Tilawa et dictée, vérification des résultats enrichis et navigation réelle, support Web Speech Android WebView (non garanti), tests physiques audio en arrière-plan, écran verrouillé, Bluetooth, Wear OS ; validation éditoriale des éditions et divisions ; sauvegarde privée. Préparer APK de la révision actuelle et vérifier huit workflows sur une même révision avant fusion. Aucune fusion effectuée.
