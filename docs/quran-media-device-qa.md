@@ -22,3 +22,7 @@ Le test instrumenté API 35 utilise le WebView embarqué, le bridge réel et Exo
 8. Confirmer les libellés FR/EN/TR/DE/AR, la présentation repliée/dépliée, l'icône et la conservation des progrès.
 
 État physique : **non vérifié à ce stade**. Ne pas fusionner sur la seule base des workflows.
+
+## Retour physique du 6 décembre
+
+Samsung Galaxy S25 Ultra : notification et commandes écran verrouillé visibles, passage du verset 3 au 4 constaté. Xiaomi Watch 2 Pro : pause et reprise confirmées par l'utilisateur. Ray-Ban Meta : audio et pause fonctionnels, reprise depuis les lunettes non fonctionnelle. Durée prolongée, voiture et autres scénarios restent à vérifier. Ne pas considérer la reprise Bluetooth comme validée.
