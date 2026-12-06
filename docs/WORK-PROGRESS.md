@@ -150,3 +150,6 @@ Contrôles directs phonétique/traduction et taille de texte ajoutés. Correctio
 
 ### 6 décembre — Mushaf mobile
 Navigation tactile RTL raccordée (149b834), tests de direction et gestes accidentels (80cbb33), marges plein écran mobile réduites (655214e). Les huit workflows du commit 655214e sont verts, dont Android 47630125080 et Mushaf navigateur 47630125050. Accès direct aux pages et marque-pages déjà présents. Validation physique, disponibilité des éditions vérifiées et contrôles multimédia natifs restent nécessaires avant fusion.
+
+### 6 décembre — divisions du Coran
+Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v34 (ed31a96), test navigateur sans démarrage audio (3b3609d), quarts de Hizb (e4e1b51), cohérence des données réelles (bf051bf). Deux workflows verts sur e4e1b51 et quatre sur bf051bf. Restent à tester : navigation intermédiaire et quarts dans le navigateur, index hors connexion et inclusion APK, validation éditoriale indépendante. Prochaine phase : audit des favoris, marque-pages, reprise de lecture et objectifs. Aucune fusion.
