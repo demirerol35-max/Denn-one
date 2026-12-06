@@ -38,3 +38,14 @@ export async function searchSavedQuran(query,language,{cacheStorage=globalThis.c
  for(const entry of entries){if(!entry.valid||entry.language!==selected)continue;const copy=await readSurahOffline(entry.surah,entry.language,{cacheStorage});if(copy)records.push(language==='ar'?{surah:copy.record.surah,arabic:copy.record.arabic}:copy.record)}
  return {results:searchQuranRecords(query,records,{limit}),searchedSurahs:records.length,totalSurahs:114};
 }
+
+// Fetch whole editions once per explicit search, not one request per verse.
+export async function searchCompleteQuran(query,language,{fetcher=globalThis.fetch,signal,limit=100}={}){
+ const {QURAN_API,TRANSLATIONS,validateQuranEdition}=await import('./quran-offline.mjs');
+ const indexResponse=await fetcher('./data/quran-divisions.json',{signal});if(!indexResponse.ok)throw Error('Index unavailable');
+ const {verseCounts}=await indexResponse.json();if(!Array.isArray(verseCounts)||verseCounts.length!==114||verseCounts.reduce((a,b)=>a+b,0)!==6236)throw Error('Invalid index');
+ const ids=['ar.alafasy',...(language==='ar'?[]:['en.transliteration',TRANSLATIONS[language]])];if(ids.some(id=>!id))throw Error('Invalid language');
+ const editions=await Promise.all(ids.map(async id=>{const response=await fetcher(QURAN_API+'/quran/'+id,{signal});if(!response.ok)throw Error('Edition unavailable');const json=await response.json();if(json.code!==200||json.data?.edition?.identifier!==id||json.data?.surahs?.length!==114)throw Error('Invalid edition');return json.data.surahs.map((s,i)=>validateQuranEdition({...s,edition:json.data.edition,numberOfAyahs:s.ayahs?.length},i+1,id,verseCounts[i]))}));
+ const records=editions[0].map((arabic,i)=>({surah:i+1,arabic,transliteration:editions[1]?.[i],translation:editions[2]?.[i]}));
+ return {results:searchQuranRecords(query,records,{limit}),searchedSurahs:114,totalSurahs:114};
+}
