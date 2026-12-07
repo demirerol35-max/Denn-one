@@ -63,6 +63,14 @@ class QuranPlaybackService : MediaSessionService() {
         override fun run() { publish(); handler.postDelayed(this, 1000) }
     }
 
+    private fun trace(entry: String) {
+        android.util.Log.d("DeenMediaKeys", entry)
+        synchronized(mediaKeyTrace) {
+            if (mediaKeyTrace.size >= 40) mediaKeyTrace.removeFirst()
+            mediaKeyTrace.addLast("${SystemClock.elapsedRealtime()} $entry")
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -73,8 +81,8 @@ class QuranPlaybackService : MediaSessionService() {
             pauseAtEndOfMediaItems = false
         }
         val transport = object : ForwardingPlayer(player) {
-            override fun play() { resumePlayback() }
-            override fun pause() { pausePlayback("paused") }
+            override fun play() { trace("transport play"); resumePlayback() }
+            override fun pause() { trace("transport pause"); pausePlayback("paused") }
             override fun setPlayWhenReady(playWhenReady: Boolean) { if (playWhenReady) resumePlayback() else pausePlayback("paused") }
             override fun seekTo(positionMs: Long) { seek(positionMs) }
             override fun stop() { stopPlayback() }
@@ -92,11 +100,7 @@ class QuranPlaybackService : MediaSessionService() {
                     val key = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
                     if (key != null) {
                         val entry = "key=${key.keyCode} action=${key.action} repeat=${key.repeatCount} ready=${player.playWhenReady} state=${player.playbackState} suppression=${player.playbackSuppressionReason}"
-                        android.util.Log.d("DeenMediaKeys", entry)
-                        synchronized(mediaKeyTrace) {
-                            if (mediaKeyTrace.size >= 40) mediaKeyTrace.removeFirst()
-                            mediaKeyTrace.addLast("${SystemClock.elapsedRealtime()} $entry")
-                        }
+                        trace(entry)
                     }
                     return false // Preserve Media3's default media-button handling.
                 }
@@ -120,6 +124,7 @@ class QuranPlaybackService : MediaSessionService() {
         addSession(requireNotNull(session))
         player.addListener(object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, changeReason: Int) {
+                trace("pwr=$playWhenReady why=$changeReason supp=${player.playbackSuppressionReason}")
                 if (!playWhenReady && changeReason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                     waiting = true; pendingAdvance = true; reason = "gap"
                     scheduleNext()
@@ -137,6 +142,7 @@ class QuranPlaybackService : MediaSessionService() {
                 publish()
             }
             override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                trace("suppression=$playbackSuppressionReason")
                 reason = if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) "interrupted" else if (player.playWhenReady) "playing" else reason
                 publish(true)
             }
@@ -153,6 +159,7 @@ class QuranPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        trace("service start action=${intent?.action}")
         if (intent?.action == ACTION) {
             runCatching {
                 val request = JSONObject(intent.getStringExtra("request") ?: "{}")
