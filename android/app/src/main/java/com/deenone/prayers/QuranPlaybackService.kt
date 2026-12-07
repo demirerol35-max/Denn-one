@@ -87,6 +87,14 @@ class QuranPlaybackService : MediaSessionService() {
             .putExtra("openQuran", true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaSession.Builder(this, transport).setSessionActivity(activity)
             .setCallback(object : MediaSession.Callback {
+                override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+                    @Suppress("DEPRECATION")
+                    val key = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                    if (key != null) {
+                        android.util.Log.d("DeenMediaKeys", "key=${key.keyCode} action=${key.action} repeat=${key.repeatCount} ready=${player.playWhenReady} state=${player.playbackState} suppression=${player.playbackSuppressionReason}")
+                    }
+                    return false // Preserve Media3's default media-button handling.
+                }
                 override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
                     return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                         .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(stopCommand).build())
