@@ -28,6 +28,20 @@ import org.json.JSONObject
 /** Owns the entire queue: no WebView callback is needed to advance a verse. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class QuranPlaybackService : MediaSessionService() {
+    private val mediaArtwork: ByteArray? by lazy {
+        runCatching {
+            val drawable = requireNotNull(getDrawable(R.drawable.deen_one_launcher))
+            val bitmap = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                drawable.setBounds(0, 0, 256, 256)
+                drawable.draw(android.graphics.Canvas(bitmap))
+                java.io.ByteArrayOutputStream().use { output ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)
+                    output.toByteArray()
+                }
+            } finally { bitmap.recycle() }
+        }.getOrNull()
+    }
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
     private var playlist: JSONObject? = null
@@ -163,7 +177,9 @@ class QuranPlaybackService : MediaSessionService() {
                 .setMediaMetadata(MediaMetadata.Builder()
                     .setTitle(queue.getString("title") + " · " + (i + 1) + "/" + tracks.length())
                     .setArtist(queue.optString("reciterName", queue.getString("reciter")))
-                    .setAlbumTitle("Deen One · Qur’an").setTrackNumber(i + 1).setTotalTrackCount(tracks.length()).build()).build()
+                    .setAlbumTitle("Deen One · Qur’an")
+                    .apply { mediaArtwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
+                    .setTrackNumber(i + 1).setTotalTrackCount(tracks.length()).build()).build()
         }
         player.setMediaItems(items, queue.optInt("index", 0), queue.optLong("position", 0).coerceIn(0, 3600000))
         player.prepare()
