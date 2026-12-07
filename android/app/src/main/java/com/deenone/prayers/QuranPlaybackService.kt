@@ -91,7 +91,12 @@ class QuranPlaybackService : MediaSessionService() {
                     @Suppress("DEPRECATION")
                     val key = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
                     if (key != null) {
-                        android.util.Log.d("DeenMediaKeys", "key=${key.keyCode} action=${key.action} repeat=${key.repeatCount} ready=${player.playWhenReady} state=${player.playbackState} suppression=${player.playbackSuppressionReason}")
+                        val entry = "key=${key.keyCode} action=${key.action} repeat=${key.repeatCount} ready=${player.playWhenReady} state=${player.playbackState} suppression=${player.playbackSuppressionReason}"
+                        android.util.Log.d("DeenMediaKeys", entry)
+                        synchronized(mediaKeyTrace) {
+                            if (mediaKeyTrace.size >= 40) mediaKeyTrace.removeFirst()
+                            mediaKeyTrace.addLast("${SystemClock.elapsedRealtime()} $entry")
+                        }
                     }
                     return false // Preserve Media3's default media-button handling.
                 }
@@ -287,6 +292,9 @@ class QuranPlaybackService : MediaSessionService() {
         super.onDestroy()
     }
     companion object {
+        private val mediaKeyTrace = java.util.ArrayDeque<String>()
+        fun mediaDiagnostics(): String = synchronized(mediaKeyTrace) { mediaKeyTrace.joinToString("\n") }
+        fun clearMediaDiagnostics() = synchronized(mediaKeyTrace) { mediaKeyTrace.clear() }
         const val ACTION = "com.deenone.prayers.QURAN_MEDIA"
         const val PREFS = "deen_quran_media"
         var instance: QuranPlaybackService? = null; private set
