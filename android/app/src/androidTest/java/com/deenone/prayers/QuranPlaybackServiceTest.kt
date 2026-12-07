@@ -129,6 +129,20 @@ class QuranPlaybackServiceTest {
         controller.transportControls.skipToNext()
         eventually("External next failed") { snapshot().optInt("index") == 2 }
         assertTrue(requireNotNull(controller.playbackState).actions and PlaybackState.ACTION_PLAY_PAUSE != 0L)
+        // Exercise the media-key route used by Bluetooth accessories, not only transportControls.
+        fun mediaKey(code: Int) {
+            val now = SystemClock.uptimeMillis()
+            assertTrue(controller.dispatchMediaButtonEvent(android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN, code, 0)))
+            controller.dispatchMediaButtonEvent(android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP, code, 0))
+        }
+        mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE)
+        eventually("Bluetooth media-key pause failed") { !snapshot().optBoolean("playing") }
+        mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY)
+        eventually("Bluetooth media-key play failed") { snapshot().optBoolean("playing") }
+        mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        eventually("Bluetooth toggle pause failed") { !snapshot().optBoolean("playing") }
+        mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        eventually("Bluetooth toggle resume failed") { snapshot().optBoolean("playing") }
         command("stop")
         eventually("Stop did not stop playback") { !snapshot().optBoolean("playing") }
     }
