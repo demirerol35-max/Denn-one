@@ -193,3 +193,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Les huit workflows d’acceptation sont désormais déclenchés aussi par les changements Android, pour contrôler une même révision. Harmonisation des commandes externes playWhenReady et seek avec le transport interne.
 - 22/22 tests navigateur accueil passent aussi localement. Sept contrôles non Android réussis sur 564ee59 ; la compilation applicative Android est réussie, le test instrumenté de cette révision contient encore l'erreur de nullabilité corrigée ensuite dans 2c147f8.
 - Ajout du protocole physique `docs/quran-media-device-qa.md`. Le filtre YAML compact du workflow récitation a aussi été adapté pour inclure Android.
+
+### 2026-12-07 — Android media checkpoint
+- 866a6ef isolates instrumentation service lifecycle; eight workflows passed (Android 47711247389).
+- fb141a3 embeds local emerald launcher artwork in MediaMetadata; eight workflows passed (Android 47854662447).
+- 1fcfbbe tests external media keys PAUSE, PLAY and two PLAY_PAUSE toggles; all eight workflows passed, Android 47856196734. APK artifact 16074939566.
+- Physical Ray-Ban Meta resume and artwork display still require verification; simulated key success is not hardware acceptance. Wear OS pause/resume previously confirmed by user. No merge. Web publication and iOS deferred at user request.
