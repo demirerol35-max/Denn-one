@@ -40,7 +40,7 @@ dependencies {
 val bundleWebShell by tasks.registering(Sync::class) {
     from(rootProject.projectDir.parentFile) {
         include("*.html", "*.css", "*.js", "*.mjs", "*.webmanifest", "*.svg")
-        include("privacy/progress-backup.mjs", "vendor/supabase/supabase.mjs", "data/*.json")
+        include("privacy/progress-backup.mjs", "privacy/quran-progress.mjs", "privacy/quran-backup-ui.mjs", "vendor/supabase/supabase.mjs", "data/*.json")
         exclude("service-worker.js")
     }
     from(rootProject.projectDir.parentFile.resolve("service-worker.js"))
