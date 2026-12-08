@@ -33,6 +33,8 @@ import android.widget.TextView
  * The origin-restricted WebView message bridge schedules native prayer alarms.
  */
 class MainActivity : Activity() {
+    private var privateFileBridge: PrivateFileBridge? = null
+    private var fileSelection: android.webkit.ValueCallback<Array<Uri>>? = null
     private var quranMediaBridge: QuranMediaBridge? = null
     private lateinit var webView: WebView
     private lateinit var offlineNotice: View
@@ -47,6 +49,12 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (privateFileBridge?.result(requestCode, resultCode, data) == true) return
+        if (requestCode == 1491) {
+            fileSelection?.onReceiveValue(if (resultCode == RESULT_OK && data?.data != null) arrayOf(data.data!!) else null)
+            fileSelection = null
+            return
+        }
         if (requestCode != 1488 || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         val app = applicationContext
@@ -76,6 +84,15 @@ class MainActivity : Activity() {
             settings.setSupportMultipleWindows(false)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
             webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                    if (!isTrustedPrayerPage()) return false
+                    fileSelection?.onReceiveValue(null)
+                    fileSelection = callback
+                    return runCatching {
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"), 1491)
+                        true
+                    }.getOrElse { fileSelection = null; callback.onReceiveValue(null); true }
+                }
                 override fun onPermissionRequest(request: PermissionRequest) {
                     if (!isTrustedMicrophoneRequest(request) || pendingMicrophone != null) {
                         request.deny()
@@ -568,6 +585,7 @@ class MainActivity : Activity() {
             }
         }
 
+        privateFileBridge = PrivateFileBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         quranMediaBridge = QuranMediaBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
 
         if (savedInstanceState == null) {
@@ -782,6 +800,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        fileSelection?.onReceiveValue(null)
+        fileSelection = null
+        privateFileBridge?.close()
         pendingMicrophone?.deny()
         pendingMicrophone = null
         pendingLocation?.let { (origin, callback) -> callback.invoke(origin, false, false) }

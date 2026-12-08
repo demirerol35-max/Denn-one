@@ -1,3 +1,4 @@
+import {savePrivateFile} from '../private-files.mjs';
 import {encryptProgress,decryptProgress} from './progress-backup.mjs';
 import {collectQuranProgress,restoreQuranProgress} from './quran-progress.mjs';
 const words={
@@ -17,7 +18,7 @@ export function initQuranBackup(root,language){
  const translate=()=>{const t=w();summary.textContent=t[0];labelText.textContent=t[1];exportButton.textContent=t[2];importButton.textContent=t[3];fileText.textContent=t[4];hint.textContent=t[9]};
  let busy=false;
  async function run(action){if(busy)return;busy=true;exportButton.disabled=importButton.disabled=true;status.textContent='';try{await action()}catch{status.textContent=w()[8]}finally{password.value='';busy=false;exportButton.disabled=importButton.disabled=false}}
- exportButton.onclick=()=>void run(async()=>{const data=await encryptProgress(collectQuranProgress(localStorage),password.value);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=make('a');a.href=url;a.download='deen-one-quran-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent=w()[6]});
+ exportButton.onclick=()=>void run(async()=>{const data=await encryptProgress(collectQuranProgress(localStorage),password.value);await savePrivateFile(data,'backup');status.textContent=w()[6]});
  importButton.onclick=()=>void run(async()=>{const selected=file.files?.[0];if(!selected||selected.size>1000000)throw Error('Invalid file');const progress=await decryptProgress(await selected.text(),password.value);if(!window.confirm(w()[5]))return;restoreQuranProgress(localStorage,progress);file.value='';status.textContent=w()[7]});
  panel.append(summary,hint,label,exportButton,fileLabel,importButton,status);root.append(panel);translate();return {translate};
 }

@@ -211,3 +211,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Revision `c41a1b1dbefe568188285e2add78fc184e346f84`: eight workflows passed; Android run 48122589524; APK artifact 16195083206.
 - User confirms Ray-Ban Meta playback works very well with experimental compatibility disabled. Physical trace shows Bluetooth KEYCODE_MEDIA_PAUSE (127), then KEYCODE_MEDIA_PLAY (126), successful playback resume, suppression 0.
 - Exact cause of restored native behavior unknown. Keep Media3 1.5.1 and compatibility disabled by default; do not claim experimental fallback validated. Individual double-tap and screen-off results not separately documented in latest confirmation.
+
+## 8 décembre 2026 — reprise depuis 1554b11
+- Les huit workflows push de 1554b116a4151fde29cefd45cabdd1244e88e22e sont réussis (Android 48134529246). 174/174 tests Node passent localement.
+- Défaut sauvegarde APK identifié : absence de sélecteur WebView et de prise en charge des téléchargements blob. Ajout du sélecteur système JSON et d'un canal de sauvegarde chiffrée, restreint à la page de confiance ; succès affiché après écriture effective. Validation native à venir.
+- Calendriers officiels Diyanet 2026/2027 consultés : trois mois le 10/12/2026, Regaip le même soir. Moteur annuel hors connexion, sources explicites et choix de tradition en préparation. Aucune fusion.
