@@ -1,23 +1,23 @@
 const L=(fr,tr,ar,en,de)=>({fr,tr,ar,en,de});
 export const EVENT_NAMES={
  rajab:L('Début des trois mois · Rajab','Üç Ayların Başlangıcı · Recep','بداية الأشهر الثلاثة · رجب','Three months begin · Rajab','Beginn der drei Monate · Radschab'),
- regaip:L('Regaip Kandili','Regaip Kandili','ليلة الرغائب','Regaip Kandili','Regaib-Nacht'),
- miraj:L('Isra et Miraj','Miraç Kandili','الإسراء والمعراج','Isra and Miraj','Isra und Miradsch'),
+ regaip:L('Nuit des souhaits','Regaip Kandili','ليلة الرغائب','Night of Wishes','Nacht der Wünsche'),
+ miraj:L('Voyage nocturne et Ascension','Miraç Kandili','الإسراء والمعراج','Night Journey and Ascension','Nachtreise und Himmelfahrt'),
  shaban:L('Début de Chaabane','Şaban Başlangıcı','بداية شعبان','Shaaban begins','Beginn des Schaaban'),
  baraat:L('Nuit de la mi-Chaabane','Berat Kandili','ليلة النصف من شعبان','Mid-Shaaban night','Nacht zur Mitte des Schaaban'),
  ramadan:L('Début du Ramadan','Ramazan Başlangıcı','بداية رمضان','Ramadan begins','Beginn des Ramadan'),
- nuzul:L('Nuzul al-Quran · tradition régionale','Nüzul-i Kur’an · bölgesel gelenek','نزول القرآن · تقليد إقليمي','Nuzul al-Quran · regional tradition','Nuzul al-Quran · regionale Tradition'),
+ nuzul:L('Révélation du Coran · tradition régionale','Nüzul-i Kur’an · bölgesel gelenek','نزول القرآن · تقليد إقليمي','Revelation of the Quran · regional tradition','Offenbarung des Korans · regionale Tradition'),
  lastTen:L('Les dix dernières nuits','Son on gece','العشر الأواخر','The last ten nights','Die letzten zehn Nächte'),
  fitrEve:L('Veille de l’Aïd al-Fitr','Ramazan Bayramı arifesi','ليلة عيد الفطر','Eid al-Fitr eve','Vorabend des Fastenbrechenfestes'),
  fitr:L('Aïd al-Fitr','Ramazan Bayramı','عيد الفطر','Eid al-Fitr','Fest des Fastenbrechens'),
  dhulHijjah:L('Les dix premiers jours de Dhul-Hijja','Zilhiccenin ilk on günü','العشر الأوائل من ذي الحجة','First ten days of Dhul-Hijjah','Die ersten zehn Tage des Dhul-Hiddscha'),
- arafah:L('Jour de Arafat','Arefe Günü','يوم عرفة','Day of Arafah','Tag von Arafat'),
+ arafah:L('Jour d’Arafat','Arefe Günü','يوم عرفة','Day of Arafah','Tag von Arafat'),
  adha:L('Aïd al-Adha','Kurban Bayramı','عيد الأضحى','Eid al-Adha','Opferfest'),
  tashriq:L('Jours de Tachriq','Teşrik Günleri','أيام التشريق','Days of Tashriq','Taschriq-Tage'),
  newYear:L('Nouvel an hégirien','Hicrî Yılbaşı','رأس السنة الهجرية','Islamic New Year','Islamisches Neujahr'),
  tasua:L('Tassoua · 9 Muharram','Tâsûâ · 9 Muharrem','تاسوعاء · ٩ محرم','Tasua · 9 Muharram','Tasua · 9. Muharram'),
  ashura:L('Achoura','Aşure Günü','عاشوراء','Ashura','Aschura'),
- mawlid:L('Mawlid · commémoration traditionnelle','Mevlid Kandili','المولد النبوي · ذكرى تقليدية','Mawlid · traditional commemoration','Mawlid · traditionelle Gedenknacht')
+ mawlid:L('Naissance du Prophète · commémoration traditionnelle','Mevlid Kandili','المولد النبوي · ذكرى تقليدية','Birth of the Prophet · traditional commemoration','Geburt des Propheten · traditionelle Gedenknacht')
 };
 for(const n of [21,23,25,27,29])EVENT_NAMES['qadr'+n]=L(`${n}e nuit du Ramadan`, `Ramazanın ${n}. gecesi`, `ليلة ${new Intl.NumberFormat('ar').format(n)} من رمضان`,`${n}${n===21?'st':n===23?'rd':'th'} night of Ramadan`,`${n}. Ramadannacht`);
 export const UI={
