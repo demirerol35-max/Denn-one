@@ -5,7 +5,7 @@ const ITERATIONS=310000;
 const VERSION=1;
 const ALLOWED=['reading','memorization','routine','preferences'];
 function getCrypto(){if(!globalThis.crypto?.subtle||!globalThis.crypto?.getRandomValues)throw new Error('Web Crypto unavailable');return globalThis.crypto}
-function toBase64(bytes){if(typeof btoa==='function')return btoa(String.fromCharCode(...bytes));return Buffer.from(bytes).toString('base64')}
+function toBase64(bytes){if(typeof btoa==='function'){let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw)}return Buffer.from(bytes).toString('base64')}
 function fromBase64(value){if(typeof value!=='string'||value.length>2e6||!/^[A-Za-z0-9+/]*={0,2}$/.test(value))throw new Error('Invalid backup encoding');const raw=typeof atob==='function'?atob(value):Buffer.from(value,'base64').toString('binary');return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 function selectedProgress(progress){if(!progress||typeof progress!=='object'||Array.isArray(progress))throw new TypeError('Invalid progress');const result={};for(const key of ALLOWED)if(Object.hasOwn(progress,key))result[key]=progress[key];return result}
 async function derive(passphrase,salt,usage){const c=getCrypto();const key=await c.subtle.importKey('raw',encoder.encode(passphrase),'PBKDF2',false,['deriveKey']);return c.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITERATIONS,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,[usage])}
