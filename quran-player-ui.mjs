@@ -22,13 +22,19 @@ export function initCompactPlayer({root,word,onToggle,onSeek}) {
   refresh.type=clear.type=copy.type='button';
   const labels={fr:['Diagnostic Bluetooth','Actualiser','Effacer','Copier','Copié'],en:['Bluetooth diagnostics','Refresh','Clear','Copy','Copied'],de:['Bluetooth-Diagnose','Aktualisieren','Löschen','Kopieren','Kopiert'],tr:['Bluetooth tanılama','Yenile','Temizle','Kopyala','Kopyalandı'],ar:['تشخيص البلوتوث','تحديث','مسح','نسخ','تم النسخ']};
   const translate=()=>{const l=labels[document.documentElement.lang.split('-')[0]]||labels.en;summary.textContent=l[0];refresh.textContent=l[1];clear.textContent=l[2];copy.textContent=l[3];output.setAttribute('aria-label',l[0])};
+  const compat=document.createElement('input'),compatLabel=document.createElement('label'),compatText=document.createElement('span');
+  compat.type='checkbox';compat.disabled=true;compatLabel.append(compat,compatText);
+  const compatLabels={fr:'Compatibilité Bluetooth (Ray-Ban Meta)',en:'Bluetooth compatibility (Ray-Ban Meta)',de:'Bluetooth-Kompatibilität (Ray-Ban Meta)',tr:'Bluetooth uyumluluğu (Ray-Ban Meta)',ar:'توافق البلوتوث (Ray-Ban Meta)'};
+  const translateCompat=()=>{compatText.textContent=compatLabels[document.documentElement.lang.split('-')[0]]||compatLabels.en};
+  translateCompat();new MutationObserver(translateCompat).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   let requestId=1900000000;
-  const send=type=>bridge.postMessage(JSON.stringify({id:++requestId,type}));
-  bridge.addEventListener('message',event=>{try{const data=JSON.parse(event.data);if(data.id===requestId&&data.ok&&typeof data.mediaDiagnostics==='string')output.value=data.mediaDiagnostics}catch{}});
+  const send=(type,payload)=>bridge.postMessage(JSON.stringify({id:++requestId,type,payload}));
+  compat.onchange=()=>{compat.disabled=true;send('bluetoothCompatibility',{enabled:compat.checked})};
+  bridge.addEventListener('message',event=>{try{const data=JSON.parse(event.data);if(data.id===requestId){if(typeof data.bluetoothCompatibility==='boolean'){compat.checked=data.bluetoothCompatibility;compat.disabled=false}if(data.ok&&typeof data.mediaDiagnostics==='string')output.value=data.mediaDiagnostics}}catch{}});
   refresh.onclick=()=>send('mediaDiagnostics');clear.onclick=()=>{send('clearMediaDiagnostics');output.value=''};
   panel.addEventListener('toggle',()=>{if(panel.open){translate();send('mediaDiagnostics')}});
   copy.onclick=async()=>{if(!output.value)return;let copied=false;try{await navigator.clipboard.writeText(output.value);copied=true}catch{output.focus();output.select();try{copied=document.execCommand('copy')}catch{}}if(copied){copy.textContent=(labels[document.documentElement.lang.split('-')[0]]||labels.en)[4];setTimeout(translate,1500)}};
-  panel.append(summary,refresh,clear,copy,output);extra.append(panel);translate();
+  panel.append(summary,compatLabel,refresh,clear,copy,output);extra.append(panel);translate();
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
  root.prepend(heading,expand);root.append(toggle,track,times,extra);
