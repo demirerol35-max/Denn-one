@@ -35,3 +35,16 @@ test('reminders honour opt-in, J-7/3/1, Maghrib, expired entries and DST',()=>{
  assert.equal(reminderPlan([e],{reminders:true},{zone,maghrib,now:Date.parse('2026-12-08T00:00Z')}).length,2);
  assert.equal(reminderPlan([e],{reminders:true,days:[1],maghrib:false},{zone,maghrib,now}).length,1);
 });
+test('all events and UI controls have complete five-language copy and safe references',async()=>{
+ const {UI,EVENT_NAMES,eventContent}=await import('../events-content.mjs');
+ for(const language of ['fr','tr','ar','en','de']){
+  for(const [key,value]of Object.entries(UI))assert.ok(value[language]?.length,key+':'+language);
+  for(const event of eventsForYear(2027)){
+   assert.ok(EVENT_NAMES[event.id][language]);const c=eventContent(event,language);assert.ok(c.body&&c.dua.arabic&&c.dua.meaning);
+   assert.ok(c.refs.every(r=>r.url.startsWith('https://')));
+  }
+ }
+});
+test('invalid local dates are ignored without crashing settings',()=>{
+ assert.doesNotThrow(()=>eventsForYear(2027,{overrides:{'1448:ramadan':'2027-99-99'}}));
+});

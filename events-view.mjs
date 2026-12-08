@@ -26,7 +26,7 @@ function timerText(event,now=Date.now()){
 const banner=el('aside','events-home');banner.id='deen-event-home';banner.hidden=true;
 home?.querySelector('.prayer-home')?.after(banner);
 function renderHome(){
- const today=civilDate(new Date(),zone()),w=words(language()),upcoming=currentEvents().filter(e=>e.until>today&&e.date<=addDays(today,7));
+ const today=civilDate(new Date(),zone()),w=words(language()),upcoming=currentEvents().filter(e=>e.until>today&&e.date<=addDays(today,7)).sort((a,b)=>a.date.localeCompare(b.date)||Number(!!b.night)-Number(!!a.night));
  banner.replaceChildren();banner.hidden=!upcoming.length;if(!upcoming.length)return;
  const event=upcoming[0],content=eventContent(event,language());banner.dataset.theme=event.theme;
  banner.append(el('span','events-eyebrow',w.next),el('h3','',content.name),el('p','events-date',eventDate(event)));

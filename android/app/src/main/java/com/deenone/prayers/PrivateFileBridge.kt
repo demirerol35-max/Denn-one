@@ -21,7 +21,7 @@ class PrivateFileBridge(private val activity: Activity, private val view: WebVie
             val id = r.optInt("id")
             val ok = runCatching {
                 check(pending == null)
-                val png = r.getString("type") == "saveCard"
+                val png = r.getString("type") in listOf("saveCard", "shareCard")
                 val bytes: ByteArray
                 val name: String
                 val mime: String
@@ -37,6 +37,17 @@ class PrivateFileBridge(private val activity: Activity, private val view: WebVie
                     check(envelope.optString("format") == "deen-one-progress" && envelope.optString("cipher") == "AES-256-GCM")
                     bytes = data.toByteArray(Charsets.UTF_8)
                     name = "deen-one-quran-backup.json"; mime = "application/json"
+                }
+                if (r.getString("type") == "shareCard") {
+                    val directory = java.io.File(activity.cacheDir,"event-cards").apply { mkdirs() }
+                    directory.listFiles()?.filter { System.currentTimeMillis()-it.lastModified()>86400000 }?.forEach { it.delete() }
+                    val file = java.io.File(directory,"event-${System.currentTimeMillis()}.png").apply { writeBytes(bytes) }
+                    val uri = androidx.core.content.FileProvider.getUriForFile(activity, activity.packageName+".eventcards",file)
+                    val share = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM,uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    activity.startActivity(Intent.createChooser(share,null))
+                    proxy.postMessage(JSONObject().put("id",id).put("ok",true).toString())
+                    return@addWebMessageListener
                 }
                 pending = Triple(id, bytes, proxy)
                 activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)

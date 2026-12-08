@@ -18,6 +18,9 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:theme="@style/DeenOneTheme">
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.eventcards" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/event_card_paths" />
+        </provider>
         <activity android:name="com.deenone.prayers.MainActivity"
             android:exported="true">
             <intent-filter>

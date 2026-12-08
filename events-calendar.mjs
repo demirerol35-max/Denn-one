@@ -45,7 +45,7 @@ function parts(date,authority){
 }
 export function normalizeSettings(raw={}){
  return {authority:['diyanet','muis','local'].includes(raw.authority)?raw.authority:'diyanet',tradition:['all','common','kandil'].includes(raw.tradition)?raw.tradition:'all',offset:Number.isInteger(raw.offset)&&Math.abs(raw.offset)<=2?raw.offset:0,
- reminders:raw.reminders===true,days:[7,3,1].filter(n=>Array.isArray(raw.days)?raw.days.includes(n):true),maghrib:raw.maghrib!==false,time:/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.time||'')?raw.time:'09:00',hidden:Array.isArray(raw.hidden)?raw.hidden.filter(id=>EVENT_RULES.some(e=>e.id===id)):[],overrides:Object.fromEntries(Object.entries(raw.overrides||{}).filter(([k,v])=>/^\d{4}:[a-zA-Z0-9]+$/.test(k)&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&addDays(v,0)===v))};
+ reminders:raw.reminders===true,days:[7,3,1].filter(n=>Array.isArray(raw.days)?raw.days.includes(n):true),maghrib:raw.maghrib!==false,time:/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.time||'')?raw.time:'09:00',hidden:Array.isArray(raw.hidden)?raw.hidden.filter(id=>EVENT_RULES.some(e=>e.id===id)):[],overrides:Object.fromEntries(Object.entries(raw.overrides||{}).filter(([k,v])=>/^\d{4}:[a-zA-Z0-9]+$/.test(k)&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00Z'))&&addDays(v,0)===v))};
 }
 export function eventsForYear(year,raw={}){
  if(!Number.isInteger(year)||year<1900||year>2100)throw Error('Unsupported calendar year');

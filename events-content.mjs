@@ -19,7 +19,7 @@ export const EVENT_NAMES={
  ashura:L('Achoura','Aşure Günü','عاشوراء','Ashura','Aschura'),
  mawlid:L('Mawlid · commémoration traditionnelle','Mevlid Kandili','المولد النبوي · ذكرى تقليدية','Mawlid · traditional commemoration','Mawlid · traditionelle Gedenknacht')
 };
-for(const n of [21,23,25,27,29])EVENT_NAMES['qadr'+n]=L(`${n}e nuit du Ramadan`, `Ramazanın ${n}. gecesi`, `ليلة ${new Intl.NumberFormat('ar').format(n)} من رمضان`,`${n}th night of Ramadan`,`${n}. Ramadannacht`);
+for(const n of [21,23,25,27,29])EVENT_NAMES['qadr'+n]=L(`${n}e nuit du Ramadan`, `Ramazanın ${n}. gecesi`, `ليلة ${new Intl.NumberFormat('ar').format(n)} من رمضان`,`${n}${n===21?'st':n===23?'rd':'th'} night of Ramadan`,`${n}. Ramadannacht`);
 export const UI={
  title:L('Événements','Dinî günler','المناسبات','Events','Ereignisse'),
  next:L('À l’horizon','Yaklaşan günler','القادم','Coming soon','Demnächst'),
