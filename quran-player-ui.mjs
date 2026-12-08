@@ -15,6 +15,21 @@ export function initCompactPlayer({root,word,onToggle,onSeek}) {
  const openSettings=document.createElement('button');openSettings.type='button';openSettings.className='outline';openSettings.onclick=()=>{$('quran-tools').open=true;$('quran-audio-options').open=true;$('quran-reciter').focus();$('quran-audio-options').scrollIntoView({block:'center'})};
  const legacyStatus=$('recite-state');legacyStatus.classList.add('quran-status-accessible');
  extra.append(openSettings);root.append(legacyStatus);
+ const bridge=globalThis.DeenOneMedia;
+ if(bridge?.postMessage&&bridge?.addEventListener){
+  const panel=document.createElement('details'),summary=document.createElement('summary'),output=document.createElement('textarea'),refresh=document.createElement('button'),clear=document.createElement('button');
+  output.readOnly=true;output.rows=5;output.dir='ltr';output.style.width='100%';
+  refresh.type=clear.type='button';
+  const labels={fr:['Diagnostic Bluetooth','Actualiser','Effacer'],en:['Bluetooth diagnostics','Refresh','Clear'],de:['Bluetooth-Diagnose','Aktualisieren','Löschen'],tr:['Bluetooth tanılama','Yenile','Temizle'],ar:['تشخيص البلوتوث','تحديث','مسح']};
+  const translate=()=>{const l=labels[document.documentElement.lang.split('-')[0]]||labels.en;summary.textContent=l[0];refresh.textContent=l[1];clear.textContent=l[2];output.setAttribute('aria-label',l[0])};
+  let requestId=1900000000;
+  const send=type=>bridge.postMessage(JSON.stringify({id:++requestId,type}));
+  bridge.addEventListener('message',event=>{try{const data=JSON.parse(event.data);if(data.id===requestId&&data.ok&&typeof data.mediaDiagnostics==='string')output.value=data.mediaDiagnostics}catch{}});
+  refresh.onclick=()=>send('mediaDiagnostics');clear.onclick=()=>{send('clearMediaDiagnostics');output.value=''};
+  panel.addEventListener('toggle',()=>{if(panel.open){translate();send('mediaDiagnostics')}});
+  panel.append(summary,refresh,clear,output);extra.append(panel);translate();
+  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ }
  root.prepend(heading,expand);root.append(toggle,track,times,extra);
  let state={},dragging=false;
  const clock=ms=>{const s=Math.floor(Math.max(0,Number(ms)||0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
