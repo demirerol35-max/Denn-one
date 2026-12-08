@@ -18,7 +18,7 @@ class PrayerRescheduleReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
-                { PrayerScheduleCoordinator.restore(context); PrayerWidget.refresh(context) }
+                { PrayerScheduleCoordinator.restore(context); PrayerWidget.refresh(context); EventReminders.reschedule(context) }
         }
     }
 }

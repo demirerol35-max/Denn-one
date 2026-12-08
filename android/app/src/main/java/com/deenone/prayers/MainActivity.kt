@@ -33,6 +33,7 @@ import android.widget.TextView
  * The origin-restricted WebView message bridge schedules native prayer alarms.
  */
 class MainActivity : Activity() {
+    private var eventReminderBridge: EventReminderBridge? = null
     private var privateFileBridge: PrivateFileBridge? = null
     private var fileSelection: android.webkit.ValueCallback<Array<Uri>>? = null
     private var quranMediaBridge: QuranMediaBridge? = null
@@ -585,6 +586,8 @@ class MainActivity : Activity() {
             }
         }
 
+        eventReminderBridge = EventReminderBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
+        EventReminders.reschedule(this)
         privateFileBridge = PrivateFileBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         quranMediaBridge = QuranMediaBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
 
@@ -626,6 +629,10 @@ class MainActivity : Activity() {
     }
 
     private fun openQuranFromNotification() {
+        if (::webView.isInitialized && isTrustedPrayerPage() && intent?.getBooleanExtra("openEvents", false) == true) {
+            intent.removeExtra("openEvents")
+            webView.evaluateJavascript("document.querySelector('[data-tab=events]')?.click()", null)
+        }
         if (::webView.isInitialized && isTrustedPrayerPage() && intent?.getBooleanExtra("openQuran", false) == true) {
             intent.removeExtra("openQuran")
             webView.evaluateJavascript("document.querySelector('[data-tab=quran]')?.click()", null)
@@ -736,6 +743,7 @@ class MainActivity : Activity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == EventReminderBridge.REQUEST) { eventReminderBridge?.permissionResult(); return }
         if (requestCode == microphoneRequestCode) {
             val request = pendingMicrophone
             pendingMicrophone = null
@@ -803,6 +811,7 @@ class MainActivity : Activity() {
         fileSelection?.onReceiveValue(null)
         fileSelection = null
         privateFileBridge?.close()
+        eventReminderBridge?.close()
         pendingMicrophone?.deny()
         pendingMicrophone = null
         pendingLocation?.let { (origin, callback) -> callback.invoke(origin, false, false) }

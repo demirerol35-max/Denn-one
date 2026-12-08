@@ -40,6 +40,7 @@ object PrayerScheduleCoordinator {
             context, parsed.date, parsed.timezone, parsed.timings, enabled
         )
         PrayerWidget.refresh(context)
+        EventReminders.reschedule(context)
         return true
     }
 
@@ -63,6 +64,7 @@ object PrayerScheduleCoordinator {
         PrayerAlarms.scheduleWeek(context, week.days, isEnabled(context))
         PrayerRefreshJob.reconcile(context)
         PrayerWidget.refresh(context)
+        EventReminders.reschedule(context)
         return true
     }
 

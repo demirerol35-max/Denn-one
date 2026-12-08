@@ -15,7 +15,8 @@ function maghrib(date){
 function dateText(date){return new Intl.DateTimeFormat(language(),{calendar:'gregory',timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00Z'))}
 function badge(event){const w=words(language());return event.status==='published'?w.published:event.status==='adjusted'?w.adjusted:event.status==='local'?w.observed:w.estimated}
 function eventDate(event){return dateText(event.date)+(event.night?' · '+words(language()).night:'')}
-function currentEvents(){const y=Number(civilDate(new Date(),zone()).slice(0,4));return [...eventsForYear(y,settings),...eventsForYear(y+1,settings)]}
+let annualKey='',annual=[];
+function currentEvents(){const y=Number(civilDate(new Date(),zone()).slice(0,4));const key=y+JSON.stringify(settings);if(key!==annualKey){annual=[...eventsForYear(y,settings),...eventsForYear(y+1,settings)];annualKey=key}return annual}
 function timerText(event,now=Date.now()){
  const w=words(language()),today=civilDate(new Date(now),zone()),at=eventInstant(event,{zone:zone(),maghrib});
  if(at===null){const days=Math.round((Date.parse(event.date+'T12:00Z')-Date.parse(today+'T12:00Z'))/86400000);return (days>0?days+' '+w.units[0]+' · ':'')+w.night+' · '+w.missingMaghrib}
@@ -81,7 +82,7 @@ async function syncReminders(ask=false){
  const w=words(language()),plan=reminderPlan(currentEvents(),settings,{zone:zone(),maghrib}).slice(0,180);
  webPlan=plan;
  if(globalThis.DeenOneEvents){
-  const payload={enabled:settings.reminders,language:language(),events:plan.map(p=>({id:p.id,at:p.at,date:p.date,time:p.time,zone:p.zone,title:eventContent(p.event,language()).name,body:(p.days?p.days+' '+w.dayBefore:w.night)+' · '+badge(p.event)+' · '+w.reminderBody}))};
+  const payload={enabled:settings.reminders,language:language(),nights:settings.reminders&&settings.maghrib?currentEvents().filter(e=>e.night&&e.date>=civilDate(new Date(),zone())).map(e=>({id:e.key+':maghrib',date:e.date,zone:zone(),title:eventContent(e,language()).name,body:w.night+' · '+badge(e)+' · '+w.reminderBody})):[],events:plan.map(p=>({id:p.id,at:p.at,date:p.date,time:p.time,zone:p.zone,title:eventContent(p.event,language()).name,body:(p.days?p.days+' '+w.dayBefore:w.night)+' · '+badge(p.event)+' · '+w.reminderBody}))};
   const fingerprint=JSON.stringify(payload);if(!ask&&lastPlan===fingerprint)return '';
   const result=await nativeCall(ask&&settings.reminders?'enable':'schedule',payload);lastPlan=fingerprint;
   return settings.reminders?(result?.allowed?w.nativeReady:w.nativeDenied):'';
