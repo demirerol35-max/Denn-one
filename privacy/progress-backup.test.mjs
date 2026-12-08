@@ -16,3 +16,11 @@ test('reject weak passwords and tampered backups',async()=>{
  const changed=JSON.parse(encrypted);changed.data=changed.data.replace(/^./,changed.data[0]==='A'?'B':'A');
  await assert.rejects(decryptProgress(JSON.stringify(changed),'long-private-phrase-2026'));
 });
+
+test('large encrypted progress round-trips through browser base64 encoding',async()=>{
+ const progress={reading:{history:'x'.repeat(450000)}};
+ const phrase='long-private-phrase-2026';
+ const encrypted=await encryptProgress(progress,phrase);
+ assert.deepEqual(await decryptProgress(encrypted,phrase),progress);
+ await assert.rejects(encryptProgress({reading:{history:'x'.repeat(510000)}},phrase));
+});
