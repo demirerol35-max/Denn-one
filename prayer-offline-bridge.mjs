@@ -37,12 +37,12 @@ if(typeof window!=='undefined'){
   if(!['timings','timingsByCity'].includes(endpoint)||!params||typeof timezone!=='string')return;
   try{
    const options={storage:window.localStorage,endpoint,params,timezone};
-   current=options;publish(options);
+   current=options;window.deenEventPrayerSource={endpoint,params,timezone};publish(options);
    if(!offline)schedulePrayerCalendarRefresh(options).then(()=>publish(options)).catch(()=>{});
   }catch{}
  });
  function rollover(){try{if(current&&dateInTimezone(current.timezone)!==lastDate){const options=current;publish(options);const day=offlinePrayerDay(options);if(day?.timings)window.dispatchEvent(new CustomEvent('deen-home-offline-rollover',{detail:{date:lastDate,timezone:options.timezone,timings:day.timings}}));}}catch{}}
- window.addEventListener('deen-prayer-schedule-cleared',()=>{current=null;lastDate=null;});
+ window.addEventListener('deen-prayer-schedule-cleared',()=>{current=null;lastDate=null;window.deenEventPrayerSource=null;});
  setInterval(rollover,15000);
  document.addEventListener('visibilitychange',rollover);
 }

@@ -219,3 +219,5 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Moteur calendrier ajouté : règles annuelles autonomes, données Diyanet 2026–2028 et MUIS 2026–2027, nuits débutant la veille au Maghrib, deux occurrences de Miraj en 2027, cinq nuits impaires de fin Ramadan. Au-delà des données publiées : estimation Umm al-Qura signalée. Préférences de tradition et correction locale distinctes.
 - Rappels : plan J-7/J-3/J-1 et Maghrib uniquement avec un horaire correspondant à la date et au fuseau sélectionnés. Aucun horaire inventé si absent.
 - Sauvegarde : cache du pont de fichiers, arrêt de lecture avant restauration, rechargement du lecteur, protection contre un journal Khatm en attente ; huit tests privés réussis.
+- Interface Événements : liste annuelle filtrable, cartes émeraude/or par ambiance, choix de source/tradition/décalage, sélection individuelle, contenu et invocations FR/TR/AR/EN/DE, export PNG des vœux. Carte d'accueil additionnelle sans retrait des blocs existants. Cache shell v40 et CSP à jour.
+- 180/180 tests Node passent. L'interface navigateur, le pont natif de rappels et l'APK restent en validation.
