@@ -225,3 +225,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Les nuits futures sans Maghrib sont conservées comme demandes non datées en heure ; les horaires validés du fournisseur de prière les complètent lors des mises à jour natives. Pas de réutilisation d'un ancien horaire ni d'heure arbitraire. Validation Android en cours.
 - Validation locale : 22/22 parcours accueil réussis. Les premiers tests Événements ont révélé un débordement à 320 px ; grille et champs corrigés. Assertions de traduction AR/DE adaptées aux noms réellement traduits. Le test d'import ouvre maintenant le menu Coran parent comme l'utilisateur.
 - Ajout des tests événementiels au workflow de régression, tests unitaires Android de fuseau/dédoublonnage/rejet d'entrée et test instrumenté de notification indépendante. Partage natif des cartes PNG via FileProvider limité au dossier de cartes, sans exposer les sauvegardes.
+
+
+## 8 décembre 2026 — validation CI événements et média
+- Révision d404ef79011199b3b1873bc088d6dce2fb26e351 : huit workflows push réussis, dont Android 48152678632 après relance (Maven HTTP 429 au premier essai).
+- Correction limitée aux fixtures et assertions du test média; moteur Media3 inchangé. Tests physiques de cette version et validation utilisateur des événements restent à effectuer.
+- Ne pas fusionner avant validation utilisateur. Prochaine évolution proposée : actualités sourcées et directs autorisés, sur branche séparée, avec contrôle éditorial et cinq langues.
