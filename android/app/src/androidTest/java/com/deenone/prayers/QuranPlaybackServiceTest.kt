@@ -52,7 +52,11 @@ class QuranPlaybackServiceTest {
         shell("wm dismiss-keyguard")
         shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         main { context.stopService(Intent(context, QuranPlaybackService::class.java)) }
-        eventually("Previous media notification still active") { mediaNotification() == null }
+        eventually("Previous media service still active") {
+            var destroyed = false
+            main { destroyed = QuranPlaybackService.instance == null }
+            destroyed && mediaNotification() == null
+        }
         instrumentation.waitForIdleSync()
         context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -88,7 +92,10 @@ class QuranPlaybackServiceTest {
             val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
             (root.getChildAt(0) as WebView).evaluateJavascript("DeenOneMedia.postMessage(" + JSONObject.quote(request) + ")", null)
         }
-        eventually("WebView command did not start native playback") { snapshot().optBoolean("playing") }
+        eventually("WebView command did not start native playback") {
+            val current = snapshot()
+            current.optBoolean("playing") && current.optLong("duration") > 0 && current.optLong("position") > 100
+        }
 
     }
     @After fun cleanUp() {
@@ -97,7 +104,11 @@ class QuranPlaybackServiceTest {
         scenario?.close()
         scenario = null
         main { context.stopService(Intent(context, QuranPlaybackService::class.java)) }
-        eventually("Media notification survived cleanup") { mediaNotification() == null }
+        eventually("Media service survived cleanup") {
+            var destroyed = false
+            main { destroyed = QuranPlaybackService.instance == null }
+            destroyed && mediaNotification() == null
+        }
         instrumentation.waitForIdleSync()
         context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
         QuranAudioStore.clear(context)
