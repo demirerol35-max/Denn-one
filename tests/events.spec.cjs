@@ -19,7 +19,7 @@ async function open(page,{language='fr',native=false}={}){
 }
 for(const lang of ['fr','tr','ar','en','de'])test(`events: ${lang}, dates, settings, references and mobile width`,async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page,{language:lang});
- await expect(page.locator('#deen-event-home')).toContainText({ar:'ليلة الرغائب',de:'Regaib-Nacht'}[lang]||'Regaip');
+ await expect(page.locator('#deen-event-home')).toContainText({fr:'Nuit des souhaits',tr:'Regaip Kandili',ar:'ليلة الرغائب',en:'Night of Wishes',de:'Nacht der Wünsche'}[lang]);
  await page.locator('#deen-event-home button').click();await expect(page.locator('#events')).toBeVisible();
  await expect(page.locator('#events-timeline .event-card')).toHaveCount(2);
  const regaip=page.locator('#event-1448-regaip');await regaip.locator('summary').click();await expect(regaip.locator('.event-dua')).toBeVisible();
