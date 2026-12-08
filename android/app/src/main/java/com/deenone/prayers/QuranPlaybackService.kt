@@ -55,6 +55,8 @@ class QuranPlaybackService : MediaSessionService() {
     private var sleepAt = 0L
     private var reason = "paused"
     private var lastSave = 0L
+    private var lastBluetoothPause = -10000L
+    private var bluetoothResumeArmed = false
     private var gapWakeLock: PowerManager.WakeLock? = null
     private val stopCommand = SessionCommand("deen.quran.stop", Bundle.EMPTY)
     private val next = Runnable { advanceAfterVerse() }
@@ -101,6 +103,27 @@ class QuranPlaybackService : MediaSessionService() {
                     if (key != null) {
                         val entry = "controller=${controllerInfo.packageName} key=${key.keyCode} action=${key.action} repeat=${key.repeatCount} ready=${player.playWhenReady} state=${player.playbackState} suppression=${player.playbackSuppressionReason}"
                         trace(entry)
+                    }
+                    if (key != null && controllerInfo.packageName == "com.android.bluetooth" &&
+                        key.keyCode == android.view.KeyEvent.KEYCODE_MEDIA_PAUSE &&
+                        getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("bluetoothPauseToggle", false)) {
+                        if (key.action != android.view.KeyEvent.ACTION_DOWN || key.repeatCount != 0) return true
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastBluetoothPause < 500) return true
+                        lastBluetoothPause = now
+                        if (player.playWhenReady || waiting) {
+                            pausePlayback("paused")
+                            bluetoothResumeArmed = true
+                            trace("compat bluetooth pause")
+                            return true
+                        }
+                        if (bluetoothResumeArmed && reason == "paused" && player.playbackState == Player.STATE_READY &&
+                            player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+                            bluetoothResumeArmed = false
+                            resumePlayback()
+                            trace("compat bluetooth resume")
+                            return true
+                        }
                     }
                     return false // Preserve Media3's default media-button handling.
                 }
@@ -186,6 +209,7 @@ class QuranPlaybackService : MediaSessionService() {
         return super.onStartCommand(intent, flags, startId)
     }
     private fun load(raw: JSONObject, play: Boolean) {
+        bluetoothResumeArmed = false
         val queue = QuranMediaPolicy.validate(raw)
         cancelGap(); pendingAdvance = false; repeated = 0; playlist = queue
         settings(queue)
@@ -253,6 +277,7 @@ class QuranPlaybackService : MediaSessionService() {
         publish(true)
     }
     private fun resumePlayback() {
+        bluetoothResumeArmed = false
         cancelGap()
         if (player.mediaItemCount == 0) return
         if (pendingAdvance) { waiting = true; advanceAfterVerse(); return }
@@ -260,7 +285,8 @@ class QuranPlaybackService : MediaSessionService() {
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         reason = "playing"; player.play(); publish(true)
     }
-    private fun pausePlayback(why: String) { cancelGap(); player.pause(); reason = why; publish(true) }
+    private fun pausePlayback(why: String) {
+        bluetoothResumeArmed = false cancelGap(); player.pause(); reason = why; publish(true) }
     private fun stopPlayback() {
         if (player.mediaItemCount == 0) { stopSelf(); return }
         pendingAdvance = false
