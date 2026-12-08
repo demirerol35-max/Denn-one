@@ -10,6 +10,7 @@ export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-mushaf-position-hafs','deen-mushaf-position-warsh'
 ]);
 export function collectQuranProgress(storage){
+ if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
  const reading={};
  for(const key of QURAN_PROGRESS_KEYS){const value=storage.getItem(key);if(value!==null)reading[key]=value}
  return {reading};
@@ -17,9 +18,11 @@ export function collectQuranProgress(storage){
 
  // Restore only explicitly permitted keys; absent entries leave existing progress intact.
 export function restoreQuranProgress(storage,progress){
+ if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before restore');
  const reading=progress?.reading;
  if(!reading||typeof reading!=='object'||Array.isArray(reading))throw new Error('Invalid Quran progress');
  const entries=Object.entries(reading);
+ if(JSON.stringify(reading).length>500000)throw new Error('Backup too large');
  const allowed=new Set(QURAN_PROGRESS_KEYS);
  for(const [key,value] of entries){
   if(!allowed.has(key)||typeof value!=='string'||value.length>500000)throw new Error('Invalid Quran progress entry');
@@ -27,7 +30,9 @@ export function restoreQuranProgress(storage,progress){
  const previous=entries.map(([key])=>[key,storage.getItem(key)]);
  try{for(const [key,value] of entries)storage.setItem(key,value)}
  catch(error){
-  for(const [key,value] of previous){try{if(value===null)storage.removeItem(key);else storage.setItem(key,value)}catch{}}
+  // Remove newly written values first to release quota before restoring originals.
+  for(const [key] of previous)storage.removeItem(key);
+  for(const [key,value] of previous)if(value!==null)storage.setItem(key,value);
   throw error;
  }
  return entries.length;

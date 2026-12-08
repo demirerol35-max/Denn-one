@@ -28,3 +28,9 @@ test('failed write rolls back earlier changes',()=>{
  assert.equal(s.getItem('deen-quran-favorites'),'[1]');
  assert.equal(s.getItem('deen-quran-last'),null);
 });
+test('pending Khatm recovery cannot overwrite a restored backup or export inconsistent state',()=>{
+ const s=storage({'deen-quran-khatm-pending':'{}','deen-quran-plan-pages':'[1]'});
+ assert.throws(()=>collectQuranProgress(s));
+ assert.throws(()=>restoreQuranProgress(s,{reading:{'deen-quran-plan-pages':'[2]'}}));
+ assert.equal(s.getItem('deen-quran-plan-pages'),'[1]');
+});
