@@ -99,7 +99,7 @@ class QuranPlaybackService : MediaSessionService() {
                     @Suppress("DEPRECATION")
                     val key = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
                     if (key != null) {
-                        val entry = "key=${key.keyCode} action=${key.action} repeat=${key.repeatCount} ready=${player.playWhenReady} state=${player.playbackState} suppression=${player.playbackSuppressionReason}"
+                        val entry = "controller=${controllerInfo.packageName} key=${key.keyCode} action=${key.action} repeat=${key.repeatCount} ready=${player.playWhenReady} state=${player.playbackState} suppression=${player.playbackSuppressionReason}"
                         trace(entry)
                     }
                     return false // Preserve Media3's default media-button handling.
