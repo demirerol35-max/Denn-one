@@ -286,7 +286,8 @@ class QuranPlaybackService : MediaSessionService() {
         reason = "playing"; player.play(); publish(true)
     }
     private fun pausePlayback(why: String) {
-        bluetoothResumeArmed = false cancelGap(); player.pause(); reason = why; publish(true) }
+        bluetoothResumeArmed = false
+        cancelGap(); player.pause(); reason = why; publish(true) }
     private fun stopPlayback() {
         if (player.mediaItemCount == 0) { stopSelf(); return }
         pendingAdvance = false
