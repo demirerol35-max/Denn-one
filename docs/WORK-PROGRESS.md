@@ -205,3 +205,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Validated revision `b9c146e1ec70dfad5cda311cb8a7091b7b6757f5`: all eight push workflows passed, Android run 48035677807, APK artifact 16156221993.
 - Media3 1.5.1 restored after foreground-service failures on 1.9.4. Test isolation hardened. Local bounded media diagnostics exposed through trusted Android bridge and expanded Quran player, with refresh, clear and copy in five languages.
 - Pending physical Samsung/Ray-Ban Meta test: clear diagnostics, play, pause and attempt resume using glasses, refresh and copy trace. No automatic upload. Accessory resume fix not yet confirmed. Do not merge until physical validation.
+
+
+## 2026-12-08 — Physical Bluetooth validation
+- Revision `c41a1b1dbefe568188285e2add78fc184e346f84`: eight workflows passed; Android run 48122589524; APK artifact 16195083206.
+- User confirms Ray-Ban Meta playback works very well with experimental compatibility disabled. Physical trace shows Bluetooth KEYCODE_MEDIA_PAUSE (127), then KEYCODE_MEDIA_PLAY (126), successful playback resume, suppression 0.
+- Exact cause of restored native behavior unknown. Keep Media3 1.5.1 and compatibility disabled by default; do not claim experimental fallback validated. Individual double-tap and screen-off results not separately documented in latest confirmation.
