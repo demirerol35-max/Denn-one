@@ -26,6 +26,8 @@ class QuranMediaBridge(private val activity: Activity, private val view: WebView
             val ok = runCatching {
                 when (request.optString("type")) {
                     "status" -> Unit
+                    "mediaDiagnostics" -> Unit
+                    "clearMediaDiagnostics" -> QuranPlaybackService.clearMediaDiagnostics()
                     "download" -> check(QuranAudioStore.download(activity, request.getJSONObject("payload")))
                     "cancelDownload" -> QuranAudioStore.cancel()
                     "clearDownloads" -> check(QuranAudioStore.clear(activity))
@@ -41,6 +43,7 @@ class QuranMediaBridge(private val activity: Activity, private val view: WebView
             }.isSuccess
             proxy.postMessage(JSONObject().put("id", request.optInt("id")).put("ok", ok)
                 .put("version", 1).put("state", QuranPlaybackService.snapshot(activity))
+                .apply { if (request.optString("type") == "mediaDiagnostics") put("mediaDiagnostics", QuranPlaybackService.mediaDiagnostics()) }
                 .put("download", QuranAudioStore.progress).put("downloading", QuranAudioStore.busy).toString())
         }
     }
