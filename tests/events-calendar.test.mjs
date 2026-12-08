@@ -48,3 +48,10 @@ test('all events and UI controls have complete five-language copy and safe refer
 test('invalid local dates are ignored without crashing settings',()=>{
  assert.doesNotThrow(()=>eventsForYear(2027,{overrides:{'1448:ramadan':'2027-99-99'}}));
 });
+
+
+test('Regaip titles are localized without Turkish leakage', async()=>{
+ const {EVENT_NAMES}=await import('../events-content.mjs');
+ assert.deepEqual(EVENT_NAMES.regaip,{fr:'Nuit des souhaits',tr:'Regaip Kandili',ar:'ليلة الرغائب',en:'Night of Wishes',de:'Nacht der Wünsche'});
+ for(const names of Object.values(EVENT_NAMES)) for(const lang of ['fr','ar','en','de']) assert.doesNotMatch(names[lang],/Kandili|Bayramı|Başlangıcı/u);
+});
