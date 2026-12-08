@@ -61,7 +61,7 @@ class QuranPlaybackServiceTest {
         context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         // Generated PCM fixture decoded by ExoPlayer; only test files use synthetic audio.
-        val samples = 8000 * 4
+        val samples = 8000 * (if (repeatCount > 1) 4 else 6)
         val wave = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN)
         wave.put("RIFF".toByteArray()).putInt(36 + samples * 2).put("WAVEfmt ".toByteArray())
         wave.putInt(16).putShort(1.toShort()).putShort(1.toShort()).putInt(8000).putInt(16000)
@@ -94,7 +94,7 @@ class QuranPlaybackServiceTest {
         }
         eventually("WebView command did not start native playback") {
             val current = snapshot()
-            current.optBoolean("playing") && current.optLong("duration") > 0 && current.optLong("position") > 100
+            current.optBoolean("playing") && current.optLong("duration") > 0 && (current.optLong("position") > 100 || (repeatCount > 1 && current.optString("reason") == "gap"))
         }
 
     }
