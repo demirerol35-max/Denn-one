@@ -199,3 +199,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - fb141a3 embeds local emerald launcher artwork in MediaMetadata; eight workflows passed (Android 47854662447).
 - 1fcfbbe tests external media keys PAUSE, PLAY and two PLAY_PAUSE toggles; all eight workflows passed, Android 47856196734. APK artifact 16074939566.
 - Physical Ray-Ban Meta resume and artwork display still require verification; simulated key success is not hardware acceptance. Wear OS pause/resume previously confirmed by user. No merge. Web publication and iOS deferred at user request.
+
+
+## 2026-12-08 — Bluetooth diagnostics checkpoint
+- Validated revision `b9c146e1ec70dfad5cda311cb8a7091b7b6757f5`: all eight push workflows passed, Android run 48035677807, APK artifact 16156221993.
+- Media3 1.5.1 restored after foreground-service failures on 1.9.4. Test isolation hardened. Local bounded media diagnostics exposed through trusted Android bridge and expanded Quran player, with refresh, clear and copy in five languages.
+- Pending physical Samsung/Ray-Ban Meta test: clear diagnostics, play, pause and attempt resume using glasses, refresh and copy trace. No automatic upload. Accessory resume fix not yet confirmed. Do not merge until physical validation.
