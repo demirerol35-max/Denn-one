@@ -27,6 +27,10 @@ class QuranMediaBridge(private val activity: Activity, private val view: WebView
                 when (request.optString("type")) {
                     "status" -> Unit
                     "mediaDiagnostics" -> Unit
+                    "bluetoothCompatibility" -> {
+                        val enabled = request.getJSONObject("payload").getBoolean("enabled")
+                        activity.getSharedPreferences(QuranPlaybackService.PREFS, Activity.MODE_PRIVATE).edit().putBoolean("bluetoothPauseToggle", enabled).apply()
+                    }
                     "clearMediaDiagnostics" -> QuranPlaybackService.clearMediaDiagnostics()
                     "download" -> check(QuranAudioStore.download(activity, request.getJSONObject("payload")))
                     "cancelDownload" -> QuranAudioStore.cancel()
@@ -42,6 +46,7 @@ class QuranMediaBridge(private val activity: Activity, private val view: WebView
                 }
             }.isSuccess
             proxy.postMessage(JSONObject().put("id", request.optInt("id")).put("ok", ok)
+                .put("bluetoothCompatibility", activity.getSharedPreferences(QuranPlaybackService.PREFS, Activity.MODE_PRIVATE).getBoolean("bluetoothPauseToggle", false))
                 .put("version", 1).put("state", QuranPlaybackService.snapshot(activity))
                 .apply { if (request.optString("type") == "mediaDiagnostics") put("mediaDiagnostics", QuranPlaybackService.mediaDiagnostics()) }
                 .put("download", QuranAudioStore.progress).put("downloading", QuranAudioStore.busy).toString())
