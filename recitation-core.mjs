@@ -152,21 +152,22 @@ function validAssignment(a) {
     Number.isInteger(a.surah) && a.surah >= 1 && a.surah <= 114 &&
     Number.isInteger(a.from) && Number.isInteger(a.to) &&
     a.from >= 1 && a.to >= a.from && a.to <= 286 &&
-    PROMPTS.includes(a.prompt) && (a.prompt !== 'continue' || a.from < a.to);
+    PROMPTS.includes(a.prompt) && (a.prompt !== 'continue' || a.from < a.to) &&
+    (a.encrypted === undefined || typeof a.encrypted === 'boolean');
 }
 function assignmentFields(a) {
   if (!validAssignment(a)) throw new Error('invalidAssignment');
   return {version:1,kind:'deen-exam-assignment',assignmentId:a.assignmentId,
-    surah:a.surah,from:a.from,to:a.to,prompt:a.prompt};
+    surah:a.surah,from:a.from,to:a.to,prompt:a.prompt,...(a.encrypted===true?{encrypted:true}:{})};
 }
-export function createRemoteAssignment({surah,counts,from,to,prompt='start'}, cryptoSource=globalThis.crypto) {
+export function createRemoteAssignment({surah,counts,from,to,prompt='start',encrypted=false}, cryptoSource=globalThis.crypto) {
   if (!PROMPTS.includes(prompt)) throw new Error('invalidAssignment');
   // Validate against the loaded Quran text without drawing the random starting verse yet.
   selectPassage({surah,counts,from,to,mode:'teacher',prompt,random:()=>0});
   if (!cryptoSource?.getRandomValues) throw new Error('randomUnavailable');
   const bytes=cryptoSource.getRandomValues(new Uint8Array(16));
   const assignmentId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
-  return assignmentFields({version:1,kind:'deen-exam-assignment',assignmentId,surah,from,to,prompt});
+  return assignmentFields({version:1,kind:'deen-exam-assignment',assignmentId,surah,from,to,prompt,encrypted});
 }
 function parseExchange(raw) {
   if (typeof raw !== 'string' || raw.length > EXCHANGE_MAX) throw new Error('invalidExchange');
@@ -191,7 +192,7 @@ export function startRemoteAttempt(assignment,counts,options={}) {
   return new RecitationAttempt({...passage,counts,assignment:a,now:options.now,id:options.id});
 }
 function sameAssignment(a,b) {
-  return validAssignment(b) && ['assignmentId','surah','from','to','prompt'].every(key=>a[key]===b[key]);
+  return validAssignment(b) && ['assignmentId','surah','from','to','prompt'].every(key=>a[key]===b[key]) && (a.encrypted===true)===(b.encrypted===true);
 }
 export function exportRemoteResult(assignment,result) {
   const a=assignmentFields(assignment);
