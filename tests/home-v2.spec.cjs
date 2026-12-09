@@ -304,3 +304,25 @@ test('magazine keeps licensed photo credits and local art when third-party image
  await expect(photo.locator('img')).toBeHidden();
  await expect(photo.locator('figcaption')).toBeHidden();
 });
+
+test('official video player requires explicit activation, uses fixed host and unloads on close',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ let requests=0;
+ await page.route('https://www.youtube-nocookie.com/**',route=>{requests++;return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Player fixture</title><p>Fixture only</p>'})});
+ const panel=page.locator('#deen-discover'),dialog=panel.locator('.discover-live-dialog');
+ await expect(panel.locator('iframe')).toHaveCount(0);
+ const watches=panel.locator('.discover-watch');await expect(watches).toHaveCount(2);
+ await watches.first().click();
+ await expect(dialog).toBeVisible();await expect(dialog.locator('iframe')).toHaveCount(0);expect(requests).toBe(0);
+ await expect(dialog).toContainText('publicités');
+ await dialog.locator('.discover-live-activate').click();
+ await expect(dialog.locator('iframe')).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/eC4LfEVxvKg?autoplay=0&playsinline=1&controls=1&rel=0');
+ await expect.poll(()=>requests).toBe(1);
+ await dialog.locator('.discover-live-close').click();
+ await expect(dialog.locator('iframe')).toHaveCount(0);
+ await expect(dialog).not.toBeVisible();
+ await watches.last().click();await dialog.locator('.discover-live-activate').click();
+ await expect(dialog.locator('iframe')).toHaveAttribute('src',/Rs7St51oDDc/);
+ await page.evaluate(()=>{document.documentElement.lang='tr'});
+ await expect(dialog).not.toBeVisible();await expect(dialog.locator('iframe')).toHaveCount(0);
+});
