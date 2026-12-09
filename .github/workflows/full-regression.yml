@@ -19,7 +19,6 @@ jobs:
           node-version: '22'
           cache: npm
       - name: Validate editorial catalogue and revision
-        if: hashFiles('data/discover-news.json') != ''
         env:
           DEEN_NEWS_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: node scripts/check-news-publication.mjs
