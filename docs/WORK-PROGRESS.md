@@ -318,3 +318,11 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - bc56cf1 : bouton générique d'export texte masqué pour les nouveaux résultats protégés ; 53 signatures CSP vérifiées. 261bc10 : ouverture du panneau de partage et effacement du texte ancien avant export.
 - aaca05e et b0bf6ab : tests de persistance et de refus de partage en clair lorsque la clé a été effacée, puis partage chiffré avec clé. 87d78e7 : cache v49.
 - CI nouveaux commits à confirmer. Limites : anciens résultats créés sans attribut encrypted ne sont pas rétroactivement identifiables ; historique local et sauvegardes distincts du chiffrement des échanges ; clé non persistée, identité non authentifiée. Pas de preuve anti-triche ni de validation physique. Pas de fusion. Suite : vérifier CI, revoir ergonomie/mobile/RTL, tester échanges réels et examiner la sauvegarde privée.
+
+
+### 2026-12-09 — Ergonomie mobile des examens à distance
+- bc56cf1 : huit workflows réussis. b0bf6ab : trois réussis, journal 2da7111 : régression réussie. Relance Android 48332580490 réussie (deux jobs).
+- Cache v49 87d78e7 : cinq workflows réussis, media-device du run 48348603532 réussi ; compilation Android bloquée par HTTP 429 Maven kotlin-bom 1.8.0. Relance du job défaillant demandée, sans modifier Media3 ou dépendances.
+- aba91f1 : douze nouvelles clés de traduction FR/EN/TR/DE/AR. dfc5632 : groupes enseignant, échange sécurisé, élève, bilan ; cibles tactiles 44 px, grilles adaptatives, indication de la sourate, copie explicite avec fallback sélection manuelle. edfd92a : groupes accessibles, direction RTL/LTR et rafraîchissement du statut de la sourate.
+- 9569ed2 : tests navigateur à 320 px dans les cinq langues, direction des clés et taille des boutons, copie manuelle en cas de refus du presse-papiers. 14f47de : cache v50. Nouveaux tests en cours, non encore validés.
+- Pas de fusion. Chiffrement d'échange et garde-fous précédents conservés, pas de modification de Tilawa/microphone/Media3/widgets. Identité des participants non authentifiée ; consigne active non persistée ; pas encore de validation physique. Suite : vérifier CI, corriger tout débordement constaté, examiner sauvegarde privée et persistance volontaire des consignes, puis test réel sur deux appareils.
