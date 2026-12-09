@@ -1,6 +1,22 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ remoteTitle: ["Examens à distance","Remote exams","Uzaktan sınavlar","Fernprüfungen","الاختبارات عن بُعد"],
+ remoteTeacher: ["Créer une consigne","Create an assignment","Sınav görevi oluştur","Prüfungsaufgabe erstellen","إنشاء مهمة اختبار"],
+ remoteStudent: ["Recevoir une consigne","Receive an assignment","Sınav görevi al","Prüfungsaufgabe empfangen","استلام مهمة اختبار"],
+ remoteImport: ["Importer la consigne","Import assignment","Görevi içe aktar","Aufgabe importieren","استيراد المهمة"],
+ remoteExport: ["Partager la consigne","Share assignment","Görevi paylaş","Aufgabe teilen","مشاركة المهمة"],
+ remoteStart: ["Démarrer cet examen","Start this exam","Bu sınavı başlat","Diese Prüfung starten","بدء هذا الاختبار"],
+ remoteResult: ["Partager le bilan de cet examen","Share this exam result","Bu sınavın sonucunu paylaş","Ergebnis dieser Prüfung teilen","مشاركة نتيجة هذا الاختبار"],
+ remoteReadResult: ["Consulter un bilan reçu","View a received result","Alınan sonucu görüntüle","Empfangenes Ergebnis ansehen","عرض نتيجة مستلمة"],
+ remoteCancel: ["Quitter la consigne","Leave assignment","Görevden çık","Aufgabe verlassen","مغادرة المهمة"],
+ remoteCode: ["Texte de la consigne ou du bilan","Assignment or result text","Görev veya sonuç metni","Aufgaben- oder Ergebnistext","نص المهمة أو النتيجة"],
+ remotePrivacy: ["Aucun audio, nom ou e-mail n’est inclus. Le texte partagé n’est pas chiffré ni signé. Choisis un destinataire et un canal de confiance.","No audio, name or email is included. Shared text is not encrypted or signed. Choose a trusted recipient and channel.","Ses, ad veya e-posta içermez. Paylaşılan metin şifreli veya imzalı değildir. Güvendiğin bir alıcı ve kanal seç.","Audio, Name und E-Mail sind nicht enthalten. Geteilter Text ist nicht verschlüsselt oder signiert. Wähle einen vertrauenswürdigen Empfänger und Kanal.","لا يتضمن صوتًا أو اسمًا أو بريدًا إلكترونيًا. النص المشارك غير مشفر وغير موقّع. اختر مستلمًا وقناة موثوقين."],
+ remoteUnverified: ["Bilan déclaratif : identité et authenticité non vérifiées.","Self-reported result: identity and authenticity are not verified.","Beyan edilen sonuç: kimlik ve gerçeklik doğrulanmadı.","Selbst gemeldetes Ergebnis: Identität und Echtheit nicht überprüft.","نتيجة مقدمة ذاتيًا: لم يتم التحقق من الهوية أو الأصالة."],
+ invalidAssignment: ["Consigne invalide ou incompatible avec la sourate.","Invalid assignment or incompatible surah.","Geçersiz görev veya uyumsuz sure.","Ungültige Aufgabe oder unpassende Sure.","مهمة غير صالحة أو غير متوافقة مع السورة."],
+ invalidExchange: ["Texte d’échange invalide ou trop volumineux.","Invalid or oversized exchange text.","Geçersiz veya çok büyük paylaşım metni.","Ungültiger oder zu großer Austauschtext.","نص التبادل غير صالح أو كبير جدًا."],
+ invalidRemoteResult: ["Bilan invalide ou ne correspondant pas à cette consigne.","Invalid result or result not matching this assignment.","Geçersiz veya bu görevle eşleşmeyen sonuç.","Ungültiges oder nicht zur Aufgabe passendes Ergebnis.","نتيجة غير صالحة أو لا تطابق هذه المهمة."],
+ randomUnavailable: ["Impossible de créer un identifiant aléatoire sur cet appareil.","Unable to create a random identifier on this device.","Bu cihazda rastgele kimlik oluşturulamıyor.","Auf diesem Gerät kann keine Zufallskennung erstellt werden.","يتعذر إنشاء معرّف عشوائي على هذا الجهاز."],
  ready: ['Prêt à réciter.','Ready to recite.','Tilavete hazır.','Bereit zur Rezitation.','جاهز للتلاوة.'],
  reading: ['📖 Lecture guidée','📖 Guided reading','📖 Rehberli okuma','📖 Geführtes Lesen','📖 قراءة موجهة'],
  memorization: ['🧠 Mémorisation','🧠 Memorization','🧠 Ezber','🧠 Auswendiglernen','🧠 حفظ'],
