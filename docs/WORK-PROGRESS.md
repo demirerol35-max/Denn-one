@@ -258,3 +258,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - 2d5fea6, 1fe7cef : corrections personnalisation et compte ; respectivement deux et trois workflows verts. 21bb69c : tests supplémentaires de localisation récitation.
 - ee62801 : libellés de versets similaires et sélection de sourate du programme de révision traduits dans les cinq langues, CSP recalculée ; cache hors ligne actualisé ensuite.
 - Validation CI des nouvelles modifications en attente ; audit des rubriques apprentissage et examens à poursuivre, puis actualités vérifiées et directs autorisés sur branche séparée. Media3, Tilawa et microphone inchangés. Pas de fusion.
+
+
+### 2026-12-09 — Retour dynamique de récitation multilingue
+- Reprise vérifiée sur 34c5223 : régression générale 48264930308 réussie ; huit workflows sur 91b54b2 consignés au jalon précédent.
+- 8581cb4 : 16 remplacements ciblés des messages Tilawa codés en français (initialisation, microphone, téléchargement, position, erreurs, fin de séance et reprise), utilisation du dictionnaire FR/EN/TR/DE/AR, actualisation lors du changement de langue, libellés de signalements traduits. Les 53 signatures CSP recalculées et vérifiées par rapport à la politique complète ; aucune modification du moteur Tilawa, du microphone, de Media3 ou des widgets.
+- 194a591 : test de régression de couverture des messages dynamiques ajouté ; a035ac4 : cache shell v45. Tests CI non encore intégralement terminés. Sur 8581cb4, éditions et dépendances réussies, six autres workflows en cours lors du contrôle.
+- Suite : vérifier les résultats CI et le comportement réel dans les cinq langues. Auditer ensuite les examens (contradiction possible entre la promesse de masquage jusqu'au bilan et la révélation progressive des mots), les consignes commence/continue, puis le partage de bilan à distance. Ne pas modifier le moteur vocal ni fusionner avant validation. Widgets visuels reportés.
