@@ -224,6 +224,14 @@ class MainActivity : Activity() {
                 val request = runCatching { JSONObject(message.data ?: "") }.getOrNull()
                 val type = request?.optString("type")
                 val success = when (type) {
+                    "notificationLanguage" -> {
+                        val lang = request.optString("language")
+                        if (lang !in listOf("fr", "en", "tr", "de", "ar")) false else {
+                            getSharedPreferences("deen_native_prayers", MODE_PRIVATE).edit().putString("notification_language", lang).apply()
+                            PrayerAlarms.ensureChannel(this)
+                            true
+                        }
+                    }
                     "schedule" -> {
                         val payload = request.optJSONObject("payload")?.toString()
                         payload != null && PrayerScheduleCoordinator.update(this, payload)
