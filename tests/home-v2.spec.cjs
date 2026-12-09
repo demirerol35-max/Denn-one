@@ -296,6 +296,10 @@ test('magazine keeps licensed photo credits and local art when third-party image
  const panel=page.locator('#deen-discover'),feature=panel.locator('.discover-card[data-kind=news]');
  const photo=feature.locator('.discover-photo');
  await expect(photo).toHaveAttribute('data-photo','quba');
+ // Simulate a successful load with a local fixture, then verify the error path.
+ await photo.locator('img').evaluate(img=>{Object.defineProperty(img,'naturalWidth',{configurable:true,value:320});img.hidden=false;img.dispatchEvent(new Event('load'))});
+ await expect(photo).toHaveAttribute('data-loaded','true');
+ await expect(photo.locator('figcaption')).toBeVisible();
  await expect(photo.locator('img')).toHaveAttribute('referrerpolicy','no-referrer');
  await expect(photo.locator('figcaption')).toContainText('MrSalmon2');
  await expect(photo.locator('figcaption a').first()).toHaveAttribute('href','https://creativecommons.org/licenses/by-sa/4.0/');
@@ -318,7 +322,7 @@ test('official video player requires explicit activation, uses fixed host and un
  await dialog.locator('.discover-live-activate').click();
  await expect(dialog.locator('iframe')).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/eC4LfEVxvKg?autoplay=0&playsinline=1&controls=1&rel=0');
  await expect.poll(()=>requests).toBe(1);
- await dialog.locator('.discover-live-close').click();
+ await page.keyboard.press('Escape');
  await expect(dialog.locator('iframe')).toHaveCount(0);
  await expect(dialog).not.toBeVisible();
  await watches.last().click();await dialog.locator('.discover-live-activate').click();
