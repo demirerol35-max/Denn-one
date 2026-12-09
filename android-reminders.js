@@ -42,7 +42,9 @@
  const labels=()=>translations[lang()]||translations.fr;
  const words=()=>soundWords[lang()]||soundWords.fr;
  const send=type=>bridge.postMessage(JSON.stringify({type}));
+ const syncLanguage=()=>bridge.postMessage(JSON.stringify({type:'notificationLanguage',language:lang()}));
  const refresh=()=>send('status');
+ syncLanguage();
  const toggles=[toggle],views=[];
  function addControls(container,suffix){
   const note=document.createElement('p'),sound=document.createElement('p'),result=document.createElement('p');
@@ -120,7 +122,8 @@
   send(enabled?'disable':'enable');
   setTimeout(refresh,1200);
  });
- document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(render));
+ document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(()=>{syncLanguage();render()}));
+ window.addEventListener('deen-language-changed',syncLanguage);
  window.addEventListener('deen-adhan-preferences-saved',()=>{render();refresh()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  window.addEventListener('focus',refresh);
