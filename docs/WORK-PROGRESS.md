@@ -244,3 +244,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Langue des notifications de prière persistée depuis le WebView de confiance (6f70ca8), dialogues d’autorisation traduits (56e56c2).
 - Huit workflows verts sur 56e56c2 après relance Android 48226110234 (échec initial Maven HTTP 429). Jobs android et media-device réussis.
 - Aucun changement des horaires, de Media3 ou de Tilawa. Vérifier sur appareil la langue des notifications après fermeture et changement de langue, ainsi que les dialogues. Audit global encore ouvert. Pas de fusion.
+
+
+### 2026-12-09 — Widgets multilingues
+- b2a0f64 / b041d8e : quatre widgets, noms de prières, dates, Qibla et rafraîchissement lors du changement de langue.
+- 67b0c03 : réglages, aperçu et thèmes dans les cinq langues, direction RTL arabe.
+- Huit workflows verts sur 67b0c03, Android 48254989690. Le précédent test audio de répétition avait échoué sur b041d8e ; cause non établie, relance encore en cours lors du contrôle. Aucun changement Media3.
+- Contrôle physique des quatre widgets et des notifications toujours nécessaire. Pas de fusion.
