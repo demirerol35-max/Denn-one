@@ -2,6 +2,7 @@ import {LABELS,LIVE,SOURCES,localized,safeSourceUrl,localDay,newsForDay,dailyFor
 import {readCatalogue,refreshCatalogue} from './discover-news.mjs';
 import {makeDiscoverArt,newsArtKey} from './discover-art.mjs';
 import {makeNewsVisual} from './discover-photos.mjs';
+import {mountLivePlayer,LIVE_LABELS} from './discover-live.mjs';
 const home=document.getElementById('home'),anchor=home?.querySelector('.prayer-home');
 if(anchor){
  const root=document.createElement('section');root.id='deen-discover';root.className='deen-discover';root.setAttribute('aria-labelledby','deen-discover-heading');
@@ -10,7 +11,7 @@ if(anchor){
  const rail=el('div','discover-rail'),nav=el('div','discover-nav'),news=el('details','discover-news'),summary=el('summary'),body=el('div','discover-news-body');
  const refresh=el('button','outline discover-refresh'),feedInfo=el('p','discover-note');refresh.type='button';feedInfo.setAttribute('role','status');
  news.append(summary,refresh,feedInfo,body);root.append(heading,rail,nav,news);
- const reader=el('dialog','discover-reader');reader.setAttribute('aria-labelledby','discover-reader-title');root.append(reader);let returnFocus=null,readingId=null;
+ const reader=el('dialog','discover-reader');reader.setAttribute('aria-labelledby','discover-reader-title');root.append(reader);const livePlayer=mountLivePlayer(root,home);let returnFocus=null,readingId=null;
  reader.addEventListener('close',()=>{readingId=null;reader.replaceChildren();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else summary.focus({preventScroll:true});returnFocus=null});
  // Keep the existing prayer and event sections intact, insert before quick access.
  const quick=home.querySelector('h2.section-title');if(quick)quick.before(root);else anchor.after(root);
@@ -27,7 +28,7 @@ if(anchor){
   root.dir=lang==='ar'?'rtl':'ltr';heading.textContent=w('heading');summary.textContent=w('more');status();rail.replaceChildren();nav.replaceChildren();body.replaceChildren();
   const link=(entry,label)=>{const a=el('a','discover-link',label);const url=safeSourceUrl(entry.source,entry.url);if(url){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}return a};
   const card=(kind,title,desc,art=kind)=>{const a=el('article','discover-card');a.dataset.kind=kind;a.append(makeDiscoverArt(document,art),el('small','discover-kicker',kind==='live'?w('live'):w(kind)),el('h3','',title));if(desc)a.append(el('p','',desc));rail.append(a);return a};
-  for(const entry of LIVE){const c=card('live',text(entry.title),text(entry.channel),entry.id);c.append(el('small','',SOURCES[entry.source].name),link(entry,w('watch')),el('small','discover-note',w('external')))}
+  for(const entry of LIVE){const c=card('live',text(entry.title),text(entry.channel),entry.id);const watch=el('button','outline discover-watch',localized(LIVE_LABELS.watch,lang));watch.type='button';watch.onclick=()=>livePlayer.show(entry.id,watch);c.append(el('small','',SOURCES[entry.source].name),watch,link(entry,w('watch')),el('small','discover-note',w('external')))}
   const daily=dailyForDay(day),d=card('daily',daily.ref,text(daily.summary));d.append(el('small','discover-note',w('reflection')),link(daily,w('open')));
   const hadith=hadithForDay(day),h=card('hadith',hadith.ref,text(hadith.summary));h.append(el('small','',w('authentic')),el('small','discover-note',w('hadithSummary')),link(hadith,w('open')));
   const fact=knowledgeForDay(day),k=card('knowledge',text(fact.title),text(fact.summary));k.append(el('small','',SOURCES[fact.source].name),link(fact,w('open')));
@@ -64,7 +65,7 @@ if(anchor){
   function move(delta){active=Math.max(0,Math.min(rail.children.length-1,active+delta));rail.children[active].scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest',inline:'start'});controls()}
   prev.onclick=()=>move(-1);next.onclick=()=>move(1);nav.append(prev,position,next);controls();
   const toggle=el('button','outline discover-auto',w(auto?'autoplayOff':'autoplayOn'));toggle.type='button';toggle.setAttribute('aria-pressed',String(auto));toggle.onclick=()=>{auto=!auto;toggle.setAttribute('aria-pressed',String(auto));toggle.textContent=w(auto?'autoplayOff':'autoplayOn')};nav.append(toggle);
-  rotation=setInterval(()=>{if(!auto||!inView||document.hidden||home.hidden||news.open||reader.open||root.matches(':hover')||root.contains(document.activeElement)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;move(active===rail.children.length-1?-active:1)},9000);
+  rotation=setInterval(()=>{if(!auto||!inView||document.hidden||home.hidden||news.open||reader.open||root.querySelector('.discover-live-dialog[open]')||root.matches(':hover')||root.contains(document.activeElement)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;move(active===rail.children.length-1?-active:1)},9000);
   rail.onscroll=()=>{const rect=rail.getBoundingClientRect(),edge=lang==='ar'?rect.right:rect.left;let best=Infinity,index=0;[...rail.children].forEach((child,i)=>{const box=child.getBoundingClientRect(),dist=Math.abs((lang==='ar'?box.right:box.left)-edge);if(dist<best){best=dist;index=i}});active=index;controls()};
  }
  render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('deen-local-day-changed',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();void update()}});window.addEventListener('online',()=>void update(true));setInterval(()=>{render();void update()},60000);void update();
