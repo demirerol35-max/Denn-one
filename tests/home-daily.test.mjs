@@ -16,6 +16,12 @@ test('all five languages have stable daily messages and Friday greetings',()=>{
  }
 });
 test('guest greeting never reveals stored account name',()=>{
- assert.equal(homeDaily({name:'Test',authenticated:false}).greeting,'Selam Aleykoum');
- assert.equal(homeDaily({name:' Test ',authenticated:true}).greeting,'Selam Aleykoum Test');
+ assert.equal(homeDaily({name:'Test',authenticated:false}).greeting,'As-salam alaykoum');
+ assert.equal(homeDaily({name:' Test ',authenticated:true}).greeting,'As-salam alaykoum Test');
+});
+
+
+test('greetings follow the selected language',()=>{
+ const expected={fr:'As-salam alaykoum',tr:'Selamün aleyküm',ar:'السلام عليكم',en:'Assalamu alaikum',de:'Assalamu alaikum'};
+ for(const [language,greeting] of Object.entries(expected)) assert.equal(homeDaily({language}).greeting,greeting);
 });
