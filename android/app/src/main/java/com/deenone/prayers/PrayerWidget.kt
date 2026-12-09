@@ -94,7 +94,24 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 Triple("Maghrib", R.string.prayer_maghrib, R.id.widget_maghrib),
                 Triple("Isha", R.string.prayer_isha, R.id.widget_isha)
             )
-            views.setTextViewText(R.id.widget_date, listOfNotNull(location?.city, localDate.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(localized.resources.configuration.locales[0]))).joinToString(" · "))
+            val options = manager.getAppWidgetOptions(id)
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+            val narrow = width in 1..220
+            val dateStyle = if (narrow) java.time.format.FormatStyle.SHORT else java.time.format.FormatStyle.MEDIUM
+            val dateLabel = localDate.format(java.time.format.DateTimeFormatter.ofLocalizedDate(dateStyle).withLocale(localized.resources.configuration.locales[0]))
+            val city = location?.city?.let { if (narrow) it.substringBefore(",").trim() else it }
+            views.setTextViewText(R.id.widget_date, listOfNotNull(city, dateLabel).joinToString(" · "))
+            if (layout == R.layout.prayer_widget_next) {
+                val small = height in 1..140 || width in 1..140
+                views.setTextViewTextSize(R.id.widget_next, android.util.TypedValue.COMPLEX_UNIT_SP, if (small) 16f else 22f)
+                views.setTextViewTextSize(R.id.widget_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, if (small) 21f else 30f)
+            }
+            if (layout == R.layout.prayer_widget) {
+                rows.forEach { (_, _, view) ->
+                    views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, if (height in 1..190) 12f else 16f)
+                }
+            }
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) {
                 val next = PrayerScheduleCoordinator.widgetDays(context).flatMap { d -> rows.mapNotNull { (key, label, _) ->
                     d.timings[key]?.let { time -> Triple(label, time, PrayerInstant.epochMillis(d.date, time, d.timezone)) }
@@ -137,10 +154,9 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 views.setImageViewBitmap(R.id.widget_compass, compass(location?.qibla, fg))
             }
             textIds.forEach { views.setTextColor(it, fg) }
-            val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
             val compact = width in 1..279
             if (layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal) {
-                rows.forEach { (_, _, view) -> views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, if (compact) 10f else 12f) }
+                rows.forEach { (_, _, view) -> views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, if (compact) 10f else 14f) }
             }
             val nowForHighlight = now
             val upcoming = day?.let { d -> rows.mapNotNull { (key, _, view) ->
