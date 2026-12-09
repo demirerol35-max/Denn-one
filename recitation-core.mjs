@@ -27,9 +27,15 @@ export function selectPassage({ surah, counts, from, to, mode = 'memorization', 
   return { surah, from, to, mode, cueAyah };
 }
 export class RecitationAttempt {
-  constructor({ surah, counts, from = 1, to = counts.length, mode = 'reading', cueAyah = null, now = Date.now(), id = globalThis.crypto?.randomUUID?.() || String(now) }) {
+  constructor({ surah, counts, from = 1, to = counts.length, mode = 'reading', cueAyah = null, assignment = null, now = Date.now(), id = globalThis.crypto?.randomUUID?.() || String(now) }) {
     selectPassage({ surah, counts, from, to, mode });
+    const remoteAssignment = assignment === null ? null : assignmentFields(assignment);
+    if (remoteAssignment) {
+      selectPassage({...remoteAssignment,counts,mode:'teacher',random:()=>0});
+      if(mode!=='teacher'||!matchingRange(remoteAssignment,{surah,from,to,cueAyah})) throw new Error('invalidAssignment');
+    }
     Object.assign(this, { surah, counts: [...counts], from, to, mode, cueAyah, id, startedAt: now });
+    this.remoteAssignment = remoteAssignment ? Object.freeze(remoteAssignment) : null;
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
   }
@@ -79,7 +85,8 @@ export class RecitationAttempt {
   finish(reason = 'stopped', now = Date.now()) {
     if (!this.finished) this.finished = { id: this.id, surah: this.surah, from: this.from, to: this.to,
       mode: this.mode, cueAyah: this.cueAyah, startedAt: this.startedAt, endedAt: now,
-      durationMs: Math.max(0, now - this.startedAt), reason, ...this.summary(), teacher: null };
+      durationMs: Math.max(0, now - this.startedAt), reason, ...this.summary(), teacher: null,
+      ...(this.remoteAssignment ? {remoteAssignment:{...this.remoteAssignment}} : {}) };
     return this.finished;
   }
 }
@@ -90,6 +97,7 @@ function isResult(r) {
     Number.isFinite(r.endedAt) && r.endedAt >= r.startedAt && Number.isFinite(r.durationMs) && r.durationMs >= 0 &&
     Number.isInteger(r.total) && r.total > 0 && Number.isInteger(r.recognized) && r.recognized >= 0 && r.recognized <= r.total &&
     (r.score === null || Number.isFinite(r.score) && r.score >= 0 && r.score <= 100) &&
+    (r.remoteAssignment == null || (r.mode==='teacher' && validAssignment(r.remoteAssignment) && matchingRange(r.remoteAssignment,r))) &&
     Number.isInteger(r.hints) && r.hints >= 0 && Array.isArray(r.errors) && r.errors.length <= 2000 &&
     r.errors.every(e => e && typeof e.id === 'string' && ERROR_CLASSES.includes(e.errorClass) &&
       ['confirmed','resolved','uncertain'].includes(e.state) && e.location?.surah === r.surah &&
@@ -176,9 +184,18 @@ function matchingRange(a,r) {
       a.prompt==='continue' ? r.from===a.from+1 && r.cueAyah===a.from :
       r.from>=a.from && r.from<=a.to && r.cueAyah==null);
 }
+// Call this at actual exam start, not retroactively on a history entry.
+export function startRemoteAttempt(assignment,counts,options={}) {
+  const a=assignmentFields(assignment);
+  const passage=selectPassage({...a,counts,mode:'teacher',random:options.random??Math.random});
+  return new RecitationAttempt({...passage,counts,assignment:a,now:options.now,id:options.id});
+}
+function sameAssignment(a,b) {
+  return validAssignment(b) && ['assignmentId','surah','from','to','prompt'].every(key=>a[key]===b[key]);
+}
 export function exportRemoteResult(assignment,result) {
   const a=assignmentFields(assignment);
-  if (!isResult(result) || result.mode!=='teacher' || !matchingRange(a,result) || result.score===null)
+  if (!isResult(result) || result.mode!=='teacher' || !sameAssignment(a,result.remoteAssignment) || !matchingRange(a,result) || result.score===null)
     throw new Error('invalidRemoteResult');
   const errors=result.errors.filter(e=>e.state==='confirmed').map(e=>({
     ayah:e.location.ayah,word:e.location.word,errorClass:e.errorClass}));
