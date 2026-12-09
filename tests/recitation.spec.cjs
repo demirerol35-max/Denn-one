@@ -59,3 +59,37 @@ test('confirmed error outlines and review summary survive stopping the microphon
   await expect(page.locator('#tilawa-try')).toBeEnabled();
   expect(await page.evaluate(() => window.tilawaFixture.stopped)).toBe(1);
 });
+
+
+test('remote exam consigne, masked recitation and minimal result can be exchanged locally',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:undefined,configurable:true}));
+ const panel=page.locator('#deen-remote-exams');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-first').fill('1');
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-prompt').selectOption('continue');
+ await page.locator('#deen-remote-create').click();
+ const code=page.locator('#deen-remote-code'),raw=await code.inputValue(),a=JSON.parse(raw);
+ expect(a.kind).toBe('deen-exam-assignment');expect(a.surah).toBe(112);expect(a.prompt).toBe('continue');
+ await page.locator('#deen-remote-leave').click();
+ await code.fill(raw);
+ await page.locator('#deen-remote-import').click();
+ await page.locator('#deen-remote-start').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
+ await emit(page,position(2,1));
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const history=page.locator('details.practice-details').filter({has:page.getByText('Historique des séances et des erreurs',{exact:true})});
+ await history.locator(':scope > summary').click();
+ await history.locator('details > summary').first().click();
+ await history.getByRole('button',{name:'Partager le bilan de cet examen'}).click();
+ const result=JSON.parse(await code.inputValue());
+ expect(result.assignmentId).toBe(a.assignmentId);expect(result.from).toBe(2);expect(result.cueAyah).toBe(1);
+ expect(result.recognized).toBe(1);expect(result.total).toBe(6);
+ expect(result).not.toHaveProperty('startedAt');expect(result).not.toHaveProperty('teacher');
+ await page.locator('#deen-remote-read').click();
+ await expect(panel.getByText('Bilan déclaratif : identité et authenticité non vérifiées.')).toBeVisible();
+});
