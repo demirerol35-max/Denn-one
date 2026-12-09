@@ -199,3 +199,27 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
  await expect(panel.locator('.discover-article')).toHaveCount(3);
 });
+
+test('editorial news refresh updates and withdraws articles without reloading the app',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ const panel=page.locator('#deen-discover'),refresh=panel.locator('.discover-refresh');
+ await panel.locator('.discover-news summary').click();
+ await expect(refresh).toBeEnabled();
+ const seed=require('../data/discover-news.json');
+ let next={...seed,revision:2,items:[seed.items[1]]};
+ let offline=false;
+ await page.route('**/data/discover-news.json',route=>offline?route.abort():route.fulfill({json:next}));
+ await refresh.click();
+ await expect(panel.locator('.discover-article')).toHaveCount(1);
+ await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Fréquentation');
+ await expect(refresh).toBeEnabled();
+ next={...seed,revision:3,items:[]};
+ await refresh.click();
+ await expect(panel.locator('.discover-article')).toHaveCount(0);
+ await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
+ await expect(refresh).toBeEnabled();
+ offline=true;
+ await refresh.click();
+ await expect(panel.locator('[role=status]')).toContainText('actualisation indisponible');
+ await expect(panel.locator('.discover-article')).toHaveCount(0);
+});
