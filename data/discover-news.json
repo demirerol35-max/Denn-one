@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 1,
+  "revision": 2,
   "updated": "2026-12-09",
   "items": [
     {
@@ -67,6 +67,28 @@
         "tr": "SPA’ya göre Suudi istatistik kurumu 2026 yılının ikinci çeyreğinde 4.094.293 umreci kaydetti.",
         "de": "Laut SPA meldete die saudische Statistikbehörde 4.094.293 Umra-Pilger im zweiten Quartal 2026.",
         "ar": "أفادت وكالة الأنباء السعودية بأن هيئة الإحصاء سجلت 4,094,293 معتمرًا في الربع الثاني من عام 2026."
+      }
+    },
+    {
+      "id": "unesco-20261125-yemen",
+      "source": "unesconews",
+      "url": "https://www.unesco.org/en/articles/unesco-and-european-union-announce-eur10-million-programme-combining-climate-action-and-heritage",
+      "published": "2026-11-25",
+      "checked": "2026-12-09",
+      "eventPeriod": "2026-11-25",
+      "title": {
+        "fr": "Yémen : protéger le patrimoine et les populations",
+        "en": "Yemen: protecting heritage and communities",
+        "tr": "Yemen: mirası ve toplulukları korumak",
+        "de": "Jemen: Kulturerbe und Gemeinschaften schützen",
+        "ar": "اليمن: حماية التراث والمجتمعات"
+      },
+      "summary": {
+        "fr": "L’UNESCO et l’Union européenne ont annoncé le 25 novembre un programme financé à hauteur de 10 millions d’euros pour soutenir le patrimoine, l’adaptation climatique et les activités culturelles à Aden et dans l’Hadramaout.",
+        "en": "On November 25, UNESCO and the European Union announced a €10 million programme supporting heritage, climate adaptation and cultural activities in Aden and Hadramout.",
+        "tr": "UNESCO ve Avrupa Birliği, 25 Kasım’da Aden ve Hadramut’ta mirası, iklim uyumunu ve kültürel faaliyetleri desteklemek için 10 milyon avroluk bir program duyurdu.",
+        "de": "UNESCO und EU kündigten am 25. November ein Programm über 10 Millionen Euro für Kulturerbe, Klimaanpassung und kulturelle Aktivitäten in Aden und Hadramaut an.",
+        "ar": "أعلنت اليونسكو والاتحاد الأوروبي في 25 نوفمبر عن برنامج بقيمة 10 ملايين يورو لدعم التراث والتكيف المناخي والأنشطة الثقافية في عدن وحضرموت."
       }
     }
   ]
