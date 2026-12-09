@@ -9,6 +9,9 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  const make=(tag,parent,key)=>{const el=document.createElement(tag);if(key)el.dataset.remoteKey=key;parent.append(el);return el};
  make('summary',panel,'remoteTitle');
  make('p',panel,'remotePrivacy').className='note';
+ const fields=make('div',panel);fields.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px;margin:8px 0';
+ const field=(id,key,type)=>{const wrapper=make('div',fields);const label=make('label',wrapper,key);label.htmlFor=id;const el=make(type==='select'?'select':'input',wrapper);el.id=id;el.style.width='100%';if(type!=='select'){el.type=type;el.min='1';el.max='286';el.step='1'}return el};
+ const first=field('deen-remote-first','first','number'),last=field('deen-remote-last','last','number'),prompt=field('deen-remote-prompt','prompt','select');first.value='1';last.value='5';for(const value of ['start','continue','random']){const opt=make('option',prompt,value+'Prompt');opt.value=value}
  const controls=make('div',panel);controls.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px';
  const button=(parent,id,key,action)=>{const el=make('button',parent,key);el.id=id;el.type='button';el.className='outline';el.addEventListener('click',action);return el};
  const label=make('label',panel,'remoteCode');label.htmlFor='deen-remote-code';
@@ -36,8 +39,8 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  function attempt(fn){try{if(isBusy())return;errorKey=null;fn();render()}catch(e){errorKey=['invalidAssignment','invalidExchange','invalidRemoteResult','randomUnavailable','invalidRange','continueRange'].includes(e?.message)?e.message:'invalidExchange';render()}}
  function expose(raw){panel.open=true;code.value=raw;code.focus();code.select()}
  async function shareText(raw){expose(raw);if(typeof navigator.share==='function'){try{await navigator.share({title:t('remoteTitle'),text:raw})}catch(e){/* text remains available for manual sharing */}}}
- button(controls,'deen-remote-create','remoteTeacher',()=>attempt(()=>{assignment=createRemoteAssignment(context());received=null;expose(exportRemoteAssignment(assignment))}));
- button(controls,'deen-remote-import','remoteImport',()=>attempt(()=>{const c=context();const raw=code.value;const a=importRemoteAssignment(raw,c.counts);if(a.surah!==c.surah)throw Error('invalidAssignment');assignment=a;received=null}));
+ button(controls,'deen-remote-create','remoteTeacher',()=>attempt(()=>{assignment=createRemoteAssignment({...context(),from:Number(first.value),to:Number(last.value),prompt:prompt.value});received=null;expose(exportRemoteAssignment(assignment))}));
+ button(controls,'deen-remote-import','remoteImport',()=>attempt(()=>{const c=context();const raw=code.value;const a=importRemoteAssignment(raw,c.counts);if(a.surah!==c.surah)throw Error('invalidAssignment');assignment=a;first.value=String(a.from);last.value=String(a.to);prompt.value=a.prompt;received=null}));
  const share=button(controls,'deen-remote-share','remoteExport',()=>attempt(()=>{void shareText(exportRemoteAssignment(assignment))}));
  const begin=button(controls,'deen-remote-start','remoteStart',()=>attempt(()=>{countsFor(assignment);onStart({...assignment})}));
  const read=button(controls,'deen-remote-read','remoteReadResult',()=>attempt(()=>{received=importRemoteResult(code.value,assignment,countsFor(assignment))}));
