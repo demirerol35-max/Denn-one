@@ -226,3 +226,17 @@ export function importRemoteResult(raw,assignment,counts) {
     from:r.from,to:r.to,cueAyah:r.cueAyah??null,total,recognized:r.recognized,score:r.score,
     hints:r.hints,errors:r.errors.map(e=>({ayah:e.ayah,word:e.word,errorClass:e.errorClass}))};
 }
+
+
+// An explicitly saved assignment only: no key, result, note or identity.
+// Unencrypted local storage is distinct from encrypted exchange/backup.
+export const REMOTE_DRAFT_KEY='deen-remote-assignment-v1';
+export function saveRemoteDraft(storage,assignment){
+ const raw=exportRemoteAssignment(assignment);
+ storage.setItem(REMOTE_DRAFT_KEY,raw);
+}
+export function readRemoteDraft(storage){
+ const raw=storage.getItem(REMOTE_DRAFT_KEY);
+ return raw===null?null:assignmentFields(parseExchange(raw));
+}
+export function clearRemoteDraft(storage){storage.removeItem(REMOTE_DRAFT_KEY)}
