@@ -9,7 +9,7 @@ export function validateCatalogue(value,today=localDay()){
  if(!dayValid(today)||value?.version!==1||!Number.isSafeInteger(value.revision)||value.revision<1||!dayValid(value.updated)||value.updated>today||!Array.isArray(value.items)||value.items.length>80)throw Error('Invalid catalogue');
  const ids=new Set(),urls=new Set();
  const items=value.items.map(x=>{
-  if(!x||typeof x.id!=='string'||!/^[a-z0-9-]{1,100}$/.test(x.id)||ids.has(x.id)||!['spa','diyanet','unesco'].includes(x.source)||typeof x.url!=='string'||x.url.length>600)throw Error('Invalid article');
+  if(!x||typeof x.id!=='string'||!/^[a-z0-9-]{1,100}$/.test(x.id)||ids.has(x.id)||!['spa','diyanet','unesco','unesconews'].includes(x.source)||typeof x.url!=='string'||x.url.length>600)throw Error('Invalid article');
   const url=safeSourceUrl(x.source,x.url);
   if(!url||urls.has(url)||!dayValid(x.published)||!dayValid(x.checked)||x.published>x.checked||x.checked>value.updated||typeof x.eventPeriod!=='string'||!(dayValid(x.eventPeriod)||/^\d{4}-Q[1-4]$/.test(x.eventPeriod)))throw Error('Invalid source or dates');
   ids.add(x.id);urls.add(url);
