@@ -29,12 +29,13 @@ if(anchor){
   const fact=knowledgeForDay(day),k=card('knowledge',text(fact.title),text(fact.summary));k.append(el('small','',SOURCES[fact.source].name),link(fact,w('open')));
   if(day<=CULTURE.date){const culture=card('culture',text(CULTURE.title),text(CULTURE.summary));culture.append(el('small','',date(CULTURE.date)+' · '+SOURCES[CULTURE.source].name),link(CULTURE,w('open')))}
   const items=newsForDay(day,catalogue.items),recent=items.filter(x=>!x.archived);
+  const period=value=>/^\d{4}-Q[1-4]$/.test(value)?new Intl.DateTimeFormat(lang||'fr',{calendar:'gregory',timeZone:'UTC',month:'short',year:'numeric'}).formatRange(new Date(Date.UTC(Number(value.slice(0,4)),(Number(value.slice(-1))-1)*3,1)),new Date(Date.UTC(Number(value.slice(0,4)),Number(value.slice(-1))*3-1,1))):date(value);
   const c=card('news',recent.length?text(recent[0].title):w('news'),recent.length?text(recent[0].summary):w('empty'));
   if(recent.length)c.append(el('small','',w('dated')+' '+date(recent[0].published)+' · '+SOURCES[recent[0].source].name),link(recent[0],w('open')));
   const more=el('button','outline',w('more'));more.type='button';more.onclick=()=>{news.open=true;news.scrollIntoView({block:'nearest'})};c.append(more);
   const ev=card('events',w('events'),'');const eventBtn=el('button','outline',w('events'));eventBtn.type='button';eventBtn.onclick=()=>document.querySelector('[data-tab="events"]')?.click();ev.append(eventBtn);
   if(!recent.length)body.append(el('p','note',w('empty')));
-  for(const entry of items){const a=el('article','discover-article');a.append(el('h3','',text(entry.title)),el('small','',w('dated')+' '+date(entry.published)+' · '+SOURCES[entry.source].name));if(entry.archived)a.append(el('p','note',w('archive')));a.append(el('p','',text(entry.summary)),link(entry,w('open')));body.append(a)}
+  for(const entry of items){const a=el('article','discover-article');a.append(el('h3','',text(entry.title)),el('small','',w('dated')+' '+date(entry.published)+' · '+SOURCES[entry.source].name));if(entry.archived)a.append(el('p','note',w('archive')));a.append(el('small','discover-provenance',w('period')+' : '+period(entry.eventPeriod)),el('small','discover-provenance',w('reviewed')+' '+date(entry.checked)),el('p','',text(entry.summary)),link(entry,w('open')));body.append(a)}
   const source=el('p','discover-note',w('sources')+' · ');const diyanet=link({source:'diyanet',url:'https://www.diyanet.gov.tr/haberler'},'Diyanet');source.append(diyanet);body.append(source);
   active=Math.min(active,rail.children.length-1);
   const prev=el('button','outline',w('previous')),next=el('button','outline',w('next'));prev.type=next.type='button';
