@@ -1,5 +1,6 @@
 import {LABELS,LIVE,SOURCES,localized,safeSourceUrl,localDay,newsForDay,dailyForDay,hadithForDay,knowledgeForDay,CULTURE} from './discover-content.mjs';
 import {readCatalogue,refreshCatalogue} from './discover-news.mjs';
+import {makeDiscoverArt} from './discover-art.mjs';
 const home=document.getElementById('home'),anchor=home?.querySelector('.prayer-home');
 if(anchor){
  const root=document.createElement('section');root.id='deen-discover';root.className='deen-discover';root.setAttribute('aria-labelledby','deen-discover-heading');
@@ -22,8 +23,8 @@ if(anchor){
   if(rotation!==null){clearInterval(rotation);rotation=null}active=0;
   root.dir=lang==='ar'?'rtl':'ltr';heading.textContent=w('heading');summary.textContent=w('more');status();rail.replaceChildren();nav.replaceChildren();body.replaceChildren();
   const link=(entry,label)=>{const a=el('a','discover-link',label);const url=safeSourceUrl(entry.source,entry.url);if(url){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}return a};
-  const card=(kind,title,desc)=>{const a=el('article','discover-card');a.dataset.kind=kind;a.append(el('small','discover-kicker',kind==='live'?w('live'):w(kind)),el('h3','',title),el('p','',desc));rail.append(a);return a};
-  for(const entry of LIVE){const c=card('live',text(entry.title),text(entry.channel));c.append(el('small','',SOURCES[entry.source].name),link(entry,w('watch')),el('small','discover-note',w('external')))}
+  const card=(kind,title,desc,art=kind)=>{const a=el('article','discover-card');a.dataset.kind=kind;a.append(makeDiscoverArt(document,art),el('small','discover-kicker',kind==='live'?w('live'):w(kind)),el('h3','',title));if(desc)a.append(el('p','',desc));rail.append(a);return a};
+  for(const entry of LIVE){const c=card('live',text(entry.title),text(entry.channel),entry.id);c.append(el('small','',SOURCES[entry.source].name),link(entry,w('watch')),el('small','discover-note',w('external')))}
   const daily=dailyForDay(day),d=card('daily',daily.ref,text(daily.summary));d.append(el('small','discover-note',w('reflection')),link(daily,w('open')));
   const hadith=hadithForDay(day),h=card('hadith',hadith.ref,text(hadith.summary));h.append(el('small','',w('authentic')),el('small','discover-note',w('hadithSummary')),link(hadith,w('open')));
   const fact=knowledgeForDay(day),k=card('knowledge',text(fact.title),text(fact.summary));k.append(el('small','',SOURCES[fact.source].name),link(fact,w('open')));
