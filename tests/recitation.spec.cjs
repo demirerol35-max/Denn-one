@@ -59,3 +59,164 @@ test('confirmed error outlines and review summary survive stopping the microphon
   await expect(page.locator('#tilawa-try')).toBeEnabled();
   expect(await page.evaluate(() => window.tilawaFixture.stopped)).toBe(1);
 });
+
+
+test('remote exam consigne, masked recitation and minimal result can be exchanged locally',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:undefined,configurable:true}));
+ const panel=page.locator('#deen-remote-exams');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-first').fill('1');
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-prompt').selectOption('continue');
+ await page.locator('#deen-remote-create').click();
+ const code=page.locator('#deen-remote-code'),raw=await code.inputValue(),a=JSON.parse(raw);
+ expect(a.kind).toBe('deen-exam-assignment');expect(a.surah).toBe(112);expect(a.prompt).toBe('continue');
+ await page.locator('#deen-remote-leave').click();
+ await code.fill(raw);
+ await page.locator('#deen-remote-import').click();
+ await page.locator('#deen-remote-start').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
+ await emit(page,position(2,1));
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const history=page.locator('details.practice-details').filter({has:page.getByText('Historique des séances et des erreurs',{exact:true})});
+ await history.locator(':scope > summary').click();
+ await history.locator('details > summary').first().click();
+ await history.getByRole('button',{name:'Partager le bilan de cet examen'}).click();
+ const result=JSON.parse(await code.inputValue());
+ expect(result.assignmentId).toBe(a.assignmentId);expect(result.from).toBe(2);expect(result.cueAyah).toBe(1);
+ expect(result.recognized).toBe(1);expect(result.total).toBe(6);
+ expect(result).not.toHaveProperty('startedAt');expect(result).not.toHaveProperty('teacher');
+ await page.locator('#deen-remote-read').click();
+ await expect(panel.getByText('Bilan déclaratif : identité et authenticité non vérifiées.')).toBeVisible();
+});
+
+test('encrypted assignment requires the correct separate key',async({page})=>{
+ await openPractice(page);
+ await page.locator('#deen-remote-exams > summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-generate-key').click();
+ const secret=page.locator('#deen-remote-key'),code=page.locator('#deen-remote-code');
+ const key=await secret.inputValue();expect(key).toMatch(/^[a-f0-9]{64}$/);
+ await page.locator('#deen-remote-create').click();
+ await expect.poll(async()=>{try{return JSON.parse(await code.inputValue()).format}catch{return ''}}).toBe('deen-exam-encrypted');
+ const raw=await code.inputValue();expect(raw).not.toContain(key);expect(raw).not.toContain('assignmentId');
+ await page.locator('#deen-remote-leave').click();await expect(secret).toHaveValue('');
+ await code.fill(raw);await secret.fill('00'.repeat(32));await page.locator('#deen-remote-import').click();
+ await expect(page.locator('#deen-remote-exams [role=status]')).toContainText('Déchiffrement impossible');
+ await secret.fill(key);await page.locator('#deen-remote-import').click();
+ await expect(page.locator('#deen-remote-start')).toBeEnabled();
+});
+
+test('protected exam blocks plaintext sharing after key is cleared',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:undefined,configurable:true}));
+ const panel=page.locator('#deen-remote-exams'),secret=page.locator('#deen-remote-key'),code=page.locator('#deen-remote-code');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-generate-key').click();
+ const key=await secret.inputValue();
+ await page.locator('#deen-remote-create').click();
+ await expect.poll(async()=>{try{return JSON.parse(await code.inputValue()).format}catch{return ''}}).toBe('deen-exam-encrypted');
+ await page.locator('#deen-remote-start').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(1,1));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await page.locator('#deen-remote-leave').click();
+ await expect(secret).toHaveValue('');
+ const history=page.locator('details.practice-details').filter({has:page.getByText('Historique des séances et des erreurs',{exact:true})});
+ await history.locator(':scope > summary').click();
+ const entry=history.locator('details').first();
+ await entry.locator('summary').click();
+ await expect(entry.locator('button')).toHaveCount(2);
+ await entry.getByRole('button',{name:'Partager le bilan de cet examen'}).click();
+ await expect(panel.locator('[role=status]')).toContainText('Cet examen exige un échange chiffré');
+ await expect(code).toHaveValue('');
+ await secret.fill(key);
+ await entry.getByRole('button',{name:'Partager le bilan de cet examen'}).click();
+ await expect.poll(async()=>{try{return JSON.parse(await code.inputValue()).format}catch{return ''}}).toBe('deen-exam-encrypted');
+});
+
+test('remote exam role groups are translated and fit a narrow mobile viewport',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await openPractice(page);
+ const panel=page.locator('#deen-remote-exams');
+ await panel.locator('summary').click();
+ const locales=[['fr','Espace enseignant','Espace élève'],['en','Teacher area','Student area'],['tr','Öğretmen alanı','Öğrenci alanı'],['de','Lehrkraftbereich','Lernbereich'],['ar','مساحة المعلم','مساحة الطالب']];
+ for(const [lang,teacher,student] of locales){
+  await page.evaluate(lang=>{document.documentElement.lang=lang},lang);
+  await expect(panel.getByRole('group',{name:teacher,exact:true})).toBeVisible();
+  await expect(panel.getByRole('group',{name:student,exact:true})).toBeVisible();
+  await expect(panel).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+  await expect(page.locator('#deen-remote-key')).toHaveAttribute('dir','ltr');
+  const fit=await panel.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)}));
+  expect(fit.scroll).toBeLessThanOrEqual(fit.width+2);
+  expect(fit.buttons.every(h=>h>=44)).toBe(true);
+ }
+});
+test('remote exchange copy is explicit and falls back to selected text',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}},configurable:true}));
+ const panel=page.locator('#deen-remote-exams'),code=page.locator('#deen-remote-code');
+ await panel.locator('summary').click();
+ await expect(page.locator('#deen-remote-copy')).toBeDisabled();
+ await code.fill('sample exchange text');
+ await page.locator('#deen-remote-copy').click();
+ await expect(panel.locator('[role=status]')).toContainText('Texte sélectionné');
+ expect(await code.evaluate(el=>el.selectionEnd-el.selectionStart)).toBe('sample exchange text'.length);
+});
+
+test('saved protected assignment can be resumed after reload without retaining its key',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-remote-exams'),secret=page.locator('#deen-remote-key');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-generate-key').click();
+ const key=await secret.inputValue();
+ await page.locator('#deen-remote-create').click();
+ await expect(page.locator('#deen-remote-draft-save')).toBeEnabled();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'))).toBeNull();
+ await page.locator('#deen-remote-draft-save').click();
+ await expect(panel.locator('[role=status]')).toContainText('Consigne conservée sur cet appareil.');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'));
+ expect(JSON.parse(saved).encrypted).toBe(true);expect(saved).not.toContain(key);
+ await page.reload();
+ await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-draft-restore').click();
+ await expect(secret).toHaveValue('');
+ await expect(page.locator('#deen-remote-start')).toBeEnabled();
+ await page.locator('#deen-remote-share').click();
+ await expect(panel.locator('[role=status]')).toContainText('Cet examen exige un échange chiffré');
+ await page.locator('#deen-remote-draft-delete').click();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'))).toBeNull();
+});
+
+test('encrypting a previously clear assignment creates a distinct exam without changing saved draft',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:undefined,configurable:true}));
+ const panel=page.locator('#deen-remote-exams'),code=page.locator('#deen-remote-code');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-create').click();
+ await expect(page.locator('#deen-remote-draft-save')).toBeEnabled();
+ const original=JSON.parse(await code.inputValue());
+ await page.locator('#deen-remote-draft-save').click();
+ await page.locator('#deen-remote-generate-key').click();
+ const secret=await page.locator('#deen-remote-key').inputValue();
+ await page.locator('#deen-remote-share').click();
+ await expect(panel.locator('[role=status]')).toContainText('Une nouvelle consigne chiffrée');
+ const envelope=await code.inputValue();
+ const protectedAssignment=await page.evaluate(async({envelope,secret})=>{
+  const {decryptRemoteExchange}=await import('/remote-exams-crypto.mjs');
+  return JSON.parse(await decryptRemoteExchange(envelope,secret));
+ },{envelope,secret});
+ expect(protectedAssignment.encrypted).toBe(true);
+ expect(protectedAssignment.assignmentId).not.toBe(original.assignmentId);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-remote-assignment-v1')))).toEqual(original);
+});

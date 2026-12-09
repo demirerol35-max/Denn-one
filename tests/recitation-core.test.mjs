@@ -74,3 +74,87 @@ test('continuation cue remains in the history and is excluded from scoring for b
   assert.equal(saveResult(s,result),true);assert.equal(readHistory(s)[0].cueAyah,1);
  }
 });
+
+
+import {createRemoteAssignment,exportRemoteAssignment,importRemoteAssignment,exportRemoteResult,importRemoteResult,startRemoteAttempt} from '../recitation-core.mjs';
+const exchangeCounts=[4,2,4,5];
+const fakeCrypto={getRandomValues:b=>b.fill(42)};
+const assignment=(prompt='continue')=>createRemoteAssignment({surah:112,counts:exchangeCounts,from:1,to:3,prompt},fakeCrypto);
+function remoteAttempt(a) {
+ const passage=selectPassage({...a,counts:exchangeCounts,mode:'teacher',random:()=>0});
+ const attempt=startRemoteAttempt(a,exchangeCounts,{random:()=>0,now:100,id:'private-attempt'});
+ const word=ref(1,passage.from);
+ attempt.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+ return attempt.finish('stopped',200);
+}
+test('portable assignment validates against loaded surah and excludes identity',()=>{
+ const a=assignment(),raw=exportRemoteAssignment({...a,email:'private@example.test'});
+ assert.equal(a.assignmentId,'2a'.repeat(16));
+ assert.deepEqual(importRemoteAssignment(raw,exchangeCounts),a);
+ assert.doesNotMatch(raw,/email|private/);
+ assert.throws(()=>importRemoteAssignment(raw,[4]));
+ assert.throws(()=>importRemoteAssignment(' '.repeat(32769),exchangeCounts));
+ assert.throws(()=>createRemoteAssignment({surah:112,counts:exchangeCounts,from:2,to:2,prompt:'continue'},fakeCrypto));
+ assert.throws(()=>createRemoteAssignment({surah:112,counts:exchangeCounts,from:1,to:3,prompt:'bad'},fakeCrypto));
+});
+test('remote results match all three prompts and omit private fields',()=>{
+ for(const prompt of ['start','continue','random']){
+  const a=assignment(prompt),r={...remoteAttempt(a),teacher:{note:'private note'},email:'private email',audio:'private audio'};
+  const raw=exportRemoteResult(a,r),packet=importRemoteResult(raw,a,exchangeCounts);
+  assert.equal(packet.score,r.score);assert.equal(packet.cueAyah,r.cueAyah);
+  assert.doesNotMatch(raw,/private|startedAt|endedAt|teacher|audio|email/);
+  assert.deepEqual(importRemoteResult(JSON.stringify({...packet,teacher:{note:'external note'}}),a,exchangeCounts),packet);
+ }
+});
+test('remote result import rejects mismatched assignments, tampered counts and invalid coordinates',()=>{
+ const a=assignment(),packet=JSON.parse(exportRemoteResult(a,remoteAttempt(a)));
+ for(const patch of [{assignmentId:'aa'.repeat(16)},{surah:113},{from:1},{cueAyah:null},{total:99},{score:100},{hints:-1},{errors:[{ayah:2,word:99,errorClass:'wrong_word'}]}])
+  assert.throws(()=>importRemoteResult(JSON.stringify({...packet,...patch}),a,exchangeCounts));
+ assert.throws(()=>exportRemoteResult(a,{...remoteAttempt(a),mode:'exam'}));
+ assert.throws(()=>exportRemoteResult(a,{...remoteAttempt(a),score:null}));
+});
+
+
+test('only an attempt bound at start to the exact remote assignment can be exported',()=>{
+ const a=assignment(),r=remoteAttempt(a);
+ const other={...a,assignmentId:'bb'.repeat(16)};
+ const sameRangeButUnbound={...r};delete sameRangeButUnbound.remoteAssignment;
+ assert.throws(()=>exportRemoteResult(a,sameRangeButUnbound));
+ assert.throws(()=>exportRemoteResult(other,r));
+ assert.throws(()=>exportRemoteResult({...a,prompt:'random'},r));
+ assert.throws(()=>new RecitationAttempt({surah:112,counts:exchangeCounts,from:1,to:3,mode:'teacher',assignment:a}));
+ const saved=storage();assert.equal(saveResult(saved,r),true);
+ assert.deepEqual(readHistory(saved)[0].remoteAssignment,a);
+ assert.equal(exportRemoteResult(a,readHistory(saved)[0]),exportRemoteResult(a,r));
+ assert.equal(saveResult(saved,{...r,remoteAssignment:{...a,from:2}}),false);
+});
+test('remote attempt snapshots its consigne and draws random passage once',()=>{
+ const a=assignment('random');let draws=0;
+ const attempt=startRemoteAttempt(a,exchangeCounts,{random:()=>{draws++;return 0.9},now:100,id:'random-attempt'});
+ assert.equal(draws,1);assert.equal(attempt.from,3);
+ a.from=2;
+ assert.equal(attempt.remoteAssignment.from,1);
+ assert.equal(attempt.finish('stopped',200).remoteAssignment.from,1);
+});
+
+test('protected assignment survives storage and cannot be relabeled as unprotected on export',()=>{
+ const a={...assignment(),encrypted:true},r=remoteAttempt(a),s=storage();
+ assert.deepEqual(importRemoteAssignment(exportRemoteAssignment(a),exchangeCounts),a);
+ assert.equal(saveResult(s,r),true);
+ assert.equal(readHistory(s)[0].remoteAssignment.encrypted,true);
+ assert.throws(()=>exportRemoteResult({...a,encrypted:false},readHistory(s)[0]));
+ assert.throws(()=>importRemoteAssignment(JSON.stringify({...a,encrypted:'true'}),exchangeCounts));
+});
+
+import {REMOTE_DRAFT_KEY,saveRemoteDraft,readRemoteDraft,clearRemoteDraft} from '../recitation-core.mjs';
+test('explicit local exam draft retains only assignment metadata and supports deletion',()=>{
+ const m=new Map(),s={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ assert.equal(readRemoteDraft(s),null);
+ const a={...assignment(),encrypted:true};
+ saveRemoteDraft(s,{...a,secret:'never-save-me',teacher:'private',result:{score:100}});
+ assert.deepEqual(readRemoteDraft(s),a);
+ assert.doesNotMatch(m.get(REMOTE_DRAFT_KEY),/never-save-me|private|score/);
+ clearRemoteDraft(s);assert.equal(readRemoteDraft(s),null);
+ m.set(REMOTE_DRAFT_KEY,'broken');assert.throws(()=>readRemoteDraft(s));
+ clearRemoteDraft(s);assert.equal(readRemoteDraft(s),null);
+});

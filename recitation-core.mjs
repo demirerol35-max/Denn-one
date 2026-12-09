@@ -27,9 +27,15 @@ export function selectPassage({ surah, counts, from, to, mode = 'memorization', 
   return { surah, from, to, mode, cueAyah };
 }
 export class RecitationAttempt {
-  constructor({ surah, counts, from = 1, to = counts.length, mode = 'reading', cueAyah = null, now = Date.now(), id = globalThis.crypto?.randomUUID?.() || String(now) }) {
+  constructor({ surah, counts, from = 1, to = counts.length, mode = 'reading', cueAyah = null, assignment = null, now = Date.now(), id = globalThis.crypto?.randomUUID?.() || String(now) }) {
     selectPassage({ surah, counts, from, to, mode });
+    const remoteAssignment = assignment === null ? null : assignmentFields(assignment);
+    if (remoteAssignment) {
+      selectPassage({...remoteAssignment,counts,mode:'teacher',random:()=>0});
+      if(mode!=='teacher'||!matchingRange(remoteAssignment,{surah,from,to,cueAyah})) throw new Error('invalidAssignment');
+    }
     Object.assign(this, { surah, counts: [...counts], from, to, mode, cueAyah, id, startedAt: now });
+    this.remoteAssignment = remoteAssignment ? Object.freeze(remoteAssignment) : null;
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
   }
@@ -79,7 +85,8 @@ export class RecitationAttempt {
   finish(reason = 'stopped', now = Date.now()) {
     if (!this.finished) this.finished = { id: this.id, surah: this.surah, from: this.from, to: this.to,
       mode: this.mode, cueAyah: this.cueAyah, startedAt: this.startedAt, endedAt: now,
-      durationMs: Math.max(0, now - this.startedAt), reason, ...this.summary(), teacher: null };
+      durationMs: Math.max(0, now - this.startedAt), reason, ...this.summary(), teacher: null,
+      ...(this.remoteAssignment ? {remoteAssignment:{...this.remoteAssignment}} : {}) };
     return this.finished;
   }
 }
@@ -90,6 +97,7 @@ function isResult(r) {
     Number.isFinite(r.endedAt) && r.endedAt >= r.startedAt && Number.isFinite(r.durationMs) && r.durationMs >= 0 &&
     Number.isInteger(r.total) && r.total > 0 && Number.isInteger(r.recognized) && r.recognized >= 0 && r.recognized <= r.total &&
     (r.score === null || Number.isFinite(r.score) && r.score >= 0 && r.score <= 100) &&
+    (r.remoteAssignment == null || (r.mode==='teacher' && validAssignment(r.remoteAssignment) && matchingRange(r.remoteAssignment,r))) &&
     Number.isInteger(r.hints) && r.hints >= 0 && Array.isArray(r.errors) && r.errors.length <= 2000 &&
     r.errors.every(e => e && typeof e.id === 'string' && ERROR_CLASSES.includes(e.errorClass) &&
       ['confirmed','resolved','uncertain'].includes(e.state) && e.location?.surah === r.surah &&
@@ -129,4 +137,129 @@ export function progression(sessions, now = Date.now()) {
     todayWords: todaySessions.reduce((n,r)=>n+r.recognized,0), streak,
     review: [...review.values()].sort((a,b)=>b.count-a.count || b.lastAt-a.lastAt),
     recent: valid.slice(-7).map(r => ({ id:r.id, score:r.score, endedAt:r.endedAt })) };
+}
+
+
+// Portable, user-initiated remote exam exchange. No identity, audio, transcript,
+// device identifiers, server calls or claims of authenticated teacher identity.
+// These JSON packets are not encrypted or signed.
+const EXCHANGE_MAX = 32768;
+const EXCHANGE_ID = /^[a-f0-9]{32}$/;
+const PROMPTS = ['start','continue','random'];
+function validAssignment(a) {
+  return a && a.version === 1 && a.kind === 'deen-exam-assignment' &&
+    typeof a.assignmentId === 'string' && EXCHANGE_ID.test(a.assignmentId) &&
+    Number.isInteger(a.surah) && a.surah >= 1 && a.surah <= 114 &&
+    Number.isInteger(a.from) && Number.isInteger(a.to) &&
+    a.from >= 1 && a.to >= a.from && a.to <= 286 &&
+    PROMPTS.includes(a.prompt) && (a.prompt !== 'continue' || a.from < a.to) &&
+    (a.encrypted === undefined || typeof a.encrypted === 'boolean');
+}
+function assignmentFields(a) {
+  if (!validAssignment(a)) throw new Error('invalidAssignment');
+  return {version:1,kind:'deen-exam-assignment',assignmentId:a.assignmentId,
+    surah:a.surah,from:a.from,to:a.to,prompt:a.prompt,...(a.encrypted===true?{encrypted:true}:{})};
+}
+export function createRemoteAssignment({surah,counts,from,to,prompt='start',encrypted=false}, cryptoSource=globalThis.crypto) {
+  if (!PROMPTS.includes(prompt)) throw new Error('invalidAssignment');
+  // Validate against the loaded Quran text without drawing the random starting verse yet.
+  selectPassage({surah,counts,from,to,mode:'teacher',prompt,random:()=>0});
+  if (!cryptoSource?.getRandomValues) throw new Error('randomUnavailable');
+  const bytes=cryptoSource.getRandomValues(new Uint8Array(16));
+  const assignmentId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  return assignmentFields({version:1,kind:'deen-exam-assignment',assignmentId,surah,from,to,prompt,encrypted});
+}
+function parseExchange(raw) {
+  if (typeof raw !== 'string' || raw.length > EXCHANGE_MAX) throw new Error('invalidExchange');
+  try { return JSON.parse(raw); } catch { throw new Error('invalidExchange'); }
+}
+export function exportRemoteAssignment(assignment) { return JSON.stringify(assignmentFields(assignment)); }
+export function importRemoteAssignment(raw, counts) {
+  const a=assignmentFields(parseExchange(raw));
+  selectPassage({...a,counts,mode:'teacher',random:()=>0});
+  return a;
+}
+function matchingRange(a,r) {
+  return r.surah===a.surah && r.to===a.to &&
+    (a.prompt==='start' ? r.from===a.from && r.cueAyah==null :
+      a.prompt==='continue' ? r.from===a.from+1 && r.cueAyah===a.from :
+      r.from>=a.from && r.from<=a.to && r.cueAyah==null);
+}
+// Call this at actual exam start, not retroactively on a history entry.
+export function startRemoteAttempt(assignment,counts,options={}) {
+  const a=assignmentFields(assignment);
+  const passage=selectPassage({...a,counts,mode:'teacher',random:options.random??Math.random});
+  return new RecitationAttempt({...passage,counts,assignment:a,now:options.now,id:options.id});
+}
+function sameAssignment(a,b) {
+  return validAssignment(b) && ['assignmentId','surah','from','to','prompt'].every(key=>a[key]===b[key]) && (a.encrypted===true)===(b.encrypted===true);
+}
+export function exportRemoteResult(assignment,result) {
+  const a=assignmentFields(assignment);
+  if (!isResult(result) || result.mode!=='teacher' || !sameAssignment(a,result.remoteAssignment) || !matchingRange(a,result) || result.score===null)
+    throw new Error('invalidRemoteResult');
+  const errors=result.errors.filter(e=>e.state==='confirmed').map(e=>({
+    ayah:e.location.ayah,word:e.location.word,errorClass:e.errorClass}));
+  const packet={version:1,kind:'deen-exam-result',assignmentId:a.assignmentId,
+    surah:result.surah,from:result.from,to:result.to,cueAyah:result.cueAyah??null,
+    total:result.total,recognized:result.recognized,score:result.score,hints:result.hints,errors};
+  const raw=JSON.stringify(packet);
+  if(raw.length>EXCHANGE_MAX) throw new Error('invalidExchange');
+  return raw;
+}
+export function importRemoteResult(raw,assignment,counts) {
+  const a=assignmentFields(assignment),r=parseExchange(raw);
+  if (!r || r.version!==1 || r.kind!=='deen-exam-result' || r.assignmentId!==a.assignmentId ||
+      !Number.isInteger(r.from) || !matchingRange(a,r) ||
+      !Number.isInteger(r.total) || !Number.isInteger(r.recognized) ||
+      r.recognized<0 || r.recognized>r.total || !Number.isInteger(r.score) || r.score<0 ||
+      r.score>Math.round(100*r.recognized/r.total) || !Number.isInteger(r.hints) || r.hints<0 || r.hints>r.total ||
+      !Array.isArray(r.errors) || r.errors.length>2000) throw new Error('invalidRemoteResult');
+  selectPassage({...a,counts,mode:'teacher',random:()=>0});
+  const total=counts.slice(r.from-1,r.to).reduce((n,v)=>n+v,0);
+  if(r.total!==total || total<1 || !r.errors.every(e=>e && ERROR_CLASSES.includes(e.errorClass) &&
+    validRef({surah:r.surah,ayah:e.ayah,word:e.word},r.surah,counts,r.from,r.to)))
+    throw new Error('invalidRemoteResult');
+  // Deliberately reconstruct an allowlisted record; never import teacher notes,
+  // user metadata or executable markup from the external file.
+  return {version:1,kind:'deen-exam-result',assignmentId:a.assignmentId,surah:r.surah,
+    from:r.from,to:r.to,cueAyah:r.cueAyah??null,total,recognized:r.recognized,score:r.score,
+    hints:r.hints,errors:r.errors.map(e=>({ayah:e.ayah,word:e.word,errorClass:e.errorClass}))};
+}
+
+
+// An explicitly saved assignment only: no key, result, note or identity.
+// Unencrypted local storage is distinct from encrypted exchange/backup.
+export const REMOTE_DRAFT_KEY='deen-remote-assignment-v1';
+export function saveRemoteDraft(storage,assignment){
+ const raw=exportRemoteAssignment(assignment);
+ storage.setItem(REMOTE_DRAFT_KEY,raw);
+}
+export function readRemoteDraft(storage){
+ const raw=storage.getItem(REMOTE_DRAFT_KEY);
+ return raw===null?null:assignmentFields(parseExchange(raw));
+}
+export function clearRemoteDraft(storage){storage.removeItem(REMOTE_DRAFT_KEY)}
+
+
+// Canonical backup serialization. Reject invalid history instead of silently
+// replacing it with an empty archive; never carry unknown fields or secret keys.
+export function sanitizeRecitationBackup(key,raw){
+ if(typeof raw!=='string'||raw.length>500000)throw Error('Invalid recitation backup');
+ if(key===REMOTE_DRAFT_KEY)return exportRemoteAssignment(assignmentFields(parseExchange(raw)));
+ if(key!==HISTORY_KEY)throw Error('Invalid recitation backup key');
+ const data=JSON.parse(raw);
+ if(data?.version!==1||!Array.isArray(data.sessions)||data.sessions.length>200||!data.sessions.every(isResult))throw Error('Invalid recitation history');
+ const sessions=data.sessions.map(r=>{
+  const result={id:r.id,surah:r.surah,from:r.from,to:r.to,mode:r.mode,cueAyah:Number.isInteger(r.cueAyah)?r.cueAyah:null,
+   startedAt:r.startedAt,endedAt:r.endedAt,durationMs:r.durationMs,reason:['stopped','completed','interrupted'].includes(r.reason)?r.reason:'stopped',
+   total:r.total,recognized:r.recognized,coverage:Math.round(100*r.recognized/r.total),score:r.score,complete:r.complete===true,hints:r.hints,
+   errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true})),
+   activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state!=='uncertain').length,teacher:null};
+  if(r.remoteAssignment)result.remoteAssignment=assignmentFields(r.remoteAssignment);
+  if(r.mode==='teacher'&&r.score!==null&&['validated','review'].includes(r.teacher?.outcome)&&Number.isFinite(r.teacher.reviewedAt))
+   result.teacher={outcome:r.teacher.outcome,note:typeof r.teacher.note==='string'?r.teacher.note.slice(0,2000):'',reviewedAt:r.teacher.reviewedAt};
+  return result;
+ });
+ return JSON.stringify({version:1,sessions});
 }

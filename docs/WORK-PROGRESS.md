@@ -280,3 +280,78 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Sur a1d849c, cinq workflows réussis et Android 48323064187 en échec : compilation applicative réussie, test instrumenté repeatGapCanBePausedAndAdhanInterruptionDoesNotRestartPlayback arrêté sur le délai de démarrage. Le snapshot terminal montre playing=true, reason=gap, duration=4000, position=4001 ; ces valeurs satisfont le prédicat de démarrage. Hypothèse de délai CI, non preuve d'absence de défaut natif.
 - Relance du seul job en échec demandée (succès de la requête ; résultat en attente). 1d4e919 : contrôle de polling effectué aussi au seuil de délai et délai de démarrage froid WebView augmenté de 15 à 30 s, assertions de lecture, pause, reprise et interruption inchangées. Aucun changement de Media3, Bluetooth, Tilawa, microphone ou widgets.
 - Suite : vérifier relance et CI du nouveau commit avant développement du partage privé des résultats et examens à distance. Ne pas fusionner ni déclarer l'APK validé à ce stade.
+
+
+### 2026-12-09 — Base des examens à distance
+- Révision 1d4e919 : sept workflows non Android réussis, job Android et media-device 48324608044 réussis. La relance de l'ancienne révision a1d849c a échoué avant test sur HTTP 429 Maven (kotlin-bom 1.8.0), distinct de l'échec de délai précédent.
+- Nouvelle branche review/remote-exams-v1 créée depuis 6103ecb pour isoler le développement. a605144 : fonctions de création, export et import de consignes JSON avec identifiant aléatoire 128 bits, vérification de la sourate et du passage sur le texte chargé, modes commence/continue/aléatoire, rapprochement du résultat avec la consigne. Bilan minimisé (score indicatif, progression, coordonnées des erreurs confirmées), sans audio, nom, e-mail, notes privées, date ni historique complet. Taille limitée à 32 768 caractères et validation des champs/coordonnées.
+- f7fb636 : trois tests couvrant export/import, trois consignes, exclusion des données privées, rejets de paquets incohérents. CI de cette nouvelle branche à vérifier.
+- Limites : format JSON non chiffré, non signé ; aucune authentification de l'enseignant ou intégrité contre falsification. Les fonctions ne sont pas encore reliées à l'interface ni aux notifications. Aucun partage automatique ni transfert réel.
+- Suite : vérifier CI, associer durablement la consigne à la séance réelle (pas seulement rapprochement de plage), concevoir interface et traductions des cinq langues, import/export natif et web avec consentement explicite et avertissement de confidentialité, puis test complet sur deux appareils. Pas de fusion. Widgets et moteur audio inchangés.
+
+
+### 2026-12-09 — Liaison consigne/séance et dictionnaire distant
+- f7fb636 : trois workflows réussis (récitation 48325796784, régression 48325796896, accueil 48325796823). Journal 97d899e : régression 48325864410 réussie.
+- 7167f1f : startRemoteAttempt valide la consigne sur la sourate chargée et choisit le départ une seule fois ; une copie de la consigne est associée à la séance dès sa création, conservée dans son résultat et son historique. L'export refuse une séance sans consigne liée ou une consigne différente même si le passage correspond. Ce contrôle local ne constitue pas une preuve cryptographique.
+- b44376a : adaptation des tests d'échange et deux nouveaux tests de liaison, persistance, refus de consignes différentes et tirage unique. ecaaf6e : 16 nouveaux libellés FR/EN/TR/DE/AR pour l'interface et les avertissements de confidentialité ; 80 textes.
+- Derniers workflows encore en cours au moment de ce point. Interface non raccordée, cache et tests navigateur à faire. La branche principale de validation review/quran-reader-v1 reste inchangée ; pas de fusion.
+- Suite : écran élève/enseignant, création et import de consigne à partir de la sourate chargée, utilisation de startRemoteAttempt par le démarrage Tilawa, partage explicite du bilan lié, lecture du bilan reçu, avertissement non chiffré/non authentifié, cache, CSP et vérifications. Aucune modification du moteur audio ou des widgets.
+
+
+### 2026-12-09 — Interface des examens à distance
+- b44376a : trois workflows réussis ; ecaaf6e : deux workflows réussis. Aucun workflow retourné pour le journal 217ec44.
+- 3fcaf98 et b2f2802 : interface locale repliable, choix du passage et de la consigne sur la sourate déjà chargée, génération/import du texte, partage explicite (Web Share si disponible ou copie manuelle), lecture du bilan et avertissement non authentifié/non chiffré. Traductions FR/EN/TR/DE/AR, RTL arabe, design hérité émeraude/or. Pas d'envoi automatique.
+- 1f5c2e4 : raccordement au démarrage Tilawa existant avec startRemoteAttempt, consigne consommée une fois au démarrage, bilan partageable depuis l'historique seulement pour une séance liée, sans remplacer le moteur ni le microphone ; 53 hashes CSP vérifiés. Deux workflows réussis et six en cours au contrôle.
+- a3748ef : cache shell v47, nouveau module inclus hors connexion (Android Gradle inclut les modules racine *.mjs). 7f20524 : parcours navigateur avec fixture Tilawa, création/import, masquage, arrêt, partage et lecture du bilan. Résultats CI non encore connus.
+- Limites : consigne sélectionnée en mémoire, à réimporter après rechargement ; la sourate correspondante doit être chargée avant import. Aucun chiffrement, signature, serveur ou vérification d'identité ; la fonctionnalité est un échange asynchrone de texte, pas un examen en visioconférence. Partage natif et fonctionnement physique Android non validés.
+- Suite : vérifier CI et corriger les anomalies, tester cinq langues à 320 px et hors connexion, persister les consignes si nécessaire avec contrôle de confidentialité, étudier chiffrement authentifié et procédure de confiance, puis validation sur deux appareils. Pas de fusion. Widgets et moteur média inchangés.
+
+### 2026-12-09 — Chiffrement facultatif des examens
+- Huit workflows de 1f5c2e4, six de a3748ef, trois de 7f20524 et régression 8d998e1 réussis. Une révision intermédiaire f38d420 contenait déjà le module AES-256-GCM et ses traductions ; deux workflows réussis. Création redondante refusée par GitHub, fichier existant conservé.
+- 6a1cc1f : raccordement de la clé aléatoire 256 bits à l'interface, chiffrement et déchiffrement des consignes et bilans, clé non persistée, effacement à la sortie, contrôle des opérations concurrentes. Sans clé, échange en clair explicitement indiqué. 0d19cf7 : cache v48. df49caa : test navigateur de clé correcte/incorrecte et absence de clé dans le paquet.
+- CI des nouveaux commits à confirmer. Limites : identité non authentifiée, clé à transmettre séparément, aucune preuve de résultat honnête ; partage natif et deux appareils à tester. Vérifier également focus du texte après opération asynchrone et absence de rétrogradation involontaire vers le clair. Pas de fusion ; Tilawa, microphone, Media3 et widgets inchangés.
+
+
+### 2026-12-09 — Prévention des exports accidentels en clair
+- 6a1cc1f, df49caa et bf0de96 : tous les workflows déclenchés réussis. 0d19cf7 : cinq réussis, job Android compilation réussi mais media-device 48332580490 bloqué avant instrumentation par Maven HTTP 429 (kotlin-bom 1.8.0). Relance du job défaillant demandée ; en cours.
+- a615ea8 : attribut encrypted facultatif associé à la consigne et conservé dans la séance/historique, contrôle de correspondance. 3a713f7 : import de consigne protégée en clair refusé, export du bilan et import de résultat protégés refusés sans enveloppe/clé appropriée, création transactionnelle, sélection du texte après opération. c7c0bfd : avertissement cinq langues.
+- bc56cf1 : bouton générique d'export texte masqué pour les nouveaux résultats protégés ; 53 signatures CSP vérifiées. 261bc10 : ouverture du panneau de partage et effacement du texte ancien avant export.
+- aaca05e et b0bf6ab : tests de persistance et de refus de partage en clair lorsque la clé a été effacée, puis partage chiffré avec clé. 87d78e7 : cache v49.
+- CI nouveaux commits à confirmer. Limites : anciens résultats créés sans attribut encrypted ne sont pas rétroactivement identifiables ; historique local et sauvegardes distincts du chiffrement des échanges ; clé non persistée, identité non authentifiée. Pas de preuve anti-triche ni de validation physique. Pas de fusion. Suite : vérifier CI, revoir ergonomie/mobile/RTL, tester échanges réels et examiner la sauvegarde privée.
+
+
+### 2026-12-09 — Ergonomie mobile des examens à distance
+- bc56cf1 : huit workflows réussis. b0bf6ab : trois réussis, journal 2da7111 : régression réussie. Relance Android 48332580490 réussie (deux jobs).
+- Cache v49 87d78e7 : cinq workflows réussis, media-device du run 48348603532 réussi ; compilation Android bloquée par HTTP 429 Maven kotlin-bom 1.8.0. Relance du job défaillant demandée, sans modifier Media3 ou dépendances.
+- aba91f1 : douze nouvelles clés de traduction FR/EN/TR/DE/AR. dfc5632 : groupes enseignant, échange sécurisé, élève, bilan ; cibles tactiles 44 px, grilles adaptatives, indication de la sourate, copie explicite avec fallback sélection manuelle. edfd92a : groupes accessibles, direction RTL/LTR et rafraîchissement du statut de la sourate.
+- 9569ed2 : tests navigateur à 320 px dans les cinq langues, direction des clés et taille des boutons, copie manuelle en cas de refus du presse-papiers. 14f47de : cache v50. Nouveaux tests en cours, non encore validés.
+- Pas de fusion. Chiffrement d'échange et garde-fous précédents conservés, pas de modification de Tilawa/microphone/Media3/widgets. Identité des participants non authentifiée ; consigne active non persistée ; pas encore de validation physique. Suite : vérifier CI, corriger tout débordement constaté, examiner sauvegarde privée et persistance volontaire des consignes, puis test réel sur deux appareils.
+
+
+### 2026-12-09 — Reprise volontaire d'une consigne à distance
+- Relance cache v49 48348603532 : les deux jobs Android et media-device sont réussis. Refonte mobile déjà présente sur f3e00ed (régression réussie). Tests 9569ed2 : accueil et régression réussis, récitation en cours. Cache v50 : quatre workflows réussis, deux en cours.
+- d2e1481 : API locale explicite de sauvegarde, lecture et suppression d'une consigne, champs autorisés seulement. a3a841b : huit libellés de conservation dans les cinq langues. be0aaaa : boutons de sauvegarde volontaire, reprise et suppression ; validation de la sourate chargée et effacement de la clé lors de la reprise. La consigne locale n'est pas chiffrée, avertissement explicite ; aucun enregistrement automatique ni sauvegarde de la clé.
+- fc9232f et 263fc28 : tests unitaires et navigateur, dont reprise après rechargement et refus de partage protégé sans clé. 361f5ff : cache v51. CI de ces modifications non encore confirmée.
+- Limites : une seule consigne locale, distincte de l'archive privée chiffrée ; les données de passage sont en clair sur l'appareil si l'utilisateur choisit de les conserver. Vérifier la cohérence d'une ancienne consigne sauvegardée si le mode de protection change ensuite, les tests mobiles et la sauvegarde privée. Pas de fusion ni validation physique. Tilawa, microphone, Media3 et widgets non modifiés.
+
+
+### 2026-12-09 — Sauvegarde privée de la récitation et des examens
+- 9569ed2, 14f47de, 263fc28, 361f5ff et 01093de : tous les workflows déclenchés réussis, dont Android v50/v51. Point stable de référence 01093de.
+- dc052b9 : sérialisation canonique et bornée de l'historique de récitation et de la consigne conservée, liste stricte de champs, conservation des notes pédagogiques et du marqueur de protection, rejet d'historique invalide. 675c0c6 : raccordement à la sauvegarde Coran chiffrée existante et validation des entrées avant écriture ; anciennes archives sans ces clés laissent les données existantes intactes.
+- 660601a : avertissement sur le contenu des archives dans les cinq langues, y compris les notes et l'exclusion des clés d'échange. 7f31de4 : tests de chiffrement/restauration, mauvais mot de passe, absence de champs secrets, compatibilité ancienne et rejet sans écriture partielle. 82f908c : cache v52.
+- CI de ces commits à confirmer. Limites : archive chiffrée avec mot de passe existant, mais historique/consigne restaurés en clair localement ; notes libres incluses et susceptibles de contenir des informations personnelles saisies par l'utilisateur. Clé d'échange non sauvegardée en tant que champ. Taille maximale de l'archive inchangée (500 Ko de données utiles), échec explicite si dépassée. Pas de migration automatique ni de fusion. Vérifier les tests et la cohérence du marqueur de protection lors d'une nouvelle exportation de consigne, puis validation sur deux appareils. Tilawa, microphone, Media3 et widgets inchangés.
+
+
+### 2026-12-09 — Derniers contrôles de cohérence des examens
+- 7f31de4 : tests de sauvegarde et régression réussis ; abfd656 : régression réussie. Cache v52 82f908c : cinq workflows réussis, APK compilé, mais test instrumenté EventRemindersTest en échec (assertion sans détail) dans 48359945061. Les tests de lecture média n'ont pas signalé d'échec. Relance du job défaillant demandée ; résultat encore en cours.
+- d1fcfcb : test Android des notifications plus diagnostique, attente de fin de commande de permission, interrogation bornée de notification réellement visible et contrôle du marqueur de livraison ; vérification anti-duplication maintenue. Aucun changement de la logique native des rappels.
+- 5849f89 : le passage d'une consigne en clair à une consigne protégée génère un nouvel identifiant. Les bilans et la consigne locale éventuellement sauvegardée restent associés à l'ancien examen, sans modification silencieuse. 005fdab : message explicite FR/EN/TR/DE/AR. ca1ab25 : test navigateur de changement d'identifiant et conservation du brouillon original. 7d5e266 : cache v53.
+- CI des nouveaux commits à confirmer ; pas de fusion. Vérifier en priorité les résultats Android, puis validation sur deux appareils, échange chiffré consigne/bilan, restauration de sauvegarde, lecture hors ligne, et parcours mémoire/examen. Ne pas annoncer une validation physique ni une authentification des participants. Aucun changement des widgets, de Tilawa ou de Media3.
+
+
+### 2026-12-09 — Candidat V53 et recette physique
+- d1fcfcb : huit workflows réussis. ca1ab25 : trois réussis. 7d5e266 : six réussis dont Android 48361483428. 2cf4adc : régression réussie. Relance Android V52 48359945061 : deux jobs réussis.
+- Artefact Android debug V53 vérifié dans GitHub : deen-one-android-debug, ID 16312382034, non expiré. Téléchargement via https://github.com/demirerol35-max/Denn-one/actions/runs/48361483428 ; pas de publication Play Store.
+- Comparaison avec review/quran-reader-v1 : 54 commits d'avance, aucun retard, 14 fichiers modifiés/ajoutés, avant la documentation de recette. Aucun changement de code natif Media3 ni de widgets.
+- a733bc0 : docs/remote-exams-validation.md, procédure d'installation prudente, liste de recette réelle sur deux appareils et critères de fusion. PR brouillon #22 ouverte vers review/quran-reader-v1 : https://github.com/demirerol35-max/Denn-one/pull/22. Aucune fusion.
+- Reste : recette utilisateur réelle (microphone, écoute verrouillée/Bluetooth, échange entre deux appareils, restauration et notifications). Ne pas assimiler les fixtures à un test physique, ni le chiffrement à une authentification. Suite : après validation, fusion contrôlée ; les autres rubriques peuvent être préparées sur des branches séparées sans toucher au candidat V53.
