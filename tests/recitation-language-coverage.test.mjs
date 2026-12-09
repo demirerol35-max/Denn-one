@@ -18,3 +18,13 @@ test('recitation dictionary covers all five supported languages', () => {
 test('unsupported language falls back to French', () => {
   assert.equal(t('ready', {}, 'unknown'), t('ready', {}, 'fr'));
 });
+
+import { READER_WORDS } from '../quran-reader-i18n.mjs';
+test('Quran reader dictionaries have identical keys and nonempty translations',()=>{
+ assert.deepEqual(Object.keys(READER_WORDS).sort(),[...LANGUAGES].sort());
+ const keys=Object.keys(READER_WORDS.fr).sort();
+ for(const lang of LANGUAGES){
+  assert.deepEqual(Object.keys(READER_WORDS[lang]).sort(),keys,lang);
+  for(const key of keys){const value=READER_WORDS[lang][key];assert.equal(typeof value,'string',`${lang}/${key}`);assert.ok(value.trim(),`${lang}/${key}`);if(lang==='ar')assert.match(value,/\p{Script=Arabic}/u,`${lang}/${key}`);}
+ }
+});
