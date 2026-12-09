@@ -1,6 +1,18 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ remoteTeacherSpace: ["Espace enseignant","Teacher area","Öğretmen alanı","Lehrkraftbereich","مساحة المعلم"],
+ remoteStudentSpace: ["Espace élève","Student area","Öğrenci alanı","Lernbereich","مساحة الطالب"],
+ remoteExchangeSpace: ["Échange sécurisé","Secure exchange","Güvenli paylaşım","Sicherer Austausch","تبادل آمن"],
+ remoteResultSpace: ["Bilan et suivi","Result and review","Sonuç ve takip","Ergebnis und Verlauf","النتيجة والمتابعة"],
+ remoteLoadedSurah: ["Sourate sélectionnée : {n}","Selected surah: {n}","Seçili sure: {n}","Ausgewählte Sure: {n}","السورة المحددة: {n}"],
+ remoteChooseSurah: ["Sélectionne et charge d’abord la sourate dans le lecteur de récitation.","First select and load the surah in the recitation reader.","Önce tilavet okuyucusunda sureyi seç ve yükle.","Wähle und lade zuerst die Sure im Rezitationsleser.","اختر السورة وحمّلها أولاً في قارئ التلاوة."],
+ remoteTeacherHelp: ["Choisis le passage et le type de consigne, puis crée et partage l’examen.","Choose the passage and prompt, then create and share the exam.","Bölümü ve görev türünü seç, ardından sınavı oluştur ve paylaş.","Wähle Abschnitt und Aufgabentyp, erstelle und teile dann die Prüfung.","اختر المقطع ونوع المهمة ثم أنشئ الاختبار وشاركه."],
+ remoteStudentHelp: ["Colle le texte reçu dans la zone d’échange, importe la consigne et démarre.","Paste the received text into the exchange box, import the assignment and start.","Gelen metni paylaşım alanına yapıştır, görevi içe aktar ve başlat.","Füge den erhaltenen Text in das Austauschfeld ein, importiere die Aufgabe und starte.","ألصق النص المستلم في حقل التبادل ثم استورد المهمة وابدأ."],
+ remoteCopyText: ["Copier le texte","Copy text","Metni kopyala","Text kopieren","نسخ النص"],
+ remoteCopied: ["Texte copié.","Text copied.","Metin kopyalandı.","Text kopiert.","تم نسخ النص."],
+ remoteSelectText: ["Texte sélectionné : copie-le manuellement.","Text selected: copy it manually.","Metin seçildi: elle kopyala.","Text markiert: manuell kopieren.","تم تحديد النص: انسخه يدويًا."],
+ remoteNoAssignment: ["Aucune consigne active.","No active assignment.","Etkin görev yok.","Keine aktive Aufgabe.","لا توجد مهمة نشطة."],
  remoteProtectionRequired: ["Cet examen exige un échange chiffré. Saisis la clé secrète pour partager ou consulter le bilan.","This exam requires encrypted exchange. Enter the secret key to share or view the result.","Bu sınav şifreli paylaşım gerektirir. Sonucu paylaşmak veya görmek için gizli anahtarı gir.","Diese Prüfung erfordert verschlüsselten Austausch. Gib zum Teilen oder Anzeigen des Ergebnisses den geheimen Schlüssel ein.","يتطلب هذا الاختبار تبادلاً مشفرًا. أدخل المفتاح السري لمشاركة النتيجة أو عرضها."],
  remoteKey: ["Clé secrète (64 caractères hexadécimaux)","Secret key (64 hexadecimal characters)","Gizli anahtar (64 onaltılık karakter)","Geheimer Schlüssel (64 Hexadezimalzeichen)","المفتاح السري (64 رمزًا سداسيًا عشريًا)"],
  remoteGenerateKey: ["Générer une clé secrète","Generate secret key","Gizli anahtar oluştur","Geheimen Schlüssel erzeugen","إنشاء مفتاح سري"],
