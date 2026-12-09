@@ -1,6 +1,14 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ remoteDraftSave: ["Conserver la consigne sur cet appareil","Keep assignment on this device","Görevi bu cihazda sakla","Aufgabe auf diesem Gerät speichern","حفظ المهمة على هذا الجهاز"],
+ remoteDraftRestore: ["Reprendre la consigne conservée","Resume saved assignment","Saklanan göreve dön","Gespeicherte Aufgabe fortsetzen","استئناف المهمة المحفوظة"],
+ remoteDraftDelete: ["Effacer la consigne conservée","Delete saved assignment","Saklanan görevi sil","Gespeicherte Aufgabe löschen","حذف المهمة المحفوظة"],
+ remoteDraftHelp: ["Facultatif : le passage et son identifiant seront conservés localement en clair, sans la clé secrète. Évite cette option sur un appareil partagé.","Optional: the passage and its ID will be stored locally unencrypted, without the secret key. Avoid on shared devices.","İsteğe bağlı: bölüm ve kimliği gizli anahtar olmadan cihazda şifresiz saklanır. Ortak cihazlarda kullanma.","Optional: Abschnitt und Kennung werden lokal unverschlüsselt ohne geheimen Schlüssel gespeichert. Auf gemeinsam genutzten Geräten vermeiden.","اختياري: يُحفظ المقطع ومعرّفه محليًا دون تشفير أو مفتاح سري. تجنب ذلك على الأجهزة المشتركة."],
+ remoteDraftSaved: ["Consigne conservée sur cet appareil.","Assignment saved on this device.","Görev bu cihazda saklandı.","Aufgabe auf diesem Gerät gespeichert.","تم حفظ المهمة على هذا الجهاز."],
+ remoteDraftDeleted: ["Consigne conservée effacée.","Saved assignment deleted.","Saklanan görev silindi.","Gespeicherte Aufgabe gelöscht.","تم حذف المهمة المحفوظة."],
+ remoteDraftAvailable: ["Une consigne est conservée pour la sourate {n}.","An assignment is saved for surah {n}.","{n} numaralı sure için görev saklandı.","Eine Aufgabe für Sure {n} ist gespeichert.","توجد مهمة محفوظة للسورة {n}."],
+ remoteDraftFailed: ["Impossible d’accéder à la consigne conservée.","Unable to access the saved assignment.","Saklanan göreve erişilemiyor.","Auf die gespeicherte Aufgabe kann nicht zugegriffen werden.","تعذر الوصول إلى المهمة المحفوظة."],
  remoteTeacherSpace: ["Espace enseignant","Teacher area","Öğretmen alanı","Lehrkraftbereich","مساحة المعلم"],
  remoteStudentSpace: ["Espace élève","Student area","Öğrenci alanı","Lernbereich","مساحة الطالب"],
  remoteExchangeSpace: ["Échange sécurisé","Secure exchange","Güvenli paylaşım","Sicherer Austausch","تبادل آمن"],
