@@ -205,7 +205,7 @@ test('editorial news refresh updates and withdraws articles without reloading th
  const panel=page.locator('#deen-discover'),refresh=panel.locator('.discover-refresh');
  await panel.locator('.discover-news summary').click();
  await expect(refresh).toBeEnabled();
- const seed=require('../data/discover-news.json');
+ const seed=await page.evaluate(async()=>({version:1,revision:1,updated:'2026-12-09',items:(await import('./discover-content.mjs')).NEWS}));
  let next={...seed,revision:2,items:[seed.items[1]]};
  let offline=false;
  await page.route('**/data/discover-news.json',route=>offline?route.abort():route.fulfill({json:next}));
