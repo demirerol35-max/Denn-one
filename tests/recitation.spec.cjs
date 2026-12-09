@@ -196,3 +196,27 @@ test('saved protected assignment can be resumed after reload without retaining i
  await page.locator('#deen-remote-draft-delete').click();
  expect(await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'))).toBeNull();
 });
+
+test('encrypting a previously clear assignment creates a distinct exam without changing saved draft',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:undefined,configurable:true}));
+ const panel=page.locator('#deen-remote-exams'),code=page.locator('#deen-remote-code');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-create').click();
+ await expect(page.locator('#deen-remote-draft-save')).toBeEnabled();
+ const original=JSON.parse(await code.inputValue());
+ await page.locator('#deen-remote-draft-save').click();
+ await page.locator('#deen-remote-generate-key').click();
+ const secret=await page.locator('#deen-remote-key').inputValue();
+ await page.locator('#deen-remote-share').click();
+ await expect(panel.locator('[role=status]')).toContainText('Une nouvelle consigne chiffrée');
+ const envelope=await code.inputValue();
+ const protectedAssignment=await page.evaluate(async({envelope,secret})=>{
+  const {decryptRemoteExchange}=await import('/remote-exams-crypto.mjs');
+  return JSON.parse(await decryptRemoteExchange(envelope,secret));
+ },{envelope,secret});
+ expect(protectedAssignment.encrypted).toBe(true);
+ expect(protectedAssignment.assignmentId).not.toBe(original.assignmentId);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-remote-assignment-v1')))).toEqual(original);
+});
