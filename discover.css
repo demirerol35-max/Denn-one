@@ -21,3 +21,5 @@
 .discover-article h3{font-size:1rem;margin:0 0 6px}
 .discover-article p{margin:8px 0}
 @media(prefers-reduced-motion:reduce){.discover-rail{scroll-behavior:auto}}
+
+.discover-nav{flex-wrap:wrap}.discover-auto{flex-basis:100%}.discover-card[data-kind=hadith]{background:linear-gradient(145deg,#244e43,#14342c)}.discover-card[data-kind=culture]{background:linear-gradient(145deg,#3d4837,#223b30)}
