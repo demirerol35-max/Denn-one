@@ -22,7 +22,7 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  const label=make('label',panel,'remoteCode');label.htmlFor='deen-remote-code';
  const code=make('textarea',panel);code.id='deen-remote-code';code.rows=5;code.maxLength=46000;code.spellcheck=false;code.autocapitalize='off';code.dir='ltr';code.style.cssText='width:100%;box-sizing:border-box;overflow-wrap:anywhere';
  const info=make('div',panel);info.setAttribute('role','status');info.style.cssText='overflow-wrap:anywhere';
- let assignment=null,received=null,errorKey=null,pending=false;
+ let assignment=null,received=null,errorKey=null,pending=false,selectAfter=false;
  const promptKeys={start:'startPrompt',continue:'continuePrompt',random:'randomPrompt'};
  function context() {
   const c=getContext();
@@ -37,23 +37,23 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
   info.replaceChildren();
   const line=text=>{const p=make('p',info);p.textContent=text};
   if(errorKey)line(t(errorKey));
-  if(assignment){line(t('challenge',assignment));line(t(promptKeys[assignment.prompt]));}
+  if(assignment){line(t('challenge',assignment));line(t(promptKeys[assignment.prompt]));if(assignment.encrypted)line(t('remoteProtectionRequired'));}
   if(received){line(t('remoteUnverified'));line(t('challenge',received));line(t('progress',{n:received.recognized,total:received.total}));line(t('score',{score:received.score}));for(const e of received.errors)line(e.ayah+':'+e.word+' · '+t(e.errorClass));}
   for(const b of controls.querySelectorAll('button'))b.disabled=pending;share.disabled=pending||!assignment;begin.disabled=pending||!assignment;read.disabled=pending||!assignment;leave.disabled=pending||!assignment;generate.disabled=pending;secret.disabled=pending;code.disabled=pending;
  }
- async function attempt(fn){if(isBusy()||pending)return;pending=true;errorKey=null;render();try{await fn()}catch(e){errorKey=['invalidAssignment','invalidExchange','invalidRemoteResult','randomUnavailable','invalidRange','continueRange','invalidRemoteKey','remoteDecryptFailed'].includes(e?.message)?e.message:'invalidExchange'}finally{pending=false;render()}}
- async function outgoing(raw){return secret.value?encryptRemoteExchange(raw,secret.value):raw}
- async function incoming(raw){return isEncryptedRemoteExchange(raw)?decryptRemoteExchange(raw,secret.value):raw}
- function expose(raw){panel.open=true;code.value=raw;code.focus();code.select()}
+ async function attempt(fn){if(isBusy()||pending)return;pending=true;errorKey=null;render();try{await fn()}catch(e){errorKey=['invalidAssignment','invalidExchange','invalidRemoteResult','randomUnavailable','invalidRange','continueRange','invalidRemoteKey','remoteDecryptFailed','remoteProtectionRequired'].includes(e?.message)?e.message:'invalidExchange'}finally{pending=false;render();if(selectAfter){selectAfter=false;code.focus();code.select()}}}
+ async function outgoing(raw,required=false){if(required&&!secret.value)throw Error('remoteProtectionRequired');return secret.value?encryptRemoteExchange(raw,secret.value):raw}
+ async function incoming(raw,required=false){const encrypted=isEncryptedRemoteExchange(raw);if(required&&!encrypted)throw Error('remoteProtectionRequired');return encrypted?decryptRemoteExchange(raw,secret.value):raw}
+ function expose(raw){panel.open=true;code.value=raw;selectAfter=true}
  async function shareText(raw){expose(raw);if(typeof navigator.share==='function'){try{await navigator.share({title:t('remoteTitle'),text:raw})}catch(e){/* text remains available for manual sharing */}}}
- button(controls,'deen-remote-create','remoteTeacher',()=>attempt(async()=>{assignment=createRemoteAssignment({...context(),from:Number(first.value),to:Number(last.value),prompt:prompt.value});received=null;expose(await outgoing(exportRemoteAssignment(assignment)))}));
- button(controls,'deen-remote-import','remoteImport',()=>attempt(async()=>{const c=context();const raw=await incoming(code.value);const a=importRemoteAssignment(raw,c.counts);if(a.surah!==c.surah)throw Error('invalidAssignment');assignment=a;first.value=String(a.from);last.value=String(a.to);prompt.value=a.prompt;received=null}));
- const share=button(controls,'deen-remote-share','remoteExport',()=>attempt(async()=>{await shareText(await outgoing(exportRemoteAssignment(assignment)))}));
+ button(controls,'deen-remote-create','remoteTeacher',()=>attempt(async()=>{const a=createRemoteAssignment({...context(),from:Number(first.value),to:Number(last.value),prompt:prompt.value,encrypted:!!secret.value});const raw=await outgoing(exportRemoteAssignment(a),a.encrypted);assignment=a;received=null;expose(raw)}));
+ button(controls,'deen-remote-import','remoteImport',()=>attempt(async()=>{const c=context(),encrypted=isEncryptedRemoteExchange(code.value);const raw=await incoming(code.value);const a=importRemoteAssignment(raw,c.counts);if(a.surah!==c.surah)throw Error('invalidAssignment');if(a.encrypted&&!encrypted)throw Error('remoteProtectionRequired');assignment=encrypted?{...a,encrypted:true}:a;first.value=String(a.from);last.value=String(a.to);prompt.value=a.prompt;received=null}));
+ const share=button(controls,'deen-remote-share','remoteExport',()=>attempt(async()=>{const a=secret.value?{...assignment,encrypted:true}:assignment;const raw=await outgoing(exportRemoteAssignment(a),a.encrypted);assignment=a;await shareText(raw)}));
  const begin=button(controls,'deen-remote-start','remoteStart',()=>attempt(()=>{countsFor(assignment);onStart({...assignment})}));
- const read=button(controls,'deen-remote-read','remoteReadResult',()=>attempt(async()=>{received=importRemoteResult(await incoming(code.value),assignment,countsFor(assignment))}));
+ const read=button(controls,'deen-remote-read','remoteReadResult',()=>attempt(async()=>{received=importRemoteResult(await incoming(code.value,assignment.encrypted),assignment,countsFor(assignment))}));
  const leave=button(controls,'deen-remote-leave','remoteCancel',()=>attempt(()=>{assignment=null;received=null;code.value='';secret.value='';secret.type='password';toggle.dataset.remoteKey='remoteShowKey'}));
  anchor.before(panel);
  const observer=new MutationObserver(render);observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  render();
- return {shareResult(result){attempt(async()=>{await shareText(await outgoing(exportRemoteResult(result.remoteAssignment,result)))})},panel};
+ return {shareResult(result){attempt(async()=>{await shareText(await outgoing(exportRemoteResult(result.remoteAssignment,result),result.remoteAssignment.encrypted))})},panel};
 }
