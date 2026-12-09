@@ -185,6 +185,7 @@ class MainActivity : Activity() {
                         uri.host == "demirerol35-max.github.io" &&
                         (uri.path == "/Denn-one" || uri.path?.startsWith("/Denn-one/") == true)
                     if (internal) return false
+                    if (LiveVideoPolicy.allows(uri.toString(), request.isForMainFrame, isTrustedPrayerPage())) return false
                     if (request.isForMainFrame) {
                         // Only hand known safe web links to external apps.
                         if (uri.scheme == "https" || uri.scheme == "http") {
