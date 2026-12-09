@@ -130,3 +130,81 @@ export function progression(sessions, now = Date.now()) {
     review: [...review.values()].sort((a,b)=>b.count-a.count || b.lastAt-a.lastAt),
     recent: valid.slice(-7).map(r => ({ id:r.id, score:r.score, endedAt:r.endedAt })) };
 }
+
+
+// Portable, user-initiated remote exam exchange. No identity, audio, transcript,
+// device identifiers, server calls or claims of authenticated teacher identity.
+// These JSON packets are not encrypted or signed.
+const EXCHANGE_MAX = 32768;
+const EXCHANGE_ID = /^[a-f0-9]{32}$/;
+const PROMPTS = ['start','continue','random'];
+function validAssignment(a) {
+  return a && a.version === 1 && a.kind === 'deen-exam-assignment' &&
+    typeof a.assignmentId === 'string' && EXCHANGE_ID.test(a.assignmentId) &&
+    Number.isInteger(a.surah) && a.surah >= 1 && a.surah <= 114 &&
+    Number.isInteger(a.from) && Number.isInteger(a.to) &&
+    a.from >= 1 && a.to >= a.from && a.to <= 286 &&
+    PROMPTS.includes(a.prompt) && (a.prompt !== 'continue' || a.from < a.to);
+}
+function assignmentFields(a) {
+  if (!validAssignment(a)) throw new Error('invalidAssignment');
+  return {version:1,kind:'deen-exam-assignment',assignmentId:a.assignmentId,
+    surah:a.surah,from:a.from,to:a.to,prompt:a.prompt};
+}
+export function createRemoteAssignment({surah,counts,from,to,prompt='start'}, cryptoSource=globalThis.crypto) {
+  if (!PROMPTS.includes(prompt)) throw new Error('invalidAssignment');
+  // Validate against the loaded Quran text without drawing the random starting verse yet.
+  selectPassage({surah,counts,from,to,mode:'teacher',prompt,random:()=>0});
+  if (!cryptoSource?.getRandomValues) throw new Error('randomUnavailable');
+  const bytes=cryptoSource.getRandomValues(new Uint8Array(16));
+  const assignmentId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  return assignmentFields({version:1,kind:'deen-exam-assignment',assignmentId,surah,from,to,prompt});
+}
+function parseExchange(raw) {
+  if (typeof raw !== 'string' || raw.length > EXCHANGE_MAX) throw new Error('invalidExchange');
+  try { return JSON.parse(raw); } catch { throw new Error('invalidExchange'); }
+}
+export function exportRemoteAssignment(assignment) { return JSON.stringify(assignmentFields(assignment)); }
+export function importRemoteAssignment(raw, counts) {
+  const a=assignmentFields(parseExchange(raw));
+  selectPassage({...a,counts,mode:'teacher',random:()=>0});
+  return a;
+}
+function matchingRange(a,r) {
+  return r.surah===a.surah && r.to===a.to &&
+    (a.prompt==='start' ? r.from===a.from && r.cueAyah==null :
+      a.prompt==='continue' ? r.from===a.from+1 && r.cueAyah===a.from :
+      r.from>=a.from && r.from<=a.to && r.cueAyah==null);
+}
+export function exportRemoteResult(assignment,result) {
+  const a=assignmentFields(assignment);
+  if (!isResult(result) || result.mode!=='teacher' || !matchingRange(a,result) || result.score===null)
+    throw new Error('invalidRemoteResult');
+  const errors=result.errors.filter(e=>e.state==='confirmed').map(e=>({
+    ayah:e.location.ayah,word:e.location.word,errorClass:e.errorClass}));
+  const packet={version:1,kind:'deen-exam-result',assignmentId:a.assignmentId,
+    surah:result.surah,from:result.from,to:result.to,cueAyah:result.cueAyah??null,
+    total:result.total,recognized:result.recognized,score:result.score,hints:result.hints,errors};
+  const raw=JSON.stringify(packet);
+  if(raw.length>EXCHANGE_MAX) throw new Error('invalidExchange');
+  return raw;
+}
+export function importRemoteResult(raw,assignment,counts) {
+  const a=assignmentFields(assignment),r=parseExchange(raw);
+  if (!r || r.version!==1 || r.kind!=='deen-exam-result' || r.assignmentId!==a.assignmentId ||
+      !Number.isInteger(r.from) || !matchingRange(a,r) ||
+      !Number.isInteger(r.total) || !Number.isInteger(r.recognized) ||
+      r.recognized<0 || r.recognized>r.total || !Number.isInteger(r.score) || r.score<0 ||
+      r.score>Math.round(100*r.recognized/r.total) || !Number.isInteger(r.hints) || r.hints<0 || r.hints>r.total ||
+      !Array.isArray(r.errors) || r.errors.length>2000) throw new Error('invalidRemoteResult');
+  selectPassage({...a,counts,mode:'teacher',random:()=>0});
+  const total=counts.slice(r.from-1,r.to).reduce((n,v)=>n+v,0);
+  if(r.total!==total || total<1 || !r.errors.every(e=>e && ERROR_CLASSES.includes(e.errorClass) &&
+    validRef({surah:r.surah,ayah:e.ayah,word:e.word},r.surah,counts,r.from,r.to)))
+    throw new Error('invalidRemoteResult');
+  // Deliberately reconstruct an allowlisted record; never import teacher notes,
+  // user metadata or executable markup from the external file.
+  return {version:1,kind:'deen-exam-result',assignmentId:a.assignmentId,surah:r.surah,
+    from:r.from,to:r.to,cueAyah:r.cueAyah??null,total,recognized:r.recognized,score:r.score,
+    hints:r.hints,errors:r.errors.map(e=>({ayah:e.ayah,word:e.word,errorClass:e.errorClass}))};
+}
