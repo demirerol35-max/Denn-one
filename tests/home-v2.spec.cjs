@@ -177,9 +177,10 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  await openHome(page,{now:'2026-12-09T12:00:00Z'});
  const panel=page.locator('#deen-discover');
  await expect(panel).toBeVisible();
- await expect(panel.locator('.discover-card')).toHaveCount(7);
+ await expect(panel.locator('.discover-card')).toHaveCount(8);
  await expect(panel.locator('iframe,video')).toHaveCount(0);
  await expect(panel.locator('.discover-card[data-kind=hadith]')).toHaveCount(1);
+ await expect(panel.locator('.discover-card[data-kind=knowledge]')).toHaveCount(1);
  await expect(panel.locator('.discover-auto')).toHaveAttribute('aria-pressed','false');
  await panel.locator('.discover-auto').click();
  await expect(panel.locator('.discover-auto')).toHaveAttribute('aria-pressed','true');
