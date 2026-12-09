@@ -44,7 +44,7 @@ if(anchor){
    reader.append(link(entry,w('open')));if(!reader.open)reader.showModal();close.focus({preventScroll:true});reader.scrollTop=0;
   }
   const readButton=entry=>{const b=el('button','outline discover-read',w('readArticle'));b.type='button';b.onclick=()=>readArticle(entry,b);return b};
-  const c=card('news',featured?text(featured.title):w('news'),featured?text(featured.summary):w('empty'),featured?newsArtKey(featured.id):'news');if(featured)c.dataset.featured='true';
+  const c=card('news',featured?text(featured.title):w('news'),featured?text(featured.summary):w('empty'),featured?newsArtKey(featured.id):'news');if(featured){c.dataset.featured='true';rail.prepend(c)}
   if(featured)c.append(el('small','discover-featured',w('featured')),el('small','',w('dated')+' '+date(featured.published)+' · '+SOURCES[featured.source].name),readButton(featured));
   const more=el('button','outline',w('more'));more.type='button';more.onclick=()=>{news.open=true;news.scrollIntoView({block:'nearest'})};c.append(more);
   const ev=card('events',w('events'),'');const eventBtn=el('button','outline',w('events'));eventBtn.type='button';eventBtn.onclick=()=>document.querySelector('[data-tab="events"]')?.click();ev.append(eventBtn);
