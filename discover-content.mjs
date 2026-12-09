@@ -5,7 +5,9 @@ export const SOURCES=Object.freeze({
  spa:{name:'Saudi Press Agency',host:'spa.gov.sa'},
  aloula:{name:'Aloula · Saudi Broadcasting Authority',host:'aloula.sba.sa'},
  diyanet:{name:'Diyanet',host:'www.diyanet.gov.tr'},
- quran:{name:'Quran.com',host:'quran.com'}
+ quran:{name:'Quran.com',host:'quran.com'},
+ sunnah:{name:'Sunnah.com',host:'sunnah.com'},
+ unesco:{name:'UNESCO · UN',host:'indico.un.org'}
 });
 const tr=(fr,en,tr,de,ar)=>({fr,en,tr,de,ar});
 export const LABELS=Object.freeze({
@@ -24,9 +26,18 @@ export const LABELS=Object.freeze({
  events:tr('Événements islamiques','Islamic events','İslami etkinlikler','Islamische Ereignisse','المناسبات الإسلامية'),
  next:tr('Suivant','Next','Sonraki','Weiter','التالي'),
  previous:tr('Précédent','Previous','Önceki','Zurück','السابق'),
+ hadith:tr('Hadith du jour','Hadith of the day','Günün hadisi','Hadith des Tages','حديث اليوم'),
+ authentic:tr('Recueil authentique (sahih)','Authentic collection (sahih)','Sahih kaynak','Authentische Sammlung (sahih)','مصدر صحيح'),
+ hadithSummary:tr('Résumé du sens, consulter le texte original.','Summary of meaning; consult the original text.','Anlam özeti; asıl metne bakın.','Sinngemäße Zusammenfassung; Originaltext beachten.','خلاصة المعنى؛ راجع النص الأصلي.'),
+ culture:tr('Découverte culturelle','Cultural discovery','Kültürel keşif','Kulturelle Entdeckung','اكتشاف ثقافي'),
+ autoplayOn:tr('Activer le défilement','Enable rotation','Otomatik geçişi aç','Automatischen Wechsel aktivieren','تفعيل التمرير التلقائي'),
+ autoplayOff:tr('Mettre en pause','Pause rotation','Otomatik geçişi duraklat','Automatischen Wechsel pausieren','إيقاف التمرير مؤقتًا'),
  reflection:tr('Piste de réflexion, pas une traduction littérale.','Reflection prompt, not a literal translation.','Tefekkür önerisi, birebir çeviri değildir.','Denkanstoß, keine wörtliche Übersetzung.','فكرة للتدبر وليست ترجمة حرفية.')
 });
 export const NEWS=Object.freeze([
+ {id:'spa-20261208-quba',source:'spa',url:'https://www.spa.gov.sa/en/N2746299',published:'2026-12-08',eventPeriod:'2026-12-08',checked:'2026-12-09',
+ title:tr('La mosquée de Quba accueille les pèlerins','Quba Mosque welcomes pilgrims','Kuba Camii umrecileri ağırlıyor','Quba-Moschee empfängt Pilger','مسجد قباء يستقبل المعتمرين'),
+ summary:tr('Le 8 décembre, SPA a signalé une forte affluence de visiteurs et de pèlerins de la Omra à la mosquée de Quba, à Médine.','On December 8, SPA reported many visitors and Umrah pilgrims at Quba Mosque in Madinah.','SPA, 8 Aralık’ta Medine’deki Kuba Camii’nde çok sayıda ziyaretçi ve umreci bulunduğunu bildirdi.','Am 8. Dezember berichtete SPA über zahlreiche Besucher und Umra-Pilger in der Quba-Moschee in Medina.','أفادت وكالة الأنباء السعودية في 8 ديسمبر بتوافد أعداد كبيرة من الزوار والمعتمرين إلى مسجد قباء في المدينة المنورة.')},
  {id:'spa-20261202-mosques',source:'spa',url:'https://spa.gov.sa/en/N2741717',published:'2026-12-02',eventPeriod:'2026-Q2',checked:'2026-12-09',
  title:tr('Fréquentation des deux saintes mosquées','Visits to the Two Holy Mosques','İki kutsal camiye ziyaretler','Besuche der beiden heiligen Moscheen','زيارات الحرمين الشريفين'),
  summary:tr('Selon SPA, plus de 130,5 millions de visites de fidèles ont été comptabilisées au deuxième trimestre 2026 dans les deux mosquées.','SPA reports more than 130.5 million worshipper visits to the two mosques in the second quarter of 2026.','SPA, 2026 yılının ikinci çeyreğinde iki camiye 130,5 milyondan fazla ibadet ziyareti bildirildiğini aktarıyor.','Laut SPA wurden im zweiten Quartal 2026 mehr als 130,5 Millionen Besuche von Gläubigen in beiden Moscheen erfasst.','أفادت وكالة الأنباء السعودية بتسجيل أكثر من 130.5 مليون زيارة للمصلين في الحرمين خلال الربع الثاني من عام 2026.')},
@@ -48,3 +59,10 @@ export function localDay(now=new Date()){return [now.getFullYear(),String(now.ge
 function dayNumber(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return NaN;const n=Date.parse(s+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s?n/86400000:NaN}
 export function newsForDay(day=localDay(),items=NEWS){const today=dayNumber(day);return items.filter(x=>safeSourceUrl(x.source,x.url)&&Number.isFinite(dayNumber(x.published))&&dayNumber(x.published)<=today&&dayNumber(x.checked)>=dayNumber(x.published)&&dayNumber(x.checked)<=today&&LANGS.every(l=>x.title?.[l]&&x.summary?.[l])).sort((a,b)=>b.published.localeCompare(a.published)).map(x=>({...x,archived:today-dayNumber(x.published)>14}))}
 export function dailyForDay(day=localDay()){const n=dayNumber(day);return DAILY[Number.isFinite(n)?((n%DAILY.length)+DAILY.length)%DAILY.length:0]}
+
+export const HADITHS=Object.freeze([
+ {id:'bukhari-1',source:'sunnah',url:'https://sunnah.com/bukhari:1',ref:'Sahih al-Bukhari 1',summary:tr('La valeur des actes dépend de l’intention.','The value of deeds depends on intention.','Amellerin değeri niyete bağlıdır.','Der Wert der Taten hängt von der Absicht ab.','قيمة الأعمال مرتبطة بالنية.')},
+ {id:'muslim-2699a',source:'sunnah',url:'https://sunnah.com/muslim:2699a',ref:'Sahih Muslim 2699a',summary:tr('Soulager les difficultés d’autrui est un acte de bienfaisance encouragé.','Helping others through hardship is encouraged.','Başkalarının sıkıntılarını hafifletmek teşvik edilir.','Anderen in Schwierigkeiten zu helfen, wird empfohlen.','تفريج كرب الآخرين من أعمال الخير المرغّب فيها.')}
+]);
+export function hadithForDay(day=localDay()){const n=dayNumber(day);return HADITHS[Number.isFinite(n)?((n%HADITHS.length)+HADITHS.length)%HADITHS.length:0]}
+export const CULTURE=Object.freeze({id:'unesco-arabic-2026',source:'unesco',url:'https://indico.un.org/event/1024479/overview',date:'2026-12-18',title:tr('Journée mondiale de la langue arabe','World Arabic Language Day','Dünya Arapça Günü','Welttag der arabischen Sprache','اليوم العالمي للغة العربية'),summary:tr('L’UNESCO prévoit une célébration le 18 décembre 2026 autour de la diversité culturelle et du dialogue.','UNESCO plans a celebration on December 18, 2026, focusing on cultural diversity and dialogue.','UNESCO, 18 Aralık 2026’da kültürel çeşitlilik ve diyalog temalı bir etkinlik planlıyor.','Die UNESCO plant für den 18. Dezember 2026 eine Feier zu kultureller Vielfalt und Dialog.','تعتزم اليونسكو الاحتفال في 18 ديسمبر 2026 بالتنوع الثقافي والحوار.')});
