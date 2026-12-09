@@ -69,6 +69,16 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun prayerDialogText(fr: String, en: String, tr: String, de: String, ar: String): String {
+        return when (PrayerAlarms.localizedContext(this).resources.configuration.locales[0].language) {
+            "en" -> en
+            "tr" -> tr
+            "de" -> de
+            "ar" -> ar
+            else -> fr
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Create the notification channel before checking its permission state.
@@ -248,10 +258,10 @@ class MainActivity : Activity() {
                         } else if (!reminderDialogOpen) {
                             reminderDialogOpen = true
                             AlertDialog.Builder(this)
-                            .setTitle("Rappels des cinq prières")
-                            .setMessage("Autoriser Deen One à programmer les rappels de prière sur ce téléphone ?")
-                            .setNegativeButton("Non", null)
-                            .setPositiveButton("Autoriser") { _, _ ->
+                            .setTitle(prayerDialogText("Rappels des cinq prières", "Five daily prayer reminders", "Beş vakit namaz hatırlatmaları", "Erinnerungen an die fünf Gebete", "تذكيرات الصلوات الخمس"))
+                            .setMessage(prayerDialogText("Autoriser Deen One à programmer les rappels de prière sur ce téléphone ?", "Allow Deen One to schedule prayer reminders on this phone?", "Deen One bu telefonda namaz hatırlatmaları planlasın mı?", "Darf Deen One Gebetserinnerungen auf diesem Telefon planen?", "هل تسمح لتطبيق Deen One بجدولة تذكيرات الصلاة على هذا الهاتف؟"))
+                            .setNegativeButton(prayerDialogText("Non", "No", "Hayır", "Nein", "لا"), null)
+                            .setPositiveButton(prayerDialogText("Autoriser", "Allow", "İzin ver", "Erlauben", "سماح")) { _, _ ->
                                 if (Build.VERSION.SDK_INT >= 33 &&
                                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                     notificationConsentPending = true
@@ -321,7 +331,7 @@ class MainActivity : Activity() {
                             "de" -> arrayOf("Benachrichtigungstest", "Dies ist ein Test, keine Gebetszeit.", "Benachrichtigungen deaktiviert")
                             "ar" -> arrayOf("اختبار الإشعار", "هذا اختبار وليس وقت الصلاة.", "الإشعارات معطلة")
                             "en" -> arrayOf("Reminder test", "This is a test, not a prayer time.", "Notifications disabled")
-                            else -> arrayOf("Test du rappel", "Ceci est un test, pas une heure de prière.", "Notifications désactivées")
+                            else -> arrayOf("Test du rappel", "Ceci est un test, pas une heure de prière.", prayerDialogText("Notifications désactivées", "Notifications disabled", "Bildirimler kapalı", "Benachrichtigungen deaktiviert", "الإشعارات معطلة"))
                         }
                         if (!PrayerAlarms.notificationsAllowed(this)) {
                             AlertDialog.Builder(this).setMessage(words[2]).setPositiveButton("OK", null).show()
@@ -653,12 +663,12 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
         if (prefs.getBoolean("notification_onboarding_shown", false)) return
         AlertDialog.Builder(this)
-            .setTitle("Notifications des cinq prières")
-            .setMessage("Veux-tu recevoir les rappels des cinq prières, même lorsque Deen One est fermée ? Android va te demander l'autorisation des notifications.")
-            .setNegativeButton("Plus tard") { _, _ ->
+            .setTitle(prayerDialogText("Notifications des cinq prières", "Five daily prayer notifications", "Beş vakit namaz bildirimleri", "Benachrichtigungen für die fünf Gebete", "إشعارات الصلوات الخمس"))
+            .setMessage(prayerDialogText("Veux-tu recevoir les rappels des cinq prières, même lorsque Deen One est fermée ? Android va te demander l'autorisation des notifications.", "Receive reminders for the five prayers even when Deen One is closed? Android will ask for notification permission.", "Deen One kapalıyken de beş vakit namaz hatırlatmaları almak ister misin? Android bildirim izni isteyecek.", "Möchtest du auch bei geschlossener App Gebetserinnerungen erhalten? Android fragt nach der Benachrichtigungsberechtigung.", "هل تريد تلقي تذكيرات الصلوات الخمس حتى عند إغلاق التطبيق؟ سيطلب أندرويد إذن الإشعارات."))
+            .setNegativeButton(prayerDialogText("Plus tard", "Later", "Daha sonra", "Später", "لاحقًا")) { _, _ ->
                 // Keep the onboarding available at the next launch if postponed.
             }
-            .setPositiveButton("Autoriser") { _, _ ->
+            .setPositiveButton(prayerDialogText("Autoriser", "Allow", "İzin ver", "Erlauben", "سماح")) { _, _ ->
                 prefs.edit().putBoolean("notification_onboarding_shown", true).apply()
                 notificationConsentPending = true
                 requestPermissions(
@@ -692,10 +702,10 @@ class MainActivity : Activity() {
 
     private fun showNotificationSettingsDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Notifications désactivées")
-            .setMessage("Les notifications de Deen One sont bloquées. Autorise-les dans les paramètres Android pour recevoir les rappels de prière.")
-            .setNegativeButton("Plus tard", null)
-            .setPositiveButton("Ouvrir les paramètres") { _, _ ->
+            .setTitle(prayerDialogText("Notifications désactivées", "Notifications disabled", "Bildirimler kapalı", "Benachrichtigungen deaktiviert", "الإشعارات معطلة"))
+            .setMessage(prayerDialogText("Les notifications de Deen One sont bloquées. Autorise-les dans les paramètres Android pour recevoir les rappels de prière.", "Deen One notifications are blocked. Allow them in Android settings to receive prayer reminders.", "Deen One bildirimleri engellendi. Namaz hatırlatmaları için Android ayarlarından izin ver.", "Deen One-Benachrichtigungen sind blockiert. Erlaube sie in den Android-Einstellungen.", "إشعارات Deen One محظورة. اسمح بها في إعدادات أندرويد لتلقي تذكيرات الصلاة."))
+            .setNegativeButton(prayerDialogText("Plus tard", "Later", "Daha sonra", "Später", "لاحقًا"), null)
+            .setPositiveButton(prayerDialogText("Ouvrir les paramètres", "Open settings", "Ayarları aç", "Einstellungen öffnen", "فتح الإعدادات")) { _, _ ->
                 runCatching {
                     startActivity(
                         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -709,7 +719,7 @@ class MainActivity : Activity() {
                         )
                     }.onFailure {
                         AlertDialog.Builder(this)
-                            .setMessage("Ouvre les paramètres Android, puis Applications, Deen One et Notifications.")
+                            .setMessage(prayerDialogText("Ouvre les paramètres Android, puis Applications, Deen One et Notifications.", "Open Android settings, then Apps, Deen One and Notifications.", "Android ayarlarında Uygulamalar, Deen One ve Bildirimler bölümünü aç.", "Öffne Android-Einstellungen, dann Apps, Deen One und Benachrichtigungen.", "افتح إعدادات أندرويد ثم التطبيقات وDeen One والإشعارات."))
                             .setPositiveButton("OK", null)
                             .show()
                     }
@@ -722,10 +732,10 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             PrayerAlarms.exactAlarmsAllowed(this)) return
         AlertDialog.Builder(this)
-            .setTitle("Rappels de prière à l'heure")
-            .setMessage("Android limite actuellement les alarmes exactes. Les rappels peuvent arriver en retard. Tu peux autoriser les alarmes et rappels dans les paramètres pour améliorer leur ponctualité.")
-            .setNegativeButton("Plus tard", null)
-            .setPositiveButton("Ouvrir les paramètres") { _, _ ->
+            .setTitle(prayerDialogText("Rappels de prière à l'heure", "On-time prayer reminders", "Zamanında namaz hatırlatmaları", "Pünktliche Gebetserinnerungen", "تذكيرات الصلاة في وقتها"))
+            .setMessage(prayerDialogText("Android limite actuellement les alarmes exactes. Les rappels peuvent arriver en retard. Tu peux autoriser les alarmes et rappels dans les paramètres pour améliorer leur ponctualité.", "Android currently restricts exact alarms. Reminders may arrive late. Allow alarms and reminders in settings to improve punctuality.", "Android kesin alarmları kısıtlıyor. Hatırlatmalar gecikebilir. Ayarlardan alarmlara ve hatırlatıcılara izin verebilirsin.", "Android beschränkt exakte Alarme. Erinnerungen können verspätet sein. Erlaube Alarme und Erinnerungen in den Einstellungen.", "يقيّد أندرويد المنبهات الدقيقة. قد تتأخر التذكيرات. يمكنك السماح بالمنبهات والتذكيرات في الإعدادات."))
+            .setNegativeButton(prayerDialogText("Plus tard", "Later", "Daha sonra", "Später", "لاحقًا"), null)
+            .setPositiveButton(prayerDialogText("Ouvrir les paramètres", "Open settings", "Ayarları aç", "Einstellungen öffnen", "فتح الإعدادات")) { _, _ ->
                 runCatching {
                     startActivity(
                         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
@@ -733,7 +743,7 @@ class MainActivity : Activity() {
                     )
                 }.onFailure {
                     AlertDialog.Builder(this)
-                        .setMessage("Ouvre les paramètres Android, puis autorise les alarmes et rappels pour Deen One.")
+                        .setMessage(prayerDialogText("Ouvre les paramètres Android, puis autorise les alarmes et rappels pour Deen One.", "Open Android settings and allow alarms and reminders for Deen One.", "Android ayarlarını aç ve Deen One için alarmlara ve hatırlatıcılara izin ver.", "Öffne die Android-Einstellungen und erlaube Alarme und Erinnerungen für Deen One.", "افتح إعدادات أندرويد واسمح بالمنبهات والتذكيرات لتطبيق Deen One."))
                         .setPositiveButton("OK", null)
                         .show()
                 }
@@ -772,9 +782,9 @@ class MainActivity : Activity() {
                     offerExactAlarmPermission()
                 } else {
                     AlertDialog.Builder(this)
-                        .setTitle("Notifications non autorisées")
-                        .setMessage("Les rappels de prière restent désactivés. Tu pourras autoriser les notifications de Deen One dans les paramètres Android.")
-                        .setPositiveButton("Compris", null)
+                        .setTitle(prayerDialogText("Notifications non autorisées", "Notifications not permitted", "Bildirim izni verilmedi", "Benachrichtigungen nicht erlaubt", "الإشعارات غير مسموحة"))
+                        .setMessage(prayerDialogText("Les rappels de prière restent désactivés. Tu pourras autoriser les notifications de Deen One dans les paramètres Android.", "Prayer reminders remain disabled. You can allow Deen One notifications in Android settings.", "Namaz hatırlatmaları kapalı kalır. Android ayarlarından Deen One bildirimlerine izin verebilirsin.", "Gebetserinnerungen bleiben deaktiviert. Du kannst Deen One-Benachrichtigungen in den Android-Einstellungen erlauben.", "تبقى تذكيرات الصلاة معطلة. يمكنك السماح بإشعارات Deen One في إعدادات أندرويد."))
+                        .setPositiveButton(prayerDialogText("Compris", "Got it", "Anladım", "Verstanden", "فهمت"), null)
                         .show()
                 }
             }
