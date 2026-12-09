@@ -1,27 +1,33 @@
 import {LABELS,LIVE,SOURCES,localized,safeSourceUrl,localDay,newsForDay,dailyForDay,hadithForDay,CULTURE} from './discover-content.mjs';
+import {readCatalogue,refreshCatalogue} from './discover-news.mjs';
 const home=document.getElementById('home'),anchor=home?.querySelector('.prayer-home');
 if(anchor){
  const root=document.createElement('section');root.id='deen-discover';root.className='deen-discover';root.setAttribute('aria-labelledby','deen-discover-heading');
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
  const heading=el('h2','', '');heading.id='deen-discover-heading';
  const rail=el('div','discover-rail'),nav=el('div','discover-nav'),news=el('details','discover-news'),summary=el('summary'),body=el('div','discover-news-body');
- news.append(summary,body);root.append(heading,rail,nav,news);
+ const refresh=el('button','outline discover-refresh'),feedInfo=el('p','discover-note');refresh.type='button';feedInfo.setAttribute('role','status');
+ news.append(summary,refresh,feedInfo,body);root.append(heading,rail,nav,news);
  // Keep the existing prayer and event sections intact, insert before quick access.
  const quick=home.querySelector('h2.section-title');if(quick)quick.before(root);else anchor.after(root);
  let lastKey='',active=0,auto=false,rotation=null;let inView=false;
+ let storage;try{storage=localStorage}catch{}let catalogue=readCatalogue(storage),feedStatus='initial',pending=false,lastAttempt=-Infinity;
+ function status(){const lang=document.documentElement.lang.split('-')[0],w=k=>localized(LABELS[k],lang);refresh.disabled=pending;refresh.textContent=w(pending?'refreshing':'refresh');const date=catalogue.updated<=localDay()?w('feedDate')+' '+catalogue.updated:'';feedInfo.textContent=[date,feedStatus==='fallback'?w('feedOffline'):''].filter(Boolean).join(' · ')}
+ async function update(force=false){if(pending||(!force&&(document.hidden||Date.now()-lastAttempt<6*60*60*1000)))return;pending=true;lastAttempt=Date.now();status();try{const result=await refreshCatalogue({storage,current:catalogue});feedStatus=result.status;if(result.catalogue!==catalogue){catalogue=result.catalogue;render()}}finally{pending=false;status()}}
+ refresh.onclick=()=>void update(true);
  if(typeof IntersectionObserver==='function')new IntersectionObserver(entries=>{inView=entries[0]?.isIntersecting===true},{threshold:.35}).observe(rail);
  function render(){
-  const lang=document.documentElement.lang.split('-')[0],day=localDay(),key=lang+':'+day;if(key===lastKey)return;lastKey=key;
+  const lang=document.documentElement.lang.split('-')[0],day=localDay(),key=lang+':'+day+':'+catalogue.revision;if(key===lastKey)return;lastKey=key;
   const w=k=>localized(LABELS[k],lang),text=v=>localized(v,lang),date=d=>new Intl.DateTimeFormat(lang||'fr',{calendar:'gregory',timeZone:'UTC',dateStyle:'medium'}).format(new Date(d+'T12:00Z'));
   if(rotation!==null){clearInterval(rotation);rotation=null}active=0;
-  root.dir=lang==='ar'?'rtl':'ltr';heading.textContent=w('heading');summary.textContent=w('more');rail.replaceChildren();nav.replaceChildren();body.replaceChildren();
+  root.dir=lang==='ar'?'rtl':'ltr';heading.textContent=w('heading');summary.textContent=w('more');status();rail.replaceChildren();nav.replaceChildren();body.replaceChildren();
   const link=(entry,label)=>{const a=el('a','discover-link',label);const url=safeSourceUrl(entry.source,entry.url);if(url){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}return a};
   const card=(kind,title,desc)=>{const a=el('article','discover-card');a.dataset.kind=kind;a.append(el('small','discover-kicker',kind==='live'?w('live'):w(kind)),el('h3','',title),el('p','',desc));rail.append(a);return a};
   for(const entry of LIVE){const c=card('live',text(entry.title),text(entry.channel));c.append(el('small','',SOURCES[entry.source].name),link(entry,w('watch')),el('small','discover-note',w('external')))}
   const daily=dailyForDay(day),d=card('daily',daily.ref,text(daily.summary));d.append(el('small','discover-note',w('reflection')),link(daily,w('open')));
   const hadith=hadithForDay(day),h=card('hadith',hadith.ref,text(hadith.summary));h.append(el('small','',w('authentic')),el('small','discover-note',w('hadithSummary')),link(hadith,w('open')));
   if(day<=CULTURE.date){const culture=card('culture',text(CULTURE.title),text(CULTURE.summary));culture.append(el('small','',date(CULTURE.date)+' · '+SOURCES[CULTURE.source].name),link(CULTURE,w('open')))}
-  const items=newsForDay(day),recent=items.filter(x=>!x.archived);
+  const items=newsForDay(day,catalogue.items),recent=items.filter(x=>!x.archived);
   const c=card('news',recent.length?text(recent[0].title):w('news'),recent.length?text(recent[0].summary):w('empty'));
   if(recent.length)c.append(el('small','',w('dated')+' '+date(recent[0].published)+' · '+SOURCES[recent[0].source].name),link(recent[0],w('open')));
   const more=el('button','outline',w('more'));more.type='button';more.onclick=()=>{news.open=true;news.scrollIntoView({block:'nearest'})};c.append(more);
@@ -39,5 +45,5 @@ if(anchor){
   rotation=setInterval(()=>{if(!auto||!inView||document.hidden||home.hidden||news.open||root.matches(':hover')||root.contains(document.activeElement)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;move(active===rail.children.length-1?-active:1)},9000);
   rail.onscroll=()=>{const rect=rail.getBoundingClientRect(),edge=lang==='ar'?rect.right:rect.left;let best=Infinity,index=0;[...rail.children].forEach((child,i)=>{const box=child.getBoundingClientRect(),dist=Math.abs((lang==='ar'?box.right:box.left)-edge);if(dist<best){best=dist;index=i}});active=index;controls()};
  }
- render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('deen-local-day-changed',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});setInterval(render,60000);
+ render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('deen-local-day-changed',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();void update()}});window.addEventListener('online',()=>void update(true));setInterval(()=>{render();void update()},60000);void update();
 }
