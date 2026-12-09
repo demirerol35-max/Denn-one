@@ -239,6 +239,7 @@ class MainActivity : Activity() {
                         if (lang !in listOf("fr", "en", "tr", "de", "ar")) false else {
                             getSharedPreferences("deen_native_prayers", MODE_PRIVATE).edit().putString("notification_language", lang).apply()
                             PrayerAlarms.ensureChannel(this)
+                            PrayerWidget.refresh(this)
                             true
                         }
                     }
