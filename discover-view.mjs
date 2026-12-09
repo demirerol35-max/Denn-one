@@ -1,4 +1,4 @@
-import {LABELS,LIVE,SOURCES,localized,safeSourceUrl,localDay,newsForDay,dailyForDay,hadithForDay,CULTURE} from './discover-content.mjs';
+import {LABELS,LIVE,SOURCES,localized,safeSourceUrl,localDay,newsForDay,dailyForDay,hadithForDay,knowledgeForDay,CULTURE} from './discover-content.mjs';
 import {readCatalogue,refreshCatalogue} from './discover-news.mjs';
 const home=document.getElementById('home'),anchor=home?.querySelector('.prayer-home');
 if(anchor){
@@ -26,6 +26,7 @@ if(anchor){
   for(const entry of LIVE){const c=card('live',text(entry.title),text(entry.channel));c.append(el('small','',SOURCES[entry.source].name),link(entry,w('watch')),el('small','discover-note',w('external')))}
   const daily=dailyForDay(day),d=card('daily',daily.ref,text(daily.summary));d.append(el('small','discover-note',w('reflection')),link(daily,w('open')));
   const hadith=hadithForDay(day),h=card('hadith',hadith.ref,text(hadith.summary));h.append(el('small','',w('authentic')),el('small','discover-note',w('hadithSummary')),link(hadith,w('open')));
+  const fact=knowledgeForDay(day),k=card('knowledge',text(fact.title),text(fact.summary));k.append(el('small','',SOURCES[fact.source].name),link(fact,w('open')));
   if(day<=CULTURE.date){const culture=card('culture',text(CULTURE.title),text(CULTURE.summary));culture.append(el('small','',date(CULTURE.date)+' · '+SOURCES[CULTURE.source].name),link(CULTURE,w('open')))}
   const items=newsForDay(day,catalogue.items),recent=items.filter(x=>!x.archived);
   const c=card('news',recent.length?text(recent[0].title):w('news'),recent.length?text(recent[0].summary):w('empty'));
