@@ -177,11 +177,16 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  await openHome(page,{now:'2026-12-09T12:00:00Z'});
  const panel=page.locator('#deen-discover');
  await expect(panel).toBeVisible();
- await expect(panel.locator('.discover-card')).toHaveCount(5);
+ await expect(panel.locator('.discover-card')).toHaveCount(7);
  await expect(panel.locator('iframe,video')).toHaveCount(0);
- await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Fréquentation');
+ await expect(panel.locator('.discover-card[data-kind=hadith]')).toHaveCount(1);
+ await expect(panel.locator('.discover-auto')).toHaveAttribute('aria-pressed','false');
+ await panel.locator('.discover-auto').click();
+ await expect(panel.locator('.discover-auto')).toHaveAttribute('aria-pressed','true');
+ await panel.locator('.discover-auto').click();
+ await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Quba');
  await panel.locator('.discover-news summary').click();
- await expect(panel.locator('.discover-article')).toHaveCount(2);
+ await expect(panel.locator('.discover-article')).toHaveCount(3);
  for(const [lang,title] of [['fr','Découvrir et s’informer'],['en','Discover and stay informed'],['tr','Keşfet ve bilgilen'],['de','Entdecken und informieren'],['ar','اكتشف وتابع الأخبار']]){
   await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
   await expect(panel.locator('h2')).toHaveText(title);
@@ -189,8 +194,8 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  }
  await page.evaluate(()=>{document.documentElement.lang='fr';document.documentElement.dir='ltr'});
- await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
+ await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
  await page.evaluate(()=>window.dispatchEvent(new Event('deen-local-day-changed')));
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
- await expect(panel.locator('.discover-article')).toHaveCount(2);
+ await expect(panel.locator('.discover-article')).toHaveCount(3);
 });
