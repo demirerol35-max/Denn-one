@@ -169,3 +169,30 @@ test('remote exchange copy is explicit and falls back to selected text',async({p
  await expect(panel.locator('[role=status]')).toContainText('Texte sélectionné');
  expect(await code.evaluate(el=>el.selectionEnd-el.selectionStart)).toBe('sample exchange text'.length);
 });
+
+test('saved protected assignment can be resumed after reload without retaining its key',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-remote-exams'),secret=page.locator('#deen-remote-key');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-generate-key').click();
+ const key=await secret.inputValue();
+ await page.locator('#deen-remote-create').click();
+ await expect(page.locator('#deen-remote-draft-save')).toBeEnabled();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'))).toBeNull();
+ await page.locator('#deen-remote-draft-save').click();
+ await expect(panel.locator('[role=status]')).toContainText('Consigne conservée sur cet appareil.');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'));
+ expect(JSON.parse(saved).encrypted).toBe(true);expect(saved).not.toContain(key);
+ await page.reload();
+ await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-draft-restore').click();
+ await expect(secret).toHaveValue('');
+ await expect(page.locator('#deen-remote-start')).toBeEnabled();
+ await page.locator('#deen-remote-share').click();
+ await expect(panel.locator('[role=status]')).toContainText('Cet examen exige un échange chiffré');
+ await page.locator('#deen-remote-draft-delete').click();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'))).toBeNull();
+});
