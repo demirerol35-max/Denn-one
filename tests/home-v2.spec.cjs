@@ -187,7 +187,10 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  await panel.locator('.discover-auto').click();
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Quba');
  await panel.locator('.discover-news summary').click();
- await expect(panel.locator('.discover-article')).toHaveCount(3);
+ await expect(panel.locator('.discover-refresh')).toBeEnabled();
+ await expect(panel.locator('.discover-article')).toHaveCount(4);
+ await expect(panel.locator('.discover-article').first()).toContainText('Période concernée');
+ await expect(panel.locator('.discover-article').first()).toContainText('Source consultée le');
  for(const [lang,title] of [['fr','Découvrir et s’informer'],['en','Discover and stay informed'],['tr','Keşfet ve bilgilen'],['de','Entdecken und informieren'],['ar','اكتشف وتابع الأخبار']]){
   await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
   await expect(panel.locator('h2')).toHaveText(title);
@@ -198,7 +201,7 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
  await page.evaluate(()=>window.dispatchEvent(new Event('deen-local-day-changed')));
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
- await expect(panel.locator('.discover-article')).toHaveCount(3);
+ await expect(panel.locator('.discover-article')).toHaveCount(4);
 });
 
 test('editorial news refresh updates and withdraws articles without reloading the app',async({page})=>{
@@ -207,14 +210,14 @@ test('editorial news refresh updates and withdraws articles without reloading th
  await panel.locator('.discover-news summary').click();
  await expect(refresh).toBeEnabled();
  const seed=await page.evaluate(async()=>({version:1,revision:1,updated:'2026-12-09',items:(await import('./discover-content.mjs')).NEWS}));
- let next={...seed,revision:2,items:[seed.items[1]]};
+ let next={...seed,revision:100,items:[seed.items[1]]};
  let offline=false;
  await page.route('**/data/discover-news.json',route=>offline?route.abort():route.fulfill({json:next}));
  await refresh.click();
  await expect(panel.locator('.discover-article')).toHaveCount(1);
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Fréquentation');
  await expect(refresh).toBeEnabled();
- next={...seed,revision:3,items:[]};
+ next={...seed,revision:101,items:[]};
  await refresh.click();
  await expect(panel.locator('.discover-article')).toHaveCount(0);
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
