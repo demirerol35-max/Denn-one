@@ -55,3 +55,14 @@ test('Regaip titles are localized without Turkish leakage', async()=>{
  assert.deepEqual(EVENT_NAMES.regaip,{fr:'Nuit des souhaits',tr:'Regaip Kandili',ar:'ليلة الرغائب',en:'Night of Wishes',de:'Nacht der Wünsche'});
  for(const names of Object.values(EVENT_NAMES)) for(const lang of ['fr','ar','en','de']) assert.doesNotMatch(names[lang],/Kandili|Bayramı|Başlangıcı/u);
 });
+
+
+test('event settings and references follow the selected language',async()=>{
+ const {words,eventContent}=await import('../events-content.mjs');
+ const fr=eventContent({id:'regaip'},'fr');
+ assert.ok(fr.refs.some(r=>r.label==='TDV · Nuit des souhaits'));
+ assert.ok(fr.refs.some(r=>r.label==='Coran 2:201'));
+ assert.match(words('fr').kandil,/nuits commémoratives/);
+ assert.match(eventContent({id:'qadr27'},'fr').body,/Nuit du Destin/);
+ assert.ok(eventContent({id:'regaip'},'tr').refs.some(r=>r.label==='TDV · Regaib Gecesi'));
+});
