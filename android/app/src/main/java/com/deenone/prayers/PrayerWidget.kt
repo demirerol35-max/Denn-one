@@ -79,6 +79,8 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
         }
 
         private fun render(context: Context, manager: AppWidgetManager, id: Int, layout: Int) {
+            val localized = PrayerAlarms.localizedContext(context)
+            val language = localized.resources.configuration.locales[0].language
             val views = RemoteViews(context.packageName, layout)
             val day = PrayerScheduleCoordinator.widgetDay(context)
             val location = PrayerScheduleCoordinator.widgetLocation(context)
@@ -92,12 +94,12 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 Triple("Maghrib", R.string.prayer_maghrib, R.id.widget_maghrib),
                 Triple("Isha", R.string.prayer_isha, R.id.widget_isha)
             )
-            views.setTextViewText(R.id.widget_date, listOfNotNull(location?.city, localDate.toString()).joinToString(" · "))
+            views.setTextViewText(R.id.widget_date, listOfNotNull(location?.city, localDate.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(localized.resources.configuration.locales[0]))).joinToString(" · "))
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) {
                 val next = PrayerScheduleCoordinator.widgetDays(context).flatMap { d -> rows.mapNotNull { (key, label, _) ->
                     d.timings[key]?.let { time -> Triple(label, time, PrayerInstant.epochMillis(d.date, time, d.timezone)) }
                 } }.filter { it.third > now }.minByOrNull { it.third }
-                views.setTextViewText(R.id.widget_next, next?.let { context.getString(it.first) + "  " + it.second } ?: "—")
+                views.setTextViewText(R.id.widget_next, next?.let { localized.getString(it.first) + "  " + it.second } ?: "—")
                 views.setViewVisibility(R.id.widget_countdown, if (next == null) android.view.View.GONE else android.view.View.VISIBLE)
                 if (next != null) {
                     views.setChronometer(R.id.widget_countdown, android.os.SystemClock.elapsedRealtime() + next.third - now, null, true)
@@ -105,7 +107,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 }
             }
             if (layout != R.layout.prayer_widget_next) rows.forEach { (key, label, view) ->
-                views.setTextViewText(view, context.getString(label) + (if ((layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal)) "\n" else "  ") + (day?.timings?.get(key) ?: "—"))
+                views.setTextViewText(view, localized.getString(label) + (if ((layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal)) "\n" else "  ") + (day?.timings?.get(key) ?: "—"))
             }
             views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
                 context, 700, Intent(context, MainActivity::class.java),
@@ -122,10 +124,11 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) textIds.addAll(listOf(R.id.widget_next, R.id.widget_countdown))
             if (layout == R.layout.prayer_widget_royal) {
                 textIds.addAll(listOf(R.id.widget_clock, R.id.widget_hijri, R.id.widget_qibla))
-                views.setTextViewText(R.id.widget_qibla, location?.qibla?.let { "Qibla · " + kotlin.math.round(it).toInt().mod(360) + "° N" } ?: "Qibla · —")
+                val qibla = when (language) { "tr" -> "Kıble"; "ar" -> "القبلة"; "de" -> "Gebetsrichtung"; else -> "Qibla" }
+                views.setTextViewText(R.id.widget_qibla, location?.qibla?.let { qibla + " · " + kotlin.math.round(it).toInt().mod(360) + "°" } ?: "$qibla · —")
                 val hijri = runCatching {
                     val zone = location?.timezone?.let { java.time.ZoneId.of(it) } ?: java.time.ZoneId.systemDefault()
-                    WidgetHijri.format(java.time.LocalDate.now(zone), context.resources.configuration.locales[0].language)
+                    WidgetHijri.format(java.time.LocalDate.now(zone), language)
                 }.getOrNull()
                 views.setTextViewText(R.id.widget_hijri, hijri ?: "—")
                 views.setString(R.id.widget_clock, "setTimeZone", location?.timezone ?: java.time.ZoneId.systemDefault().id)
