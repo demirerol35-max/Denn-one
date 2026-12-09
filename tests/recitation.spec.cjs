@@ -140,3 +140,32 @@ test('protected exam blocks plaintext sharing after key is cleared',async({page}
  await entry.getByRole('button',{name:'Partager le bilan de cet examen'}).click();
  await expect.poll(async()=>{try{return JSON.parse(await code.inputValue()).format}catch{return ''}}).toBe('deen-exam-encrypted');
 });
+
+test('remote exam role groups are translated and fit a narrow mobile viewport',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await openPractice(page);
+ const panel=page.locator('#deen-remote-exams');
+ await panel.locator('summary').click();
+ const locales=[['fr','Espace enseignant','Espace élève'],['en','Teacher area','Student area'],['tr','Öğretmen alanı','Öğrenci alanı'],['de','Lehrkraftbereich','Lernbereich'],['ar','مساحة المعلم','مساحة الطالب']];
+ for(const [lang,teacher,student] of locales){
+  await page.evaluate(lang=>{document.documentElement.lang=lang},lang);
+  await expect(panel.getByRole('group',{name:teacher,exact:true})).toBeVisible();
+  await expect(panel.getByRole('group',{name:student,exact:true})).toBeVisible();
+  await expect(panel).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+  await expect(page.locator('#deen-remote-key')).toHaveAttribute('dir','ltr');
+  const fit=await panel.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)}));
+  expect(fit.scroll).toBeLessThanOrEqual(fit.width+2);
+  expect(fit.buttons.every(h=>h>=44)).toBe(true);
+ }
+});
+test('remote exchange copy is explicit and falls back to selected text',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}},configurable:true}));
+ const panel=page.locator('#deen-remote-exams'),code=page.locator('#deen-remote-code');
+ await panel.locator('summary').click();
+ await expect(page.locator('#deen-remote-copy')).toBeDisabled();
+ await code.fill('sample exchange text');
+ await page.locator('#deen-remote-copy').click();
+ await expect(panel.locator('[role=status]')).toContainText('Texte sélectionné');
+ expect(await code.evaluate(el=>el.selectionEnd-el.selectionStart)).toBe('sample exchange text'.length);
+});
