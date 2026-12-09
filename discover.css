@@ -25,3 +25,5 @@
 .discover-nav{flex-wrap:wrap}.discover-auto{flex-basis:100%}.discover-card[data-kind=hadith]{background:linear-gradient(145deg,#244e43,#14342c)}.discover-card[data-kind=culture]{background:linear-gradient(145deg,#3d4837,#223b30)}
 
 .discover-provenance{display:block;margin-block:4px;font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
+
+.discover-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin-block:12px}.discover-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:.85rem;font-weight:600}.discover-filters input,.discover-filters select{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:8px;color:inherit;background:var(--deen-dialog-bg);border:1px solid #b89a56;border-radius:8px;font:inherit}.discover-article[hidden]{display:none}
