@@ -76,13 +76,13 @@ test('continuation cue remains in the history and is excluded from scoring for b
 });
 
 
-import {createRemoteAssignment,exportRemoteAssignment,importRemoteAssignment,exportRemoteResult,importRemoteResult} from '../recitation-core.mjs';
+import {createRemoteAssignment,exportRemoteAssignment,importRemoteAssignment,exportRemoteResult,importRemoteResult,startRemoteAttempt} from '../recitation-core.mjs';
 const exchangeCounts=[4,2,4,5];
 const fakeCrypto={getRandomValues:b=>b.fill(42)};
 const assignment=(prompt='continue')=>createRemoteAssignment({surah:112,counts:exchangeCounts,from:1,to:3,prompt},fakeCrypto);
 function remoteAttempt(a) {
  const passage=selectPassage({...a,counts:exchangeCounts,mode:'teacher',random:()=>0});
- const attempt=new RecitationAttempt({...passage,counts:exchangeCounts,now:100,id:'private-attempt'});
+ const attempt=startRemoteAttempt(a,exchangeCounts,{random:()=>0,now:100,id:'private-attempt'});
  const word=ref(1,passage.from);
  attempt.position({type:'position',state:'locked',expected:word,observed:[{word}]});
  return attempt.finish('stopped',200);
@@ -112,4 +112,27 @@ test('remote result import rejects mismatched assignments, tampered counts and i
   assert.throws(()=>importRemoteResult(JSON.stringify({...packet,...patch}),a,exchangeCounts));
  assert.throws(()=>exportRemoteResult(a,{...remoteAttempt(a),mode:'exam'}));
  assert.throws(()=>exportRemoteResult(a,{...remoteAttempt(a),score:null}));
+});
+
+
+test('only an attempt bound at start to the exact remote assignment can be exported',()=>{
+ const a=assignment(),r=remoteAttempt(a);
+ const other={...a,assignmentId:'bb'.repeat(16)};
+ const sameRangeButUnbound={...r};delete sameRangeButUnbound.remoteAssignment;
+ assert.throws(()=>exportRemoteResult(a,sameRangeButUnbound));
+ assert.throws(()=>exportRemoteResult(other,r));
+ assert.throws(()=>exportRemoteResult({...a,prompt:'random'},r));
+ assert.throws(()=>new RecitationAttempt({surah:112,counts:exchangeCounts,from:1,to:3,mode:'teacher',assignment:a}));
+ const saved=storage();assert.equal(saveResult(saved,r),true);
+ assert.deepEqual(readHistory(saved)[0].remoteAssignment,a);
+ assert.equal(exportRemoteResult(a,readHistory(saved)[0]),exportRemoteResult(a,r));
+ assert.equal(saveResult(saved,{...r,remoteAssignment:{...a,from:2}}),false);
+});
+test('remote attempt snapshots its consigne and draws random passage once',()=>{
+ const a=assignment('random');let draws=0;
+ const attempt=startRemoteAttempt(a,exchangeCounts,{random:()=>{draws++;return 0.9},now:100,id:'random-attempt'});
+ assert.equal(draws,1);assert.equal(attempt.from,3);
+ a.from=2;
+ assert.equal(attempt.remoteAssignment.from,1);
+ assert.equal(attempt.finish('stopped',200).remoteAssignment.from,1);
 });
