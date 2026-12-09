@@ -162,9 +162,10 @@ test.describe('offline home',()=>{
   });
   await expect.poll(()=>page.evaluate(async()=>{
    const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
-   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css'].map(p=>cache.match('./'+p)))).every(Boolean);
   })).toBe(true);
   const text=await page.locator('#deen-daily-reflection p').innerText();
+  await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
   await context.setOffline(true);await page.reload();
   await expect(page.locator('#deen-daily-reflection p')).toHaveText(text);
   await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
