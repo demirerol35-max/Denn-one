@@ -9,6 +9,7 @@ export const SOURCES=Object.freeze({
  sunnah:{name:'Sunnah.com',host:'sunnah.com'},
  unesco:{name:'UNESCO · UN',host:'indico.un.org'},
  heritage:{name:'UNESCO',host:'ich.unesco.org'},
+ unesconews:{name:'UNESCO',host:'www.unesco.org'},
  worldheritage:{name:'UNESCO',host:'whc.unesco.org'},
  unitednations:{name:'United Nations',host:'www.un.org'}
 });
@@ -22,6 +23,8 @@ export const LABELS=Object.freeze({
  open:tr('Ouvrir la source','Open source','Kaynağı aç','Quelle öffnen','فتح المصدر'),
  watch:tr('Ouvrir le diffuseur','Open broadcaster','Yayıncıyı aç','Sender öffnen','فتح موقع البث'),
  external:tr('Lien externe ; connexion nécessaire. Diffusion selon disponibilité du fournisseur.','External link; internet required. Stream subject to broadcaster availability.','Harici bağlantı; internet gerekir. Yayın, sağlayıcının erişimine bağlıdır.','Externer Link; Internet erforderlich. Übertragung je nach Verfügbarkeit des Anbieters.','رابط خارجي؛ يتطلب الإنترنت. البث حسب توفره لدى المزود.'),
+ period:tr('Période concernée','Period covered','İlgili dönem','Berichtszeitraum','الفترة المعنية'),
+ reviewed:tr('Source consultée le','Source reviewed on','Kaynağın incelendiği tarih','Quelle geprüft am','تاريخ مراجعة المصدر'),
  dated:tr('Publié le','Published','Yayın tarihi','Veröffentlicht am','تاريخ النشر'),
  archive:tr('Archives — pas une actualité récente','Archive — not recent news','Arşiv — güncel haber değil','Archiv — keine aktuelle Nachricht','الأرشيف — ليس خبرًا حديثًا'),
  empty:tr('Aucune actualité récente vérifiée.','No verified recent news.','Doğrulanmış güncel haber yok.','Keine verifizierten aktuellen Nachrichten.','لا توجد أخبار حديثة موثقة.'),
@@ -86,6 +89,7 @@ export function hadithForDay(day=localDay()){const n=dayNumber(day);return HADIT
 export const CULTURE=Object.freeze({id:'unesco-arabic-2026',source:'unesco',url:'https://indico.un.org/event/1024479/overview',date:'2026-12-18',title:tr('Journée mondiale de la langue arabe','World Arabic Language Day','Dünya Arapça Günü','Welttag der arabischen Sprache','اليوم العالمي للغة العربية'),summary:tr('L’UNESCO prévoit une célébration le 18 décembre 2026 autour de la diversité culturelle et du dialogue.','UNESCO plans a celebration on December 18, 2026, focusing on cultural diversity and dialogue.','UNESCO, 18 Aralık 2026’da kültürel çeşitlilik ve diyalog temalı bir etkinlik planlıyor.','Die UNESCO plant für den 18. Dezember 2026 eine Feier zu kultureller Vielfalt und Dialog.','تعتزم اليونسكو الاحتفال في 18 ديسمبر 2026 بالتنوع الثقافي والحوار.')});
 
 export const KNOWLEDGE=Object.freeze([
+ {id:'baklava-heritage',source:'heritage',url:'https://ich.unesco.org/en/RL/artisanal-knowledge-and-cultural-practices-of-pakhlava-baklava-02411',title:tr('Le baklava, un savoir-faire partagé','Baklava, shared craftsmanship','Baklava, ortak bir ustalık','Baklava, gemeinsames Handwerk','البقلاوة، حرفة مشتركة'),summary:tr('En 2026, l’UNESCO a inscrit les pratiques et savoir-faire du pakhlava/baklava présentés par la Turquie et l’Azerbaïdjan au patrimoine culturel immatériel.','In 2026, UNESCO listed the pakhlava/baklava practices and skills nominated by Türkiye and Azerbaijan as intangible cultural heritage.','UNESCO, Türkiye ve Azerbaycan’ın sunduğu pakhlava/baklava bilgi ve uygulamalarını 2026’da somut olmayan kültürel miras listesine aldı.','2026 nahm die UNESCO die von der Türkei und Aserbaidschan vorgeschlagenen Pakhlava-/Baklava-Traditionen in die Liste des immateriellen Kulturerbes auf.','في عام 2026 أدرجت اليونسكو مهارات وممارسات البقلاوة التي رشحتها تركيا وأذربيجان ضمن التراث الثقافي غير المادي.')},
   {
     "id": "arabic-calligraphy",
     "source": "heritage",
