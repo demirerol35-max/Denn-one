@@ -60,3 +60,17 @@ test('translations contain each key and the same placeholders in all five langua
   for(let i=0;i<5;i++){assert.ok(row[i].trim(),key+' '+LANGUAGES[i]);assert.deepEqual(parameters(row[i]),parameters(row[0]),key);assert.ok(t(key,{},LANGUAGES[i]));}
  }
 });
+
+test('continuation cue remains in the history and is excluded from scoring for both exam modes',()=>{
+ for(const mode of ['exam','teacher']){
+  const counts=[4,2,4,5],passage=selectPassage({surah:112,counts,from:1,to:2,mode,prompt:'continue'});
+  const attempt=new RecitationAttempt({...passage,counts,now:100,id:mode});
+  assert.equal(attempt.total,2);
+  assert.equal(attempt.position(event(1)),null);
+  const verse2=word=>({type:'position',state:'locked',expected:ref(word,2),observed:[{word:ref(word,2)}]});
+  attempt.position(verse2(1));attempt.position(verse2(2));
+  const result=attempt.finish('stopped',200),s=storage();
+  assert.equal(result.score,100);assert.equal(result.cueAyah,1);assert.equal(result.from,2);
+  assert.equal(saveResult(s,result),true);assert.equal(readHistory(s)[0].cueAyah,1);
+ }
+});
