@@ -1,0 +1,23 @@
+/* Compact, theme-aware home editorial rail. Native scrolling, no external assets. */
+.deen-discover{margin-block:18px;padding:12px;border:1px solid #b89a5680;border-radius:18px;background:var(--deen-dialog-bg);color:var(--deen-dialog-fg);min-width:0;max-width:100%;box-sizing:border-box}
+.deen-discover h2{font-size:1.15rem;margin:0 0 12px;color:inherit}
+.discover-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;max-width:100%;padding-block:2px 8px;scrollbar-width:thin}
+.discover-card{box-sizing:border-box;flex:0 0 min(100%,320px);scroll-snap-align:start;min-width:0;border:1px solid #b89a56;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(145deg,#134b3d,#0c3028);color:#fff;overflow-wrap:anywhere}
+.discover-card[data-kind=daily]{background:linear-gradient(145deg,#21463b,#182e28)}
+.discover-card[data-kind=news]{background:linear-gradient(145deg,#1d4d47,#103630)}
+.discover-card h3,.discover-card p{margin:0;color:inherit}
+.discover-card h3{font-size:1.1rem;line-height:1.3}
+.discover-card p{font-size:.92rem;line-height:1.45}
+.discover-kicker{color:#ecd49c;font-weight:700;font-size:.78rem}
+.discover-card .discover-note{color:#e0e9e3;font-size:.75rem}
+.discover-card .discover-link{color:#f5dc9e}
+.discover-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+.discover-card button.outline{color:#fff;border-color:#cdb477;background:transparent}
+.discover-nav{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-block:6px 12px}
+.deen-discover button{min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.discover-news{border-top:1px solid #b89a5680;padding-block-start:12px}
+.discover-news summary{font-weight:700;cursor:pointer;min-height:44px;display:list-item;padding-block:10px;box-sizing:border-box}
+.discover-article{border-top:1px solid #b89a5640;padding-block:12px;overflow-wrap:anywhere}
+.discover-article h3{font-size:1rem;margin:0 0 6px}
+.discover-article p{margin:8px 0}
+@media(prefers-reduced-motion:reduce){.discover-rail{scroll-behavior:auto}}
