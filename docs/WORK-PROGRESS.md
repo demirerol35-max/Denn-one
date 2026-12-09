@@ -231,3 +231,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Révision d404ef79011199b3b1873bc088d6dce2fb26e351 : huit workflows push réussis, dont Android 48152678632 après relance (Maven HTTP 429 au premier essai).
 - Correction limitée aux fixtures et assertions du test média; moteur Media3 inchangé. Tests physiques de cette version et validation utilisateur des événements restent à effectuer.
 - Ne pas fusionner avant validation utilisateur. Prochaine évolution proposée : actualités sourcées et directs autorisés, sur branche séparée, avec contrôle éditorial et cinq langues.
+
+
+### 2026-12-09 — Localisation des événements et de l’accueil
+- Titres des événements, options du calendrier, références coraniques et salutations adaptés aux cinq langues. Textes arabes originaux et liens des sources conservés.
+- Tests ciblés ajoutés. Six workflows verts sur 02fce79 ; trois workflows déclenchés et verts sur b3bd152 (Home V2, récitation intelligente, régression complète). Ne pas assimiler ces résultats à huit workflows validés sur une même révision.
+- Cache v43 pour les nouvelles traductions. Audit global, validation Android de cette révision et essais physiques encore nécessaires. Pas de fusion.
