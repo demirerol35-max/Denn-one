@@ -162,11 +162,12 @@ test.describe('offline home',()=>{
   });
   await expect.poll(()=>page.evaluate(async()=>{
    const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
-   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover.css'].map(p=>cache.match('./'+p)))).every(Boolean);
   })).toBe(true);
   const text=await page.locator('#deen-daily-reflection p').innerText();
   await context.setOffline(true);await page.reload();
   await expect(page.locator('#deen-daily-reflection p')).toHaveText(text);
+  await expect(page.locator('#deen-discover .discover-art[data-art=makkah]')).toHaveCount(1);
   await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
   expect(await page.locator('#makkah-digital').evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
  });
@@ -178,6 +179,11 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  const panel=page.locator('#deen-discover');
  await expect(panel).toBeVisible();
  await expect(panel.locator('.discover-card')).toHaveCount(8);
+ await expect(panel.locator('.discover-art')).toHaveCount(8);
+ await expect(panel.locator('.discover-art[data-art=makkah]')).toHaveCount(1);
+ await expect(panel.locator('.discover-art[data-art=madinah]')).toHaveCount(1);
+ await expect(panel.locator('.discover-art[aria-hidden=true]')).toHaveCount(8);
+ await expect(panel.locator('.discover-art image,.discover-art use,.discover-art foreignObject')).toHaveCount(0);
  await expect(panel.locator('iframe,video')).toHaveCount(0);
  await expect(panel.locator('.discover-card[data-kind=hadith]')).toHaveCount(1);
  await expect(panel.locator('.discover-card[data-kind=knowledge]')).toHaveCount(1);
