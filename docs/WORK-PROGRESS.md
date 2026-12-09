@@ -273,3 +273,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - d09de89 : assertions de câblage UI ; 6894b82 : test du score et de la persistance du verset d'amorce dans les deux modes ; a1d849c : cache v46.
 - Sur 7636aa7 : deux workflows réussis, six en cours au moment de ce point. Tests ajoutés non encore confirmés. Vérification navigateur et physique nécessaire ; masquage d'interface local, pas un dispositif anti-triche sécurisé ni un examen à distance authentifié.
 - Suite : vérifier CI, tester les parcours réels commence/continue/aléatoire et le bilan, puis développer le partage à distance explicite et privé. Pas de fusion.
+
+
+### 2026-12-09 — Contrôle de non-régression Android avant partage à distance
+- Huit workflows de 7636aa7 réussis ; tests supplémentaires d09de89 et 6894b82 (trois workflows chacun) réussis. Régression générale du journal 887a1b4 réussie.
+- Sur a1d849c, cinq workflows réussis et Android 48323064187 en échec : compilation applicative réussie, test instrumenté repeatGapCanBePausedAndAdhanInterruptionDoesNotRestartPlayback arrêté sur le délai de démarrage. Le snapshot terminal montre playing=true, reason=gap, duration=4000, position=4001 ; ces valeurs satisfont le prédicat de démarrage. Hypothèse de délai CI, non preuve d'absence de défaut natif.
+- Relance du seul job en échec demandée (succès de la requête ; résultat en attente). 1d4e919 : contrôle de polling effectué aussi au seuil de délai et délai de démarrage froid WebView augmenté de 15 à 30 s, assertions de lecture, pause, reprise et interruption inchangées. Aucun changement de Media3, Bluetooth, Tilawa, microphone ou widgets.
+- Suite : vérifier relance et CI du nouveau commit avant développement du partage privé des résultats et examens à distance. Ne pas fusionner ni déclarer l'APK validé à ce stade.
