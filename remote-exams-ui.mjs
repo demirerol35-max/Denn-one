@@ -10,14 +10,14 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  const make=(tag,parent,key)=>{const el=document.createElement(tag);if(key)el.dataset.remoteKey=key;parent.append(el);return el};
  const heading=make('summary',panel,'remoteTitle');heading.style.cssText='font-size:1.12rem;font-weight:700;cursor:pointer;padding:6px 0';
  const loaded=make('p',panel);loaded.style.cssText='font-weight:600;overflow-wrap:anywhere';
- function section(key){const el=make('section',panel);el.style.cssText='border:1px solid #b89a5666;border-radius:12px;padding:12px;margin:12px 0;min-width:0';const h=make('h3',el,key);h.style.cssText='font-size:1rem;margin:0 0 8px;line-height:1.4';return el}
+ function section(key){const el=make('div',panel);el.setAttribute('role','group');el.style.cssText='border:1px solid #b89a5666;border-radius:12px;padding:12px;margin:12px 0;min-width:0;box-sizing:border-box';const h=make('h3',el,key);h.id='deen-'+key;el.setAttribute('aria-labelledby',h.id);h.style.cssText='font-size:1rem;margin:0 0 8px;line-height:1.4;border-inline-start:3px solid #b89a56;padding-inline-start:8px';return el}
  const teacher=section('remoteTeacherSpace');make('p',teacher,'remoteTeacherHelp');
  const exchange=section('remoteExchangeSpace');
  const student=section('remoteStudentSpace');make('p',student,'remoteStudentHelp');
  const results=section('remoteResultSpace');
  make('p',exchange,'remotePrivacy').className='note';
  const fields=make('div',teacher);fields.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px;margin:8px 0';
- const field=(id,key,type)=>{const wrapper=make('div',fields);const label=make('label',wrapper,key);label.htmlFor=id;const el=make(type==='select'?'select':'input',wrapper);el.id=id;el.style.cssText='width:100%;min-width:0;box-sizing:border-box;min-height:44px';if(type!=='select'){el.type=type;el.min='1';el.max='286';el.step='1'}return el};
+ const field=(id,key,type)=>{const wrapper=make('div',fields);wrapper.style.minWidth='0';const label=make('label',wrapper,key);label.htmlFor=id;const el=make(type==='select'?'select':'input',wrapper);el.id=id;el.style.cssText='width:100%;min-width:0;box-sizing:border-box;min-height:44px';if(type!=='select'){el.type=type;el.min='1';el.max='286';el.step='1'}return el};
  const first=field('deen-remote-first','first','number'),last=field('deen-remote-last','last','number'),prompt=field('deen-remote-prompt','prompt','select');first.value='1';last.value='5';for(const value of ['start','continue','random']){const opt=make('option',prompt,value+'Prompt');opt.value=value}
  const groups=[teacher,exchange,student,results];const actions=parent=>{const el=make('div',parent);el.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:8px 0';return el};const teacherActions=actions(teacher),studentActions=actions(student),resultActions=actions(results),keyActions=actions(exchange);
  const button=(parent,id,key,action)=>{const el=make('button',parent,key);el.id=id;el.type='button';el.className='outline';el.style.cssText='min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:10px 12px';el.addEventListener('click',action);return el};
@@ -28,7 +28,7 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  const label=make('label',exchange,'remoteCode');label.htmlFor='deen-remote-code';
  const code=make('textarea',exchange);code.id='deen-remote-code';code.rows=5;code.maxLength=46000;code.spellcheck=false;code.autocapitalize='off';code.dir='ltr';code.style.cssText='width:100%;box-sizing:border-box;overflow-wrap:anywhere';
  const copy=button(exchange,'deen-remote-copy','remoteCopyText',()=>attempt(async()=>{if(!code.value)return;try{if(!navigator.clipboard?.writeText)throw Error('clipboard');await navigator.clipboard.writeText(code.value);noticeKey='remoteCopied'}catch{selectAfter=true;noticeKey='remoteSelectText'}}));
- const info=make('div',results);info.setAttribute('role','status');info.style.cssText='overflow-wrap:anywhere';
+ const info=make('div',results);info.setAttribute('role','status');info.setAttribute('aria-live','polite');info.style.cssText='overflow-wrap:anywhere';
  let assignment=null,received=null,errorKey=null,pending=false,selectAfter=false,noticeKey=null;
  const promptKeys={start:'startPrompt',continue:'continuePrompt',random:'randomPrompt'};
  function context() {
@@ -63,6 +63,7 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  code.addEventListener('input',()=>{copy.disabled=pending||!code.value});
  panel.addEventListener('toggle',()=>{if(panel.open){try{const c=context();if(!assignment&&Number(last.value)>c.counts.length)last.value=String(c.counts.length)}catch{}render()}});
  document.getElementById('practice-surah')?.addEventListener('change',()=>{loaded.textContent=t('remoteChooseSurah')});
+ const practicePage=document.getElementById('practice-page');if(practicePage)new MutationObserver(()=>{if(panel.open)render()}).observe(practicePage,{childList:true,subtree:true});
  anchor.before(panel);
  const observer=new MutationObserver(render);observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  render();
