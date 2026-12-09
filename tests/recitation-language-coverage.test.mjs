@@ -28,3 +28,11 @@ test('Quran reader dictionaries have identical keys and nonempty translations',(
   for(const key of keys){const value=READER_WORDS[lang][key];assert.equal(typeof value,'string',`${lang}/${key}`);assert.ok(value.trim(),`${lang}/${key}`);if(lang==='ar')assert.match(value,/\p{Script=Arabic}/u,`${lang}/${key}`);}
  }
 });
+
+
+test('recitation translations use Arabic script and contain no stray zero-width spaces',()=>{
+ for(const [key,row] of Object.entries(TEXT)){
+  assert.match(row[4],/\p{Script=Arabic}/u,key);
+  for(const [i,value] of row.entries())assert.doesNotMatch(value,/\u200B/u,`${key}/${LANGUAGES[i]}`);
+ }
+});
