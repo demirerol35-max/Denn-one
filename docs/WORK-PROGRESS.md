@@ -237,3 +237,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Titres des événements, options du calendrier, références coraniques et salutations adaptés aux cinq langues. Textes arabes originaux et liens des sources conservés.
 - Tests ciblés ajoutés. Six workflows verts sur 02fce79 ; trois workflows déclenchés et verts sur b3bd152 (Home V2, récitation intelligente, régression complète). Ne pas assimiler ces résultats à huit workflows validés sur une même révision.
 - Cache v43 pour les nouvelles traductions. Audit global, validation Android de cette révision et essais physiques encore nécessaires. Pas de fusion.
+
+
+### 2026-12-09 — Notifications Android multilingues
+- Couverture des dictionnaires du lecteur Coran : ffc8f56, trois workflows verts.
+- Langue des notifications de prière persistée depuis le WebView de confiance (6f70ca8), dialogues d’autorisation traduits (56e56c2).
+- Huit workflows verts sur 56e56c2 après relance Android 48226110234 (échec initial Maven HTTP 429). Jobs android et media-device réussis.
+- Aucun changement des horaires, de Media3 ou de Tilawa. Vérifier sur appareil la langue des notifications après fermeture et changement de langue, ainsi que les dialogues. Audit global encore ouvert. Pas de fusion.
