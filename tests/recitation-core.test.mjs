@@ -136,3 +136,12 @@ test('remote attempt snapshots its consigne and draws random passage once',()=>{
  assert.equal(attempt.remoteAssignment.from,1);
  assert.equal(attempt.finish('stopped',200).remoteAssignment.from,1);
 });
+
+test('protected assignment survives storage and cannot be relabeled as unprotected on export',()=>{
+ const a={...assignment(),encrypted:true},r=remoteAttempt(a),s=storage();
+ assert.deepEqual(importRemoteAssignment(exportRemoteAssignment(a),exchangeCounts),a);
+ assert.equal(saveResult(s,r),true);
+ assert.equal(readHistory(s)[0].remoteAssignment.encrypted,true);
+ assert.throws(()=>exportRemoteResult({...a,encrypted:false},readHistory(s)[0]));
+ assert.throws(()=>importRemoteAssignment(JSON.stringify({...a,encrypted:'true'}),exchangeCounts));
+});
