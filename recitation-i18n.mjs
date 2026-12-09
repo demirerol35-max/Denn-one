@@ -1,6 +1,7 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ remoteNewProtectedAssignment: ["Une nouvelle consigne chiffrée a été créée. Les anciennes consignes et leurs bilans restent distincts.","A new encrypted assignment was created. Previous assignments and results remain separate.","Yeni şifreli görev oluşturuldu. Önceki görevler ve sonuçlar ayrı kalır.","Eine neue verschlüsselte Aufgabe wurde erstellt. Frühere Aufgaben und Ergebnisse bleiben getrennt.","تم إنشاء مهمة مشفرة جديدة. تبقى المهام والنتائج السابقة منفصلة."],
  remoteDraftSave: ["Conserver la consigne sur cet appareil","Keep assignment on this device","Görevi bu cihazda sakla","Aufgabe auf diesem Gerät speichern","حفظ المهمة على هذا الجهاز"],
  remoteDraftRestore: ["Reprendre la consigne conservée","Resume saved assignment","Saklanan göreve dön","Gespeicherte Aufgabe fortsetzen","استئناف المهمة المحفوظة"],
  remoteDraftDelete: ["Effacer la consigne conservée","Delete saved assignment","Saklanan görevi sil","Gespeicherte Aufgabe löschen","حذف المهمة المحفوظة"],
