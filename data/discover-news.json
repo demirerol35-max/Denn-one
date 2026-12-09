@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 2,
+  "revision": 3,
   "updated": "2026-12-09",
   "items": [
     {
@@ -89,6 +89,28 @@
         "tr": "UNESCO ve Avrupa Birliği, 25 Kasım’da Aden ve Hadramut’ta mirası, iklim uyumunu ve kültürel faaliyetleri desteklemek için 10 milyon avroluk bir program duyurdu.",
         "de": "UNESCO und EU kündigten am 25. November ein Programm über 10 Millionen Euro für Kulturerbe, Klimaanpassung und kulturelle Aktivitäten in Aden und Hadramaut an.",
         "ar": "أعلنت اليونسكو والاتحاد الأوروبي في 25 نوفمبر عن برنامج بقيمة 10 ملايين يورو لدعم التراث والتكيف المناخي والأنشطة الثقافية في عدن وحضرموت."
+      }
+    },
+    {
+      "id": "spa-20261208-quran-museum",
+      "source": "spa",
+      "url": "https://spa.gov.sa/en/w2746363",
+      "published": "2026-12-08",
+      "eventPeriod": "2026-12-08",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "À La Mecque, les premiers supports d’écriture du Coran",
+        "en": "Early Quran writing materials in Makkah",
+        "tr": "Mekke’de Kur’an’ın ilk yazı malzemeleri",
+        "de": "Frühe Schreibmaterialien des Korans in Mekka",
+        "ar": "مواد كتابة القرآن الأولى في مكة"
+      },
+      "summary": {
+        "fr": "Dans le quartier culturel de Hira, le musée du Coran présente des exemples de tablettes en bois et de pièces de selles qui servaient à consigner des versets aux débuts de l’islam. SPA a consacré un article à ces objets le 8 décembre.",
+        "en": "At the Hira Cultural District, the Quran Museum displays examples of wooden tablets and saddle frames used to record verses in early Islam. SPA reported on the exhibits on December 8.",
+        "tr": "Hira Kültür Bölgesi’ndeki Kur’an Müzesi, İslam’ın ilk dönemlerinde ayetleri kaydetmek için kullanılan ahşap levha ve deve semeri parçalarından örnekler sergiliyor. SPA, 8 Aralık’ta bu sergiyi haberleştirdi.",
+        "de": "Das Koranmuseum im Kulturviertel Hira zeigt Beispiele für Holztafeln und Sattelgestelle, die in der Frühzeit des Islams zum Festhalten von Versen dienten. SPA berichtete am 8. Dezember über die Ausstellung.",
+        "ar": "يعرض متحف القرآن الكريم في حي حراء الثقافي نماذج من الألواح الخشبية وأجزاء رحال الإبل التي استُخدمت لتدوين الآيات في صدر الإسلام. وتناولت وكالة الأنباء السعودية هذه المعروضات في 8 ديسمبر."
       }
     }
   ]
