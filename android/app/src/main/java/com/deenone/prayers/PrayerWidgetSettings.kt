@@ -12,7 +12,10 @@ class PrayerWidgetSettings : Activity() {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID || AppWidgetManager.getInstance(this).getAppWidgetInfo(id) == null) { finish(); return }
         val prefs = getSharedPreferences("widget_style", MODE_PRIVATE)
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 32, 32, 32) }
-        val labels = when (resources.configuration.locales[0].language) {
+        val localized = PrayerAlarms.localizedContext(this)
+        val language = localized.resources.configuration.locales[0].language
+        panel.layoutDirection = if (language == "ar") android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR
+        val labels = when (language) {
             "fr" -> listOf("Apparence du widget", "Sombre", "Clair", "Opacité : ", "Enregistrer")
             "tr" -> listOf("Widget görünümü", "Koyu", "Açık", "Opaklık: ", "Kaydet")
             "ar" -> listOf("مظهر الأداة", "داكن", "فاتح", "العتامة: ", "حفظ")
@@ -21,14 +24,15 @@ class PrayerWidgetSettings : Activity() {
         }
         panel.addView(TextView(this).apply { text = labels[0]; textSize = 24f })
         val themes = RadioGroup(this)
-        val red = when (resources.configuration.locales[0].language) {
+        val red = when (language) {
             "fr" -> "Rouge et or"
             "tr" -> "Kırmızı ve altın"
             "ar" -> "أحمر وذهبي"
             "de" -> "Rot und Gold"
             else -> "Red and gold"
         }
-        listOf("Royal", labels[1], labels[2], red).forEachIndexed { index, label ->
+        val royal = when (language) { "fr" -> "Émeraude et or"; "tr" -> "Zümrüt ve altın"; "ar" -> "زمردي وذهبي"; "de" -> "Smaragd und Gold"; else -> "Emerald and gold" }
+        listOf(royal, labels[1], labels[2], red).forEachIndexed { index, label ->
             themes.addView(RadioButton(this).apply { this.id = index + 100; text = label })
         }
         themes.check(prefs.getInt("theme_$id", 0).coerceIn(0, 3) + 100)
@@ -46,7 +50,7 @@ class PrayerWidgetSettings : Activity() {
             "Fajr" to R.string.prayer_fajr, "Dhuhr" to R.string.prayer_dhuhr,
             "Asr" to R.string.prayer_asr, "Maghrib" to R.string.prayer_maghrib,
             "Isha" to R.string.prayer_isha
-        ).joinToString("\n") { (key, res) -> getString(res) + "   " + (day?.timings?.get(key) ?: "—") }
+        ).joinToString("\n") { (key, res) -> localized.getString(res) + "   " + (day?.timings?.get(key) ?: "—") }
         preview.addView(title)
         preview.addView(times)
         fun updateLabel() {
