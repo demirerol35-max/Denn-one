@@ -73,15 +73,24 @@ object PrayerAlarms {
         prayers.forEachIndexed { index, prayer -> alarms.cancel(pending(context, index, prayer)) }
     }
 
+    internal fun localizedContext(context: Context): Context {
+        val language = context.getSharedPreferences("deen_native_prayers", Context.MODE_PRIVATE).getString("notification_language", null)
+        if (language !in listOf("fr", "en", "tr", "de", "ar")) return context
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocale(java.util.Locale.forLanguageTag(language!!))
+        return context.createConfigurationContext(config)
+    }
+
     fun ensureChannel(context: Context) {
+        val localized = localizedContext(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL,
-                context.getString(R.string.prayer_channel_name),
+                localized.getString(R.string.prayer_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = context.getString(R.string.prayer_channel_description)
+                description = localized.getString(R.string.prayer_channel_description)
                 // Defaults apply only on first creation; Android retains user changes.
                 setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
                     android.media.AudioAttributes.Builder()
@@ -164,12 +173,13 @@ object PrayerAlarms {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val localized = localizedContext(context)
         val localizedPrayer = when (prayer) {
-            "Fajr" -> context.getString(R.string.prayer_fajr)
-            "Dhuhr" -> context.getString(R.string.prayer_dhuhr)
-            "Asr" -> context.getString(R.string.prayer_asr)
-            "Maghrib" -> context.getString(R.string.prayer_maghrib)
-            "Isha" -> context.getString(R.string.prayer_isha)
+            "Fajr" -> localized.getString(R.string.prayer_fajr)
+            "Dhuhr" -> localized.getString(R.string.prayer_dhuhr)
+            "Asr" -> localized.getString(R.string.prayer_asr)
+            "Maghrib" -> localized.getString(R.string.prayer_maghrib)
+            "Isha" -> localized.getString(R.string.prayer_isha)
             else -> return
         }
         val mode = PrayerReminderMode.mode(context, prayer)
@@ -185,8 +195,8 @@ object PrayerAlarms {
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.deen_one_notification)
             .setColor(0xFF075D55.toInt())
-            .setContentTitle(context.getString(R.string.prayer_notification_title, localizedPrayer))
-            .setContentText(context.getString(R.string.prayer_notification_body, localizedPrayer))
+            .setContentTitle(localized.getString(R.string.prayer_notification_title, localizedPrayer))
+            .setContentText(localized.getString(R.string.prayer_notification_body, localizedPrayer))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openApp)
             .setAutoCancel(true)
