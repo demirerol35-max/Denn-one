@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "revision": 1,
+  "updated": "2026-12-09",
+  "items": [
+    {
+      "id": "spa-20261208-quba",
+      "source": "spa",
+      "url": "https://www.spa.gov.sa/en/N2746299",
+      "published": "2026-12-08",
+      "eventPeriod": "2026-12-08",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "La mosquée de Quba accueille les pèlerins",
+        "en": "Quba Mosque welcomes pilgrims",
+        "tr": "Kuba Camii umrecileri ağırlıyor",
+        "de": "Quba-Moschee empfängt Pilger",
+        "ar": "مسجد قباء يستقبل المعتمرين"
+      },
+      "summary": {
+        "fr": "Le 8 décembre, SPA a signalé une forte affluence de visiteurs et de pèlerins de la Omra à la mosquée de Quba, à Médine.",
+        "en": "On December 8, SPA reported many visitors and Umrah pilgrims at Quba Mosque in Madinah.",
+        "tr": "SPA, 8 Aralık’ta Medine’deki Kuba Camii’nde çok sayıda ziyaretçi ve umreci bulunduğunu bildirdi.",
+        "de": "Am 8. Dezember berichtete SPA über zahlreiche Besucher und Umra-Pilger in der Quba-Moschee in Medina.",
+        "ar": "أفادت وكالة الأنباء السعودية في 8 ديسمبر بتوافد أعداد كبيرة من الزوار والمعتمرين إلى مسجد قباء في المدينة المنورة."
+      }
+    },
+    {
+      "id": "spa-20261202-mosques",
+      "source": "spa",
+      "url": "https://spa.gov.sa/en/N2741717",
+      "published": "2026-12-02",
+      "eventPeriod": "2026-Q2",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "Fréquentation des deux saintes mosquées",
+        "en": "Visits to the Two Holy Mosques",
+        "tr": "İki kutsal camiye ziyaretler",
+        "de": "Besuche der beiden heiligen Moscheen",
+        "ar": "زيارات الحرمين الشريفين"
+      },
+      "summary": {
+        "fr": "Selon SPA, plus de 130,5 millions de visites de fidèles ont été comptabilisées au deuxième trimestre 2026 dans les deux mosquées.",
+        "en": "SPA reports more than 130.5 million worshipper visits to the two mosques in the second quarter of 2026.",
+        "tr": "SPA, 2026 yılının ikinci çeyreğinde iki camiye 130,5 milyondan fazla ibadet ziyareti bildirildiğini aktarıyor.",
+        "de": "Laut SPA wurden im zweiten Quartal 2026 mehr als 130,5 Millionen Besuche von Gläubigen in beiden Moscheen erfasst.",
+        "ar": "أفادت وكالة الأنباء السعودية بتسجيل أكثر من 130.5 مليون زيارة للمصلين في الحرمين خلال الربع الثاني من عام 2026."
+      }
+    },
+    {
+      "id": "spa-20261129-umrah",
+      "source": "spa",
+      "url": "https://spa.gov.sa/en/w2738818",
+      "published": "2026-11-29",
+      "eventPeriod": "2026-Q2",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "Statistiques de la Omra",
+        "en": "Umrah statistics",
+        "tr": "Umre istatistikleri",
+        "de": "Umra-Statistik",
+        "ar": "إحصاءات العمرة"
+      },
+      "summary": {
+        "fr": "L’agence statistique saoudienne a publié un total de 4 094 293 pèlerins de la Omra pour le deuxième trimestre 2026, rapporte SPA.",
+        "en": "SPA reports that Saudi statistics authorities counted 4,094,293 Umrah performers in the second quarter of 2026.",
+        "tr": "SPA’ya göre Suudi istatistik kurumu 2026 yılının ikinci çeyreğinde 4.094.293 umreci kaydetti.",
+        "de": "Laut SPA meldete die saudische Statistikbehörde 4.094.293 Umra-Pilger im zweiten Quartal 2026.",
+        "ar": "أفادت وكالة الأنباء السعودية بأن هيئة الإحصاء سجلت 4,094,293 معتمرًا في الربع الثاني من عام 2026."
+      }
+    }
+  ]
+}
