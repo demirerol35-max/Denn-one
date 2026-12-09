@@ -110,3 +110,33 @@ test('encrypted assignment requires the correct separate key',async({page})=>{
  await secret.fill(key);await page.locator('#deen-remote-import').click();
  await expect(page.locator('#deen-remote-start')).toBeEnabled();
 });
+
+test('protected exam blocks plaintext sharing after key is cleared',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:undefined,configurable:true}));
+ const panel=page.locator('#deen-remote-exams'),secret=page.locator('#deen-remote-key'),code=page.locator('#deen-remote-code');
+ await panel.locator('summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-generate-key').click();
+ const key=await secret.inputValue();
+ await page.locator('#deen-remote-create').click();
+ await expect.poll(async()=>{try{return JSON.parse(await code.inputValue()).format}catch{return ''}}).toBe('deen-exam-encrypted');
+ await page.locator('#deen-remote-start').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(1,1));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await page.locator('#deen-remote-leave').click();
+ await expect(secret).toHaveValue('');
+ const history=page.locator('details.practice-details').filter({has:page.getByText('Historique des séances et des erreurs',{exact:true})});
+ await history.locator(':scope > summary').click();
+ const entry=history.locator('details').first();
+ await entry.locator('summary').click();
+ await expect(entry.locator('button')).toHaveCount(2);
+ await entry.getByRole('button',{name:'Partager le bilan de cet examen'}).click();
+ await expect(panel.locator('[role=status]')).toContainText('Cet examen exige un échange chiffré');
+ await expect(code).toHaveValue('');
+ await secret.fill(key);
+ await entry.getByRole('button',{name:'Partager le bilan de cet examen'}).click();
+ await expect.poll(async()=>{try{return JSON.parse(await code.inputValue()).format}catch{return ''}}).toBe('deen-exam-encrypted');
+});
