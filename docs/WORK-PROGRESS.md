@@ -251,3 +251,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - 67b0c03 : réglages, aperçu et thèmes dans les cinq langues, direction RTL arabe.
 - Huit workflows verts sur 67b0c03, Android 48254989690. Le précédent test audio de répétition avait échoué sur b041d8e ; cause non établie, relance encore en cours lors du contrôle. Aucun changement Media3.
 - Contrôle physique des quatre widgets et des notifications toujours nécessaire. Pas de fusion.
+
+
+### 2026-12-09 — Reprise apprentissage et mémorisation
+- 91b54b2 : huit workflows verts, Android 48257673647 ; APK 16261438014. Widgets conservés, finition visuelle reportée à la demande de l’utilisateur.
+- 2d5fea6, 1fe7cef : corrections personnalisation et compte ; respectivement deux et trois workflows verts. 21bb69c : tests supplémentaires de localisation récitation.
+- ee62801 : libellés de versets similaires et sélection de sourate du programme de révision traduits dans les cinq langues, CSP recalculée ; cache hors ligne actualisé ensuite.
+- Validation CI des nouvelles modifications en attente ; audit des rubriques apprentissage et examens à poursuivre, puis actualités vérifiées et directs autorisés sur branche séparée. Media3, Tilawa et microphone inchangés. Pas de fusion.
