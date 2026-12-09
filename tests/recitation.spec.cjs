@@ -93,3 +93,20 @@ test('remote exam consigne, masked recitation and minimal result can be exchange
  await page.locator('#deen-remote-read').click();
  await expect(panel.getByText('Bilan déclaratif : identité et authenticité non vérifiées.')).toBeVisible();
 });
+
+test('encrypted assignment requires the correct separate key',async({page})=>{
+ await openPractice(page);
+ await page.locator('#deen-remote-exams > summary').click();
+ await page.locator('#deen-remote-last').fill('3');
+ await page.locator('#deen-remote-generate-key').click();
+ const secret=page.locator('#deen-remote-key'),code=page.locator('#deen-remote-code');
+ const key=await secret.inputValue();expect(key).toMatch(/^[a-f0-9]{64}$/);
+ await page.locator('#deen-remote-create').click();
+ await expect.poll(async()=>{try{return JSON.parse(await code.inputValue()).format}catch{return ''}}).toBe('deen-exam-encrypted');
+ const raw=await code.inputValue();expect(raw).not.toContain(key);expect(raw).not.toContain('assignmentId');
+ await page.locator('#deen-remote-leave').click();await expect(secret).toHaveValue('');
+ await code.fill(raw);await secret.fill('00'.repeat(32));await page.locator('#deen-remote-import').click();
+ await expect(page.locator('#deen-remote-exams [role=status]')).toContainText('Déchiffrement impossible');
+ await secret.fill(key);await page.locator('#deen-remote-import').click();
+ await expect(page.locator('#deen-remote-start')).toBeEnabled();
+});
