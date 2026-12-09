@@ -7,26 +7,27 @@
  const status=root.querySelector('#deen-account-status');
  const shortcut=document.getElementById('deen-account-shortcut');
  const shortcutLabel=document.getElementById('deen-account-shortcut-label');
+ const accountLabel=(...labels)=>labels[({fr:0,en:1,tr:2,de:3,ar:4})[document.documentElement.lang.split('-')[0]]??0];
  const indicatorWords={fr:['Connecté','Compte','Se connecter','Compte connecté','Non connecté : ouvrir les paramètres'],en:['Signed in','Account','Sign in','Signed-in account','Not signed in: open settings'],tr:['Giriş yapıldı','Hesap','Giriş yap','Bağlı hesap','Giriş yapılmadı: ayarları aç'],de:['Angemeldet','Konto','Anmelden','Angemeldetes Konto','Nicht angemeldet: Einstellungen öffnen'],ar:['متصل','الحساب','تسجيل الدخول','الحساب المتصل','غير متصل: افتح الإعدادات']};
  const setIndicator=(u)=>{if(!shortcut)return;const connected=!!u,w=indicatorWords[document.documentElement.lang.split('-')[0]]||indicatorWords.fr;const name=(u?.user_metadata?.full_name||u?.user_metadata?.name||u?.email?.split('@')[0]||'').trim().split(/\s+/)[0];shortcutLabel.textContent=connected?('✓ '+w[0]+' · '+(name||w[1])):w[2];shortcut.dataset.connected=String(connected);shortcut.setAttribute('aria-label',connected?w[3]+' : '+(u.email||name):w[4]);shortcut.title=connected?w[3]:w[4];};
  // The header profile dropdown owns navigation; do not override its click handler.
  setIndicator(null);
- shortcutLabel.textContent='Vérification…';
+ shortcutLabel.textContent=accountLabel("Vérification…","Checking…","Kontrol ediliyor…","Wird geprüft…","جارٍ التحقق…");
  const google=root.querySelector('#deen-account-google');
  const signIn=root.querySelector('#deen-account-signin'),signUp=root.querySelector('#deen-account-signup'),signOut=root.querySelector('#deen-account-signout');
  const reset=root.querySelector('#deen-account-reset');
  const toggle=root.querySelector('#deen-account-password-toggle');
- if(toggle)toggle.addEventListener('click',()=>{const visible=password.type==='password';password.type=visible?'text':'password';toggle.textContent=visible?'Masquer le mot de passe':'Afficher le mot de passe';toggle.setAttribute('aria-pressed',String(visible));});
+ if(toggle)toggle.addEventListener('click',()=>{const visible=password.type==='password';password.type=visible?'text':'password';toggle.textContent=visible?accountLabel("Masquer le mot de passe","Hide password","Şifreyi gizle","Passwort verbergen","إخفاء كلمة المرور"):accountLabel("Afficher le mot de passe","Show password","Şifreyi göster","Passwort anzeigen","إظهار كلمة المرور");toggle.setAttribute('aria-pressed',String(visible));});
  let recovering=false;
  const cloudConfigured=!!(SUPABASE_URL&&SUPABASE_PUBLISHABLE_KEY);
  const profileOwnerKey='deen-one-profile-owner-v1';
  let syncInFlight=false;
  let client=null,user=null;
- new MutationObserver(()=>setIndicator(user)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ new MutationObserver(()=>{setIndicator(user);if(toggle)toggle.textContent=password.type==='password'?accountLabel("Afficher le mot de passe","Show password","Şifreyi göster","Passwort anzeigen","إظهار كلمة المرور"):accountLabel("Masquer le mot de passe","Hide password","Şifreyi gizle","Passwort verbergen","إخفاء كلمة المرور");if(reset&&recovering)reset.textContent=accountLabel("Confirmer le nouveau mot de passe","Confirm new password","Yeni şifreyi onayla","Neues Passwort bestätigen","تأكيد كلمة المرور الجديدة");}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const accountMessages={"Connexion en cours…":["Connexion en cours…","Signing in…","Giriş yapılıyor…","Anmeldung läuft…","جارٍ تسجيل الدخول…"],"Ouverture de la connexion Google…":["Ouverture de la connexion Google…","Opening Google sign-in…","Google girişi açılıyor…","Google-Anmeldung wird geöffnet…","جارٍ فتح تسجيل الدخول عبر Google…"],"Vérifie ton e-mail pour confirmer la création du compte.":["Vérifie ton e-mail pour confirmer la création du compte.","Check your email to confirm account creation.","Hesabını onaylamak için e-postanı kontrol et.","Prüfe deine E-Mail, um dein Konto zu bestätigen.","تحقق من بريدك لتأكيد إنشاء الحساب."],"Indique un e-mail valide et un mot de passe de 8 caractères minimum.":["Indique un e-mail valide et un mot de passe de 8 caractères minimum.","Enter a valid email and a password of at least 8 characters.","Geçerli bir e-posta ve en az 8 karakterli şifre gir.","Gib eine gültige E-Mail und ein Passwort mit mindestens 8 Zeichen ein.","أدخل بريدًا صالحًا وكلمة مرور من 8 أحرف على الأقل."],"Ton mot de passe a été modifié.":["Ton mot de passe a été modifié.","Your password has been changed.","Şifren değiştirildi.","Dein Passwort wurde geändert.","تم تغيير كلمة المرور."],"Le nouveau mot de passe doit contenir au moins 8 caractères.":["Le nouveau mot de passe doit contenir au moins 8 caractères.","The new password must contain at least 8 characters.","Yeni şifre en az 8 karakter içermeli.","Das neue Passwort muss mindestens 8 Zeichen enthalten.","يجب أن تحتوي كلمة المرور الجديدة على 8 أحرف على الأقل."],"Indique ton adresse e-mail pour recevoir un lien de réinitialisation.":["Indique ton adresse e-mail pour recevoir un lien de réinitialisation.","Enter your email to receive a reset link.","Sıfırlama bağlantısı almak için e-posta adresini gir.","Gib deine E-Mail ein, um einen Link zum Zurücksetzen zu erhalten.","أدخل بريدك لتلقي رابط إعادة التعيين."]};
  const show=(msg)=>{const i=({fr:0,en:1,tr:2,de:3,ar:4})[localStorage.getItem('deen-app-language')]??0;const extra=[["Connexion impossible : ","Sign-in failed: ","Giriş başarısız: ","Anmeldung fehlgeschlagen: ","تعذر تسجيل الدخول: "],["Connexion Google indisponible : ","Google sign-in unavailable: ","Google girişi kullanılamıyor: ","Google-Anmeldung nicht verfügbar: ","تسجيل الدخول عبر Google غير متاح: "],["Modification impossible : ","Update failed: ","Değişiklik başarısız: ","Änderung fehlgeschlagen: ","تعذر التعديل: "],["Impossible de vérifier la session : ","Unable to verify session: ","Oturum doğrulanamadı: ","Sitzung konnte nicht überprüft werden: ","تعذر التحقق من الجلسة: "],["⚪ NON CONNECTÉ — Connecte-toi pour synchroniser ton profil.","⚪ NOT SIGNED IN — Sign in to sync your profile.","⚪ GİRİŞ YAPILMADI — Profilini eşitlemek için giriş yap.","⚪ NICHT ANGEMELDET — Melde dich an, um dein Profil zu synchronisieren.","⚪ لم تسجل الدخول — سجل الدخول لمزامنة ملفك."],["🟢 COMPTE CONNECTÉ — ","🟢 SIGNED IN — ","🟢 GİRİŞ YAPILDI — ","🟢 ANGEMELDET — ","🟢 تم تسجيل الدخول — "],["Le service de connexion ne répond pas. Vérifie Internet ou réessaie plus tard.","Sign-in service is not responding. Check your connection or try again later.","Giriş hizmeti yanıt vermiyor. Bağlantını kontrol et veya daha sonra tekrar dene.","Anmeldedienst antwortet nicht. Prüfe die Verbindung oder versuche es später.","خدمة تسجيل الدخول لا تستجيب. تحقق من الاتصال أو حاول لاحقًا."]];const row=extra.find(a=>msg===a[0]||(a[0].endsWith(' ')&&msg.startsWith(a[0])));status.textContent=accountMessages[msg]?.[i]||(row?row[i]+msg.slice(row[0].length):msg);};
  const notifyAuth=()=>window.dispatchEvent(new CustomEvent('deen-auth-state',{detail:{user:user?{id:user.id,email:user.email}:null}}));
- const pendingTimeout=setTimeout(()=>{if(!client){shortcutLabel.textContent='⚠ Connexion indisponible';shortcut.dataset.connected='unknown';show('Le service de connexion ne répond pas. Vérifie Internet ou réessaie plus tard.');}},12000);
+ const pendingTimeout=setTimeout(()=>{if(!client){shortcutLabel.textContent=accountLabel("⚠ Connexion indisponible","⚠ Sign-in unavailable","⚠ Giriş kullanılamıyor","⚠ Anmeldung nicht verfügbar","⚠ تسجيل الدخول غير متاح");shortcut.dataset.connected='unknown';show('Le service de connexion ne répond pas. Vérifie Internet ou réessaie plus tard.');}},12000);
  if(!cloudConfigured){show('Compte synchronisé en préparation. Ton prénom reste enregistré sur cet appareil.');signIn.disabled=true;signUp.disabled=true;if(google)google.disabled=true;if(reset)reset.disabled=true;email.disabled=true;password.disabled=true;signOut.hidden=true;return;}
  async function init(){
   try{
@@ -61,7 +62,7 @@
   }catch(err){
    clearTimeout(pendingTimeout);
    user=null;notifyAuth();
-   shortcutLabel.textContent='⚠ Connexion à vérifier';shortcut.dataset.connected='unknown';
+   shortcutLabel.textContent=accountLabel("⚠ Connexion à vérifier","⚠ Check sign-in","⚠ Girişi kontrol et","⚠ Anmeldung prüfen","⚠ تحقق من تسجيل الدخول");shortcut.dataset.connected='unknown';
    show('Impossible de vérifier la session : '+(err?.message||'erreur réseau')+'.');
   }
  }
@@ -71,7 +72,7 @@
    if(next)localStorage.setItem(profileOwnerKey,next);else localStorage.removeItem(profileOwnerKey);
   }catch(_){}window.dispatchEvent(new Event('deen-profile-updated'));
  }
- function render(){setIndicator(user);notifyAuth();if(recovering){signOut.hidden=false;signIn.hidden=true;signUp.hidden=true;if(google)google.hidden=true;if(reset){reset.hidden=false;reset.textContent='Confirmer le nouveau mot de passe';}return;}signOut.hidden=!user;signIn.hidden=!!user;signUp.hidden=!!user;email.hidden=!!user;password.hidden=!!user;if(toggle)toggle.hidden=!!user;if(reset)reset.hidden=!!user;if(google)google.hidden=!!user;
+ function render(){setIndicator(user);notifyAuth();if(recovering){signOut.hidden=false;signIn.hidden=true;signUp.hidden=true;if(google)google.hidden=true;if(reset){reset.hidden=false;reset.textContent=accountLabel("Confirmer le nouveau mot de passe","Confirm new password","Yeni şifreyi onayla","Neues Passwort bestätigen","تأكيد كلمة المرور الجديدة");}return;}signOut.hidden=!user;signIn.hidden=!!user;signUp.hidden=!!user;email.hidden=!!user;password.hidden=!!user;if(toggle)toggle.hidden=!!user;if(reset)reset.hidden=!!user;if(google)google.hidden=!!user;
   show(user?'🟢 COMPTE CONNECTÉ — '+(user.email||'identité confirmée'):'⚪ NON CONNECTÉ — Connecte-toi pour synchroniser ton profil.');
   if(user)syncName().catch(()=>show('🟢 COMPTE CONNECTÉ — '+(user.email||'identité confirmée')+' (synchronisation du profil indisponible).'));
  }
@@ -113,7 +114,7 @@
   if(recovering){if(password.value.length<8){show('Le nouveau mot de passe doit contenir au moins 8 caractères.');return;}
     const {error}=await client.auth.updateUser({password:password.value});
     if(error){show('Modification impossible : '+error.message);return;}
-    password.value='';recovering=false;reset.textContent='Mot de passe oublié ?';render();show('Ton mot de passe a été modifié.');return;
+    password.value='';recovering=false;reset.textContent=accountLabel("Mot de passe oublié ?","Forgot password?","Şifreni mi unuttun?","Passwort vergessen?","هل نسيت كلمة المرور؟");render();show('Ton mot de passe a été modifié.');return;
   }const e=email.value.trim();if(!e.includes('@')){show('Indique ton adresse e-mail pour recevoir un lien de réinitialisation.');return;}
   const {error}=await client.auth.resetPasswordForEmail(e,{redirectTo:window.location.origin+window.location.pathname});
   show(error?'Impossible de demander la réinitialisation pour le moment.':'Si cette adresse est enregistrée, un e-mail de réinitialisation sera envoyé.');
