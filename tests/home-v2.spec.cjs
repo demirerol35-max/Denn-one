@@ -194,7 +194,7 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Quba');
  await panel.locator('.discover-news summary').click();
  await expect(panel.locator('.discover-refresh')).toBeEnabled();
- await expect(panel.locator('.discover-article')).toHaveCount(4);
+ await expect(panel.locator('.discover-article')).toHaveCount(5);
  await expect(panel.locator('.discover-article').first()).toContainText('Période concernée');
  await expect(panel.locator('.discover-article').first()).toContainText('Source consultée le');
  for(const [lang,title] of [['fr','Découvrir et s’informer'],['en','Discover and stay informed'],['tr','Keşfet ve bilgilen'],['de','Entdecken und informieren'],['ar','اكتشف وتابع الأخبار']]){
@@ -207,7 +207,7 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
  await page.evaluate(()=>window.dispatchEvent(new Event('deen-local-day-changed')));
  await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
- await expect(panel.locator('.discover-article')).toHaveCount(4);
+ await expect(panel.locator('.discover-article')).toHaveCount(5);
 });
 
 test('editorial news refresh updates and withdraws articles without reloading the app',async({page})=>{
@@ -252,12 +252,12 @@ test('news search and archive filters work locally and survive language changes'
  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
  await page.evaluate(()=>window.dispatchEvent(new Event('deen-local-day-changed')));
  await expect(filter).toHaveValue('archive');
- await expect(visible).toHaveCount(4);
+ await expect(visible).toHaveCount(5);
  await filter.selectOption('recent');
  await expect(visible).toHaveCount(0);
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
  await expect(filter).toHaveValue('recent');
  await expect(panel.locator('label[for=deen-news-search]')).toContainText('البحث في الأخبار');
  await filter.selectOption('all');
- await expect(visible).toHaveCount(4);
+ await expect(visible).toHaveCount(5);
 });
