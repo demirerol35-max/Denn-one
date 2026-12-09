@@ -288,3 +288,11 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - f7fb636 : trois tests couvrant export/import, trois consignes, exclusion des données privées, rejets de paquets incohérents. CI de cette nouvelle branche à vérifier.
 - Limites : format JSON non chiffré, non signé ; aucune authentification de l'enseignant ou intégrité contre falsification. Les fonctions ne sont pas encore reliées à l'interface ni aux notifications. Aucun partage automatique ni transfert réel.
 - Suite : vérifier CI, associer durablement la consigne à la séance réelle (pas seulement rapprochement de plage), concevoir interface et traductions des cinq langues, import/export natif et web avec consentement explicite et avertissement de confidentialité, puis test complet sur deux appareils. Pas de fusion. Widgets et moteur audio inchangés.
+
+
+### 2026-12-09 — Liaison consigne/séance et dictionnaire distant
+- f7fb636 : trois workflows réussis (récitation 48325796784, régression 48325796896, accueil 48325796823). Journal 97d899e : régression 48325864410 réussie.
+- 7167f1f : startRemoteAttempt valide la consigne sur la sourate chargée et choisit le départ une seule fois ; une copie de la consigne est associée à la séance dès sa création, conservée dans son résultat et son historique. L'export refuse une séance sans consigne liée ou une consigne différente même si le passage correspond. Ce contrôle local ne constitue pas une preuve cryptographique.
+- b44376a : adaptation des tests d'échange et deux nouveaux tests de liaison, persistance, refus de consignes différentes et tirage unique. ecaaf6e : 16 nouveaux libellés FR/EN/TR/DE/AR pour l'interface et les avertissements de confidentialité ; 80 textes.
+- Derniers workflows encore en cours au moment de ce point. Interface non raccordée, cache et tests navigateur à faire. La branche principale de validation review/quran-reader-v1 reste inchangée ; pas de fusion.
+- Suite : écran élève/enseignant, création et import de consigne à partir de la sourate chargée, utilisation de startRemoteAttempt par le démarrage Tilawa, partage explicite du bilan lié, lecture du bilan reçu, avertissement non chiffré/non authentifié, cache, CSP et vérifications. Aucune modification du moteur audio ou des widgets.
