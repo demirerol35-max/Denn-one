@@ -1,6 +1,7 @@
 import {LABELS,LIVE,SOURCES,localized,safeSourceUrl,localDay,newsForDay,dailyForDay,hadithForDay,knowledgeForDay,CULTURE} from './discover-content.mjs';
 import {readCatalogue,refreshCatalogue} from './discover-news.mjs';
 import {makeDiscoverArt,newsArtKey} from './discover-art.mjs';
+import {makeNewsVisual} from './discover-photos.mjs';
 const home=document.getElementById('home'),anchor=home?.querySelector('.prayer-home');
 if(anchor){
  const root=document.createElement('section');root.id='deen-discover';root.className='deen-discover';root.setAttribute('aria-labelledby','deen-discover-heading');
@@ -37,20 +38,20 @@ if(anchor){
   function readArticle(entry,trigger){
    if(!reader.open){returnFocus=trigger;readingId=entry.id}
    reader.dir=root.dir;reader.replaceChildren();const close=el('button','outline discover-reader-close',w('closeArticle'));close.type='button';close.onclick=()=>reader.close();const title=el('h2','',text(entry.title));title.id='discover-reader-title';
-   reader.append(close,makeDiscoverArt(document,newsArtKey(entry.id)),el('small','discover-provenance',w('illustration')),title,el('small','',w('dated')+' '+date(entry.published)+' · '+SOURCES[entry.source].name));
+   reader.append(close,makeNewsVisual(document,entry,lang),title,el('small','',w('dated')+' '+date(entry.published)+' · '+SOURCES[entry.source].name));
    if(entry.archived)reader.append(el('p','note',w('archive')));
    reader.append(el('small','discover-provenance',w('period')+' : '+period(entry.eventPeriod)),el('small','discover-provenance',w('reviewed')+' '+date(entry.checked)),el('h3','',w('editorialSummary')));
    for(const paragraph of text(entry.summary).split(/\n+/).filter(Boolean))reader.append(el('p','discover-reader-text',paragraph));
    reader.append(link(entry,w('open')));if(!reader.open)reader.showModal();close.focus({preventScroll:true});reader.scrollTop=0;
   }
   const readButton=entry=>{const b=el('button','outline discover-read',w('readArticle'));b.type='button';b.onclick=()=>readArticle(entry,b);return b};
-  const c=card('news',featured?text(featured.title):w('news'),featured?text(featured.summary):w('empty'),featured?newsArtKey(featured.id):'news');if(featured){c.dataset.featured='true';rail.prepend(c)}
+  const c=card('news',featured?text(featured.title):w('news'),featured?text(featured.summary):w('empty'),featured?newsArtKey(featured.id):'news');if(featured){c.dataset.featured='true';c.firstChild.replaceWith(makeNewsVisual(document,featured,lang));rail.prepend(c)}
   if(featured)c.append(el('small','discover-featured',w('featured')),el('small','',w('dated')+' '+date(featured.published)+' · '+SOURCES[featured.source].name),readButton(featured));
   const more=el('button','outline',w('more'));more.type='button';more.onclick=()=>{news.open=true;news.scrollIntoView({block:'nearest'})};c.append(more);
   const ev=card('events',w('events'),'');const eventBtn=el('button','outline',w('events'));eventBtn.type='button';eventBtn.onclick=()=>document.querySelector('[data-tab="events"]')?.click();ev.append(eventBtn);
   const filters=el('div','discover-filters'),searchLabel=el('label','',w('searchNews')),search=el('input'),filterLabel=el('label','',w('filterNews')),filter=el('select');search.type='search';search.id='deen-news-search';search.maxLength=120;search.value=query;searchLabel.htmlFor=search.id;filter.id='deen-news-filter';filterLabel.htmlFor=filter.id;for(const [value,key] of [['all','allNews'],['recent','recentNews'],['archive','archivedNews']]){const option=el('option','',w(key));option.value=value;filter.append(option)}filter.value=scope;searchLabel.append(search);filterLabel.append(filter);filters.append(searchLabel,filterLabel);body.append(filters);
   const empty=el('p','note');empty.setAttribute('aria-live','polite');body.append(empty);const articleRows=[];
-  for(const entry of items){const a=el('article','discover-article');a.dataset.articleId=entry.id;if(entry.id===featured?.id)a.dataset.featured='true';a.append(makeDiscoverArt(document,newsArtKey(entry.id)));const copy=el('div','discover-article-copy');if(entry.id===featured?.id)copy.append(el('small','discover-featured',w('featured')));copy.append(el('h3','',text(entry.title)),el('small','',w('dated')+' '+date(entry.published)+' · '+SOURCES[entry.source].name));if(entry.archived)copy.append(el('p','note',w('archive')));copy.append(el('small','discover-provenance',w('period')+' : '+period(entry.eventPeriod)),el('small','discover-provenance',w('reviewed')+' '+date(entry.checked)),el('p','discover-teaser',text(entry.summary)),readButton(entry));a.append(copy);body.append(a);articleRows.push({entry,node:a})}
+  for(const entry of items){const a=el('article','discover-article');a.dataset.articleId=entry.id;if(entry.id===featured?.id)a.dataset.featured='true';a.append(makeNewsVisual(document,entry,lang));const copy=el('div','discover-article-copy');if(entry.id===featured?.id)copy.append(el('small','discover-featured',w('featured')));copy.append(el('h3','',text(entry.title)),el('small','',w('dated')+' '+date(entry.published)+' · '+SOURCES[entry.source].name));if(entry.archived)copy.append(el('p','note',w('archive')));copy.append(el('small','discover-provenance',w('period')+' : '+period(entry.eventPeriod)),el('small','discover-provenance',w('reviewed')+' '+date(entry.checked)),el('p','discover-teaser',text(entry.summary)),readButton(entry));a.append(copy);body.append(a);articleRows.push({entry,node:a})}
   const normalize=value=>value.toLocaleLowerCase(lang||'fr').normalize('NFKD').replace(/\p{M}/gu,'').trim();
   function applyFilters(){let shown=0;const needle=normalize(query);for(const {entry,node} of articleRows){const matchesScope=scope==='all'||(scope==='archive'?entry.archived:!entry.archived);const haystack=normalize(text(entry.title)+' '+text(entry.summary)+' '+SOURCES[entry.source].name);node.hidden=!(matchesScope&&(!needle||haystack.includes(needle)));if(!node.hidden)shown++}empty.textContent=shown?'':(!recent.length&&scope!=='archive'&&!query?w('empty'):w('noMatches'));empty.hidden=!!shown;}
   search.oninput=()=>{query=search.value;applyFilters()};filter.onchange=()=>{scope=filter.value;applyFilters()};applyFilters();
