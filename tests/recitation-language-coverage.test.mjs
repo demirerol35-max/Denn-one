@@ -36,3 +36,21 @@ test('recitation translations use Arabic script and contain no stray zero-width 
   for(const [i,value] of row.entries())assert.doesNotMatch(value,/\u200B/u,`${key}/${LANGUAGES[i]}`);
  }
 });
+
+import { readFileSync } from 'node:fs';
+test('live Tilawa feedback uses the five-language dictionary instead of French literals',()=>{
+ const html=readFileSync(new URL('../vision.html',import.meta.url),'utf8');
+ const body=html.match(/<script\b[^>]*id="deen-tilawa-integration"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(body);
+ assert.match(body,/status\.textContent=studyText\(key,params\)/);
+ assert.match(body,/say\(\.\.\.lastStatus\)/);
+ const liveKeys=[...body.matchAll(/\bsay\('([^']+)'/g)].map(m=>m[1]);
+ for(const key of ['ready','checkMic','loading','download','permission','position','mistakes','failed','stopped','classical','interrupted']){
+  assert.ok(liveKeys.includes(key),key);
+  for(const lang of LANGUAGES) assert.ok(t(key,{n:2,ayah:1,word:2,detail:t('micUnavailable',{},lang)},lang).trim());
+ }
+ for(const key of liveKeys) assert.ok(Object.hasOwn(TEXT,key),key);
+ assert.match(body,/mistakeSummary\.textContent=studyText\('mistakes'/);
+ assert.match(body,/studyText\(errorKeys\.has\(key\)\?key:'confirmed'\)/);
+ assert.match(body,/say\(memoryMode\?'challenge':'active'/);
+});
