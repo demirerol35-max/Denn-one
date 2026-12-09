@@ -366,3 +366,11 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 
 ### 2026-12-09 — Communauté Deen One
 - L'utilisateur valide le principe d'une page de publications des utilisateurs, gratuite et distincte des actualités vérifiées. Cahier des charges initial : docs/community-roadmap.md. Actualités en priorité, puis reprise de la feuille de route (duas et invocations) ; communauté à planifier comme chantier séparé. Aucun service activé, aucune fusion. Protections et modération obligatoires avant ouverture publique.
+
+
+### 2026-12-09 — Actualités, hadiths et défilement
+- 77c5073 : huit workflows réussis ; eae51c9 : six réussis dont Android ; 1a15ead : trois réussis, tests mobile et dates inclus.
+- Communauté, dons facultatifs et partenariats enregistrés dans docs/community-roadmap.md (3d5460b), sans activation de collecte.
+- f93bf11 : publication SPA du 8 décembre sur Quba (https://www.spa.gov.sa/en/N2746299), deux résumés du sens de hadiths sahih vérifiés (https://sunnah.com/bukhari:1 et https://sunnah.com/muslim:2699a), agenda UNESCO du 18 décembre (https://indico.un.org/event/1024479/overview), distinct des nouvelles datées. Cinq langues.
+- 78da3d1 : cartes hadith et culture, rotation volontaire toutes les neuf secondes lorsque visible, arrêt pendant interaction, lecture de la liste, arrière-plan ou mouvement réduit. Tests actualisés 98139a9 et 30d2240. Cache v55.
+- Limites : deux hadiths tournants seulement, trois articles, un rendez-vous culturel ; les nouveaux articles ne sont pas encore récupérés automatiquement. Rotation opt-in et non persistée. URL directe Médine non confirmée (lien officiel conservé). CI des nouvelles modifications à vérifier ; pas de fusion. Suite : flux éditorial révisé et actualisé, renouvellement sécurisé, catalogue plus riche et sources diversifiées.
