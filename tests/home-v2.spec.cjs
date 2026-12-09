@@ -167,7 +167,7 @@ test.describe('offline home',()=>{
   const text=await page.locator('#deen-daily-reflection p').innerText();
   await context.setOffline(true);await page.reload();
   await expect(page.locator('#deen-daily-reflection p')).toHaveText(text);
-  await expect(page.locator('#deen-discover .discover-art[data-art=makkah]')).toHaveCount(1);
+  await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
   await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
   expect(await page.locator('#makkah-digital').evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
  });
@@ -179,10 +179,10 @@ test('discovery rail is compact, localized, date-aware and does not embed extern
  const panel=page.locator('#deen-discover');
  await expect(panel).toBeVisible();
  await expect(panel.locator('.discover-card')).toHaveCount(8);
- await expect(panel.locator('.discover-art')).toHaveCount(8);
- await expect(panel.locator('.discover-art[data-art=makkah]')).toHaveCount(1);
- await expect(panel.locator('.discover-art[data-art=madinah]')).toHaveCount(1);
- await expect(panel.locator('.discover-art[aria-hidden=true]')).toHaveCount(8);
+ await expect(panel.locator('.discover-rail .discover-art')).toHaveCount(8);
+ await expect(panel.locator('.discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
+ await expect(panel.locator('.discover-rail .discover-art[data-art=madinah]')).toHaveCount(1);
+ await expect(panel.locator('.discover-rail .discover-art[aria-hidden=true]')).toHaveCount(8);
  await expect(panel.locator('.discover-art image,.discover-art use,.discover-art foreignObject')).toHaveCount(0);
  await expect(panel.locator('iframe,video')).toHaveCount(0);
  await expect(panel.locator('.discover-card[data-kind=hadith]')).toHaveCount(1);
@@ -260,4 +260,33 @@ test('news search and archive filters work locally and survive language changes'
  await expect(panel.locator('label[for=deen-news-search]')).toContainText('البحث في الأخبار');
  await filter.selectOption('all');
  await expect(visible).toHaveCount(5);
+});
+
+test('magazine presents illustrated articles and a local accessible reader',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ await page.setViewportSize({width:320,height:780});
+ const panel=page.locator('#deen-discover'),feature=panel.locator('.discover-card[data-kind=news]'),reader=panel.locator('.discover-reader');
+ await expect(feature).toHaveAttribute('data-featured','true');
+ await feature.locator('.discover-read').click();
+ await expect(reader).toBeVisible();
+ await expect(reader.locator('h2')).toContainText('Quba');
+ await expect(reader.locator('[data-art=quba]')).toHaveCount(1);
+ await expect(reader).toContainText('Résumé rédactionnel');
+ await expect(reader.locator('a')).toHaveAttribute('href',/spa\.gov\.sa/);
+ await page.keyboard.press('Escape');
+ await expect(reader).not.toBeVisible();
+ await expect(feature.locator('.discover-read')).toBeFocused();
+ await panel.locator('.discover-news summary').click();
+ await expect(panel.locator('.discover-refresh')).toBeEnabled();
+ await expect(panel.locator('.discover-article .discover-art')).toHaveCount(5);
+ const yemen=panel.locator('.discover-article[data-article-id=unesco-20261125-yemen]');
+ await yemen.locator('.discover-read').click();
+ await expect(reader.locator('[data-art=heritage]')).toHaveCount(1);
+ await expect(reader.locator('h2')).toContainText('Yémen');
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(reader).toHaveAttribute('dir','rtl');
+ await expect(reader.locator('h2')).toContainText('اليمن');
+ expect(await reader.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await reader.locator('.discover-reader-close').click();
+ await expect(reader).not.toBeVisible();
 });
