@@ -240,3 +240,26 @@ export function readRemoteDraft(storage){
  return raw===null?null:assignmentFields(parseExchange(raw));
 }
 export function clearRemoteDraft(storage){storage.removeItem(REMOTE_DRAFT_KEY)}
+
+
+// Canonical backup serialization. Reject invalid history instead of silently
+// replacing it with an empty archive; never carry unknown fields or secret keys.
+export function sanitizeRecitationBackup(key,raw){
+ if(typeof raw!=='string'||raw.length>500000)throw Error('Invalid recitation backup');
+ if(key===REMOTE_DRAFT_KEY)return exportRemoteAssignment(assignmentFields(parseExchange(raw)));
+ if(key!==HISTORY_KEY)throw Error('Invalid recitation backup key');
+ const data=JSON.parse(raw);
+ if(data?.version!==1||!Array.isArray(data.sessions)||data.sessions.length>200||!data.sessions.every(isResult))throw Error('Invalid recitation history');
+ const sessions=data.sessions.map(r=>{
+  const result={id:r.id,surah:r.surah,from:r.from,to:r.to,mode:r.mode,cueAyah:Number.isInteger(r.cueAyah)?r.cueAyah:null,
+   startedAt:r.startedAt,endedAt:r.endedAt,durationMs:r.durationMs,reason:['stopped','completed','interrupted'].includes(r.reason)?r.reason:'stopped',
+   total:r.total,recognized:r.recognized,coverage:Math.round(100*r.recognized/r.total),score:r.score,complete:r.complete===true,hints:r.hints,
+   errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true})),
+   activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state!=='uncertain').length,teacher:null};
+  if(r.remoteAssignment)result.remoteAssignment=assignmentFields(r.remoteAssignment);
+  if(r.mode==='teacher'&&r.score!==null&&['validated','review'].includes(r.teacher?.outcome)&&Number.isFinite(r.teacher.reviewedAt))
+   result.teacher={outcome:r.teacher.outcome,note:typeof r.teacher.note==='string'?r.teacher.note.slice(0,2000):'',reviewedAt:r.teacher.reviewedAt};
+  return result;
+ });
+ return JSON.stringify({version:1,sessions});
+}
