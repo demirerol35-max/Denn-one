@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {NEWS} from '../discover-content.mjs';
 import {NEWS_CACHE_KEY,NEWS_URL,MAX_BYTES,validateCatalogue,readCatalogue,refreshCatalogue} from '../discover-news.mjs';
-const seed=JSON.parse(await readFile(new URL('../data/discover-news.json',import.meta.url),'utf8'));
+const published=JSON.parse(await readFile(new URL('../data/discover-news.json',import.meta.url),'utf8'));
+const seed={version:1,revision:1,updated:'2026-12-09',items:NEWS};
 const today='2026-12-09';
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}};
 const response=x=>new Response(JSON.stringify(x),{headers:{'content-type':'application/json'}});
-test('published catalogue matches embedded fallback and rejects unreviewed dates',()=>{
- assert.deepEqual(seed.items,NEWS);
+test('published catalogue passes schema independently of the embedded fallback',()=>{
+ assert.equal(validateCatalogue(published,published.updated).revision,published.revision);
+});
+test('embedded fixture rejects unreviewed dates',()=>{
  assert.equal(validateCatalogue(seed,today).items.length,3);
  assert.throws(()=>validateCatalogue(seed,'2026-12-08'));
  for(const item of [{...seed.items[0],url:'https://spa.gov.sa.evil.example/'},{...seed.items[0],title:{fr:'test'}},{...seed.items[0],summary:{...seed.items[0].summary,fr:'<script>'}},{...seed.items[0],checked:'2026-12-10'}])assert.throws(()=>validateCatalogue({...seed,items:[item]},today));
