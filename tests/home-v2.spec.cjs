@@ -272,7 +272,7 @@ test('magazine presents illustrated articles and a local accessible reader',asyn
  await expect(reader.locator('h2')).toContainText('Quba');
  await expect(reader.locator('[data-art=quba]')).toHaveCount(1);
  await expect(reader).toContainText('Résumé rédactionnel');
- await expect(reader.locator('a')).toHaveAttribute('href',/spa\.gov\.sa/);
+ await expect(reader.locator('a.discover-link')).toHaveAttribute('href',/spa\.gov\.sa/);
  await page.keyboard.press('Escape');
  await expect(reader).not.toBeVisible();
  await expect(feature.locator('.discover-read')).toBeFocused();
@@ -289,4 +289,18 @@ test('magazine presents illustrated articles and a local accessible reader',asyn
  expect(await reader.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await reader.locator('.discover-reader-close').click();
  await expect(reader).not.toBeVisible();
+});
+
+test('magazine keeps licensed photo credits and local art when third-party images fail',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ const panel=page.locator('#deen-discover'),feature=panel.locator('.discover-card[data-kind=news]');
+ const photo=feature.locator('.discover-photo');
+ await expect(photo).toHaveAttribute('data-photo','quba');
+ await expect(photo.locator('img')).toHaveAttribute('referrerpolicy','no-referrer');
+ await expect(photo.locator('figcaption')).toContainText('MrSalmon2');
+ await expect(photo.locator('figcaption a').first()).toHaveAttribute('href','https://creativecommons.org/licenses/by-sa/4.0/');
+ await photo.locator('img').evaluate(img=>img.dispatchEvent(new Event('error')));
+ await expect(photo.locator('svg')).toBeVisible();
+ await expect(photo.locator('img')).toBeHidden();
+ await expect(photo.locator('figcaption')).toBeHidden();
 });
