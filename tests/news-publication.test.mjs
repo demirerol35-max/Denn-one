@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {checkPublication,publicationDay,previousCatalogue} from '../scripts/check-news-publication.mjs';
-const current=JSON.parse(readFileSync(new URL('../data/discover-news.json',import.meta.url),'utf8'));
+import {NEWS} from '../discover-content.mjs';
+const current={version:1,revision:2,updated:'2026-12-09',items:NEWS};
+test('current published file is structurally valid on the publication day',()=>{
+ const raw=readFileSync(new URL('../data/discover-news.json',import.meta.url),'utf8');
+ assert.ok(checkPublication(raw,null,publicationDay()).revision>=1);
+});
 const today='2026-12-09',raw=JSON.stringify(current),encode=JSON.stringify;
 const mutate=fn=>{const copy=structuredClone(current);fn(copy);return encode(copy)};
 test('editorial gate accepts current catalogue, unchanged revisions and intentional withdrawal',()=>{
