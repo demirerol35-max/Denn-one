@@ -1,6 +1,7 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ remoteProtectionRequired: ["Cet examen exige un échange chiffré. Saisis la clé secrète pour partager ou consulter le bilan.","This exam requires encrypted exchange. Enter the secret key to share or view the result.","Bu sınav şifreli paylaşım gerektirir. Sonucu paylaşmak veya görmek için gizli anahtarı gir.","Diese Prüfung erfordert verschlüsselten Austausch. Gib zum Teilen oder Anzeigen des Ergebnisses den geheimen Schlüssel ein.","يتطلب هذا الاختبار تبادلاً مشفرًا. أدخل المفتاح السري لمشاركة النتيجة أو عرضها."],
  remoteKey: ["Clé secrète (64 caractères hexadécimaux)","Secret key (64 hexadecimal characters)","Gizli anahtar (64 onaltılık karakter)","Geheimer Schlüssel (64 Hexadezimalzeichen)","المفتاح السري (64 رمزًا سداسيًا عشريًا)"],
  remoteGenerateKey: ["Générer une clé secrète","Generate secret key","Gizli anahtar oluştur","Geheimen Schlüssel erzeugen","إنشاء مفتاح سري"],
  remoteShowKey: ["Afficher la clé","Show key","Anahtarı göster","Schlüssel anzeigen","إظهار المفتاح"],
