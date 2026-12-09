@@ -1,4 +1,4 @@
-import {createRemoteAssignment,exportRemoteAssignment,importRemoteAssignment,exportRemoteResult,importRemoteResult} from './recitation-core.mjs';
+import {createRemoteAssignment,exportRemoteAssignment,importRemoteAssignment,exportRemoteResult,importRemoteResult,saveRemoteDraft,readRemoteDraft,clearRemoteDraft} from './recitation-core.mjs';
 import {generateRemoteKey,encryptRemoteExchange,decryptRemoteExchange,isEncryptedRemoteExchange} from './remote-exams-crypto.mjs';
 import {t,language} from './recitation-i18n.mjs';
 
@@ -28,6 +28,7 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  const label=make('label',exchange,'remoteCode');label.htmlFor='deen-remote-code';
  const code=make('textarea',exchange);code.id='deen-remote-code';code.rows=5;code.maxLength=46000;code.spellcheck=false;code.autocapitalize='off';code.dir='ltr';code.style.cssText='width:100%;box-sizing:border-box;overflow-wrap:anywhere';
  const copy=button(exchange,'deen-remote-copy','remoteCopyText',()=>attempt(async()=>{if(!code.value)return;try{if(!navigator.clipboard?.writeText)throw Error('clipboard');await navigator.clipboard.writeText(code.value);noticeKey='remoteCopied'}catch{selectAfter=true;noticeKey='remoteSelectText'}}));
+ make('p',results,'remoteDraftHelp');const draftActions=actions(results);const draftStatus=make('p',results);draftStatus.setAttribute('aria-live','polite');
  const info=make('div',results);info.setAttribute('role','status');info.setAttribute('aria-live','polite');info.style.cssText='overflow-wrap:anywhere';
  let assignment=null,received=null,errorKey=null,pending=false,selectAfter=false,noticeKey=null;
  const promptKeys={start:'startPrompt',continue:'continuePrompt',random:'randomPrompt'};
@@ -47,9 +48,10 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
   if(errorKey)line(t(errorKey));if(noticeKey)line(t(noticeKey));if(!assignment)line(t('remoteNoAssignment'));
   if(assignment){line(t('challenge',assignment));line(t(promptKeys[assignment.prompt]));if(assignment.encrypted)line(t('remoteProtectionRequired'));}
   if(received){line(t('remoteUnverified'));line(t('challenge',received));line(t('progress',{n:received.recognized,total:received.total}));line(t('score',{score:received.score}));for(const e of received.errors)line(e.ayah+':'+e.word+' · '+t(e.errorClass));}
-  for(const group of groups)for(const b of group.querySelectorAll('button'))b.disabled=pending;share.disabled=pending||!assignment;begin.disabled=pending||!assignment;read.disabled=pending||!assignment;leave.disabled=pending||!assignment;generate.disabled=pending;secret.disabled=pending;code.disabled=pending;copy.disabled=pending||!code.value;
+  let saved=null,draftError=false;try{saved=readRemoteDraft(localStorage)}catch{draftError=true}draftStatus.textContent=draftError?t('remoteDraftFailed'):saved?t('remoteDraftAvailable',{n:saved.surah}):'';
+  for(const group of groups)for(const b of group.querySelectorAll('button'))b.disabled=pending;share.disabled=pending||!assignment;begin.disabled=pending||!assignment;read.disabled=pending||!assignment;leave.disabled=pending||!assignment;generate.disabled=pending;secret.disabled=pending;code.disabled=pending;copy.disabled=pending||!code.value;saveDraft.disabled=pending||!assignment;restoreDraft.disabled=pending||!saved;deleteDraft.disabled=pending||(!saved&&!draftError);
  }
- async function attempt(fn){if(isBusy()||pending)return;pending=true;errorKey=null;noticeKey=null;render();try{await fn()}catch(e){errorKey=['invalidAssignment','invalidExchange','invalidRemoteResult','randomUnavailable','invalidRange','continueRange','invalidRemoteKey','remoteDecryptFailed','remoteProtectionRequired'].includes(e?.message)?e.message:'invalidExchange'}finally{pending=false;render();if(selectAfter){selectAfter=false;code.focus();code.select()}}}
+ async function attempt(fn){if(isBusy()||pending)return;pending=true;errorKey=null;noticeKey=null;render();try{await fn()}catch(e){errorKey=['invalidAssignment','invalidExchange','invalidRemoteResult','randomUnavailable','invalidRange','continueRange','invalidRemoteKey','remoteDecryptFailed','remoteProtectionRequired','remoteDraftFailed'].includes(e?.message)?e.message:'invalidExchange'}finally{pending=false;render();if(selectAfter){selectAfter=false;code.focus();code.select()}}}
  async function outgoing(raw,required=false){if(required&&!secret.value)throw Error('remoteProtectionRequired');return secret.value?encryptRemoteExchange(raw,secret.value):raw}
  async function incoming(raw,required=false){const encrypted=isEncryptedRemoteExchange(raw);if(required&&!encrypted)throw Error('remoteProtectionRequired');return encrypted?decryptRemoteExchange(raw,secret.value):raw}
  function expose(raw){panel.open=true;code.value=raw;selectAfter=true}
@@ -60,6 +62,9 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  const begin=button(studentActions,'deen-remote-start','remoteStart',()=>attempt(()=>{countsFor(assignment);onStart({...assignment})}));
  const read=button(resultActions,'deen-remote-read','remoteReadResult',()=>attempt(async()=>{received=importRemoteResult(await incoming(code.value,assignment.encrypted),assignment,countsFor(assignment))}));
  const leave=button(resultActions,'deen-remote-leave','remoteCancel',()=>attempt(()=>{assignment=null;received=null;code.value='';secret.value='';secret.type='password';toggle.dataset.remoteKey='remoteShowKey'}));
+ const saveDraft=button(draftActions,'deen-remote-draft-save','remoteDraftSave',()=>attempt(()=>{try{saveRemoteDraft(localStorage,assignment);noticeKey='remoteDraftSaved'}catch{throw Error('remoteDraftFailed')}}));
+ const restoreDraft=button(draftActions,'deen-remote-draft-restore','remoteDraftRestore',()=>attempt(()=>{let a;try{a=readRemoteDraft(localStorage)}catch{throw Error('remoteDraftFailed')}if(!a)throw Error('invalidAssignment');const validated=importRemoteAssignment(exportRemoteAssignment(a),countsFor(a));assignment=validated;received=null;code.value='';secret.value='';secret.type='password';toggle.dataset.remoteKey='remoteShowKey';first.value=String(a.from);last.value=String(a.to);prompt.value=a.prompt}));
+ const deleteDraft=button(draftActions,'deen-remote-draft-delete','remoteDraftDelete',()=>attempt(()=>{try{clearRemoteDraft(localStorage);noticeKey='remoteDraftDeleted'}catch{throw Error('remoteDraftFailed')}}));
  code.addEventListener('input',()=>{copy.disabled=pending||!code.value});
  panel.addEventListener('toggle',()=>{if(panel.open){try{const c=context();if(!assignment&&Number(last.value)>c.counts.length)last.value=String(c.counts.length)}catch{}render()}});
  document.getElementById('practice-surah')?.addEventListener('change',()=>{loaded.textContent=t('remoteChooseSurah')});
