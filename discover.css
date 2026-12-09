@@ -47,3 +47,5 @@
 .discover-reader-text{font-size:1.03rem;line-height:1.7;margin-block:10px}
 .discover-reader .discover-link{color:inherit}
 @media(max-width:360px){.discover-article{grid-template-columns:minmax(0,1fr)}}
+
+.discover-photo{margin:0;min-width:0;max-width:100%;overflow:hidden}.discover-photo-image{display:block;width:100%;height:auto;max-height:240px;object-fit:contain;background:#102f29;border-radius:12px}.discover-photo-image[hidden],.discover-photo-credit[hidden]{display:none}.discover-photo-credit{font-size:.68rem;line-height:1.4;margin-block:5px;overflow-wrap:anywhere;color:inherit}.discover-photo-credit a{color:inherit;text-decoration:underline}.discover-article:not([data-featured=true]) .discover-photo-image{max-height:140px}.discover-reader .discover-photo-image{max-height:320px}
