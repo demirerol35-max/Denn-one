@@ -20,10 +20,11 @@ export function mountLivePlayer(root,home){
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  function cleanup(){dialog.replaceChildren();selected=null;if(trigger?.isConnected)trigger.focus({preventScroll:true});trigger=null}
  dialog.addEventListener('close',cleanup);
- function stop(){if(dialog.open)dialog.close();dialog.querySelector('iframe')?.remove()}
+ function stop(){dialog.querySelector('iframe')?.remove();if(dialog.open)dialog.close();}
+ dialog.addEventListener('cancel',()=>dialog.querySelector('iframe')?.remove());
  function show(id,button){
   const entry=LIVE.find(x=>x.id===id),url=embedUrl(id);if(!entry||!url)return;
-  if(dialog.open)stop();
+  if(dialog.open)return;
   selected=id;trigger=button;
   const lang=doc.documentElement.lang.split('-')[0],w=k=>localized(LIVE_LABELS[k],lang);
   dialog.dir=lang==='ar'?'rtl':'ltr';dialog.replaceChildren();
