@@ -55,5 +55,5 @@ export function mountRemoteExams({anchor,getContext,onStart,isBusy=()=>false}) {
  anchor.before(panel);
  const observer=new MutationObserver(render);observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  render();
- return {shareResult(result){attempt(async()=>{await shareText(await outgoing(exportRemoteResult(result.remoteAssignment,result),result.remoteAssignment.encrypted))})},panel};
+ return {shareResult(result){if(isBusy()||pending)return;panel.open=true;code.value='';attempt(async()=>{await shareText(await outgoing(exportRemoteResult(result.remoteAssignment,result),result.remoteAssignment.encrypted))})},panel};
 }
