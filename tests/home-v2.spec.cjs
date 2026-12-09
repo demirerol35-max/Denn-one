@@ -227,3 +227,31 @@ test('editorial news refresh updates and withdraws articles without reloading th
  await expect(panel.locator('[role=status]')).toContainText('actualisation indisponible');
  await expect(panel.locator('.discover-article')).toHaveCount(0);
 });
+
+test('news search and archive filters work locally and survive language changes',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ const panel=page.locator('#deen-discover');
+ await panel.locator('.discover-news summary').click();
+ await expect(panel.locator('.discover-refresh')).toBeEnabled();
+ const search=panel.locator('#deen-news-search'),filter=panel.locator('#deen-news-filter'),visible=panel.locator('.discover-article:visible');
+ await search.fill('frequentation');
+ await expect(visible).toHaveCount(1);
+ await expect(visible.first()).toContainText('Fréquentation');
+ await search.fill('xyz-aucun-article');
+ await expect(visible).toHaveCount(0);
+ await expect(panel).toContainText('Aucun article correspondant.');
+ await search.fill('');
+ await filter.selectOption('archive');
+ await expect(visible).toHaveCount(0);
+ await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
+ await page.evaluate(()=>window.dispatchEvent(new Event('deen-local-day-changed')));
+ await expect(filter).toHaveValue('archive');
+ await expect(visible).toHaveCount(4);
+ await filter.selectOption('recent');
+ await expect(visible).toHaveCount(0);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(filter).toHaveValue('recent');
+ await expect(panel.locator('label[for=deen-news-search]')).toContainText('البحث في الأخبار');
+ await filter.selectOption('all');
+ await expect(visible).toHaveCount(4);
+});
