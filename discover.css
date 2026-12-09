@@ -27,3 +27,5 @@
 .discover-provenance{display:block;margin-block:4px;font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
 
 .discover-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin-block:12px}.discover-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:.85rem;font-weight:600}.discover-filters input,.discover-filters select{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:8px;color:inherit;background:var(--deen-dialog-bg);border:1px solid #b89a56;border-radius:8px;font:inherit}.discover-article[hidden]{display:none}
+
+.discover-art{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:12px;flex-shrink:0;pointer-events:none}.discover-card{gap:9px;justify-content:flex-start}.discover-card .discover-link{align-self:flex-start}.discover-card h3{font-weight:750}.discover-card[data-kind=knowledge]{background:linear-gradient(145deg,#24493c,#14362d)}.discover-rail{scroll-padding-inline:0}.discover-card:focus-within{border-color:#f5dc9e}.discover-card .discover-link:focus-visible,.discover-card button:focus-visible{outline:2px solid #f5dc9e;outline-offset:3px}
