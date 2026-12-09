@@ -145,3 +145,16 @@ test('protected assignment survives storage and cannot be relabeled as unprotect
  assert.throws(()=>exportRemoteResult({...a,encrypted:false},readHistory(s)[0]));
  assert.throws(()=>importRemoteAssignment(JSON.stringify({...a,encrypted:'true'}),exchangeCounts));
 });
+
+import {REMOTE_DRAFT_KEY,saveRemoteDraft,readRemoteDraft,clearRemoteDraft} from '../recitation-core.mjs';
+test('explicit local exam draft retains only assignment metadata and supports deletion',()=>{
+ const m=new Map(),s={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ assert.equal(readRemoteDraft(s),null);
+ const a={...assignment(),encrypted:true};
+ saveRemoteDraft(s,{...a,secret:'never-save-me',teacher:'private',result:{score:100}});
+ assert.deepEqual(readRemoteDraft(s),a);
+ assert.doesNotMatch(m.get(REMOTE_DRAFT_KEY),/never-save-me|private|score/);
+ clearRemoteDraft(s);assert.equal(readRemoteDraft(s),null);
+ m.set(REMOTE_DRAFT_KEY,'broken');assert.throws(()=>readRemoteDraft(s));
+ clearRemoteDraft(s);assert.equal(readRemoteDraft(s),null);
+});
