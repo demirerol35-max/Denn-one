@@ -54,3 +54,20 @@ test('live Tilawa feedback uses the five-language dictionary instead of French l
  assert.match(body,/studyText\(errorKeys\.has\(key\)\?key:'confirmed'\)/);
  assert.match(body,/say\(memoryMode\?'challenge':'active'/);
 });
+
+test('exam and teacher sessions keep answers hidden and preserve the continuation cue',()=>{
+ const html=readFileSync(new URL('../vision.html',import.meta.url),'utf8');
+ const body=html.match(/<script\b[^>]*id="deen-tilawa-integration"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+ const focus=html.match(/<script\b[^>]*id="deen-mushaf-focus-script"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(body && focus);
+ assert.match(body,/examActive=\['exam','teacher'\]\.includes\(sessionMode\)/);
+ assert.match(body,/if\(!examActive&&e\.state==='locked'&&heard&&/);
+ assert.match(body,/e\.hold\|\|e\.spanHold\)return/);
+ assert.match(body,/if\(examActive\)\{mistakePanel\.hidden=true;return\}/);
+ assert.match(focus,/function nextHidden\(\)\{if\(page\.classList\.contains\('tilawa-exam-active'\)\)return/);
+ assert.match(body,/cueAyah=passage\.cueAyah/);
+ assert.match(body,/if\(cueAyah!==null\)window\.deenTilawaGoToVerse\?\.\(Number\(selector\.value\),cueAyah\)/);
+ assert.match(body,/mode:sessionMode,cueAyah\}\)/);
+ assert.match(body,/examActive=false;clear\(\);unlockExamControls\(\)/);
+ assert.match(body,/practicePage\.classList\.remove\('tilawa-exam-active'\)/);
+});
