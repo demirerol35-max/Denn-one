@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LANGS,LABELS,NEWS,LIVE,DAILY,HADITHS,CULTURE,hadithForDay,safeSourceUrl,newsForDay,dailyForDay} from '../discover-content.mjs';
+import {LANGS,LABELS,NEWS,LIVE,DAILY,HADITHS,CULTURE,KNOWLEDGE,knowledgeForDay,hadithForDay,safeSourceUrl,newsForDay,dailyForDay} from '../discover-content.mjs';
 test('all editorial text has five languages and only allowed HTTPS sources',()=>{
  for(const row of Object.values(LABELS))for(const lang of LANGS)assert.ok(row[lang]?.trim());
- for(const item of [...NEWS,...LIVE,...DAILY,...HADITHS,CULTURE]){
+ for(const item of [...NEWS,...LIVE,...DAILY,...HADITHS,CULTURE,...KNOWLEDGE]){
   assert.ok(safeSourceUrl(item.source,item.url));
   for(const key of ['title','summary','channel'])if(item[key])for(const lang of LANGS)assert.ok(item[key][lang]?.trim());
  }
@@ -23,3 +23,10 @@ test('daily reflection rotates by civil day and does not masquerade as news',()=
 });
 
 test('daily hadith rotation preserves references',()=>{assert.notEqual(hadithForDay('2026-12-09').id,hadithForDay('2026-12-10').id);assert.ok(HADITHS.every(h=>h.ref&&safeSourceUrl(h.source,h.url)))});
+
+test('seven unique daily verses and hadiths across a full week; cultural facts rotate independently',()=>{
+ const days=Array.from({length:7},(_,i)=>'2026-12-'+String(i+9).padStart(2,'0'));
+ assert.equal(new Set(days.map(d=>dailyForDay(d).id)).size,7);
+ assert.equal(new Set(days.map(d=>hadithForDay(d).id)).size,7);
+ assert.equal(new Set(days.slice(0,4).map(d=>knowledgeForDay(d).id)).size,4);
+});
