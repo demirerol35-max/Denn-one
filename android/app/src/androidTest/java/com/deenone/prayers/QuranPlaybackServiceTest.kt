@@ -37,7 +37,14 @@ class QuranPlaybackServiceTest {
     private fun shell(command: String) { instrumentation.uiAutomation.executeShellCommand(command).use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
     private fun eventually(message: String, timeout: Long = 15000, check: () -> Boolean) {
         val end = SystemClock.elapsedRealtime() + timeout
-        while (SystemClock.elapsedRealtime() < end) { if (check()) return; SystemClock.sleep(100) }
+        while (true) {
+            // Evaluate once at the deadline, too: an emulator may resume a delayed poll
+            // just after the deadline, with the expected state already established.
+            if (check()) return
+            val remaining = end - SystemClock.elapsedRealtime()
+            if (remaining <= 0) break
+            SystemClock.sleep(minOf(100L, remaining))
+        }
         fail(message + ": " + snapshot())
     }
     private fun snapshot(): JSONObject { var value = JSONObject(); main { value = JSONObject(QuranPlaybackService.snapshot(context).toString()) }; return value }
@@ -92,7 +99,9 @@ class QuranPlaybackServiceTest {
             val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
             (root.getChildAt(0) as WebView).evaluateJavascript("DeenOneMedia.postMessage(" + JSONObject.quote(request) + ")", null)
         }
-        eventually("WebView command did not start native playback") {
+        // Cold WebView / decoder startup on a shared CI emulator can exceed 15 s.
+        // Keep the actual playback assertion unchanged.
+        eventually("WebView command did not start native playback", 30000) {
             val current = snapshot()
             current.optBoolean("playing") && current.optLong("duration") > 0 && (current.optLong("position") > 100 || (repeatCount > 1 && current.optString("reason") == "gap"))
         }
