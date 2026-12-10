@@ -26,6 +26,29 @@ export function mountDuas(section){
  const status=el('p','note');status.setAttribute('role','status');
  tools.append(searchLabel,categoryLabel,clear,status);section.querySelector('h2')?.after(tools);
  for(const {card,topic} of rows){card.dataset.duaTopic=topic;card.classList.add('deen-dua-entry');const badge=el('small','deen-dua-topic');card.prepend(badge)}
+ const copyLabels={
+ fr:['Copier l’invocation','✓ Copié','Copie indisponible'],
+ en:['Copy supplication','✓ Copied','Copy unavailable'],
+ tr:['Duayı kopyala','✓ Kopyalandı','Kopyalama kullanılamıyor'],
+ de:['Bittgebet kopieren','✓ Kopiert','Kopieren nicht verfügbar'],
+ ar:['نسخ الدعاء','✓ تم النسخ','النسخ غير متاح']
+ };
+ const copyTimers=new WeakMap();
+ const copyStatus=el('p','note deen-dua-copy-status');copyStatus.setAttribute('role','status');copyStatus.setAttribute('aria-live','polite');tools.append(copyStatus);
+ const currentCopyLabels=()=>copyLabels[lang()]||copyLabels.fr;
+ // Handle existing copy controls before the legacy bubbling listener.
+ // Preserve the original Arabic, meaning and source in the copied text.
+ section.addEventListener('click',async event=>{
+  const button=event.target.closest('.deen-dua-copy');
+  if(!button||!section.contains(button))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const card=button.closest('.card');
+  const value=[card?.querySelector('.arabic')?.textContent,card?.querySelector('p:not(.note)')?.textContent,card?.querySelector('.note')?.textContent].map(x=>x?.trim()).filter(Boolean).join('\n\n');
+  clearTimeout(copyTimers.get(button));button.disabled=true;
+  try{if(!value||!globalThis.navigator?.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(value);copyStatus.textContent=currentCopyLabels()[1];}
+  catch{copyStatus.textContent=currentCopyLabels()[2];}
+  finally{button.disabled=false;button.textContent=copyStatus.textContent;copyTimers.set(button,setTimeout(()=>{button.textContent=currentCopyLabels()[0];copyStatus.textContent=''},1800));}
+ },true);
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const labels=()=>texts[lang()]||texts.fr;
  function apply(){
@@ -38,7 +61,7 @@ export function mountDuas(section){
   status.textContent=count?t.count+' : '+count+' / '+rows.length:t.empty;
  }
  function translate(){
-  const t=labels(),current=category.value||'all';searchText.textContent=t.search;categoryText.textContent=t.category;clear.textContent=t.clear;
+  const t=labels(),current=category.value||'all';searchText.textContent=t.search;categoryText.textContent=t.category;clear.textContent=t.clear;copyStatus.textContent='';for(const {card} of rows){const button=card.querySelector('.deen-dua-copy');if(button){clearTimeout(copyTimers.get(button));button.textContent=currentCopyLabels()[0];}}
   category.replaceChildren(...['all',...new Set(rows.map(x=>x.topic))].map(key=>{const option=el('option');option.value=key;option.textContent=t[key];return option}));
   category.value=current;apply();
  }
