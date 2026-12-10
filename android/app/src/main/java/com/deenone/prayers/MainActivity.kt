@@ -34,6 +34,7 @@ import android.widget.TextView
  */
 class MainActivity : Activity() {
     private var eventReminderBridge: EventReminderBridge? = null
+    private var dhikrReminderBridge: DhikrReminderBridge? = null
     private var privateFileBridge: PrivateFileBridge? = null
     private var fileSelection: android.webkit.ValueCallback<Array<Uri>>? = null
     private var quranMediaBridge: QuranMediaBridge? = null
@@ -608,6 +609,7 @@ class MainActivity : Activity() {
 
         eventReminderBridge = EventReminderBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         EventReminders.reschedule(this)
+        dhikrReminderBridge = DhikrReminderBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         privateFileBridge = PrivateFileBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         quranMediaBridge = QuranMediaBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
 
@@ -649,6 +651,10 @@ class MainActivity : Activity() {
     }
 
     private fun openQuranFromNotification() {
+        if (::webView.isInitialized && isTrustedPrayerPage() && intent?.getBooleanExtra("openDhikr", false) == true) {
+            intent.removeExtra("openDhikr")
+            webView.evaluateJavascript("document.querySelector('[data-tab=duas]')?.click();document.getElementById('deen-dhikr-routines')?.setAttribute('open','')", null)
+        }
         if (::webView.isInitialized && isTrustedPrayerPage() && intent?.getBooleanExtra("openEvents", false) == true) {
             intent.removeExtra("openEvents")
             webView.evaluateJavascript("document.querySelector('[data-tab=events]')?.click()", null)
@@ -763,6 +769,7 @@ class MainActivity : Activity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == DhikrReminderBridge.REQUEST) { dhikrReminderBridge?.permissionResult(); return }
         if (requestCode == EventReminderBridge.REQUEST) { eventReminderBridge?.permissionResult(); return }
         if (requestCode == microphoneRequestCode) {
             val request = pendingMicrophone
@@ -809,6 +816,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        DhikrReminders.reschedule(this)
         // Refresh the visible channel label after an Android language change.
         PrayerAlarms.ensureChannel(this)
         // Re-evaluate the stored local date and restore today's alarms after
@@ -832,6 +840,7 @@ class MainActivity : Activity() {
         fileSelection = null
         privateFileBridge?.close()
         eventReminderBridge?.close()
+        dhikrReminderBridge?.close()
         pendingMicrophone?.deny()
         pendingMicrophone = null
         pendingLocation?.let { (origin, callback) -> callback.invoke(origin, false, false) }

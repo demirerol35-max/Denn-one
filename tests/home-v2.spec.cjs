@@ -591,3 +591,17 @@ test('V83 optional morning and evening lists persist choices and clear only dail
  await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 0 / 3');await expect(morning.locator('.deen-routine-items input[data-routine-ref="'+ref+'"]')).not.toBeChecked();
  await expect(page.locator('#duas .deen-dua-entry')).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.length);
 });
+
+
+test('V84 Dhikr reminders are explicitly unsupported in a normal browser',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const panel=page.locator('#deen-dhikr-reminders');
+ await panel.locator('summary').click();await expect(panel.locator('[role="status"]')).toContainText('application Android');await expect(panel.locator('.deen-dhikr-reminder-controls')).toBeHidden();
+});
+test('V84 native reminder controls save independent local times and show permission status',async({page})=>{
+ await page.addInitScript(()=>{window.__dhikrRequests=[];const plan={language:'fr',morning:{enabled:false,time:'07:00'},evening:{enabled:false,time:'19:00'}};window.DeenOneDhikr={postMessage(raw){const r=JSON.parse(raw);window.__dhikrRequests.push(r);if(r.type==='save')Object.assign(plan,r.payload);queueMicrotask(()=>this.onmessage({data:JSON.stringify({id:r.id,ok:true,allowed:false,exact:true,scheduled:true,plan})}))}}});
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const panel=page.locator('#deen-dhikr-reminders');
+ await panel.locator('summary').click();await expect(panel.locator('[role="status"]')).toHaveText('Rappels désactivés');
+ const row=panel.locator('.deen-dhikr-reminder-row').first();await row.locator('input[type=checkbox]').check();await row.locator('input[type=time]').fill('06:30');await panel.locator('button').click();
+ await expect(panel.locator('[role="status"]')).toContainText('Notifications bloquées');
+ expect(await page.evaluate(()=>window.__dhikrRequests.at(-1).payload)).toEqual({language:'fr',morning:{enabled:true,time:'06:30'},evening:{enabled:false,time:'19:00'}});
+});

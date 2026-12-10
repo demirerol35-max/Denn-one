@@ -69,6 +69,16 @@
         <receiver android:name="com.deenone.prayers.PrayerWidgetRefreshReceiver" android:exported="false" />
         <activity android:name="com.deenone.prayers.PrayerWidgetSettings" android:exported="false" />
     <receiver android:name="com.deenone.prayers.EventReminderReceiver" android:exported="false" />
+    <receiver android:name="com.deenone.prayers.DhikrReminderReceiver" android:exported="false" />
+    <receiver android:name="com.deenone.prayers.DhikrReminderRestoreReceiver" android:exported="false">
+        <intent-filter>
+            <action android:name="android.intent.action.BOOT_COMPLETED" />
+            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+        </intent-filter>
+    </receiver>
     <receiver android:name="com.deenone.prayers.ReminderTestReceiver" android:exported="false" />
     <service android:name="com.deenone.prayers.QuranPlaybackService" android:exported="true" android:foregroundServiceType="mediaPlayback">
         <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>

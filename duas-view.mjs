@@ -322,6 +322,53 @@ export function mountDhikrRoutines(section,storage){
  render();
 }
 
+
+const reminderWords={
+ title:tr('Rappels de dhikr','Dhikr reminders','Zikir hatırlatmaları','Dhikr-Erinnerungen','تذكيرات الأذكار'),
+ save:tr('Enregistrer les rappels','Save reminders','Hatırlatmaları kaydet','Erinnerungen speichern','حفظ التذكيرات'),
+ unsupported:tr('Les rappels en arrière-plan sont disponibles dans l’application Android compatible.','Background reminders are available in the compatible Android app.','Arka plan hatırlatmaları uyumlu Android uygulamasında kullanılabilir.','Hintergrunderinnerungen sind in der kompatiblen Android-App verfügbar.','تتوفر تذكيرات الخلفية في تطبيق أندرويد المتوافق.'),
+ pending:tr('Vérification…','Checking…','Kontrol ediliyor…','Wird geprüft…','جارٍ التحقق…'),
+ off:tr('Rappels désactivés','Reminders off','Hatırlatmalar kapalı','Erinnerungen aus','التذكيرات متوقفة'),
+ active:tr('Rappels Android enregistrés','Android reminders saved','Android hatırlatmaları kaydedildi','Android-Erinnerungen gespeichert','تم حفظ تذكيرات أندرويد'),
+ blocked:tr('Notifications bloquées dans Android. Vérifiez les autorisations.','Notifications blocked in Android. Check permissions.','Android bildirimleri engellendi. İzinleri kontrol edin.','Android-Benachrichtigungen blockiert. Berechtigungen prüfen.','الإشعارات محظورة في أندرويد. تحقق من الأذونات.'),
+ delayed:tr('Rappels enregistrés ; Android peut les retarder.','Reminders saved; Android may delay them.','Hatırlatmalar kaydedildi; Android geciktirebilir.','Erinnerungen gespeichert; Android kann sie verzögern.','تم الحفظ؛ قد يؤخر أندرويد التذكيرات.'),
+ failed:tr('Impossible de confirmer la programmation. Réessayez.','Could not confirm scheduling. Try again.','Planlama doğrulanamadı. Tekrar deneyin.','Planung nicht bestätigt. Erneut versuchen.','تعذر تأكيد الجدولة. حاول مرة أخرى.'),
+ note:tr('Heures locales du téléphone, à choisir librement. Aucun lien avec les horaires de prière.','Choose local phone times freely. Independent of prayer times.','Telefonun yerel saatlerini serbestçe seçin. Namaz vakitlerinden bağımsızdır.','Lokale Gerätezeiten frei wählen. Unabhängig von Gebetszeiten.','اختر أوقات الهاتف المحلية بحرية، مستقلة عن مواقيت الصلاة.')
+};
+export function mountDhikrReminders(section){
+ const doc=section.ownerDocument,win=doc.defaultView,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ const bridge=win?.DeenOneDhikr,available=typeof bridge?.postMessage==='function',panel=el('details','deen-dhikr-reminders'),summary=el('summary'),note=el('small'),form=el('div','deen-dhikr-reminder-controls'),status=el('small'),save=el('button','outline');
+ panel.id='deen-dhikr-reminders';status.setAttribute('role','status');save.type='button';form.hidden=!available;panel.append(summary,note,form,status);section.querySelector('#deen-dhikr-routines')?.after(panel);
+ const rows={},periods=['morning','evening'];let busy=false,id=0,timer,statusKey=available?'pending':'unsupported',ready=false;
+ const lang=()=>doc.documentElement.lang.split('-')[0];
+ const label=(key,words=reminderWords)=>words[key][lang()]||words[key].fr;
+ for(const period of periods){const row=el('div','deen-dhikr-reminder-row'),l=el('label'),check=el('input'),name=el('span'),time=el('input');check.type='checkbox';time.type='time';time.required=true;time.value=period==='morning'?'07:00':'19:00';l.append(check,name);row.append(l,time);form.append(row);rows[period]={check,name,time};check.onchange=render}
+ form.append(save);
+ function render(){
+  summary.textContent=label('title');note.textContent=label('note');save.textContent=label('save');status.textContent=label(statusKey);
+  for(const period of periods){const r=rows[period];r.name.textContent=label(period,routineWords);r.time.setAttribute('aria-label',r.name.textContent);r.check.disabled=busy||!ready;r.time.disabled=busy||!ready||!r.check.checked}
+  save.disabled=busy||!ready;
+ }
+ function request(type,payload){
+  if(!available||busy)return;busy=true;statusKey='pending';const token=++id;render();
+  timer=win.setTimeout(()=>{if(id===token){busy=false;statusKey='failed';render()}},60000);
+  try{bridge.postMessage(JSON.stringify({id:token,type,payload}))}catch{win.clearTimeout(timer);busy=false;statusKey='failed';render()}
+ }
+ if(available){
+  bridge.onmessage=event=>{
+   let r;try{r=JSON.parse(event.data)}catch{return}if(!busy||r.id!==id)return;
+   win.clearTimeout(timer);busy=false;
+   if(!r.ok||!r.plan){statusKey='failed';render();return}
+   ready=true;
+   for(const period of periods){const p=r.plan[period];if(p){rows[period].check.checked=p.enabled===true;rows[period].time.value=p.time}}
+   statusKey=!periods.some(p=>rows[p].check.checked)?'off':!r.allowed?'blocked':!r.scheduled?'failed':!r.exact?'delayed':'active';render();
+  };
+  save.onclick=()=>{const payload={language:['fr','en','tr','de','ar'].includes(lang())?lang():'fr'};for(const period of periods){const r=rows[period];if(!r.time.validity.valid)return;payload[period]={enabled:r.check.checked,time:r.time.value}}request('save',payload)};
+  panel.addEventListener('toggle',()=>{if(panel.open&&!busy&&!ready)request('get')});
+ }
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
+}
+
 export function mountDuas(section){
  if(!section||section.querySelector('#deen-duas-tools'))return;
  const doc=section.ownerDocument,rows=[...section.querySelectorAll(':scope > .card')].map(card=>({card,topic:DUA_TOPICS[card.querySelector('h3')?.dataset.i18n]})).filter(x=>x.topic);
@@ -392,5 +439,6 @@ export function mountDuas(section){
  mountDhikrCounters(section,storage);
  mountTasbih(section,storage);
  mountDhikrRoutines(section,storage);
+ mountDhikrReminders(section);
 }
 if(typeof document!=='undefined')mountDuas(document.getElementById('duas'));
