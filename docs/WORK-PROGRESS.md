@@ -590,3 +590,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 2026-12-10 — V84, rappels de Dhikr Android
 - V83 8788a1b : six workflows verts ; Android 48593385561 à la seconde tentative après HTTP 429 Maven Central. Aucun changement de dépendance.
 - Rappels facultatifs désactivés par défaut, deux heures locales indépendantes (suggestions modifiables 07:00/19:00), cinq langues, canal Android propre, alarmes récurrentes en arrière-plan, reprogrammation après redémarrage/changement d'heure/fuseau, déduplication quotidienne et rejet des alarmes périmées, permission de notification demandée uniquement lors d'un enregistrement activé. Mode inexact si nécessaire ; délai possible. Appui sur la notification vers la rubrique invocations. Aucun serveur ni données personnelles envoyées ; pas de rappel Web/iOS annoncé. Tests de politique native et de bridge simulé navigateur. Aucun changement aux dépendances, Media3, Bluetooth, Tilawa, microphone, calendrier ou alarmes de prière. Cache V84. CI et test physique de livraison à vérifier. Pas de fusion.
+
+
+### 2026-12-10 — Correctif V84.1
+- V84 846a61c : 7/8 workflows verts, Android natif et tests des nouveaux rappels réussis. Home V2 48612154620 : 45/46 tests navigateur, échec de l'ancien test de recherche car le nouveau statut accessible des rappels rend le sélecteur global [role=status] ambigu.
+- Restreint le sélecteur à #deen-duas-tools ; assertion existante et couverture conservées. Pas de changement du code applicatif, ni du cache V84, ni des notifications. CI à vérifier sur le nouveau commit. Pas de fusion.

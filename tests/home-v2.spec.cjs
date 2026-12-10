@@ -344,7 +344,7 @@ test('invocation library preserves existing cards and offers multilingual search
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
  await search.fill('zzzzzz');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
- await expect(section.locator('[role=status]')).toContainText('Aucune invocation');
+ await expect(section.locator('#deen-duas-tools [role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.length);
  await search.fill('زدني علما');
