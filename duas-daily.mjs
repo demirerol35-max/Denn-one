@@ -6,7 +6,8 @@ export const DAILY_DUA_TOPICS=Object.freeze({
  mosque:tr('Mosquée','Mosque','Cami','Moschee','المسجد'),
  travel:tr('Voyage','Travel','Yolculuk','Reise','السفر'),
  protection:tr('Protection','Protection','Korunma','Schutz','الاستعاذة'),
- faith:tr('Foi et guidance','Faith and guidance','İman ve hidayet','Glaube und Rechtleitung','الإيمان والهداية')
+ faith:tr('Foi et guidance','Faith and guidance','İman ve hidayet','Glaube und Rechtleitung','الإيمان والهداية'),
+ patience:tr('Patience','Patience','Sabır','Geduld','الصبر')
 });
 export const DAILY_DUAS=Object.freeze([
  {ref:'bukhari:6325-wake',source:'bukhari:6325',topic:'sleep',arabic:'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',latin:'Al-ḥamdu lillāhi lladhī aḥyānā baʿda mā amātanā wa ilayhi n-nushūr',title:tr('Au réveil','On waking','Uyanınca','Beim Aufwachen','عند الاستيقاظ'),meaning:tr('Louer Allah pour le retour à la vie après le sommeil et se rappeler la résurrection auprès de Lui.','Praise Allah for returning us to life after sleep and remember the resurrection to Him.','Uykudan sonra hayatı veren Allah’a hamdetmek ve dirilişi hatırlamak.','Allah für das Erwachen nach dem Schlaf loben und sich an die Auferstehung zu Ihm erinnern.','حمد الله على الإحياء بعد النوم وتذكر النشور إليه.')},
