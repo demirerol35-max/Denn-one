@@ -168,38 +168,61 @@ const tasbihWords={
  freeNote:tr('Aucun nombre religieux imposé ; le plafond est uniquement technique.','No prescribed religious target; the limit is technical only.','Dini bir hedef yoktur; üst sınır yalnızca tekniktir.','Kein religiös vorgegebenes Ziel; die Obergrenze ist rein technisch.','لا عدد ديني مفروض؛ الحد الأقصى تقني فقط.'),
  local:tr('Chaque série reste sur cet appareil jusqu’à sa remise à zéro.','Each series stays on this device until reset.','Her seri sıfırlanana kadar bu cihazda saklanır.','Jede Reihe bleibt bis zum Zurücksetzen auf diesem Gerät.','تبقى كل سلسلة على هذا الجهاز حتى تصفيرها.'),
  resetConfirm:tr('Remettre cette série à zéro ?','Reset this series?','Bu seri sıfırlansın mı?','Diese Reihe zurücksetzen?','تصفير هذه السلسلة؟'),
- source:tr('Source du hadith','Hadith source','Hadis kaynağı','Hadith-Quelle','مصدر الحديث')
+ source:tr('Source du hadith','Hadith source','Hadis kaynağı','Hadith-Quelle','مصدر الحديث'),
+ expand:tr('Plein écran','Full screen','Tam ekran','Vollbild','ملء الشاشة'),
+ close:tr('Fermer le plein écran','Close full screen','Tam ekranı kapat','Vollbild schließen','إغلاق ملء الشاشة'),
+ vibration:tr('Vibration au toucher','Vibration on tap','Dokununca titreşim','Vibration beim Tippen','الاهتزاز عند اللمس'),
+ vibrationUnavailable:tr('Vibration non disponible sur cet appareil.','Vibration unavailable on this device.','Bu cihazda titreşim kullanılamıyor.','Vibration auf diesem Gerät nicht verfügbar.','الاهتزاز غير متاح على هذا الجهاز.')
 };
+export const TASBIH_HAPTIC_KEY='deen-tasbih-haptic-v1';
+export function tasbihVibration(mode,before,after,enabled){
+ if(!enabled||after!==before+1)return null;
+ const completed=mode!=='free'&&tasbihStage(mode,after).complete;
+ const transitioned=mode!=='free'&&tasbihStage(mode,before).index!==tasbihStage(mode,after).index;
+ return completed?[30,65,50]:transitioned?[20,45,20]:12;
+}
 export function mountTasbih(section,storage){
  if(section.querySelector('#deen-tasbih'))return;
  const doc=section.ownerDocument,win=doc.defaultView,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
- let memory=normalizeTasbih(null),sessionOnly=!storage;
+ let memory=normalizeTasbih(null),sessionOnly=!storage,haptic=false;try{haptic=storage?.getItem(TASBIH_HAPTIC_KEY)==='1'}catch{}
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const label=(key,words=tasbihWords)=>words[key][lang()]||words[key].fr;
  const read=()=>{if(!sessionOnly){try{memory=normalizeTasbih(storage.getItem(TASBIH_STORAGE_KEY))}catch{sessionOnly=true}}return memory};
  const panel=el('details','deen-tasbih'),summary=el('summary'),body=el('div','deen-tasbih-body'),modeLabel=el('label'),modeText=el('span'),mode=el('select'),stepText=el('small'),arabic=el('div','deen-tasbih-arabic'),latin=el('div','deen-tasbih-latin'),count=el('output','deen-tasbih-count'),total=el('small'),progress=el('progress'),actions=el('div','deen-dhikr-actions'),add=el('button','outline deen-tasbih-add'),undo=el('button','outline deen-tasbih-undo'),reset=el('button','outline deen-tasbih-reset'),notice=el('small'),source=el('a'),local=el('small');
+ const toolbar=el('div','deen-tasbih-toolbar'),expand=el('button','outline deen-tasbih-expand'),hapticLabel=el('label','deen-tasbih-haptic'),hapticInput=el('input'),hapticText=el('span'),hapticStatus=el('small'),dialog=el('dialog','deen-tasbih-dialog'),heading=el('h2'),close=el('button','outline deen-tasbih-close'),dialogHeader=el('header');
  panel.id='deen-tasbih';mode.id='deen-tasbih-mode';modeLabel.htmlFor=mode.id;
+ dialog.id='deen-tasbih-dialog';heading.id='deen-tasbih-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);expand.type=close.type='button';hapticInput.type='checkbox';hapticInput.checked=haptic;hapticLabel.append(hapticInput,hapticText);hapticStatus.setAttribute('aria-live','polite');
+ toolbar.append(expand,hapticLabel,hapticStatus);dialogHeader.append(heading,close);dialog.append(dialogHeader);
  for(const key of Object.keys(TASBIH_SERIES)){const option=el('option');option.value=key;mode.append(option)}
  modeLabel.append(modeText,mode);arabic.lang='ar';arabic.dir='rtl';latin.dir='ltr';latin.lang='und-Latn';
  count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
  add.type=undo.type=reset.type='button';source.target='_blank';source.rel='noopener noreferrer';
- actions.append(add,undo,reset);body.append(modeLabel,stepText,arabic,latin,count,total,progress,actions,notice,source,local);panel.append(summary,body);
- section.querySelector('#deen-duas-tools')?.after(panel);
+ actions.append(undo,reset);body.append(toolbar,modeLabel,stepText,arabic,latin,count,total,progress,add,actions,notice,source,local);panel.append(summary,body);
+ section.querySelector('#deen-duas-tools')?.after(panel);section.append(dialog);
+ const canVibrate=typeof win?.navigator?.vibrate==='function';
+ hapticInput.disabled=!canVibrate;expand.disabled=typeof dialog.showModal!=='function';
+ hapticInput.onchange=()=>{haptic=hapticInput.checked;try{storage?.setItem(TASBIH_HAPTIC_KEY,haptic?'1':'0')}catch{};hapticStatus.textContent=''};
+ function closeScreen(){if(dialog.open)dialog.close()}
+ expand.onclick=()=>{if(dialog.open)return;try{dialog.append(body);dialog.showModal();expand.hidden=true;close.focus()}catch{panel.append(body);expand.hidden=false}};
+ close.onclick=closeScreen;
+ dialog.addEventListener('close',()=>{panel.append(body);expand.hidden=false;if(!section.hidden&&panel.open)expand.focus()});
+ new MutationObserver(()=>{if(section.hidden)closeScreen()}).observe(section,{attributes:true,attributeFilter:['hidden']});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)closeScreen()});
  function render(){
   const state=read(),key=state.mode,n=state.counts[key],stage=tasbihStage(key,n),free=key==='free',format=new Intl.NumberFormat(lang()||'fr');
-  summary.textContent=label('title');modeText.textContent=label('choose');for(const opt of mode.options)opt.textContent=label(opt.value);mode.value=key;
+  summary.textContent=heading.textContent=label('title');expand.textContent=label('expand');close.textContent=label('close');hapticText.textContent=label('vibration');if(!canVibrate)hapticStatus.textContent=label('vibrationUnavailable');modeText.textContent=label('choose');for(const opt of mode.options)opt.textContent=label(opt.value);mode.value=key;
   stepText.hidden=arabic.hidden=latin.hidden=progress.hidden=total.hidden=source.hidden=free;
   stepText.textContent=free?'':label('step')+' '+format.format(stage.index+1)+' / '+format.format(TASBIH_SERIES[key].length);
   arabic.textContent=stage.step?.arabic||'';latin.textContent=stage.step?.latin||'';
   count.textContent=free?format.format(n):format.format(stage.count)+' / '+format.format(stage.step.target);
   total.textContent=label('total')+' '+format.format(n)+' / '+format.format(tasbihLimit(key));progress.max=tasbihLimit(key);progress.value=n;progress.setAttribute('aria-label',label('total'));
   add.textContent='+1 · '+label('add',dhikrWords);undo.textContent='−1 · '+label('undo',dhikrWords);reset.textContent=label('reset',dhikrWords);
-  add.disabled=n>=tasbihLimit(key);undo.disabled=reset.disabled=n===0;
+  add.disabled=n>=tasbihLimit(key);undo.disabled=reset.disabled=n===0;body.classList.toggle('deen-tasbih-complete',stage.complete);
   notice.textContent=free?label('freeNote'):stage.complete?label('done'):label('note',dhikrWords);
   if(!free){source.href=key==='prayer34'?'https://sunnah.com/muslim:596a':'https://sunnah.com/muslim:597a';source.textContent=label('source')+' · '+(key==='prayer34'?'Muslim 596a':'Muslim 597a')}else source.removeAttribute('href');
   local.textContent=sessionOnly?label('session',dhikrWords):label('local');
  }
- function update(key,action){memory=changeTasbih(read(),key,action);if(!sessionOnly){try{storage.setItem(TASBIH_STORAGE_KEY,JSON.stringify(memory))}catch{sessionOnly=true}}render()}
+ function update(key,action){const state=read(),before=state.counts[key];memory=changeTasbih(state,key,action);if(!sessionOnly){try{storage.setItem(TASBIH_STORAGE_KEY,JSON.stringify(memory))}catch{sessionOnly=true}}if(action==='add'&&canVibrate){const pattern=tasbihVibration(key,before,memory.counts[key],haptic);if(pattern!==null){try{if(!win.navigator.vibrate(pattern))hapticStatus.textContent=label('vibrationUnavailable')}catch{hapticStatus.textContent=label('vibrationUnavailable')}}}render()}
  mode.onchange=()=>update(mode.value,'select');add.onclick=()=>update(read().mode,'add');undo.onclick=()=>update(read().mode,'undo');reset.onclick=()=>{if(win?.confirm(label('resetConfirm')))update(read().mode,'reset')};
  new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
  new MutationObserver(()=>{if(!section.hidden)render()}).observe(section,{attributes:true,attributeFilter:['hidden']});

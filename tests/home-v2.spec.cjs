@@ -564,3 +564,17 @@ test('V81 Tasbih series switch independently and persist after reload',async({pa
  await expect(mode).toHaveValue('free');await expect(count).toHaveText('1');await mode.selectOption('prayer34');await expect(count).toHaveText('1 / 33');
  await panel.locator('.deen-tasbih-undo').click();await expect(count).toHaveText('0 / 33');await mode.selectOption('free');await expect(count).toHaveText('1');
 });
+
+
+test('V82 Tasbih immersive dialog shares the same counter, closes with Escape and keeps local optional haptics',async({page})=>{
+ await page.addInitScript(()=>{window.__tasbihVibrations=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:pattern=>{window.__tasbihVibrations.push(pattern);return true}})});
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const panel=page.locator('#deen-tasbih'),dialog=page.locator('#deen-tasbih-dialog');
+ await panel.locator('summary').click();await panel.locator('.deen-tasbih-add').click();expect(await page.evaluate(()=>window.__tasbihVibrations)).toEqual([]);
+ await panel.locator('.deen-tasbih-haptic input').check();await panel.locator('.deen-tasbih-expand').click();
+ await expect(dialog).toBeVisible();await expect(dialog.locator('output')).toHaveText('1 / 33');await dialog.locator('.deen-tasbih-add').click();
+ await expect(dialog.locator('output')).toHaveText('2 / 33');expect(await page.evaluate(()=>window.__tasbihVibrations)).toEqual([12]);
+ await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(panel.locator('output')).toHaveText('2 / 33');await expect(panel.locator('.deen-tasbih-expand')).toBeFocused();
+ await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());await panel.locator('summary').click();await expect(panel.locator('.deen-tasbih-haptic input')).toBeChecked();
+ await expect(panel.locator('output')).toHaveText('2 / 33');await panel.locator('.deen-tasbih-expand').click();await dialog.locator('.deen-tasbih-close').click();await expect(panel.locator('output')).toBeVisible();
+});

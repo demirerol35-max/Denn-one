@@ -234,3 +234,9 @@ test('V81 manual series switch, undo and reset do not erase other modes',()=>{
  assert.deepEqual(normalizeTasbih('{"mode":"__proto__","counts":{"free":-1,"prayer34":101,"prayer99":"4"}}').counts,{prayer34:0,prayer99:0,free:0});
  assert.throws(()=>changeTasbih(s,'unknown','add'));
 });
+
+import {tasbihVibration} from '../duas-view.mjs';
+test('V82 haptic patterns are opt-in and only for accepted increments',()=>{
+ assert.equal(tasbihVibration('prayer34',0,1,false),null);assert.equal(tasbihVibration('free',1,0,true),null);
+ assert.equal(tasbihVibration('free',0,1,true),12);assert.deepEqual(tasbihVibration('prayer34',32,33,true),[20,45,20]);assert.deepEqual(tasbihVibration('prayer99',99,100,true),[30,65,50]);assert.equal(tasbihVibration('prayer34',100,100,true),null);
+});
