@@ -433,7 +433,7 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="bukhari:6325-wake"]');
- await expect(section.locator('.deen-dua-listen')).toHaveCount(6);
+ await expect(section.locator('.deen-dua-listen')).toHaveCount(7);
  await expect(section.locator('audio')).toHaveCount(0);
  await card.locator('.deen-dua-listen').click();
  const audio=card.locator('audio');
@@ -515,4 +515,11 @@ test('V77 health category shows both sourced invocations in the app',async({page
  const visible=section.locator('.deen-dua-entry:visible');await expect(visible).toHaveCount(2);
  const card=section.locator('[data-dua-ref="bukhari:5743-healing"]');await expect(card).toBeVisible();await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/bukhari:5743');
  await expect(card.locator('.deen-dua-listen')).toHaveCount(0);
+});
+
+
+test('V78 morning remembrance displays three repetitions and opt-in audio',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas');await section.locator('#deen-duas-category').selectOption('morning');
+ const card=section.locator('[data-dua-ref="muslim:2726a-morning"]');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);await expect(card).toContainText('trois répétitions');await expect(card.locator('audio')).toHaveCount(0);await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-094.mp3');
 });

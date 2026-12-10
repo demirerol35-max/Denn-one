@@ -88,9 +88,9 @@ test('new daily references keep the source type and exact collection number',()=
 });
 
 import {duaRecording,DUA_RECORDINGS,matchedRecording,normalizeRecordingText} from '../duas-audio.mjs';
-test('licensed audio maps only to six reviewed invocations, with fixed sources and licence',()=>{
- assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise','bukhari:6115-anger','21:87']);
- for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254'],['bukhari:6115-anger','OD-193'],['21:87','OD-124']]){
+test('licensed audio maps only to seven reviewed invocations, with fixed sources and licence',()=>{
+ assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise','bukhari:6115-anger','21:87','muslim:2726a-morning']);
+ for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254'],['bukhari:6115-anger','OD-193'],['21:87','OD-124'],['muslim:2726a-morning','OD-094']]){
   const recording=duaRecording(ref);
   assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3');
   assert.equal(recording.license,'https://opendua.org/licence/audio');
@@ -171,4 +171,11 @@ test('V77 preserves 32 invocations and adds health, children and faith with auth
  for(const [id,topic,source] of [["bukhari:5743-healing","health","bukhari:5743"],["bukhari:3371-children","protection","bukhari:3371"],["muslim:2720-life","faith","muslim:2720"],["muslim:2739-blessings","health","muslim:2739"]]){
  const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}assert.equal(duaRecording(id),null);
  }
+});
+
+
+test('V78 preserves 36 invocations and the morning audio matches its Arabic formula',()=>{
+ assert.ok(DUA_REFS.length>=36);
+ for(const [id,topic,source] of [["bukhari:1166-istikhara","faith","bukhari:1166"],["muslim:2713a-debt","protection","muslim:2713a"],["muslim:2726a-morning","morning","muslim:2726a"],["muslim:2725a-guidance","faith","muslim:2725a"]]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ const morning=DAILY_DUAS.find(x=>x.ref==='muslim:2726a-morning');assert.equal(matchedRecording(morning.ref,morning.arabic)?.url,'https://audio.opendua.org/hisn/v0.0.3/OD-094.mp3');assert.match(morning.meaning.fr,/trois répétitions/);assert.match(DAILY_DUAS.find(x=>x.ref==='bukhari:1166-istikhara').meaning.fr,/deux unités/);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2713a-debt').meaning.fr,/Extrait/);
 });
