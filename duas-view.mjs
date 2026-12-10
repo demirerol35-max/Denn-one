@@ -2,6 +2,7 @@
 // translated meanings, references or copy controls. No network or personal data.
 import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './duas-preferences.mjs';
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl} from './duas-daily.mjs';
+import {mountDuaAudio} from './duas-audio.mjs';
 const texts={
  fr:{search:'Rechercher une invocation',category:'Thème',all:'Toutes',knowledge:'Connaissance',wellbeing:'Bien ici-bas et dans l’au-delà',forgiveness:'Pardon',patience:'Patience',family:'Famille',count:'Invocations affichées',empty:'Aucune invocation correspondante.',clear:'Effacer'},
  en:{search:'Search supplications',category:'Topic',all:'All',knowledge:'Knowledge',wellbeing:'Good in this life and the next',forgiveness:'Forgiveness',patience:'Patience',family:'Family',count:'Supplications displayed',empty:'No matching supplications.',clear:'Clear'},
@@ -109,5 +110,6 @@ export function mountDuas(section){
  // Existing language code may update text after changing lang.
  queueMicrotask(apply);
  translate();
+ mountDuaAudio(section);
 }
 if(typeof document!=='undefined')mountDuas(document.getElementById('duas'));
