@@ -433,7 +433,7 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="bukhari:6325-wake"]');
- await expect(section.locator('.deen-dua-listen')).toHaveCount(1);
+ await expect(section.locator('.deen-dua-listen')).toHaveCount(3);
  await expect(section.locator('audio')).toHaveCount(0);
  await card.locator('.deen-dua-listen').click();
  const audio=card.locator('audio');
@@ -445,6 +445,14 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await card.locator('.deen-dua-listen').click();
  await expect(section.locator('audio')).toHaveCount(0);
  await card.locator('.deen-dua-listen').click();
+ const protection=section.locator('[data-dua-ref="muslim:2708a-stay"]');
+ await protection.locator('.deen-dua-listen').click();
+ await expect(card.locator('audio')).toHaveCount(0);
+ await expect(protection.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-216.mp3');
+ const quran=section.locator('[data-dua-ref="2:201"]');
+ await quran.locator('.deen-dua-listen').click();
+ await expect(protection.locator('audio')).toHaveCount(0);
+ await expect(quran.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-235.mp3');
  await page.evaluate(()=>document.querySelector('[data-tab="quran"]').click());
  await expect(section.locator('audio')).toHaveCount(0);
 });
