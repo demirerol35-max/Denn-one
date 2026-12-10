@@ -162,7 +162,7 @@ test.describe('offline home',()=>{
   });
   await expect.poll(()=>page.evaluate(async()=>{
    const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
-   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css','duas-view.mjs','duas-preferences.mjs','duas.css'].map(p=>cache.match('./'+p)))).every(Boolean);
   })).toBe(true);
   const text=await page.locator('#deen-daily-reflection p').innerText();
   await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
@@ -373,4 +373,27 @@ test('invocation source excerpts and clipboard feedback are localized',async({pa
  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}})});
  await card.locator('.deen-dua-copy').click();
  await expect(card.locator('.deen-dua-copy')).toHaveText('Kopyalama kullanılamıyor');
+});
+
+test('invocation phonetics and favorites remain usable after reload',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),card=section.locator('[data-dua-ref="20:114"]');
+ await expect(card).toBeVisible();
+ await expect(card.locator('.deen-dua-phonetic')).toBeHidden();
+ await section.locator('#deen-duas-latin').check();
+ await expect(card.locator('.deen-dua-phonetic')).toHaveText('Rabbi zidnī ʿilmā');
+ await card.locator('.deen-dua-favorite').click();
+ await expect(card.locator('.deen-dua-favorite')).toHaveAttribute('aria-pressed','true');
+ await section.locator('#deen-duas-favorites').check();
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await page.reload();
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ await expect(card.locator('.deen-dua-favorite')).toHaveAttribute('aria-pressed','true');
+ await section.locator('#deen-duas-favorites').check();
+ await card.locator('.deen-dua-favorite').click();
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
+ await expect(section.locator('#deen-duas-tools [role=status]')).toContainText('Aucune invocation');
+ await section.locator('#deen-duas-tools button').click();
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(10);
 });
