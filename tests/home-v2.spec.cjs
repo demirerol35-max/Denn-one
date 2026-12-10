@@ -528,9 +528,10 @@ test('V78 morning remembrance displays three repetitions and opt-in audio',async
 test('V79 evening and bedtime categories show distinct sourced entries',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
- await filter.selectOption('evening');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await filter.selectOption('evening');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(2);
  const evening=section.locator('[data-dua-ref="muslim:2723a-evening"]');await expect(evening).toBeVisible();await expect(evening.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2723a');
- await filter.selectOption('sleep');await expect(section.locator('[data-dua-ref="bukhari:6311-surrender"]')).toBeVisible();await expect(section.locator('[data-dua-ref="bukhari:6320-bed"]')).toBeVisible();await expect(evening).toBeHidden();
+ const night=section.locator('[data-dua-ref="muslim:2723c-night"]');await expect(night).toBeVisible();await expect(night.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2723c');
+ await filter.selectOption('sleep');await expect(section.locator('[data-dua-ref="bukhari:6311-surrender"]')).toBeVisible();await expect(section.locator('[data-dua-ref="bukhari:6320-bed"]')).toBeVisible();await expect(evening).toBeHidden();await expect(night).toBeHidden();
 });
 
 
