@@ -148,3 +148,11 @@ test('new daily texts preserve existing source identifiers and repetition guidan
  for(const [id,url] of [['bukhari:6115-anger','https://sunnah.com/bukhari:6115'],['muslim:918a-trial','https://sunnah.com/muslim:918a'],['bukhari:614-adhan','https://sunnah.com/bukhari:614'],['muslim:2691-praise','https://sunnah.com/muslim:2691']]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(dailyDuaUrl(item),url);assert.ok(DUA_REFS.includes(id))}
  assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2691-praise').meaning.fr,/cent fois/);
 });
+
+test('V75 adds four distinct prayer and forgiveness references without losing older entries',()=>{
+ for(const [id,topic] of [['muslim:591-peace','prayer'],['bukhari:6306-forgiveness','forgiveness'],['muslim:2722-purify','faith'],['muslim:2702a-repent','forgiveness']]){
+  const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);
+ }
+ assert.ok(DUA_REFS.length>=28);
+ assert.equal(DAILY_DUAS.find(x=>x.ref==='muslim:2702a-repent').instruction,true);
+});
