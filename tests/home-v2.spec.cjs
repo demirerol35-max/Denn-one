@@ -670,3 +670,9 @@ test('Quranic invocation cards open their exact verse internally and keep the so
  for(const ref of refs){const card=section.locator('[data-dua-ref="'+ref+'"]');await expect(card.locator(':scope > .note')).toContainText(ref);await card.locator('.deen-dua-open-verse').click();await expect(page.locator('#quran')).toBeVisible();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());}
  expect(await page.evaluate(()=>window.__internalVerseRefs)).toEqual(refs);await expect(section.locator('[data-dua-type="hadith"] .deen-dua-source')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.length);
 });
+
+
+test('V90 ablution, family and prayer entries retain internal cards and hadith references',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
+ for(const [topic,ref,source] of [['purification','muslim:234a-ablution','muslim:234a'],['family','bukhari:141-spouses','bukhari:141'],['inprayer','muslim:770-nightprayer','muslim:770'],['prayer','bukhari:6330-gifts','bukhari:6330']]){await filter.selectOption(topic);await expectDuaCategory(section,topic);const card=section.locator('[data-dua-ref="'+ref+'"]');await expect(card).toBeVisible();await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/'+source);await expect(card.locator('.arabic')).not.toBeEmpty()}
+});
