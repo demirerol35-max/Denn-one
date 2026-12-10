@@ -162,7 +162,7 @@ test.describe('offline home',()=>{
   });
   await expect.poll(()=>page.evaluate(async()=>{
    const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
-   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css','duas-view.mjs','duas-preferences.mjs','duas-daily.mjs','duas.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css','duas-view.mjs','duas-preferences.mjs','duas-daily.mjs','duas-audio.mjs','duas.css'].map(p=>cache.match('./'+p)))).every(Boolean);
   })).toBe(true);
   const text=await page.locator('#deen-daily-reflection p').innerText();
   await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
@@ -427,4 +427,24 @@ test('Quranic duas navigate to the existing reference reader without starting au
  await card.locator('.deen-dua-open-verse').click();
  await expect(page.locator('#quran')).toBeVisible();
  expect(await page.evaluate(()=>window.__duaReference)).toBe('20:114');
+});
+
+test('licensed invocation audio is opt-in and removed when leaving the section',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),card=section.locator('[data-dua-ref="bukhari:6325-wake"]');
+ await expect(section.locator('.deen-dua-listen')).toHaveCount(1);
+ await expect(section.locator('audio')).toHaveCount(0);
+ await card.locator('.deen-dua-listen').click();
+ const audio=card.locator('audio');
+ await expect(audio).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3');
+ await expect(audio).toHaveAttribute('preload','none');
+ expect(await audio.evaluate(el=>el.autoplay)).toBe(false);
+ await expect(card.locator('.deen-dua-audio-credit')).toContainText('Muhammad Jumah for OpenDua');
+ await expect(card.locator('.deen-dua-audio-credit a').first()).toHaveAttribute('href','https://opendua.org/licence/audio');
+ await card.locator('.deen-dua-listen').click();
+ await expect(section.locator('audio')).toHaveCount(0);
+ await card.locator('.deen-dua-listen').click();
+ await page.evaluate(()=>document.querySelector('[data-tab="quran"]').click());
+ await expect(section.locator('audio')).toHaveCount(0);
 });
