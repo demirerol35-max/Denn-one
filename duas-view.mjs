@@ -234,10 +234,10 @@ export function mountTasbih(section,storage){
  // Personal morning/evening reading lists. A manual check is not a religious ruling
  // or evidence that a prescribed number of repetitions was completed.
 export const DHIKR_ROUTINE_KEY='deen-dhikr-routines-v1';
-const routineShared=['muslim:2691-praise','muslim:2702a-repent','bukhari:6306-forgiveness','muslim:2708a-stay'];
+const routineShared=['muslim:2691-praise','muslim:2702a-repent','bukhari:6306-forgiveness','muslim:2708a-stay','bukhari:6406-praise'];
 export const ROUTINE_OPTIONS=Object.freeze({
  morning:Object.freeze(['muslim:2723b-morning','muslim:2726a-morning',...routineShared]),
- evening:Object.freeze(['muslim:2723a-evening',...routineShared])
+ evening:Object.freeze(['muslim:2723a-evening','muslim:2723c-night',...routineShared])
 });
 const ROUTINE_DEFAULTS=Object.freeze({morning:Object.freeze(['muslim:2723b-morning','muslim:2726a-morning']),evening:Object.freeze(['muslim:2723a-evening'])});
 const routineItems=new Map(DAILY_DUAS.map(item=>[item.ref,item]));

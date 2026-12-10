@@ -595,3 +595,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 2026-12-10 — Correctif V84.1
 - V84 846a61c : 7/8 workflows verts, Android natif et tests des nouveaux rappels réussis. Home V2 48612154620 : 45/46 tests navigateur, échec de l'ancien test de recherche car le nouveau statut accessible des rappels rend le sélecteur global [role=status] ambigu.
 - Restreint le sélecteur à #deen-duas-tools ; assertion existante et couverture conservées. Pas de changement du code applicatif, ni du cache V84, ni des notifications. CI à vérifier sur le nouveau commit. Pas de fusion.
+
+
+### 2026-12-10 — V85, enrichissement du catalogue des invocations
+- V84.1 98f282e : trois workflows déclenchés verts (Accueil 48618189415, récitation 48618188994, régression 48618189221). Les cinq autres validations V84 étaient vertes, code applicatif inchangé par le correctif de test.
+- Quatre nouvelles entrées, textes arabes vérifiés dans les hadiths : https://sunnah.com/bukhari:834 (pardon enseigné à Abou Bakr), https://sunnah.com/bukhari:6345 (détresse), https://sunnah.com/muslim:2723c (extrait de la demande de bien et de protection nocturnes), https://sunnah.com/bukhari:6406 (deux formules de glorification, sans nombre imposé). Résumés originaux et aides latines, cinq langues, recherche/favoris/sauvegarde existants. Ajout facultatif de la glorification aux deux routines et de l'extrait nocturne au soir uniquement, sans changement des choix par défaut. Catalogue 44 invocations, 7 audios vérifiés inchangés, 15 thèmes. Aucun audio non vérifié ajouté. Tests des références, des favoris et des routines ; cache V85. CI à vérifier, pas de fusion.

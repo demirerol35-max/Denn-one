@@ -260,3 +260,14 @@ test('V83 routine state filters forged, duplicate and unselected references, pre
  assert.deepEqual(s.selected,{morning:[ref],evening:[]});assert.deepEqual(s.done,{morning:[ref],evening:[]});
  assert.deepEqual(normalizeRoutine('bad',day).done,{morning:[],evening:[]});
 });
+
+
+test('V85 four sourced additions retain Arabic, source IDs, five languages and private favorites',()=>{
+ for(const [ref,source,topic] of [["bukhari:834-pardon","bukhari:834","forgiveness"],["bukhari:6345-distress","bukhari:6345","patience"],["muslim:2723c-night","muslim:2723c","evening"],["bukhari:6406-praise","bukhari:6406","faith"]]){
+  const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);
+  for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang])}
+  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);assert.equal(duaRecording(ref),null);
+ }
+ assert.ok(ROUTINE_OPTIONS.evening.includes('muslim:2723c-night'));assert.ok(!ROUTINE_OPTIONS.morning.includes('muslim:2723c-night'));assert.ok(ROUTINE_OPTIONS.morning.includes('bukhari:6406-praise'));
+ assert.equal(DUA_REFS.length,44);assert.equal(new Set(DUA_REFS).size,44);
+});
