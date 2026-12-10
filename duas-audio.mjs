@@ -1,9 +1,18 @@
 // Fixed, reviewed text-to-recording mapping; do not infer IDs for other duas.
 // The publisher permits streaming and redistribution under CC BY 4.0.
+const credit='Recitation by Muhammad Jumah for OpenDua.',license='https://opendua.org/licence/audio';
+const recording=(file,slug,arabic)=>Object.freeze({url:'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3',source:'https://opendua.org/dua/'+slug,credit,license,arabic});
 export const DUA_RECORDINGS=Object.freeze({
- 'bukhari:6325-wake':Object.freeze({url:'https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3',source:'https://opendua.org/dua/when-you-wake-up-1',credit:'Recitation by Muhammad Jumah for OpenDua.',license:'https://opendua.org/licence/audio'})
+ 'bukhari:6325-wake':recording('OD-001','when-you-wake-up-1','الْحَمْدُ للَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ'),
+ 'muslim:2708a-stay':recording('OD-216','a-layover-stopping-along-the-way-on-the-journey','أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ'),
+ '2:201':recording('OD-235','between-the-yemenite-corner-and-the-black-stone','﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ﴾')
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
+// Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.
+export function normalizeRecordingText(text){return String(text??'').normalize('NFC').replace(/[\p{M}\p{P}\s\u0640]/gu,'')}
+export function matchedRecording(ref,arabic){
+ const item=duaRecording(ref);return item&&normalizeRecordingText(arabic)===normalizeRecordingText(item.arabic)?item:null;
+}
 const words={
  fr:['Écouter l’invocation','Fermer l’audio','Lecture en ligne : connexion au fournisseur OpenDua.','Audio indisponible. Réessayez en ligne.','Licence CC BY 4.0','Enregistrement source'],
  en:['Listen to supplication','Close audio','Online playback connects to OpenDua.','Audio unavailable. Try again online.','CC BY 4.0 licence','Source recording'],
@@ -17,7 +26,7 @@ export function mountDuaAudio(section){
  const labels=()=>words[doc.documentElement.lang.split('-')[0]]||words.fr;
  function stop(){if(!active)return;const {audio,panel,button}=active;active=null;audio.pause();audio.removeAttribute('src');audio.load();audio.remove();panel.hidden=true;button.setAttribute('aria-expanded','false');button.textContent=labels()[0]}
  for(const card of section.querySelectorAll('.deen-dua-entry')){
-  const recording=duaRecording(card.dataset.duaRef);if(!recording)continue;
+  const recording=matchedRecording(card.dataset.duaRef,card.querySelector('.arabic')?.textContent);if(!recording)continue;
   const button=el('button','outline deen-dua-listen'),panel=el('div','deen-dua-audio-panel'),notice=el('p','note'),status=el('p','note'),credit=el('small','deen-dua-audio-credit'),lic=el('a'),source=el('a');
   button.type='button';button.setAttribute('aria-expanded','false');panel.hidden=true;status.setAttribute('aria-live','polite');
   lic.href=recording.license;source.href=recording.source;for(const link of [lic,source]){link.target='_blank';link.rel='noopener noreferrer'}
