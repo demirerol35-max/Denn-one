@@ -532,3 +532,22 @@ test('V79 evening and bedtime categories show distinct sourced entries',async({p
  const evening=section.locator('[data-dua-ref="muslim:2723a-evening"]');await expect(evening).toBeVisible();await expect(evening.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2723a');
  await filter.selectOption('sleep');await expect(section.locator('[data-dua-ref="bukhari:6311-surrender"]')).toBeVisible();await expect(section.locator('[data-dua-ref="bukhari:6320-bed"]')).toBeVisible();await expect(evening).toBeHidden();
 });
+
+
+test('V80 manual dhikr counter persists, caps, undoes and resets independently',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),morning=section.locator('[data-dua-ref="muslim:2726a-morning"] .deen-dhikr-panel'),praise=section.locator('[data-dua-ref="muslim:2691-praise"] .deen-dhikr-panel');
+ await expect(section.locator('.deen-dhikr-panel')).toHaveCount(3);
+ await expect(morning.locator('output')).toHaveText('0 / 3');
+ for(let i=0;i<3;i++)await morning.locator('.deen-dhikr-add').click();
+ await expect(morning.locator('output')).toHaveText('3 / 3');await expect(morning.locator('.deen-dhikr-add')).toBeDisabled();
+ await praise.locator('.deen-dhikr-add').click();
+ await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ await expect(morning.locator('output')).toHaveText('3 / 3');await expect(praise.locator('output')).toHaveText('1 / 100');
+ await morning.locator('.deen-dhikr-undo').click();await expect(morning.locator('output')).toHaveText('2 / 3');
+ page.once('dialog',dialog=>dialog.accept());await morning.locator('.deen-dhikr-reset').click();
+ await expect(morning.locator('output')).toHaveText('0 / 3');await expect(praise.locator('output')).toHaveText('1 / 100');
+ await page.clock.setSystemTime(new Date('2026-12-05T12:00:00Z'));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(praise.locator('output')).toHaveText('0 / 100');
+});

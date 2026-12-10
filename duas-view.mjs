@@ -44,6 +44,85 @@ export function normalizeDua(text,lang='fr'){
 export function matchesDua(text,topic,query,filter,lang){
  return (filter==='all'||topic===filter)&&normalizeDua(query,lang).split(' ').every(word=>normalizeDua(text,lang).includes(word));
 }
+
+ // Daily manual remembrance aid, not a measure of worship or recitation accuracy.
+ // Targets are reported in Muslim 2691, 2702a and 2726a respectively.
+export const DHIKR_TARGETS=Object.freeze({'muslim:2691-praise':100,'muslim:2702a-repent':100,'muslim:2726a-morning':3});
+export const DHIKR_STORAGE_KEY='deen-dhikr-daily-v1';
+export function dhikrLocalDay(date=new Date()){
+ return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+}
+export function normalizeDhikrDay(raw,day){
+ let input;try{input=typeof raw==='string'&&raw.length<=4096?JSON.parse(raw):null}catch{}
+ const counts={};
+ for(const [ref,target] of Object.entries(DHIKR_TARGETS)){
+  const n=input?.day===day?input?.counts?.[ref]:0;
+  counts[ref]=Number.isSafeInteger(n)&&n>=0&&n<=target?n:0;
+ }
+ return {day,counts};
+}
+export function changeDhikrDay(state,day,ref,action){
+ if(!Object.hasOwn(DHIKR_TARGETS,ref)||!['add','undo','reset'].includes(action))throw Error('Invalid remembrance counter action');
+ const next=normalizeDhikrDay(JSON.stringify(state),day),count=next.counts[ref];
+ next.counts[ref]=action==='reset'?0:Math.min(DHIKR_TARGETS[ref],Math.max(0,count+(action==='add'?1:-1)));
+ return next;
+}
+const dhikrWords={
+ title:tr('Compteur de dhikr','Dhikr counter','Zikir sayacı','Dhikr-Zähler','عداد الذكر'),
+ today:tr('Aujourd’hui · comptage manuel','Today · manual count','Bugün · manuel sayım','Heute · manuell zählen','اليوم · عدّ يدوي'),
+ add:tr('Compter une répétition','Count one repetition','Bir tekrar say','Eine Wiederholung zählen','عدّ تكرار واحد'),
+ undo:tr('Annuler une répétition','Undo one repetition','Bir tekrarı geri al','Eine Wiederholung zurücknehmen','التراجع عن تكرار واحد'),
+ reset:tr('Remettre à zéro','Reset','Sıfırla','Zurücksetzen','إعادة التعيين'),
+ confirm:tr('Remettre ce compteur du jour à zéro ?','Reset this counter for today?','Bugünkü bu sayaç sıfırlansın mı?','Diesen Tageszähler zurücksetzen?','إعادة عداد اليوم إلى الصفر؟'),
+ done:tr('Objectif de comptage atteint','Counting target reached','Sayım hedefine ulaşıldı','Zählziel erreicht','تم بلوغ هدف العدّ'),
+ note:tr('Repère tiré du hadith, sans obligation ni mesure de la valeur de votre adoration.','A reference from the hadith, not an obligation or a measure of worship.','Hadisteki sayı bir rehberdir; zorunluluk veya ibadetin değerinin ölçüsü değildir.','Orientierung aus dem Hadith, keine Pflicht und kein Maß für den Wert der Anbetung.','عدد وارد في الحديث للاستئناس، وليس إلزامًا أو مقياسًا لقيمة العبادة.'),
+ local:tr('Conservé sur cet appareil pour la journée en cours.','Kept on this device for the current day.','Bugün için bu cihazda saklanır.','Für den aktuellen Tag auf diesem Gerät gespeichert.','محفوظ على هذا الجهاز لليوم الحالي.'),
+ session:tr('Stockage indisponible : compteur conservé seulement pendant cette session.','Storage unavailable: count kept only for this session.','Depolama kullanılamıyor: sayaç yalnızca bu oturumda saklanır.','Speicher nicht verfügbar: Zähler nur für diese Sitzung.','التخزين غير متاح: يُحفظ العدّ خلال هذه الجلسة فقط.')
+};
+export function mountDhikrCounters(section,storage){
+ const doc=section.ownerDocument,win=doc.defaultView,panels=[];
+ let memory=normalizeDhikrDay(null,dhikrLocalDay()),sessionOnly=!storage;
+ const lang=()=>doc.documentElement.lang.split('-')[0];
+ const label=key=>dhikrWords[key][lang()]||dhikrWords[key].fr;
+ const read=()=>{
+  const day=dhikrLocalDay();
+  if(!sessionOnly){try{memory=normalizeDhikrDay(storage.getItem(DHIKR_STORAGE_KEY),day)}catch{sessionOnly=true}}
+  memory=normalizeDhikrDay(JSON.stringify(memory),day);return memory;
+ };
+ const el=(tag,cls)=>{const node=doc.createElement(tag);if(cls)node.className=cls;return node};
+ const render=()=>{
+  const state=read();
+  for(const p of panels){
+   const count=state.counts[p.ref],target=DHIKR_TARGETS[p.ref],format=new Intl.NumberFormat(lang()||'fr');
+   p.title.textContent=label('title');p.today.textContent=label('today');p.note.textContent=label('note');
+   p.output.textContent=format.format(count)+' / '+format.format(target);p.progress.max=target;p.progress.value=count;p.progress.setAttribute('aria-label',label('title'));
+   p.add.textContent='+1 · '+label('add');p.undo.textContent='−1 · '+label('undo');p.reset.textContent=label('reset');
+   p.add.disabled=count>=target;p.undo.disabled=p.reset.disabled=count===0;
+   p.done.textContent=count===target?label('done'):'';p.storageNote.textContent=label(sessionOnly?'session':'local');
+  }
+ };
+ const update=(ref,action)=>{
+  const state=read();memory=changeDhikrDay(state,state.day,ref,action);
+  if(!sessionOnly){try{storage.setItem(DHIKR_STORAGE_KEY,JSON.stringify(memory))}catch{sessionOnly=true}}
+  render();
+ };
+ for(const card of section.querySelectorAll('.deen-dua-entry')){
+  const ref=card.dataset.duaRef;if(!Object.hasOwn(DHIKR_TARGETS,ref))continue;
+  const panel=el('div','deen-dhikr-panel'),title=el('strong'),today=el('small'),output=el('output','deen-dhikr-count'),progress=el('progress'),actions=el('div','deen-dhikr-actions'),add=el('button','outline deen-dhikr-add'),undo=el('button','outline deen-dhikr-undo'),reset=el('button','outline deen-dhikr-reset'),done=el('small','deen-dhikr-done'),note=el('small'),storageNote=el('small');
+  output.setAttribute('aria-live','polite');output.setAttribute('aria-atomic','true');
+  add.type=undo.type=reset.type='button';add.onclick=()=>update(ref,'add');undo.onclick=()=>update(ref,'undo');reset.onclick=()=>{if(win?.confirm(label('confirm')))update(ref,'reset')};
+  actions.append(add,undo,reset);panel.append(title,today,output,progress,actions,done,note,storageNote);card.append(panel);
+  panels.push({ref,title,today,output,progress,add,undo,reset,done,note,storageNote});
+ }
+ const refresh=()=>{if(!section.hidden)render()};
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+ new MutationObserver(refresh).observe(section,{attributes:true,attributeFilter:['hidden']});
+ win?.addEventListener('storage',e=>{if(e.key===DHIKR_STORAGE_KEY||e.key===null)refresh()});
+ win?.addEventListener('focus',refresh);doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)refresh()});
+ win?.setInterval(()=>{if(!doc.hidden&&!section.hidden&&memory.day!==dhikrLocalDay())render()},1000);
+ render();
+}
+
 export function mountDuas(section){
  if(!section||section.querySelector('#deen-duas-tools'))return;
  const doc=section.ownerDocument,rows=[...section.querySelectorAll(':scope > .card')].map(card=>({card,topic:DUA_TOPICS[card.querySelector('h3')?.dataset.i18n]})).filter(x=>x.topic);
@@ -111,5 +190,6 @@ export function mountDuas(section){
  queueMicrotask(apply);
  translate();
  mountDuaAudio(section);
+ mountDhikrCounters(section,storage);
 }
 if(typeof document!=='undefined')mountDuas(document.getElementById('duas'));

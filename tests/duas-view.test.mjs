@@ -186,3 +186,33 @@ test('V79 retains 40 invocations with morning, evening and bedtime provenance',(
  for(const [id,topic,source] of [["muslim:2723a-evening","evening","muslim:2723a"],["muslim:2723b-morning","morning","muslim:2723b"],["bukhari:6311-surrender","sleep","bukhari:6311"],["bukhari:6320-bed","sleep","bukhari:6320"]]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}assert.equal(duaRecording(id),null);}
  assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2723a-evening').meaning.fr,/Début/);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2723b-morning').meaning.fr,/Extrait/);assert.match(DAILY_DUAS.find(x=>x.ref==='bukhari:6311-surrender').arabic,/وَبِنَبِيِّكَ/);
 });
+
+import {DHIKR_TARGETS,DHIKR_STORAGE_KEY,dhikrLocalDay,normalizeDhikrDay,changeDhikrDay} from '../duas-view.mjs';
+test('V80 daily manual dhikr targets are limited to three sourced catalogue entries',()=>{
+ assert.deepEqual(DHIKR_TARGETS,{'muslim:2691-praise':100,'muslim:2702a-repent':100,'muslim:2726a-morning':3});
+ for(const ref of Object.keys(DHIKR_TARGETS))assert.ok(DUA_REFS.includes(ref));
+ assert.equal(dhikrLocalDay(new Date(2026,11,10,23,59)),'2026-12-10');
+ assert.equal(dhikrLocalDay(new Date(2026,11,11,0,0)),'2026-12-11');
+});
+test('V80 count clamps, undoes, resets only the chosen counter and discards prior-day progress',()=>{
+ const day='2026-12-10',morning='muslim:2726a-morning',praise='muslim:2691-praise';
+ let state=normalizeDhikrDay(null,day);
+ for(let i=0;i<5;i++)state=changeDhikrDay(state,day,morning,'add');
+ assert.equal(state.counts[morning],3);
+ state=changeDhikrDay(state,day,praise,'add');state=changeDhikrDay(state,day,morning,'undo');
+ assert.equal(state.counts[morning],2);assert.equal(state.counts[praise],1);
+ state=changeDhikrDay(state,day,morning,'reset');state=changeDhikrDay(state,day,morning,'undo');
+ assert.equal(state.counts[morning],0);assert.equal(state.counts[praise],1);
+ const storage=memoryStorage();storage.setItem(DHIKR_STORAGE_KEY,JSON.stringify(state));
+ assert.deepEqual(normalizeDhikrDay(storage.getItem(DHIKR_STORAGE_KEY),day),state);
+ assert.equal(normalizeDhikrDay(storage.getItem(DHIKR_STORAGE_KEY),'2026-12-11').counts[praise],0);
+ assert.throws(()=>changeDhikrDay(state,day,'unknown','add'));
+ assert.throws(()=>changeDhikrDay(state,day,praise,'auto'));
+});
+test('V80 malformed local dhikr state cannot inject counters or invalid numbers',()=>{
+ const day='2026-12-10',ref='muslim:2691-praise';
+ for(const value of [-1,101,1.5,'1',null])assert.equal(normalizeDhikrDay(JSON.stringify({day,counts:{[ref]:value,evil:100}}),day).counts[ref],0);
+ const state=normalizeDhikrDay(JSON.stringify({day,counts:{[ref]:10,evil:100}}),day);
+ assert.equal(state.counts[ref],10);assert.equal(Object.hasOwn(state.counts,'evil'),false);
+ assert.equal(normalizeDhikrDay('{invalid',day).counts[ref],0);
+});
