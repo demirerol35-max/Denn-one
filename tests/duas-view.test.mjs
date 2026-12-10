@@ -29,9 +29,9 @@ import {collectQuranProgress,restoreQuranProgress} from '../privacy/quran-progre
 function memoryStorage(initial={}){
  const data=new Map(Object.entries(initial));return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
 }
-test('all ten invocations have stable references and optional Latin reading aids',()=>{
- assert.equal(DUA_REFS.length,10);
- assert.equal(new Set(DUA_REFS).size,10);
+test('all seventeen invocations have stable references and optional Latin reading aids',()=>{
+ assert.equal(DUA_REFS.length,17);
+ assert.equal(new Set(DUA_REFS).size,17);
  for(const ref of DUA_REFS)assert.ok(DUA_LATIN[ref]?.trim());
  assert.equal(DUA_LATIN['20:114'],'Rabbi zidnī ʿilmā');
 });
@@ -60,4 +60,25 @@ test('private progress backup includes favorites, validates restore and preserve
  assert.throws(()=>restoreQuranProgress(target,{reading:{'deen-quran-last':'4',[DUA_FAVORITES_KEY]:'["bad"]'}}));
  assert.equal(target.getItem('deen-quran-last'),'2');
  assert.deepEqual(readDuaFavorites(target),['21:87']);
+});
+
+import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl} from '../duas-daily.mjs';
+test('daily invocations have unique stable IDs, verified collection references and all languages',()=>{
+ assert.equal(DAILY_DUAS.length,7);
+ assert.equal(Object.keys(DAILY_DUA_TOPICS).length,5);
+ for(const item of DAILY_DUAS){
+  assert.ok(DUA_REFS.includes(item.ref));
+  assert.ok(Object.hasOwn(DAILY_DUA_TOPICS,item.topic));
+  assert.match(dailyDuaUrl(item),/^https:\/\/sunnah\.com\/(bukhari|muslim):\d+[a-z]?$/);
+  for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]?.trim());assert.ok(item.meaning[lang]?.trim())}
+ }
+ assert.equal(dailyDuaUrl({source:'https://example.com'}),null);
+ assert.equal(DAILY_DUAS.find(x=>x.ref==='bukhari:5376-meal').instruction,true);
+});
+test('daily favorites survive private backup alongside existing Quran favorites',()=>{
+ const storage=memoryStorage({[DUA_FAVORITES_KEY]:'["21:87"]'});
+ assert.deepEqual(toggleDuaFavorite(storage,'bukhari:6325-wake'),['21:87','bukhari:6325-wake']);
+ const target=memoryStorage();restoreQuranProgress(target,collectQuranProgress(storage));
+ assert.deepEqual(readDuaFavorites(target),['21:87','bukhari:6325-wake']);
+ assert.throws(()=>sanitizeDuaFavorites('["https://example.com"]'));
 });
