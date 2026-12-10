@@ -284,5 +284,15 @@ test('V87 six sourced additions and prayer context are retained in all languages
  for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);assert.ok(DAILY_DUA_TOPICS[topic][lang])}
  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);
  }
- assert.equal(DUA_REFS.length,50);assert.equal(new Set(DUA_REFS).size,50);assert.notEqual(DAILY_DUA_TOPICS.inprayer.fr,DAILY_DUA_TOPICS.prayer.fr);
+ assert.ok(DUA_REFS.length>=50);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);assert.notEqual(DAILY_DUA_TOPICS.inprayer.fr,DAILY_DUA_TOPICS.prayer.fr);
+});
+
+
+test('V88 ten contextual entries preserve source identifiers and all five languages',()=>{
+ for(const [ref,source,topic] of [["bukhari:6224-sneeze","bukhari:6224","everyday"],["bukhari:6224-mercy","bukhari:6224","everyday"],["bukhari:6224-reply","bukhari:6224","everyday"],["muslim:2018a-home","muslim:2018a","everyday"],["bukhari:142-toilet","bukhari:142","everyday"],["muslim:2202-pain","muslim:2202","health"],["bukhari:1032-rain","bukhari:1032","nature"],["muslim:899b-wind","muslim:899b","nature"],["muslim:2718-dawntravel","muslim:2718","travel"],["bukhari:6384-strength","bukhari:6384","faith"]]){
+ const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);assert.equal(duaRecording(ref),null);
+ for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);assert.ok(DAILY_DUA_TOPICS[topic][lang])}
+ const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);
+ }
+ assert.ok(DAILY_DUAS.find(x=>x.ref==='muslim:2018a-home').instruction);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2202-pain').meaning.fr,/trois fois.*sept fois/);assert.equal(DUA_REFS.length,60);assert.equal(new Set(DUA_REFS).size,60);
 });

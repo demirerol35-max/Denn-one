@@ -619,3 +619,11 @@ test('V87 prayers during worship are distinct from after-prayer invocations',asy
  for(const ref of ['muslim:484a-bowing','muslim:487a-holiness','muslim:486-prostration','muslim:588a-refuge'])await expect(section.locator('[data-dua-ref="'+ref+'"]')).toBeVisible();
  await expect(section.locator('[data-dua-ref="muslim:591-peace"]')).toBeHidden();await filter.selectOption('prayer');await expect(section.locator('[data-dua-ref="muslim:591-peace"]')).toBeVisible();await expect(section.locator('[data-dua-ref="muslim:484a-bowing"]')).toBeHidden();
 });
+
+
+test('V88 daily life and nature filters retain their specific sourced cards',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
+ await filter.selectOption('everyday');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='everyday').length);
+ const home=section.locator('[data-dua-ref="muslim:2018a-home"]');await expect(home).toBeVisible();await expect(home.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2018a');
+ await filter.selectOption('nature');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='nature').length);await expect(home).toBeHidden();await expect(section.locator('[data-dua-ref="bukhari:1032-rain"]')).toBeVisible();await expect(section.locator('[data-dua-ref="muslim:899b-wind"]')).toBeVisible();
+});
