@@ -86,3 +86,15 @@ test('daily favorites survive private backup alongside existing Quran favorites'
 test('new daily references keep the source type and exact collection number',()=>{
  for(const [id,url] of [['muslim:2734a-meal','https://sunnah.com/muslim:2734a'],['bukhari:6369-worry','https://sunnah.com/bukhari:6369'],['muslim:2721a-guidance','https://sunnah.com/muslim:2721a']]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(dailyDuaUrl(item),url);assert.ok(DUA_REFS.includes(id))}
 });
+
+import {duaRecording,DUA_RECORDINGS} from '../duas-audio.mjs';
+test('licensed audio maps only to a reviewed invocation, with fixed source and licence',()=>{
+ assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake']);
+ const recording=duaRecording('bukhari:6325-wake');
+ assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3');
+ assert.equal(recording.source,'https://opendua.org/dua/when-you-wake-up-1');
+ assert.equal(recording.license,'https://opendua.org/licence/audio');
+ assert.equal(recording.credit,'Recitation by Muhammad Jumah for OpenDua.');
+ assert.ok(DUA_REFS.includes('bukhari:6325-wake'));
+ for(const ref of ['bukhari:6325-sleep','20:114','__proto__','constructor','https://evil.example'])assert.equal(duaRecording(ref),null);
+});
