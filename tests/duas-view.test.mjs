@@ -108,3 +108,38 @@ test('audio matching ignores typography but rejects differences in words or orde
  assert.ok(matchedRecording('2:201','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ'));
  assert.equal(matchedRecording('2:201','رَبَّنَا وَقِنَا عَذَابَ النَّارِ'),null);
 });
+
+import {DUA_AUDIO_CACHE,MAX_DUA_AUDIO_BYTES,savedDuaAudio,downloadDuaAudio,removeDuaAudio} from '../duas-audio.mjs';
+function fakeAudioCache(){
+ const files=new Map();
+ return {files,storage:{open:async name=>{assert.equal(name,DUA_AUDIO_CACHE);return {match:async url=>files.get(url)?.clone(),put:async(url,response)=>{files.set(url,response.clone())},delete:async url=>files.delete(url)}}}};
+}
+// Synthetic header fixture: verifies caching, not real MP3 decoding or recitation.
+const fixture=()=>new Response(new Uint8Array([73,68,51,3,0,0,0,0,0,0]),{headers:{'content-type':'audio/mpeg'}});
+test('explicit dua audio download uses fixed URL and can be reopened and removed',async()=>{
+ const {files,storage}=fakeAudioCache(),ref='bukhari:6325-wake';
+ assert.equal(await savedDuaAudio(ref,storage),null);
+ let requests=0;
+ const blob=await downloadDuaAudio(ref,{cacheStorage:storage,fetcher:async(url,options)=>{
+  requests++;assert.equal(url,duaRecording(ref).url);assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');assert.equal(options.mode,'cors');assert.equal(options.referrerPolicy,'no-referrer');return fixture();
+ }});
+ assert.equal(requests,1);assert.equal(blob.type,'audio/mpeg');assert.equal(files.size,1);
+ assert.equal((await savedDuaAudio(ref,storage)).size,blob.size);
+ assert.equal(await savedDuaAudio('2:201',storage),null);
+ assert.equal(await removeDuaAudio(ref,storage),true);
+ assert.equal(await savedDuaAudio(ref,storage),null);
+});
+test('dua audio refuses unknown, oversized, invalid and cancelled downloads without storing them',async()=>{
+ const {files,storage}=fakeAudioCache(),ref='2:201';
+ await assert.rejects(downloadDuaAudio('https://evil.example',{cacheStorage:storage,fetcher:()=>{throw Error('must not fetch')}}),/Unknown recording/);
+ for(const response of [
+  new Response('html',{headers:{'content-type':'text/html'}}),
+  new Response('not mp3',{headers:{'content-type':'audio/mpeg'}}),
+  new Response(new Uint8Array(MAX_DUA_AUDIO_BYTES+1),{headers:{'content-type':'audio/mpeg'}}),
+  new Response('too large',{headers:{'content-type':'audio/mpeg','content-length':String(MAX_DUA_AUDIO_BYTES+1)}}),
+  new Response(null,{status:503})
+ ])await assert.rejects(downloadDuaAudio(ref,{cacheStorage:storage,fetcher:async()=>response}));
+ const abort=new AbortController();abort.abort();
+ await assert.rejects(downloadDuaAudio(ref,{cacheStorage:storage,signal:abort.signal,fetcher:async()=>fixture()}),{name:'AbortError'});
+ assert.equal(files.size,0);
+});
