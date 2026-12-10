@@ -336,7 +336,7 @@ test('invocation library preserves existing cards and offers multilingual search
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),rows=section.locator('.deen-dua-entry');
- await expect(section).toBeVisible();await expect(rows).toHaveCount(17);
+ await expect(section).toBeVisible();await expect(rows).toHaveCount(20);
  const search=section.locator('#deen-duas-search'),category=section.locator('#deen-duas-category');
  await search.fill('parents');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
@@ -346,7 +346,7 @@ test('invocation library preserves existing cards and offers multilingual search
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('[role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(17);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(20);
  await search.fill('زدني علما');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
  await expect(section.locator('.deen-dua-entry:visible .deen-dua-copy')).toHaveCount(1);
@@ -395,14 +395,14 @@ test('invocation phonetics and favorites remain usable after reload',async({page
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('#deen-duas-tools [role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(17);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(20);
 });
 
 test('daily invocations show separate hadith provenance and filter by daily circumstances',async({page})=>{
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
- await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount(7);
+ await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount(10);
  await expect(section.locator('[data-dua-type="quran"]')).toHaveCount(10);
  await filter.selectOption('mosque');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(2);
@@ -415,4 +415,16 @@ test('daily invocations show separate hadith provenance and filter by daily circ
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
  await expect(card.locator('.note')).toContainText('صحيح مسلم');
  await expect(card.locator('.deen-dua-favorite')).toHaveAttribute('aria-pressed','true');
+});
+
+test('Quranic duas navigate to the existing reference reader without starting audio',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),card=section.locator('[data-dua-ref="20:114"]');
+ await expect(section.locator('.deen-dua-open-verse')).toHaveCount(10);
+ await expect(section.locator('[data-dua-type="hadith"] .deen-dua-open-verse')).toHaveCount(0);
+ await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__duaReference=form.querySelector('input').value},{capture:true,once:true});});
+ await card.locator('.deen-dua-open-verse').click();
+ await expect(page.locator('#quran')).toBeVisible();
+ expect(await page.evaluate(()=>window.__duaReference)).toBe('20:114');
 });
