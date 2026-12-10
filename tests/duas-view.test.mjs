@@ -29,9 +29,9 @@ import {collectQuranProgress,restoreQuranProgress} from '../privacy/quran-progre
 function memoryStorage(initial={}){
  const data=new Map(Object.entries(initial));return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
 }
-test('all twenty invocations have stable references and optional Latin reading aids',()=>{
- assert.equal(DUA_REFS.length,20);
- assert.equal(new Set(DUA_REFS).size,20);
+test('all twenty-four invocations have stable references and optional Latin reading aids',()=>{
+ assert.equal(DUA_REFS.length,24);
+ assert.equal(new Set(DUA_REFS).size,24);
  for(const ref of DUA_REFS)assert.ok(DUA_LATIN[ref]?.trim());
  assert.equal(DUA_LATIN['20:114'],'Rabbi zidnī ʿilmā');
 });
@@ -64,8 +64,8 @@ test('private progress backup includes favorites, validates restore and preserve
 
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl} from '../duas-daily.mjs';
 test('daily invocations have unique stable IDs, verified collection references and all languages',()=>{
- assert.equal(DAILY_DUAS.length,10);
- assert.equal(Object.keys(DAILY_DUA_TOPICS).length,6);
+ assert.equal(DAILY_DUAS.length,14);
+ assert.equal(Object.keys(DAILY_DUA_TOPICS).length,7);
  for(const item of DAILY_DUAS){
   assert.ok(DUA_REFS.includes(item.ref));
   assert.ok(Object.hasOwn(DAILY_DUA_TOPICS,item.topic));
@@ -88,9 +88,9 @@ test('new daily references keep the source type and exact collection number',()=
 });
 
 import {duaRecording,DUA_RECORDINGS,matchedRecording,normalizeRecordingText} from '../duas-audio.mjs';
-test('licensed audio maps only to three reviewed invocations, with fixed sources and licence',()=>{
- assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201']);
- for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235']]){
+test('licensed audio maps only to four reviewed invocations, with fixed sources and licence',()=>{
+ assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise']);
+ for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254']]){
   const recording=duaRecording(ref);
   assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3');
   assert.equal(recording.license,'https://opendua.org/licence/audio');
@@ -104,7 +104,7 @@ test('licensed audio maps only to three reviewed invocations, with fixed sources
 });
 test('audio matching ignores typography but rejects differences in words or order',()=>{
  assert.equal(normalizeRecordingText('﴿رَبَّنَا آتِنَا﴾'),'ربناآتنا');
- for(const item of DAILY_DUAS.filter(x=>['bukhari:6325-wake','muslim:2708a-stay'].includes(x.ref)))assert.ok(matchedRecording(item.ref,item.arabic));
+ for(const item of DAILY_DUAS.filter(x=>['bukhari:6325-wake','muslim:2708a-stay','muslim:2691-praise'].includes(x.ref)))assert.ok(matchedRecording(item.ref,item.arabic));
  assert.ok(matchedRecording('2:201','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ'));
  assert.equal(matchedRecording('2:201','رَبَّنَا وَقِنَا عَذَابَ النَّارِ'),null);
 });
@@ -142,4 +142,9 @@ test('dua audio refuses unknown, oversized, invalid and cancelled downloads with
  const abort=new AbortController();abort.abort();
  await assert.rejects(downloadDuaAudio(ref,{cacheStorage:storage,signal:abort.signal,fetcher:async()=>fixture()}),{name:'AbortError'});
  assert.equal(files.size,0);
+});
+
+test('new daily texts preserve existing source identifiers and repetition guidance',()=>{
+ for(const [id,url] of [['bukhari:6115-anger','https://sunnah.com/bukhari:6115'],['muslim:918a-trial','https://sunnah.com/muslim:918a'],['bukhari:614-adhan','https://sunnah.com/bukhari:614'],['muslim:2691-praise','https://sunnah.com/muslim:2691']]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(dailyDuaUrl(item),url);assert.ok(DUA_REFS.includes(id))}
+ assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2691-praise').meaning.fr,/cent fois/);
 });
