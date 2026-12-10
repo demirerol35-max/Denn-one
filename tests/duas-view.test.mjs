@@ -216,3 +216,21 @@ test('V80 malformed local dhikr state cannot inject counters or invalid numbers'
  assert.equal(state.counts[ref],10);assert.equal(Object.hasOwn(state.counts,'evil'),false);
  assert.equal(normalizeDhikrDay('{invalid',day).counts[ref],0);
 });
+
+import {TASBIH_SERIES,TASBIH_FREE_LIMIT,tasbihLimit,tasbihStage,normalizeTasbih,changeTasbih} from '../duas-view.mjs';
+test('V81 two authenticated after-prayer series retain distinct stage targets',()=>{
+ assert.deepEqual(TASBIH_SERIES.prayer34.map(s=>s.target),[33,33,34]);assert.deepEqual(TASBIH_SERIES.prayer99.map(s=>s.target),[33,33,33,1]);
+ assert.equal(tasbihLimit('prayer34'),100);assert.equal(tasbihLimit('prayer99'),100);
+ assert.equal(tasbihStage('prayer34',32).count,32);assert.equal(tasbihStage('prayer34',33).index,1);assert.equal(tasbihStage('prayer34',66).step.target,34);
+ assert.equal(tasbihStage('prayer99',99).step.target,1);assert.match(tasbihStage('prayer99',99).step.arabic,/شَرِيكَ/);assert.equal(tasbihStage('prayer99',100).complete,true);
+ assert.equal(tasbihStage('free',100).complete,false);assert.throws(()=>tasbihStage('prayer99',101));
+});
+test('V81 manual series switch, undo and reset do not erase other modes',()=>{
+ let s=normalizeTasbih(null);for(let n=0;n<34;n++)s=changeTasbih(s,'prayer34','add');
+ s=changeTasbih(s,'prayer34','undo');s=changeTasbih(s,'prayer34','undo');assert.equal(tasbihStage('prayer34',s.counts.prayer34).index,0);
+ s=changeTasbih(s,'free','add');s=changeTasbih(s,'prayer99','add');s=changeTasbih(s,'prayer34','reset');
+ assert.deepEqual(s.counts,{prayer34:0,prayer99:1,free:1});assert.deepEqual(normalizeTasbih(JSON.stringify(s)),s);
+ assert.equal(changeTasbih({mode:'free',counts:{free:TASBIH_FREE_LIMIT}},'free','add').counts.free,TASBIH_FREE_LIMIT);
+ assert.deepEqual(normalizeTasbih('{"mode":"__proto__","counts":{"free":-1,"prayer34":101,"prayer99":"4"}}').counts,{prayer34:0,prayer99:0,free:0});
+ assert.throws(()=>changeTasbih(s,'unknown','add'));
+});

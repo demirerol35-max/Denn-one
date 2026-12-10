@@ -551,3 +551,16 @@ test('V80 manual dhikr counter persists, caps, undoes and resets independently',
  await page.clock.setSystemTime(new Date('2026-12-05T12:00:00Z'));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await expect(praise.locator('output')).toHaveText('0 / 100');
 });
+
+
+test('V81 Tasbih series switch independently and persist after reload',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const panel=page.locator('#deen-tasbih'),count=panel.locator('output'),mode=panel.locator('select');
+ await panel.locator('summary').click();await expect(count).toHaveText('0 / 33');
+ await panel.locator('.deen-tasbih-add').click();await expect(count).toHaveText('1 / 33');
+ await mode.selectOption('prayer99');await expect(count).toHaveText('0 / 33');await expect(panel.locator('a')).toHaveAttribute('href','https://sunnah.com/muslim:597a');
+ await mode.selectOption('free');await panel.locator('.deen-tasbih-add').click();await expect(count).toHaveText('1');await expect(panel.locator('progress')).toBeHidden();
+ await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());await panel.locator('summary').click();
+ await expect(mode).toHaveValue('free');await expect(count).toHaveText('1');await mode.selectOption('prayer34');await expect(count).toHaveText('1 / 33');
+ await panel.locator('.deen-tasbih-undo').click();await expect(count).toHaveText('0 / 33');await mode.selectOption('free');await expect(count).toHaveText('1');
+});

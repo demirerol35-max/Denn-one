@@ -123,6 +123,90 @@ export function mountDhikrCounters(section,storage){
  render();
 }
 
+
+ // Separate sessions for the two reported after-prayer forms and a free counter.
+ // A tap is a manual tally, not evidence of recitation or performance of prayer.
+const tasbihStep=(arabic,latin,target)=>Object.freeze({arabic,latin,target});
+const tasbihFirst=tasbihStep('سُبْحَانَ اللَّهِ','Subḥān Allāh',33),tasbihSecond=tasbihStep('الْحَمْدُ لِلَّهِ','Al-ḥamdu lillāh',33);
+export const TASBIH_SERIES=Object.freeze({
+ prayer34:Object.freeze([tasbihFirst,tasbihSecond,tasbihStep('اللَّهُ أَكْبَرُ','Allāhu akbar',34)]),
+ prayer99:Object.freeze([tasbihFirst,tasbihSecond,tasbihStep('اللَّهُ أَكْبَرُ','Allāhu akbar',33),tasbihStep('لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ','Lā ilāha illā llāhu waḥdahu lā sharīka lah, lahu l-mulku wa lahu l-ḥamdu wa huwa ʿalā kulli shayʾin qadīr',1)]),
+ free:Object.freeze([])
+});
+export const TASBIH_STORAGE_KEY='deen-tasbih-v1';
+export const TASBIH_FREE_LIMIT=999999;
+export function tasbihLimit(mode){if(!Object.hasOwn(TASBIH_SERIES,mode))throw Error('Unknown tasbih mode');return mode==='free'?TASBIH_FREE_LIMIT:TASBIH_SERIES[mode].reduce((n,s)=>n+s.target,0)}
+export function normalizeTasbih(raw){
+ let input;try{input=typeof raw==='string'&&raw.length<=2048?JSON.parse(raw):null}catch{}
+ const counts={};
+ for(const mode of Object.keys(TASBIH_SERIES)){const n=input?.counts?.[mode];counts[mode]=Number.isSafeInteger(n)&&n>=0&&n<=tasbihLimit(mode)?n:0}
+ return {mode:Object.hasOwn(TASBIH_SERIES,input?.mode)?input.mode:'prayer34',counts};
+}
+export function changeTasbih(state,mode,action){
+ if(!Object.hasOwn(TASBIH_SERIES,mode)||!['select','add','undo','reset'].includes(action))throw Error('Invalid tasbih action');
+ const next=normalizeTasbih(JSON.stringify(state));next.mode=mode;
+ if(action!=='select')next.counts[mode]=action==='reset'?0:Math.min(tasbihLimit(mode),Math.max(0,next.counts[mode]+(action==='add'?1:-1)));
+ return next;
+}
+export function tasbihStage(mode,total){
+ const limit=tasbihLimit(mode);
+ if(!Number.isSafeInteger(total)||total<0||total>limit)throw Error('Invalid tasbih count');
+ if(mode==='free')return {index:0,count:total,step:null,complete:false};
+ const steps=TASBIH_SERIES[mode];let remaining=total;
+ for(let index=0;index<steps.length;index++){const step=steps[index];if(remaining<step.target)return {index,count:remaining,step,complete:false};remaining-=step.target}
+ const step=steps[steps.length-1];return {index:steps.length-1,count:step.target,step,complete:true};
+}
+const tasbihWords={
+ title:tr('Tasbih · chapelet numérique','Tasbih · digital counter','Tesbih · dijital sayaç','Tasbih · digitaler Zähler','التسبيح · عداد رقمي'),
+ choose:tr('Choisir une série','Choose a series','Bir seri seç','Eine Reihe wählen','اختر سلسلة'),
+ prayer34:tr('Après la prière · 33/33/34','After prayer · 33/33/34','Namazdan sonra · 33/33/34','Nach dem Gebet · 33/33/34','بعد الصلاة · ٣٣/٣٣/٣٤'),
+ prayer99:tr('Après la prière · 33/33/33 + formule finale','After prayer · 33/33/33 + final formula','Namazdan sonra · 33/33/33 + son zikir','Nach dem Gebet · 33/33/33 + Schlussformel','بعد الصلاة · ٣٣/٣٣/٣٣ + الذكر الأخير'),
+ free:tr('Compteur libre','Free counter','Serbest sayaç','Freier Zähler','عداد حر'),
+ step:tr('Étape','Step','Adım','Schritt','المرحلة'),
+ total:tr('Total','Total','Toplam','Gesamt','المجموع'),
+ done:tr('Série terminée. Recommencer à votre convenance.','Series complete. Restart when you wish.','Seri tamamlandı. Dilediğinizde yeniden başlayın.','Reihe beendet. Nach Wunsch neu beginnen.','اكتملت السلسلة. ابدأ من جديد متى شئت.'),
+ freeNote:tr('Aucun nombre religieux imposé ; le plafond est uniquement technique.','No prescribed religious target; the limit is technical only.','Dini bir hedef yoktur; üst sınır yalnızca tekniktir.','Kein religiös vorgegebenes Ziel; die Obergrenze ist rein technisch.','لا عدد ديني مفروض؛ الحد الأقصى تقني فقط.'),
+ local:tr('Chaque série reste sur cet appareil jusqu’à sa remise à zéro.','Each series stays on this device until reset.','Her seri sıfırlanana kadar bu cihazda saklanır.','Jede Reihe bleibt bis zum Zurücksetzen auf diesem Gerät.','تبقى كل سلسلة على هذا الجهاز حتى تصفيرها.'),
+ resetConfirm:tr('Remettre cette série à zéro ?','Reset this series?','Bu seri sıfırlansın mı?','Diese Reihe zurücksetzen?','تصفير هذه السلسلة؟'),
+ source:tr('Source du hadith','Hadith source','Hadis kaynağı','Hadith-Quelle','مصدر الحديث')
+};
+export function mountTasbih(section,storage){
+ if(section.querySelector('#deen-tasbih'))return;
+ const doc=section.ownerDocument,win=doc.defaultView,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ let memory=normalizeTasbih(null),sessionOnly=!storage;
+ const lang=()=>doc.documentElement.lang.split('-')[0];
+ const label=(key,words=tasbihWords)=>words[key][lang()]||words[key].fr;
+ const read=()=>{if(!sessionOnly){try{memory=normalizeTasbih(storage.getItem(TASBIH_STORAGE_KEY))}catch{sessionOnly=true}}return memory};
+ const panel=el('details','deen-tasbih'),summary=el('summary'),body=el('div','deen-tasbih-body'),modeLabel=el('label'),modeText=el('span'),mode=el('select'),stepText=el('small'),arabic=el('div','deen-tasbih-arabic'),latin=el('div','deen-tasbih-latin'),count=el('output','deen-tasbih-count'),total=el('small'),progress=el('progress'),actions=el('div','deen-dhikr-actions'),add=el('button','outline deen-tasbih-add'),undo=el('button','outline deen-tasbih-undo'),reset=el('button','outline deen-tasbih-reset'),notice=el('small'),source=el('a'),local=el('small');
+ panel.id='deen-tasbih';mode.id='deen-tasbih-mode';modeLabel.htmlFor=mode.id;
+ for(const key of Object.keys(TASBIH_SERIES)){const option=el('option');option.value=key;mode.append(option)}
+ modeLabel.append(modeText,mode);arabic.lang='ar';arabic.dir='rtl';latin.dir='ltr';latin.lang='und-Latn';
+ count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
+ add.type=undo.type=reset.type='button';source.target='_blank';source.rel='noopener noreferrer';
+ actions.append(add,undo,reset);body.append(modeLabel,stepText,arabic,latin,count,total,progress,actions,notice,source,local);panel.append(summary,body);
+ section.querySelector('#deen-duas-tools')?.after(panel);
+ function render(){
+  const state=read(),key=state.mode,n=state.counts[key],stage=tasbihStage(key,n),free=key==='free',format=new Intl.NumberFormat(lang()||'fr');
+  summary.textContent=label('title');modeText.textContent=label('choose');for(const opt of mode.options)opt.textContent=label(opt.value);mode.value=key;
+  stepText.hidden=arabic.hidden=latin.hidden=progress.hidden=total.hidden=source.hidden=free;
+  stepText.textContent=free?'':label('step')+' '+format.format(stage.index+1)+' / '+format.format(TASBIH_SERIES[key].length);
+  arabic.textContent=stage.step?.arabic||'';latin.textContent=stage.step?.latin||'';
+  count.textContent=free?format.format(n):format.format(stage.count)+' / '+format.format(stage.step.target);
+  total.textContent=label('total')+' '+format.format(n)+' / '+format.format(tasbihLimit(key));progress.max=tasbihLimit(key);progress.value=n;progress.setAttribute('aria-label',label('total'));
+  add.textContent='+1 · '+label('add',dhikrWords);undo.textContent='−1 · '+label('undo',dhikrWords);reset.textContent=label('reset',dhikrWords);
+  add.disabled=n>=tasbihLimit(key);undo.disabled=reset.disabled=n===0;
+  notice.textContent=free?label('freeNote'):stage.complete?label('done'):label('note',dhikrWords);
+  if(!free){source.href=key==='prayer34'?'https://sunnah.com/muslim:596a':'https://sunnah.com/muslim:597a';source.textContent=label('source')+' · '+(key==='prayer34'?'Muslim 596a':'Muslim 597a')}else source.removeAttribute('href');
+  local.textContent=sessionOnly?label('session',dhikrWords):label('local');
+ }
+ function update(key,action){memory=changeTasbih(read(),key,action);if(!sessionOnly){try{storage.setItem(TASBIH_STORAGE_KEY,JSON.stringify(memory))}catch{sessionOnly=true}}render()}
+ mode.onchange=()=>update(mode.value,'select');add.onclick=()=>update(read().mode,'add');undo.onclick=()=>update(read().mode,'undo');reset.onclick=()=>{if(win?.confirm(label('resetConfirm')))update(read().mode,'reset')};
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+ new MutationObserver(()=>{if(!section.hidden)render()}).observe(section,{attributes:true,attributeFilter:['hidden']});
+ win?.addEventListener('storage',e=>{if(e.key===TASBIH_STORAGE_KEY||e.key===null)render()});win?.addEventListener('focus',render);
+ render();
+}
+
 export function mountDuas(section){
  if(!section||section.querySelector('#deen-duas-tools'))return;
  const doc=section.ownerDocument,rows=[...section.querySelectorAll(':scope > .card')].map(card=>({card,topic:DUA_TOPICS[card.querySelector('h3')?.dataset.i18n]})).filter(x=>x.topic);
@@ -191,5 +275,6 @@ export function mountDuas(section){
  translate();
  mountDuaAudio(section);
  mountDhikrCounters(section,storage);
+ mountTasbih(section,storage);
 }
 if(typeof document!=='undefined')mountDuas(document.getElementById('duas'));
