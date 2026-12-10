@@ -456,3 +456,29 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await page.evaluate(()=>document.querySelector('[data-tab="quran"]').click());
  await expect(section.locator('audio')).toHaveCount(0);
 });
+
+test('downloaded dua audio reopens locally without network and can be deleted',async({page,context})=>{
+ await openHome(page);
+ const url='https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3';let requests=0;
+ await page.route(url,route=>{requests++;return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'audio/mpeg'},body:Buffer.from([73,68,51,3,0,0,0,0,0,0])})});
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const card=page.locator('#duas [data-dua-ref="bukhari:6325-wake"]');
+ await card.locator('.deen-dua-listen').click();
+ await expect(card.locator('.deen-dua-download')).toHaveText('Télécharger pour écouter hors connexion');
+ await card.locator('.deen-dua-download').click();
+ await expect(card.locator('.deen-dua-download')).toHaveText('Supprimer le téléchargement');
+ await expect(card.locator('audio')).toHaveAttribute('src',/^blob:/);
+ await expect.poll(()=>page.evaluate(async u=>!!(await (await caches.open('deen-dua-audio-v1')).match(u)),url)).toBe(true);
+ await card.locator('.deen-dua-listen').click();
+ await page.reload();
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const before=requests;await context.setOffline(true);
+ await card.locator('.deen-dua-listen').click();
+ await expect(card.locator('audio')).toHaveAttribute('src',/^blob:/);
+ await expect(card.locator('.deen-dua-download')).toHaveText('Supprimer le téléchargement');
+ expect(requests).toBe(before);
+ await card.locator('.deen-dua-download').click();
+ await expect(card.locator('.deen-dua-download')).toHaveText('Télécharger pour écouter hors connexion');
+ await expect.poll(()=>page.evaluate(async u=>!!(await (await caches.open('deen-dua-audio-v1')).match(u)),url)).toBe(false);
+ await context.setOffline(false);
+});
