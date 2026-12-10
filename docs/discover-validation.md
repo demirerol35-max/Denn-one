@@ -1,16 +1,16 @@
-# Recette utilisateur — Actualités et découvertes V60
+# Recette utilisateur — Actualités et découvertes V65
 ## Candidat de test
-APK debug : https://github.com/demirerol35-max/Denn-one/actions/runs/48395356494/artifacts/16331665134 (7297826, branche review/discover-news-v1). Ce fichier a été compilé avant la révision 3 du catalogue. Le catalogue distant reste non déployé ; ne pas assimiler le test de la copie embarquée à celui du site public. Android media-device et relance du navigateur Coran hors ligne à contrôler avant validation.
+APK debug : https://github.com/demirerol35-max/Denn-one/actions/runs/48402825793/artifacts/16334921944 (20a0383, branche review/discover-news-v1). Les six workflows de ce cache et les huit workflows de la PR sur 55893c6 sont verts. Le catalogue distant reste non déployé ; ne pas assimiler le test de la copie embarquée à celui du site public.
 Sauvegarder les données privées avant installation ; ne pas désinstaller l'application si Android refuse la mise à jour. Si le client charge le site public plutôt que les fichiers embarqués, les nouvelles cartes ne seront pas nécessairement visibles avant déploiement. Ne pas publier sur main uniquement pour contourner ce problème.
 
 ## Contrôles sur téléphone
 - [ ] Accueil : huit cartes illustrées, défilement tactile fluide, navigation précédente/suivante, pas de défilement horizontal de la page entière.
 - [ ] Défilement facultatif ; arrêt pendant interaction, écran inactif ou réduction des animations.
 - [ ] Cinq langues FR/EN/TR/DE/AR, sens RTL et absence de mélange de langues.
-- [ ] Actualités : dates de publication, période, consultation des sources, recherche et filtres récentes/archives.
+- [ ] Actualités : à la une, photos et crédits, lecture interne, dates de publication, période, consultation des sources, recherche et filtres récentes/archives.
 - [ ] Actualisation manuelle et affichage honnête si la connexion manque ; dernier catalogue conservé.
 - [ ] Mode avion : illustrations et contenus embarqués accessibles ; aucun direct promis hors ligne.
-- [ ] La Mecque : ouverture de https://aloula.sba.sa/en/live/quran ; Médine : ouverture du diffuseur et sélection chaîne Sunna. Vérifier la disponibilité depuis le téléphone.
+- [ ] Lecteur expérimental : activation volontaire, disponibilité des deux vidéos, lecture, plein écran, fermeture, aucun son résiduel, retour à l'accueil et au Coran. Tester écran éteint et retour Android. Aucun direct ni intégrabilité garantis. Liens Aloula de secours. Ne pas élargir les autorisations si le fournisseur bloque la vidéo.
 - [ ] Coran, Tilawa, microphone, lecteur Media3, écran verrouillé, Bluetooth, prières et notifications inchangés ; réglage lunettes Bluetooth mémorisé.
 - [ ] Aucun don, paiement, service communautaire activé.
 
