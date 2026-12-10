@@ -506,3 +506,13 @@ test('V76 anger and Yunus audio are opt-in and mutually exclusive',async({page})
  await expect(yunus.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-124.mp3');
  await expect(section.locator('audio')).toHaveCount(1);
 });
+
+
+test('V77 health category shows both sourced invocations in the app',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas');await section.locator('#deen-duas-category').selectOption('health');
+ const visible=section.locator('.deen-dua-entry:visible');await expect(visible).toHaveCount(2);
+ const card=section.locator('[data-dua-ref="bukhari:5743-healing"]');await expect(card).toBeVisible();await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/bukhari:5743');
+ await expect(card.locator('.deen-dua-listen')).toHaveCount(0);
+});

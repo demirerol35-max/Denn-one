@@ -164,3 +164,11 @@ test('V76 anger and Yunus recordings retain exact text and distinct source URLs'
  assert.equal(matchedRecording('21:87','لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ')?.source,'https://opendua.org/dua/anguish-3');
  assert.equal(matchedRecording('21:87','لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ'),null);
 });
+
+
+test('V77 preserves 32 invocations and adds health, children and faith with authentic references',()=>{
+ assert.ok(DUA_REFS.length>=32);
+ for(const [id,topic,source] of [["bukhari:5743-healing","health","bukhari:5743"],["bukhari:3371-children","protection","bukhari:3371"],["muslim:2720-life","faith","muslim:2720"],["muslim:2739-blessings","health","muslim:2739"]]){
+ const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}assert.equal(duaRecording(id),null);
+ }
+});
