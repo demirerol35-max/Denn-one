@@ -23,3 +23,41 @@ test('new Quranic excerpts have unique references and five complete language ent
   for(const lang of ['fr','en','tr','de','ar']){assert.ok(entry.title[lang]?.trim());assert.ok(entry.meaning[lang]?.trim())}
  }
 });
+
+import {DUA_REFS,DUA_LATIN,DUA_FAVORITES_KEY,sanitizeDuaFavorites,readDuaFavorites,toggleDuaFavorite} from '../duas-preferences.mjs';
+import {collectQuranProgress,restoreQuranProgress} from '../privacy/quran-progress.mjs';
+function memoryStorage(initial={}){
+ const data=new Map(Object.entries(initial));return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
+}
+test('all ten invocations have stable references and optional Latin reading aids',()=>{
+ assert.equal(DUA_REFS.length,10);
+ assert.equal(new Set(DUA_REFS).size,10);
+ for(const ref of DUA_REFS)assert.ok(DUA_LATIN[ref]?.trim());
+ assert.equal(DUA_LATIN['20:114'],'Rabbi zidnī ʿilmā');
+});
+test('favorites toggle locally, de-duplicate and reject invalid data',()=>{
+ const storage=memoryStorage();
+ assert.deepEqual(readDuaFavorites(storage),[]);
+ assert.deepEqual(toggleDuaFavorite(storage,'20:114'),['20:114']);
+ assert.deepEqual(readDuaFavorites(storage),['20:114']);
+ assert.deepEqual(toggleDuaFavorite(storage,'21:87'),['20:114','21:87']);
+ assert.deepEqual(toggleDuaFavorite(storage,'20:114'),['21:87']);
+ assert.throws(()=>toggleDuaFavorite(storage,'unknown'));
+ assert.equal(sanitizeDuaFavorites('["21:87","21:87","99:99"]'),'["21:87"]');
+ assert.throws(()=>sanitizeDuaFavorites('[{"ref":"21:87"}]'));
+ assert.throws(()=>sanitizeDuaFavorites('["<script>"]'));
+});
+test('private progress backup includes favorites, validates restore and preserves old backups',()=>{
+ const original=memoryStorage({[DUA_FAVORITES_KEY]:'["21:87","21:87"]','deen-quran-last':'2','deen-account-token':'secret'});
+ const backup=collectQuranProgress(original);
+ assert.equal(backup.reading[DUA_FAVORITES_KEY],'["21:87"]');
+ assert.equal(backup.reading['deen-account-token'],undefined);
+ const target=memoryStorage({[DUA_FAVORITES_KEY]:'["20:114"]'});
+ restoreQuranProgress(target,{reading:{'deen-quran-last':'3'}});
+ assert.deepEqual(readDuaFavorites(target),['20:114']);
+ restoreQuranProgress(target,backup);
+ assert.deepEqual(readDuaFavorites(target),['21:87']);
+ assert.throws(()=>restoreQuranProgress(target,{reading:{'deen-quran-last':'4',[DUA_FAVORITES_KEY]:'["bad"]'}}));
+ assert.equal(target.getItem('deen-quran-last'),'2');
+ assert.deepEqual(readDuaFavorites(target),['21:87']);
+});
