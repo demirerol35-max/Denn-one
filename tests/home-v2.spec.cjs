@@ -336,7 +336,7 @@ test('invocation library preserves existing cards and offers multilingual search
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),rows=section.locator('.deen-dua-entry');
- await expect(section).toBeVisible();await expect(rows).toHaveCount(20);
+ await expect(section).toBeVisible();await expect(rows).toHaveCount(24);
  const search=section.locator('#deen-duas-search'),category=section.locator('#deen-duas-category');
  await search.fill('parents');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
@@ -346,7 +346,7 @@ test('invocation library preserves existing cards and offers multilingual search
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('[role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(20);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(24);
  await search.fill('زدني علما');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
  await expect(section.locator('.deen-dua-entry:visible .deen-dua-copy')).toHaveCount(1);
@@ -395,17 +395,17 @@ test('invocation phonetics and favorites remain usable after reload',async({page
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('#deen-duas-tools [role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(20);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(24);
 });
 
 test('daily invocations show separate hadith provenance and filter by daily circumstances',async({page})=>{
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
- await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount(10);
+ await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount(14);
  await expect(section.locator('[data-dua-type="quran"]')).toHaveCount(10);
  await filter.selectOption('mosque');
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(2);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(3);
  const card=section.locator('[data-dua-ref="muslim:713a-enter"]');
  await expect(card.locator('.note')).toContainText('Sahih Muslim 713a');
  await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:713a');
@@ -433,7 +433,7 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="bukhari:6325-wake"]');
- await expect(section.locator('.deen-dua-listen')).toHaveCount(3);
+ await expect(section.locator('.deen-dua-listen')).toHaveCount(4);
  await expect(section.locator('audio')).toHaveCount(0);
  await card.locator('.deen-dua-listen').click();
  const audio=card.locator('audio');
@@ -481,4 +481,14 @@ test('downloaded dua audio reopens locally without network and can be deleted',a
  await expect(card.locator('.deen-dua-download')).toHaveText('Télécharger pour écouter hors connexion');
  await expect.poll(()=>page.evaluate(async u=>!!(await (await caches.open('deen-dua-audio-v1')).match(u)),url)).toBe(false);
  await context.setOffline(false);
+});
+
+test('daily praise offers the matched single-phrase recording and reference',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const card=page.locator('#duas [data-dua-ref="muslim:2691-praise"]');
+ await expect(card).toBeVisible();await expect(card.locator('.note')).toContainText('Sahih Muslim 2691');
+ await expect(card.locator('p:not(.note)').first()).toContainText('cent fois');
+ await card.locator('.deen-dua-listen').click();
+ await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-254.mp3');
 });
