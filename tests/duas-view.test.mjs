@@ -88,9 +88,9 @@ test('new daily references keep the source type and exact collection number',()=
 });
 
 import {duaRecording,DUA_RECORDINGS,matchedRecording,normalizeRecordingText} from '../duas-audio.mjs';
-test('licensed audio maps only to four reviewed invocations, with fixed sources and licence',()=>{
- assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise']);
- for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254']]){
+test('licensed audio maps only to six reviewed invocations, with fixed sources and licence',()=>{
+ assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise','bukhari:6115-anger','21:87']);
+ for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254'],['bukhari:6115-anger','OD-193'],['21:87','OD-124']]){
   const recording=duaRecording(ref);
   assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3');
   assert.equal(recording.license,'https://opendua.org/licence/audio');
@@ -104,7 +104,7 @@ test('licensed audio maps only to four reviewed invocations, with fixed sources 
 });
 test('audio matching ignores typography but rejects differences in words or order',()=>{
  assert.equal(normalizeRecordingText('﴿رَبَّنَا آتِنَا﴾'),'ربناآتنا');
- for(const item of DAILY_DUAS.filter(x=>['bukhari:6325-wake','muslim:2708a-stay','muslim:2691-praise'].includes(x.ref)))assert.ok(matchedRecording(item.ref,item.arabic));
+ for(const item of DAILY_DUAS.filter(x=>['bukhari:6325-wake','muslim:2708a-stay','muslim:2691-praise','bukhari:6115-anger'].includes(x.ref)))assert.ok(matchedRecording(item.ref,item.arabic));
  assert.ok(matchedRecording('2:201','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ'));
  assert.equal(matchedRecording('2:201','رَبَّنَا وَقِنَا عَذَابَ النَّارِ'),null);
 });
@@ -155,4 +155,12 @@ test('V75 adds four distinct prayer and forgiveness references without losing ol
  }
  assert.ok(DUA_REFS.length>=28);
  assert.equal(DAILY_DUAS.find(x=>x.ref==='muslim:2702a-repent').instruction,true);
+});
+
+
+test('V76 anger and Yunus recordings retain exact text and distinct source URLs',()=>{
+ const anger=DAILY_DUAS.find(x=>x.ref==='bukhari:6115-anger');
+ assert.equal(matchedRecording(anger.ref,anger.arabic)?.source,'https://opendua.org/dua/anger');
+ assert.equal(matchedRecording('21:87','لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ')?.source,'https://opendua.org/dua/anguish-3');
+ assert.equal(matchedRecording('21:87','لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ'),null);
 });

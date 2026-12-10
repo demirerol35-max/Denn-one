@@ -433,7 +433,7 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="bukhari:6325-wake"]');
- await expect(section.locator('.deen-dua-listen')).toHaveCount(4);
+ await expect(section.locator('.deen-dua-listen')).toHaveCount(6);
  await expect(section.locator('audio')).toHaveCount(0);
  await card.locator('.deen-dua-listen').click();
  const audio=card.locator('audio');
@@ -491,4 +491,18 @@ test('daily praise offers the matched single-phrase recording and reference',asy
  await expect(card.locator('p:not(.note)').first()).toContainText('cent fois');
  await card.locator('.deen-dua-listen').click();
  await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-254.mp3');
+});
+
+
+test('V76 anger and Yunus audio are opt-in and mutually exclusive',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),anger=section.locator('[data-dua-ref="bukhari:6115-anger"]'),yunus=section.locator('[data-dua-ref="21:87"]');
+ await expect(section.locator('audio')).toHaveCount(0);
+ await anger.locator('.deen-dua-listen').click();
+ await expect(anger.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-193.mp3');
+ await yunus.locator('.deen-dua-listen').click();
+ await expect(anger.locator('audio')).toHaveCount(0);
+ await expect(yunus.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-124.mp3');
+ await expect(section.locator('audio')).toHaveCount(1);
 });
