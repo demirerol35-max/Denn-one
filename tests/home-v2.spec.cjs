@@ -331,3 +331,28 @@ test('official video player requires explicit activation, uses fixed host and un
  await page.evaluate(()=>{document.documentElement.lang='tr'});
  await expect(dialog).not.toBeVisible();await expect(dialog.locator('iframe')).toHaveCount(0);
 });
+
+test('invocation library preserves existing cards and offers multilingual search and filters',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),rows=section.locator('.deen-dua-entry');
+ await expect(section).toBeVisible();await expect(rows).toHaveCount(5);
+ const search=section.locator('#deen-duas-search'),category=section.locator('#deen-duas-category');
+ await search.fill('pardon');
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(2);
+ await category.selectOption('family');
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await search.fill('zzzzzz');
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
+ await expect(section.locator('[role=status]')).toContainText('Aucune invocation');
+ await section.locator('#deen-duas-tools button').click();
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(5);
+ await search.fill('زدني علما');
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await expect(section.locator('.deen-dua-entry:visible .deen-dua-copy')).toHaveCount(1);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(section.locator('label[for=deen-duas-search]')).toContainText('ابحث عن دعاء');
+ await expect(search).toHaveValue('زدني علما');
+ await page.setViewportSize({width:320,height:780});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
