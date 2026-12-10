@@ -9,7 +9,8 @@ export const DUA_RECORDINGS=Object.freeze({
  'muslim:2691-praise':recording('OD-254','excellence-of-remembering-allah-1','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ'),
  'bukhari:6115-anger':recording('OD-193','anger','أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ'),
  '21:87':recording('OD-124','anguish-3','لاَ إِلَهَ إِلاَّ أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظّالِمِينَ'),
- 'muslim:2726a-morning':recording('OD-094','morning-and-evening-20','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ')
+ 'muslim:2726a-morning':recording('OD-094','morning-and-evening-20','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ'),
+ 'bukhari:834-pardon':recording('OD-057','after-the-final-tash-ahhud-and-before-ending-the-prayer-3',"اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْماً كَثِيراً، وَلاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ وَارْحَمْنِي، إِنَّكَ أَنْتَ الغَفورُ الرَّحيمُ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.

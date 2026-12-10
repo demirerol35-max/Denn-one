@@ -433,7 +433,7 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="bukhari:6325-wake"]');
- await expect(section.locator('.deen-dua-listen')).toHaveCount(7);
+ await expect(section.locator('.deen-dua-listen')).toHaveCount(8);
  await expect(section.locator('audio')).toHaveCount(0);
  await card.locator('.deen-dua-listen').click();
  const audio=card.locator('audio');
@@ -605,4 +605,9 @@ test('V84 native reminder controls save independent local times and show permiss
  const row=panel.locator('.deen-dhikr-reminder-row').first();await row.locator('input[type=checkbox]').check();await row.locator('input[type=time]').fill('06:30');await panel.locator('button').click();
  await expect(panel.locator('[role="status"]')).toContainText('Notifications bloquées');
  expect(await page.evaluate(()=>window.__dhikrRequests.at(-1).payload)).toEqual({language:'fr',morning:{enabled:true,time:'06:30'},evening:{enabled:false,time:'19:00'}});
+});
+
+
+test('V86 forgiveness audio is opt-in and carries the correct source',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const card=page.locator('#duas [data-dua-ref="bukhari:834-pardon"]');await expect(card.locator('audio')).toHaveCount(0);await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3');await expect(card.locator('.deen-dua-audio-credit a').last()).toHaveAttribute('href','https://opendua.org/dua/after-the-final-tash-ahhud-and-before-ending-the-prayer-3');
 });

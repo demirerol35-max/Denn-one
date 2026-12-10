@@ -88,9 +88,9 @@ test('new daily references keep the source type and exact collection number',()=
 });
 
 import {duaRecording,DUA_RECORDINGS,matchedRecording,normalizeRecordingText} from '../duas-audio.mjs';
-test('licensed audio maps only to seven reviewed invocations, with fixed sources and licence',()=>{
- assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise','bukhari:6115-anger','21:87','muslim:2726a-morning']);
- for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254'],['bukhari:6115-anger','OD-193'],['21:87','OD-124'],['muslim:2726a-morning','OD-094']]){
+test('licensed audio maps only to eight reviewed invocations, with fixed sources and licence',()=>{
+ assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise','bukhari:6115-anger','21:87','muslim:2726a-morning','bukhari:834-pardon']);
+ for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254'],['bukhari:6115-anger','OD-193'],['21:87','OD-124'],['muslim:2726a-morning','OD-094'],['bukhari:834-pardon','OD-057']]){
   const recording=duaRecording(ref);
   assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3');
   assert.equal(recording.license,'https://opendua.org/licence/audio');
@@ -266,8 +266,13 @@ test('V85 four sourced additions retain Arabic, source IDs, five languages and p
  for(const [ref,source,topic] of [["bukhari:834-pardon","bukhari:834","forgiveness"],["bukhari:6345-distress","bukhari:6345","patience"],["muslim:2723c-night","muslim:2723c","evening"],["bukhari:6406-praise","bukhari:6406","faith"]]){
   const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);
   for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang])}
-  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);assert.equal(duaRecording(ref),null);
+  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);if(ref==='bukhari:834-pardon'){assert.equal(matchedRecording(ref,item.arabic)?.url,'https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3')}else assert.equal(duaRecording(ref),null);
  }
  assert.ok(ROUTINE_OPTIONS.evening.includes('muslim:2723c-night'));assert.ok(!ROUTINE_OPTIONS.morning.includes('muslim:2723c-night'));assert.ok(ROUTINE_OPTIONS.morning.includes('bukhari:6406-praise'));
  assert.equal(DUA_REFS.length,44);assert.equal(new Set(DUA_REFS).size,44);
+});
+
+
+test('V86 forgiveness audio matches the catalogue exactly and rejects alternate wording',()=>{
+ const item=DAILY_DUAS.find(x=>x.ref==='bukhari:834-pardon');const recording=matchedRecording(item.ref,item.arabic);assert.ok(recording);assert.equal(recording.source,'https://opendua.org/dua/after-the-final-tash-ahhud-and-before-ending-the-prayer-3');assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3');assert.equal(matchedRecording(item.ref,item.arabic+' الله'),null);
 });
