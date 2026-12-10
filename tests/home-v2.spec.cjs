@@ -162,7 +162,7 @@ test.describe('offline home',()=>{
   });
   await expect.poll(()=>page.evaluate(async()=>{
    const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
-   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css','duas-view.mjs','duas-preferences.mjs','duas.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css','duas-view.mjs','duas-preferences.mjs','duas-daily.mjs','duas.css'].map(p=>cache.match('./'+p)))).every(Boolean);
   })).toBe(true);
   const text=await page.locator('#deen-daily-reflection p').innerText();
   await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
@@ -336,7 +336,7 @@ test('invocation library preserves existing cards and offers multilingual search
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),rows=section.locator('.deen-dua-entry');
- await expect(section).toBeVisible();await expect(rows).toHaveCount(10);
+ await expect(section).toBeVisible();await expect(rows).toHaveCount(17);
  const search=section.locator('#deen-duas-search'),category=section.locator('#deen-duas-category');
  await search.fill('parents');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
@@ -346,7 +346,7 @@ test('invocation library preserves existing cards and offers multilingual search
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('[role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(10);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(17);
  await search.fill('زدني علما');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
  await expect(section.locator('.deen-dua-entry:visible .deen-dua-copy')).toHaveCount(1);
@@ -395,5 +395,24 @@ test('invocation phonetics and favorites remain usable after reload',async({page
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('#deen-duas-tools [role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(10);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(17);
+});
+
+test('daily invocations show separate hadith provenance and filter by daily circumstances',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
+ await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount(7);
+ await expect(section.locator('[data-dua-type="quran"]')).toHaveCount(10);
+ await filter.selectOption('mosque');
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(2);
+ const card=section.locator('[data-dua-ref="muslim:713a-enter"]');
+ await expect(card.locator('.note')).toContainText('Sahih Muslim 713a');
+ await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:713a');
+ await card.locator('.deen-dua-favorite').click();
+ await section.locator('#deen-duas-favorites').check();
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(card.locator('.note')).toContainText('صحيح مسلم');
+ await expect(card.locator('.deen-dua-favorite')).toHaveAttribute('aria-pressed','true');
 });
