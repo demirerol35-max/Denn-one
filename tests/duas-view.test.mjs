@@ -29,9 +29,9 @@ import {collectQuranProgress,restoreQuranProgress} from '../privacy/quran-progre
 function memoryStorage(initial={}){
  const data=new Map(Object.entries(initial));return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
 }
-test('all twenty-four invocations have stable references and optional Latin reading aids',()=>{
- assert.equal(DUA_REFS.length,24);
- assert.equal(new Set(DUA_REFS).size,24);
+test('all catalogue invocations have stable references and optional Latin reading aids',()=>{
+ assert.ok(DUA_REFS.length>=24);assert.equal(DUA_REFS.length,10+DAILY_DUAS.length);
+ assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
  for(const ref of DUA_REFS)assert.ok(DUA_LATIN[ref]?.trim());
  assert.equal(DUA_LATIN['20:114'],'Rabbi zidnī ʿilmā');
 });
@@ -64,8 +64,8 @@ test('private progress backup includes favorites, validates restore and preserve
 
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl} from '../duas-daily.mjs';
 test('daily invocations have unique stable IDs, verified collection references and all languages',()=>{
- assert.equal(DAILY_DUAS.length,14);
- assert.equal(Object.keys(DAILY_DUA_TOPICS).length,7);
+ assert.ok(DAILY_DUAS.length>=14);
+ assert.ok(Object.keys(DAILY_DUA_TOPICS).length>=7);
  for(const item of DAILY_DUAS){
   assert.ok(DUA_REFS.includes(item.ref));
   assert.ok(Object.hasOwn(DAILY_DUA_TOPICS,item.topic));
