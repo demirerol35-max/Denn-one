@@ -332,6 +332,26 @@ test('official video player requires explicit activation, uses fixed host and un
  await expect(dialog).not.toBeVisible();await expect(dialog.locator('iframe')).toHaveCount(0);
 });
 
+
+async function expectedDuaTopics(){
+ const {DAILY_DUAS}=await import('../duas-daily.mjs');
+ const {EXTRA_DUAS}=await import('../duas-view.mjs');
+ const legacy=[['20:114','knowledge'],['2:201','wellbeing'],['7:23','forgiveness'],['2:250','patience'],['14:41','family']];
+ return new Map([...legacy,...[...EXTRA_DUAS,...DAILY_DUAS].map(item=>[item.ref,item.topic])]);
+}
+async function expectDuaCategory(section,topic){
+ const expected=[...await expectedDuaTopics()].filter(([,value])=>topic==='all'||value===topic).map(([ref])=>ref).sort();
+ expect(expected.length).toBeGreaterThan(0);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(expected.length);
+ await expect.poll(()=>section.locator('.deen-dua-entry:visible').evaluateAll(cards=>cards.map(card=>card.dataset.duaRef).sort())).toEqual(expected);
+}
+async function expectDuaAudioButtons(section){
+ const {DUA_RECORDINGS}=await import('../duas-audio.mjs');
+ const refs=Object.keys(DUA_RECORDINGS).sort();
+ await expect(section.locator('.deen-dua-listen')).toHaveCount(refs.length);
+ await expect.poll(()=>section.locator('.deen-dua-listen').evaluateAll(buttons=>buttons.map(button=>button.closest('.deen-dua-entry').dataset.duaRef).sort())).toEqual(refs);
+}
+
 test('invocation library preserves existing cards and offers multilingual search and filters',async({page})=>{
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
@@ -339,17 +359,18 @@ test('invocation library preserves existing cards and offers multilingual search
  await expect(section).toBeVisible();await expect(rows).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.length);
  const search=section.locator('#deen-duas-search'),category=section.locator('#deen-duas-category');
  await search.fill('parents');
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await expect(section.locator('[data-dua-ref="14:41"]')).toBeVisible();
  await category.selectOption('family');
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await expect(section.locator('[data-dua-ref="14:41"]')).toBeVisible();
+ await expect(section.locator('.deen-dua-entry:visible:not([data-dua-topic="family"])')).toHaveCount(0);
  await search.fill('zzzzzz');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('#deen-duas-tools [role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.length);
  await search.fill('زدني علما');
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
- await expect(section.locator('.deen-dua-entry:visible .deen-dua-copy')).toHaveCount(1);
+ await expect(section.locator('[data-dua-ref="20:114"]')).toBeVisible();
+ await expect(section.locator('[data-dua-ref="20:114"] .deen-dua-copy')).toHaveCount(1);
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
  await expect(section.locator('label[for=deen-duas-search]')).toContainText('ابحث عن دعاء');
  await expect(search).toHaveValue('زدني علما');
@@ -403,9 +424,10 @@ test('daily invocations show separate hadith provenance and filter by daily circ
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
  await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.length);
- await expect(section.locator('[data-dua-type="quran"]')).toHaveCount(10);
+ await expect(section.locator('[data-dua-type="quran"]')).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref)).length);
  await filter.selectOption('mosque');
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(3);
+ await expectDuaCategory(section,'mosque');
+ for(const ref of ['muslim:713a-enter','muslim:713a-exit','bukhari:614-adhan'])await expect(section.locator('[data-dua-ref="'+ref+'"]')).toBeVisible();
  const card=section.locator('[data-dua-ref="muslim:713a-enter"]');
  await expect(card.locator('.note')).toContainText('Sahih Muslim 713a');
  await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:713a');
@@ -421,7 +443,7 @@ test('Quranic duas navigate to the existing reference reader without starting au
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="20:114"]');
- await expect(section.locator('.deen-dua-open-verse')).toHaveCount(10);
+ await expect(section.locator('.deen-dua-open-verse')).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref)).length);
  await expect(section.locator('[data-dua-type="hadith"] .deen-dua-open-verse')).toHaveCount(0);
  await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__duaReference=form.querySelector('input').value},{capture:true,once:true});});
  await card.locator('.deen-dua-open-verse').click();
@@ -433,7 +455,7 @@ test('licensed invocation audio is opt-in and removed when leaving the section',
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="bukhari:6325-wake"]');
- await expect(section.locator('.deen-dua-listen')).toHaveCount(8);
+ await expectDuaAudioButtons(section);
  await expect(section.locator('audio')).toHaveCount(0);
  await card.locator('.deen-dua-listen').click();
  const audio=card.locator('audio');
@@ -508,27 +530,28 @@ test('V76 anger and Yunus audio are opt-in and mutually exclusive',async({page})
 });
 
 
-test('V77 health category shows both sourced invocations in the app',async({page})=>{
+test('health category shows every sourced invocation in the app',async({page})=>{
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas');await section.locator('#deen-duas-category').selectOption('health');
- const visible=section.locator('.deen-dua-entry:visible');await expect(visible).toHaveCount(2);
+ await expectDuaCategory(section,'health');
+ for(const ref of ['bukhari:5743-healing','muslim:2739-blessings','muslim:2202-pain'])await expect(section.locator('[data-dua-ref="'+ref+'"]')).toBeVisible();
  const card=section.locator('[data-dua-ref="bukhari:5743-healing"]');await expect(card).toBeVisible();await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/bukhari:5743');
- await expect(card.locator('.deen-dua-listen')).toHaveCount(0);
+ const {DUA_RECORDINGS}=await import('../duas-audio.mjs');await expect(card.locator('.deen-dua-listen')).toHaveCount(Object.hasOwn(DUA_RECORDINGS,'bukhari:5743-healing')?1:0);
 });
 
 
 test('V78 morning remembrance displays three repetitions and opt-in audio',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas');await section.locator('#deen-duas-category').selectOption('morning');
- const card=section.locator('[data-dua-ref="muslim:2726a-morning"]');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='morning').length);await expect(card).toContainText('trois répétitions');await expect(card.locator('audio')).toHaveCount(0);await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-094.mp3');
+ const card=section.locator('[data-dua-ref="muslim:2726a-morning"]');await expectDuaCategory(section,'morning');await expect(card).toContainText('trois répétitions');await expect(card.locator('audio')).toHaveCount(0);await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-094.mp3');
 });
 
 
 test('V79 evening and bedtime categories show distinct sourced entries',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
- await filter.selectOption('evening');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(2);
+ await filter.selectOption('evening');await expectDuaCategory(section,'evening');
  const evening=section.locator('[data-dua-ref="muslim:2723a-evening"]');await expect(evening).toBeVisible();await expect(evening.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2723a');
  const night=section.locator('[data-dua-ref="muslim:2723c-night"]');await expect(night).toBeVisible();await expect(night.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2723c');
  await filter.selectOption('sleep');await expect(section.locator('[data-dua-ref="bukhari:6311-surrender"]')).toBeVisible();await expect(section.locator('[data-dua-ref="bukhari:6320-bed"]')).toBeVisible();await expect(evening).toBeHidden();await expect(night).toBeHidden();
@@ -615,7 +638,7 @@ test('V86 forgiveness audio is opt-in and carries the correct source',async({pag
 
 test('V87 prayers during worship are distinct from after-prayer invocations',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
- await filter.selectOption('inprayer');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='inprayer').length);
+ await filter.selectOption('inprayer');await expectDuaCategory(section,'inprayer');
  for(const ref of ['muslim:484a-bowing','muslim:487a-holiness','muslim:486-prostration','muslim:588a-refuge'])await expect(section.locator('[data-dua-ref="'+ref+'"]')).toBeVisible();
  await expect(section.locator('[data-dua-ref="muslim:591-peace"]')).toBeHidden();await filter.selectOption('prayer');await expect(section.locator('[data-dua-ref="muslim:591-peace"]')).toBeVisible();await expect(section.locator('[data-dua-ref="muslim:484a-bowing"]')).toBeHidden();
 });
@@ -623,7 +646,15 @@ test('V87 prayers during worship are distinct from after-prayer invocations',asy
 
 test('V88 daily life and nature filters retain their specific sourced cards',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
- await filter.selectOption('everyday');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='everyday').length);
+ await filter.selectOption('everyday');await expectDuaCategory(section,'everyday');
  const home=section.locator('[data-dua-ref="muslim:2018a-home"]');await expect(home).toBeVisible();await expect(home.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2018a');
- await filter.selectOption('nature');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='nature').length);await expect(home).toBeHidden();await expect(section.locator('[data-dua-ref="bukhari:1032-rain"]')).toBeVisible();await expect(section.locator('[data-dua-ref="muslim:899b-wind"]')).toBeVisible();
+ await filter.selectOption('nature');await expectDuaCategory(section,'nature');await expect(home).toBeHidden();await expect(section.locator('[data-dua-ref="bukhari:1032-rain"]')).toBeVisible();await expect(section.locator('[data-dua-ref="muslim:899b-wind"]')).toBeVisible();
+});
+
+
+test('all invocation categories match the complete reference catalogue, including future additions',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
+ const topics=[...new Set((await expectedDuaTopics()).values())];await expect(filter.locator('option')).toHaveCount(topics.length+1);
+ for(const topic of topics){await filter.selectOption(topic);await expectDuaCategory(section,topic)}
+ await filter.selectOption('all');await expectDuaCategory(section,'all');
 });

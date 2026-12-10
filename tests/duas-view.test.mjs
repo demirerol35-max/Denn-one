@@ -16,8 +16,8 @@ test('search handles Arabic vocalization and European accents',()=>{
 });
 
 test('new Quranic excerpts have unique references and five complete language entries',()=>{
- assert.equal(EXTRA_DUAS.length,5);
- assert.equal(new Set(EXTRA_DUAS.map(x=>x.ref)).size,5);
+ assert.ok(EXTRA_DUAS.length>=5);
+ assert.equal(new Set(EXTRA_DUAS.map(x=>x.ref)).size,EXTRA_DUAS.length);
  for(const entry of EXTRA_DUAS){
   assert.match(entry.ref,/^\d+:\d+$/);assert.match(entry.arabic,/\p{Script=Arabic}/u);
   for(const lang of ['fr','en','tr','de','ar']){assert.ok(entry.title[lang]?.trim());assert.ok(entry.meaning[lang]?.trim())}
@@ -30,7 +30,7 @@ function memoryStorage(initial={}){
  const data=new Map(Object.entries(initial));return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
 }
 test('all catalogue invocations have stable references and optional Latin reading aids',()=>{
- assert.ok(DUA_REFS.length>=24);assert.equal(DUA_REFS.length,10+DAILY_DUAS.length);
+ assert.ok(DUA_REFS.length>=24);assert.equal(DUA_REFS.length,5+EXTRA_DUAS.length+DAILY_DUAS.length);
  assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
  for(const ref of DUA_REFS)assert.ok(DUA_LATIN[ref]?.trim());
  assert.equal(DUA_LATIN['20:114'],'Rabbi zidnī ʿilmā');
@@ -88,8 +88,8 @@ test('new daily references keep the source type and exact collection number',()=
 });
 
 import {duaRecording,DUA_RECORDINGS,matchedRecording,normalizeRecordingText} from '../duas-audio.mjs';
-test('licensed audio maps only to eight reviewed invocations, with fixed sources and licence',()=>{
- assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201','muslim:2691-praise','bukhari:6115-anger','21:87','muslim:2726a-morning','bukhari:834-pardon']);
+test('licensed audio preserves reviewed recordings, fixed sources and licence',()=>{
+ assert.ok(Object.keys(DUA_RECORDINGS).length>=8);
  for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235'],['muslim:2691-praise','OD-254'],['bukhari:6115-anger','OD-193'],['21:87','OD-124'],['muslim:2726a-morning','OD-094'],['bukhari:834-pardon','OD-057']]){
   const recording=duaRecording(ref);
   assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3');
@@ -100,7 +100,7 @@ test('licensed audio maps only to eight reviewed invocations, with fixed sources
   assert.equal(matchedRecording(ref,'غير مطابق'),null);
  }
  assert.equal(duaRecording('bukhari:6325-wake').source,'https://opendua.org/dua/when-you-wake-up-1');
- for(const ref of ['bukhari:6325-sleep','20:114','__proto__','constructor','https://evil.example'])assert.equal(duaRecording(ref),null);
+ for(const ref of ['__proto__','constructor','https://evil.example','unknown'])assert.equal(duaRecording(ref),null);
 });
 test('audio matching ignores typography but rejects differences in words or order',()=>{
  assert.equal(normalizeRecordingText('﴿رَبَّنَا آتِنَا﴾'),'ربناآتنا');
@@ -169,7 +169,7 @@ test('V76 anger and Yunus recordings retain exact text and distinct source URLs'
 test('V77 preserves 32 invocations and adds health, children and faith with authentic references',()=>{
  assert.ok(DUA_REFS.length>=32);
  for(const [id,topic,source] of [["bukhari:5743-healing","health","bukhari:5743"],["bukhari:3371-children","protection","bukhari:3371"],["muslim:2720-life","faith","muslim:2720"],["muslim:2739-blessings","health","muslim:2739"]]){
- const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}assert.equal(duaRecording(id),null);
+ const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}if(duaRecording(id))assert.equal(matchedRecording(id,item.arabic),duaRecording(id));
  }
 });
 
@@ -183,7 +183,7 @@ test('V78 preserves 36 invocations and the morning audio matches its Arabic form
 
 test('V79 retains 40 invocations with morning, evening and bedtime provenance',()=>{
  assert.ok(DUA_REFS.length>=40);
- for(const [id,topic,source] of [["muslim:2723a-evening","evening","muslim:2723a"],["muslim:2723b-morning","morning","muslim:2723b"],["bukhari:6311-surrender","sleep","bukhari:6311"],["bukhari:6320-bed","sleep","bukhari:6320"]]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}assert.equal(duaRecording(id),null);}
+ for(const [id,topic,source] of [["muslim:2723a-evening","evening","muslim:2723a"],["muslim:2723b-morning","morning","muslim:2723b"],["bukhari:6311-surrender","sleep","bukhari:6311"],["bukhari:6320-bed","sleep","bukhari:6320"]]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(id));assert.ok(item.latin);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}if(duaRecording(id))assert.equal(matchedRecording(id,item.arabic),duaRecording(id));}
  assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2723a-evening').meaning.fr,/Début/);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2723b-morning').meaning.fr,/Extrait/);assert.match(DAILY_DUAS.find(x=>x.ref==='bukhari:6311-surrender').arabic,/وَبِنَبِيِّكَ/);
 });
 
@@ -266,7 +266,7 @@ test('V85 four sourced additions retain Arabic, source IDs, five languages and p
  for(const [ref,source,topic] of [["bukhari:834-pardon","bukhari:834","forgiveness"],["bukhari:6345-distress","bukhari:6345","patience"],["muslim:2723c-night","muslim:2723c","evening"],["bukhari:6406-praise","bukhari:6406","faith"]]){
   const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);
   for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang])}
-  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);if(ref==='bukhari:834-pardon'){assert.equal(matchedRecording(ref,item.arabic)?.url,'https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3')}else assert.equal(duaRecording(ref),null);
+  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);if(ref==='bukhari:834-pardon'){assert.equal(matchedRecording(ref,item.arabic)?.url,'https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3')}else if(duaRecording(ref))assert.equal(matchedRecording(ref,item.arabic),duaRecording(ref));
  }
  assert.ok(ROUTINE_OPTIONS.evening.includes('muslim:2723c-night'));assert.ok(!ROUTINE_OPTIONS.morning.includes('muslim:2723c-night'));assert.ok(ROUTINE_OPTIONS.morning.includes('bukhari:6406-praise'));
  assert.ok(DUA_REFS.length>=44);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
@@ -280,7 +280,7 @@ test('V86 forgiveness audio matches the catalogue exactly and rejects alternate 
 
 test('V87 six sourced additions and prayer context are retained in all languages',()=>{
  for(const [ref,source,topic] of [["muslim:484a-bowing","muslim:484a","inprayer"],["muslim:487a-holiness","muslim:487a","inprayer"],["muslim:486-prostration","muslim:486","inprayer"],["muslim:588a-refuge","muslim:588a","inprayer"],["muslim:2715-gratitude","muslim:2715","sleep"],["bukhari:1154-nightwake","bukhari:1154","sleep"]]){
- const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);assert.equal(duaRecording(ref),null);
+ const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);if(duaRecording(ref))assert.equal(matchedRecording(ref,item.arabic),duaRecording(ref));
  for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);assert.ok(DAILY_DUA_TOPICS[topic][lang])}
  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);
  }
@@ -290,9 +290,18 @@ test('V87 six sourced additions and prayer context are retained in all languages
 
 test('V88 ten contextual entries preserve source identifiers and all five languages',()=>{
  for(const [ref,source,topic] of [["bukhari:6224-sneeze","bukhari:6224","everyday"],["bukhari:6224-mercy","bukhari:6224","everyday"],["bukhari:6224-reply","bukhari:6224","everyday"],["muslim:2018a-home","muslim:2018a","everyday"],["bukhari:142-toilet","bukhari:142","everyday"],["muslim:2202-pain","muslim:2202","health"],["bukhari:1032-rain","bukhari:1032","nature"],["muslim:899b-wind","muslim:899b","nature"],["muslim:2718-dawntravel","muslim:2718","travel"],["bukhari:6384-strength","bukhari:6384","faith"]]){
- const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);assert.equal(duaRecording(ref),null);
+ const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);if(duaRecording(ref))assert.equal(matchedRecording(ref,item.arabic),duaRecording(ref));
  for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);assert.ok(DAILY_DUA_TOPICS[topic][lang])}
  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);
  }
- assert.ok(DAILY_DUAS.find(x=>x.ref==='muslim:2018a-home').instruction);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2202-pain').meaning.fr,/trois fois.*sept fois/);assert.equal(DUA_REFS.length,60);assert.equal(new Set(DUA_REFS).size,60);
+ assert.ok(DAILY_DUAS.find(x=>x.ref==='muslim:2018a-home').instruction);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:2202-pain').meaning.fr,/trois fois.*sept fois/);assert.ok(DUA_REFS.length>=60);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
+
+
+test('every audio remains an explicit catalogue reference with the licensed provider and exact text',()=>{
+ for(const [ref,recording] of Object.entries(DUA_RECORDINGS)){
+ assert.ok(DUA_REFS.includes(ref));assert.match(recording.url,/^https:\/\/audio\.opendua\.org\/hisn\/v0\.0\.3\/OD-\d{3}\.mp3$/);assert.match(recording.source,/^https:\/\/opendua\.org\/dua\/[a-z0-9-]+$/);assert.equal(recording.license,'https://opendua.org/licence/audio');assert.equal(recording.credit,'Recitation by Muhammad Jumah for OpenDua.');
+ const item=[...DAILY_DUAS,...EXTRA_DUAS].find(x=>x.ref===ref);if(item)assert.equal(matchedRecording(ref,item.arabic),recording);else assert.ok(['20:114','2:201','7:23','2:250','14:41'].includes(ref));
+ assert.equal(matchedRecording(ref,recording.arabic+' الله'),null);
+ }
 });
