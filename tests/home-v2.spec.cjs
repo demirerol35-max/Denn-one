@@ -384,7 +384,7 @@ test('invocation source excerpts and clipboard feedback are localized',async({pa
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="21:87"]');
  await expect(card).toBeVisible();
  await expect(card.locator('h3')).toHaveText('Yunus peygamberin duası');
- await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://quran.com/21/87');
+ await expect(card.locator('.deen-dua-source')).toHaveCount(0);await expect(card.locator('.deen-dua-open-verse')).toHaveText('Deen One’da oku');
  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__duaCopied=text}}})});
  await card.locator('.deen-dua-copy').click();
  await expect(card.locator('.deen-dua-copy')).toHaveText('✓ Kopyalandı');
@@ -445,6 +445,9 @@ test('Quranic duas navigate to the existing reference reader without starting au
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="20:114"]');
  await expect(section.locator('.deen-dua-open-verse')).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref)).length);
  await expect(section.locator('[data-dua-type="hadith"] .deen-dua-open-verse')).toHaveCount(0);
+ await expect(section.locator('[data-dua-type="quran"] a[href*="quran.com"]')).toHaveCount(0);
+ await expect(section.locator('[data-dua-type="quran"] .deen-dua-source')).toHaveCount(0);
+ await expect(card.locator('.deen-dua-open-verse')).toHaveText('Lire dans Deen One');
  await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__duaReference=form.querySelector('input').value},{capture:true,once:true});});
  await card.locator('.deen-dua-open-verse').click();
  await expect(page.locator('#quran')).toBeVisible();
@@ -657,4 +660,13 @@ test('all invocation categories match the complete reference catalogue, includin
  const topics=[...new Set((await expectedDuaTopics()).values())];await expect(filter.locator('option')).toHaveCount(topics.length+1);
  for(const topic of topics){await filter.selectOption(topic);await expectDuaCategory(section,topic)}
  await filter.selectOption('all');await expectDuaCategory(section,'all');
+});
+
+
+test('Quranic invocation cards open their exact verse internally and keep the source reference',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas');
+ const refs=(await import('../duas-preferences.mjs')).DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref));
+ await page.evaluate(()=>{window.__internalVerseRefs=[];const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__internalVerseRefs.push(form.querySelector('input').value)},{capture:true})});
+ for(const ref of refs){const card=section.locator('[data-dua-ref="'+ref+'"]');await expect(card.locator(':scope > .note')).toContainText(ref);await card.locator('.deen-dua-open-verse').click();await expect(page.locator('#quran')).toBeVisible();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());}
+ expect(await page.evaluate(()=>window.__internalVerseRefs)).toEqual(refs);await expect(section.locator('[data-dua-type="hadith"] .deen-dua-source')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.length);
 });
