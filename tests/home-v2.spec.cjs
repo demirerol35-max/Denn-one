@@ -611,3 +611,11 @@ test('V84 native reminder controls save independent local times and show permiss
 test('V86 forgiveness audio is opt-in and carries the correct source',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const card=page.locator('#duas [data-dua-ref="bukhari:834-pardon"]');await expect(card.locator('audio')).toHaveCount(0);await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3');await expect(card.locator('.deen-dua-audio-credit a').last()).toHaveAttribute('href','https://opendua.org/dua/after-the-final-tash-ahhud-and-before-ending-the-prayer-3');
 });
+
+
+test('V87 prayers during worship are distinct from after-prayer invocations',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
+ await filter.selectOption('inprayer');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='inprayer').length);
+ for(const ref of ['muslim:484a-bowing','muslim:487a-holiness','muslim:486-prostration','muslim:588a-refuge'])await expect(section.locator('[data-dua-ref="'+ref+'"]')).toBeVisible();
+ await expect(section.locator('[data-dua-ref="muslim:591-peace"]')).toBeHidden();await filter.selectOption('prayer');await expect(section.locator('[data-dua-ref="muslim:591-peace"]')).toBeVisible();await expect(section.locator('[data-dua-ref="muslim:484a-bowing"]')).toBeHidden();
+});

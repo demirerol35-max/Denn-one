@@ -269,10 +269,20 @@ test('V85 four sourced additions retain Arabic, source IDs, five languages and p
   const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);if(ref==='bukhari:834-pardon'){assert.equal(matchedRecording(ref,item.arabic)?.url,'https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3')}else assert.equal(duaRecording(ref),null);
  }
  assert.ok(ROUTINE_OPTIONS.evening.includes('muslim:2723c-night'));assert.ok(!ROUTINE_OPTIONS.morning.includes('muslim:2723c-night'));assert.ok(ROUTINE_OPTIONS.morning.includes('bukhari:6406-praise'));
- assert.equal(DUA_REFS.length,44);assert.equal(new Set(DUA_REFS).size,44);
+ assert.ok(DUA_REFS.length>=44);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
 
 
 test('V86 forgiveness audio matches the catalogue exactly and rejects alternate wording',()=>{
  const item=DAILY_DUAS.find(x=>x.ref==='bukhari:834-pardon');const recording=matchedRecording(item.ref,item.arabic);assert.ok(recording);assert.equal(recording.source,'https://opendua.org/dua/after-the-final-tash-ahhud-and-before-ending-the-prayer-3');assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3');assert.equal(matchedRecording(item.ref,item.arabic+' الله'),null);
+});
+
+
+test('V87 six sourced additions and prayer context are retained in all languages',()=>{
+ for(const [ref,source,topic] of [["muslim:484a-bowing","muslim:484a","inprayer"],["muslim:487a-holiness","muslim:487a","inprayer"],["muslim:486-prostration","muslim:486","inprayer"],["muslim:588a-refuge","muslim:588a","inprayer"],["muslim:2715-gratitude","muslim:2715","sleep"],["bukhari:1154-nightwake","bukhari:1154","sleep"]]){
+ const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);assert.equal(duaRecording(ref),null);
+ for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);assert.ok(DAILY_DUA_TOPICS[topic][lang])}
+ const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);
+ }
+ assert.equal(DUA_REFS.length,50);assert.equal(new Set(DUA_REFS).size,50);assert.notEqual(DAILY_DUA_TOPICS.inprayer.fr,DAILY_DUA_TOPICS.prayer.fr);
 });
