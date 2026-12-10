@@ -87,14 +87,24 @@ test('new daily references keep the source type and exact collection number',()=
  for(const [id,url] of [['muslim:2734a-meal','https://sunnah.com/muslim:2734a'],['bukhari:6369-worry','https://sunnah.com/bukhari:6369'],['muslim:2721a-guidance','https://sunnah.com/muslim:2721a']]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(dailyDuaUrl(item),url);assert.ok(DUA_REFS.includes(id))}
 });
 
-import {duaRecording,DUA_RECORDINGS} from '../duas-audio.mjs';
-test('licensed audio maps only to a reviewed invocation, with fixed source and licence',()=>{
- assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake']);
- const recording=duaRecording('bukhari:6325-wake');
- assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3');
- assert.equal(recording.source,'https://opendua.org/dua/when-you-wake-up-1');
- assert.equal(recording.license,'https://opendua.org/licence/audio');
- assert.equal(recording.credit,'Recitation by Muhammad Jumah for OpenDua.');
- assert.ok(DUA_REFS.includes('bukhari:6325-wake'));
+import {duaRecording,DUA_RECORDINGS,matchedRecording,normalizeRecordingText} from '../duas-audio.mjs';
+test('licensed audio maps only to three reviewed invocations, with fixed sources and licence',()=>{
+ assert.deepEqual(Object.keys(DUA_RECORDINGS),['bukhari:6325-wake','muslim:2708a-stay','2:201']);
+ for(const [ref,file] of [['bukhari:6325-wake','OD-001'],['muslim:2708a-stay','OD-216'],['2:201','OD-235']]){
+  const recording=duaRecording(ref);
+  assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3');
+  assert.equal(recording.license,'https://opendua.org/licence/audio');
+  assert.equal(recording.credit,'Recitation by Muhammad Jumah for OpenDua.');
+  assert.ok(DUA_REFS.includes(ref));
+  assert.equal(matchedRecording(ref,recording.arabic),recording);
+  assert.equal(matchedRecording(ref,'غير مطابق'),null);
+ }
+ assert.equal(duaRecording('bukhari:6325-wake').source,'https://opendua.org/dua/when-you-wake-up-1');
  for(const ref of ['bukhari:6325-sleep','20:114','__proto__','constructor','https://evil.example'])assert.equal(duaRecording(ref),null);
+});
+test('audio matching ignores typography but rejects differences in words or order',()=>{
+ assert.equal(normalizeRecordingText('﴿رَبَّنَا آتِنَا﴾'),'ربناآتنا');
+ for(const item of DAILY_DUAS.filter(x=>['bukhari:6325-wake','muslim:2708a-stay'].includes(x.ref)))assert.ok(matchedRecording(item.ref,item.arabic));
+ assert.ok(matchedRecording('2:201','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ'));
+ assert.equal(matchedRecording('2:201','رَبَّنَا وَقِنَا عَذَابَ النَّارِ'),null);
 });
