@@ -521,5 +521,14 @@ test('V77 health category shows both sourced invocations in the app',async({page
 test('V78 morning remembrance displays three repetitions and opt-in audio',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas');await section.locator('#deen-duas-category').selectOption('morning');
- const card=section.locator('[data-dua-ref="muslim:2726a-morning"]');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);await expect(card).toContainText('trois répétitions');await expect(card.locator('audio')).toHaveCount(0);await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-094.mp3');
+ const card=section.locator('[data-dua-ref="muslim:2726a-morning"]');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.filter(x=>x.topic==='morning').length);await expect(card).toContainText('trois répétitions');await expect(card.locator('audio')).toHaveCount(0);await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-094.mp3');
+});
+
+
+test('V79 evening and bedtime categories show distinct sourced entries',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
+ await filter.selectOption('evening');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ const evening=section.locator('[data-dua-ref="muslim:2723a-evening"]');await expect(evening).toBeVisible();await expect(evening.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/muslim:2723a');
+ await filter.selectOption('sleep');await expect(section.locator('[data-dua-ref="bukhari:6311-surrender"]')).toBeVisible();await expect(section.locator('[data-dua-ref="bukhari:6320-bed"]')).toBeVisible();await expect(evening).toBeHidden();
 });
