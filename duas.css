@@ -7,3 +7,5 @@
 .deen-dua-entry[hidden]{display:none!important}.deen-dua-entry .arabic{direction:rtl;line-height:2;font-size:clamp(1.3rem,5vw,1.8rem);text-align:center;margin-block:12px}
 .deen-dua-topic{font-size:.77rem;font-weight:700;color:inherit;opacity:.85}
 .deen-dua-entry h3{margin-block:5px 8px}
+
+.deen-dua-entry{margin-block:13px}.deen-dua-source{display:inline-block;margin-inline-start:12px;padding-block:12px;color:inherit;text-decoration:underline;overflow-wrap:anywhere}.deen-dua-copy-status:empty{display:none}.deen-dua-entry .deen-dua-copy{min-height:44px;max-width:100%;white-space:normal}
