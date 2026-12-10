@@ -1,5 +1,6 @@
 // Enhance the existing five sourced invocations without replacing their Arabic,
 // translated meanings, references or copy controls. No network or personal data.
+import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './duas-preferences.mjs';
 const texts={
  fr:{search:'Rechercher une invocation',category:'Thème',all:'Toutes',knowledge:'Connaissance',wellbeing:'Bien ici-bas et dans l’au-delà',forgiveness:'Pardon',patience:'Patience',family:'Famille',count:'Invocations affichées',empty:'Aucune invocation correspondante.',clear:'Effacer'},
  en:{search:'Search supplications',category:'Topic',all:'All',knowledge:'Knowledge',wellbeing:'Good in this life and the next',forgiveness:'Forgiveness',patience:'Patience',family:'Family',count:'Supplications displayed',empty:'No matching supplications.',clear:'Clear'},
@@ -17,6 +18,12 @@ export const EXTRA_DUAS=Object.freeze([
  {ref:'3:8',topic:'faith',arabic:'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ',title:tr('Rester ferme dans la foi','Remain steadfast in faith','İmanda sebat etmek','Im Glauben standhaft bleiben','الثبات على الهداية'),meaning:tr('Demander à Allah de préserver les cœurs sur la voie de la guidance et d’accorder Sa miséricorde.','Ask Allah to keep hearts on the path of guidance and grant His mercy.','Allah’tan kalpleri hidayette sabit tutmasını ve rahmetini ihsan etmesini dilemek.','Allah bitten, die Herzen auf dem Weg der Rechtleitung zu bewahren und Seine Barmherzigkeit zu schenken.','سؤال الله الثبات على الهداية وهبة الرحمة.')}
 ]);
 const extraLabels={
+ latin:tr('Afficher la phonétique','Show transliteration','Latin harfleriyle okunuş','Umschrift anzeigen','عرض الكتابة اللاتينية'),
+ latinNote:tr('Aide à la lecture approximative ; ne remplace pas l’apprentissage de la prononciation arabe.','Approximate reading aid; not a substitute for learning Arabic pronunciation.','Yaklaşık okuma yardımıdır; Arapça telaffuz öğreniminin yerini tutmaz.','Ungefähre Lesehilfe; ersetzt nicht das Erlernen der arabischen Aussprache.','مساعدة تقريبية للقراءة لا تغني عن تعلم النطق العربي.'),
+ favorites:tr('Mes favoris','My favorites','Favorilerim','Meine Favoriten','المفضلة'),
+ add:tr('Ajouter aux favoris','Add to favorites','Favorilere ekle','Zu Favoriten hinzufügen','إضافة إلى المفضلة'),
+ remove:tr('Retirer des favoris','Remove from favorites','Favorilerden çıkar','Aus Favoriten entfernen','إزالة من المفضلة'),
+ saveError:tr('Enregistrement local indisponible.','Local storage unavailable.','Yerel kayıt kullanılamıyor.','Lokales Speichern nicht verfügbar.','الحفظ المحلي غير متاح.'),
  faith:tr('Foi et guidance','Faith and guidance','İman ve hidayet','Glaube und Rechtleitung','الإيمان والهداية'),
  ref:tr('Coran','Quran','Kur’an','Koran','القرآن'),
  note:tr('Passage coranique et résumé du sens','Quranic excerpt and summary of meaning','Kur’an’dan alıntı ve anlam özeti','Koranauszug und sinngemäße Zusammenfassung','مقطع قرآني وخلاصة المعنى'),
@@ -44,9 +51,12 @@ export function mountDuas(section){
  const searchLabel=el('label'),searchText=el('span'),search=el('input');search.type='search';search.maxLength=120;search.id='deen-duas-search';searchLabel.htmlFor=search.id;searchLabel.append(searchText,search);
  const categoryLabel=el('label'),categoryText=el('span'),category=el('select');category.id='deen-duas-category';categoryLabel.htmlFor=category.id;categoryLabel.append(categoryText,category);
  const clear=el('button','outline');clear.type='button';
+ const latinLabel=el('label','deen-dua-toggle'),latin=el('input'),latinText=el('span');latin.type='checkbox';latin.id='deen-duas-latin';latinLabel.append(latin,latinText);
+ const favoriteLabel=el('label','deen-dua-toggle'),favoriteOnly=el('input'),favoriteText=el('span');favoriteOnly.type='checkbox';favoriteOnly.id='deen-duas-favorites';favoriteLabel.append(favoriteOnly,favoriteText);
+ const latinNote=el('p','note deen-dua-latin-note');latinNote.hidden=true;let storage;try{storage=globalThis.localStorage}catch{}
  const status=el('p','note');status.setAttribute('role','status');
- tools.append(searchLabel,categoryLabel,clear,status);section.querySelector('h2')?.after(tools);
- for(const {card,topic} of rows){card.dataset.duaTopic=topic;card.classList.add('deen-dua-entry');const badge=el('small','deen-dua-topic');card.prepend(badge)}
+ tools.append(searchLabel,categoryLabel,clear,latinLabel,favoriteLabel,latinNote,status);section.querySelector('h2')?.after(tools);
+ for(const {card,topic} of rows){card.dataset.duaTopic=topic;card.classList.add('deen-dua-entry');card.dataset.duaRef=card.dataset.duaRef||LEGACY_DUA_REFS[card.querySelector('h3')?.dataset.i18n];const badge=el('small','deen-dua-topic');card.prepend(badge);const phonetic=el('div','deen-dua-phonetic');phonetic.dir='ltr';phonetic.lang='und-Latn';phonetic.textContent=DUA_LATIN[card.dataset.duaRef]||'';phonetic.hidden=true;card.querySelector('.arabic')?.after(phonetic);const favorite=el('button','outline deen-dua-favorite');favorite.type='button';favorite.onclick=()=>{try{toggleDuaFavorite(storage,card.dataset.duaRef);apply()}catch{copyStatus.textContent=localExtra('saveError')}};card.append(favorite)}
  const copyLabels={
  fr:['Copier l’invocation','✓ Copié','Copie indisponible'],
  en:['Copy supplication','✓ Copied','Copy unavailable'],
@@ -71,22 +81,23 @@ export function mountDuas(section){
   finally{button.disabled=false;button.textContent=copyStatus.textContent;copyTimers.set(button,setTimeout(()=>{button.textContent=currentCopyLabels()[0];copyStatus.textContent=''},1800));}
  },true);
  const lang=()=>doc.documentElement.lang.split('-')[0];
+ const localExtra=key=>extraLabels[key][lang()]||extraLabels[key].fr;
  const labels=()=>({...texts[lang()]||texts.fr,faith:extraLabels.faith[lang()]||extraLabels.faith.fr});
  function apply(){
-  let count=0;const t=labels();
+  let count=0;const t=labels(),favorites=readDuaFavorites(storage);latinNote.hidden=!latin.checked;
   for(const {card,topic} of rows){
-   card.querySelector('.deen-dua-topic').textContent=t[topic];
-   const content=[card.querySelector('h3')?.textContent,card.querySelector('.arabic')?.textContent,card.querySelector('p:not(.note)')?.textContent,card.querySelector('.note')?.textContent,t[topic]].join(' ');
-   card.hidden=!matchesDua(content,topic,search.value,category.value,lang());if(!card.hidden)count++;
+   card.querySelector('.deen-dua-topic').textContent=t[topic];const saved=favorites.includes(card.dataset.duaRef),button=card.querySelector('.deen-dua-favorite');button.setAttribute('aria-pressed',String(saved));button.textContent=(saved?'★ ':'☆ ')+localExtra(saved?'remove':'add');card.querySelector('.deen-dua-phonetic').hidden=!latin.checked;
+   const content=[card.querySelector('h3')?.textContent,card.querySelector('.arabic')?.textContent,card.querySelector('p:not(.note)')?.textContent,card.querySelector('.note')?.textContent,t[topic],DUA_LATIN[card.dataset.duaRef]].join(' ');
+   card.hidden=(favoriteOnly.checked&&!saved)||!matchesDua(content,topic,search.value,category.value,lang());if(!card.hidden)count++;
   }
   status.textContent=count?t.count+' : '+count+' / '+rows.length:t.empty;
  }
  function translate(){
-  const t=labels(),current=category.value||'all';for(const {card,item} of rows){if(!item)continue;const l=Object.hasOwn(texts,lang())?lang():'fr';card.querySelector('h3').textContent=item.title[l];card.querySelector('p:not(.note)').textContent=item.meaning[l];card.querySelector('.note').textContent=extraLabels.ref[l]+' '+item.ref+' — '+extraLabels.note[l];card.querySelector('.deen-dua-source').textContent=extraLabels.source[l];}searchText.textContent=t.search;categoryText.textContent=t.category;clear.textContent=t.clear;copyStatus.textContent='';for(const {card} of rows){const button=card.querySelector('.deen-dua-copy');if(button){clearTimeout(copyTimers.get(button));button.textContent=currentCopyLabels()[0];}}
+  const t=labels(),current=category.value||'all';for(const {card,item} of rows){if(!item)continue;const l=Object.hasOwn(texts,lang())?lang():'fr';card.querySelector('h3').textContent=item.title[l];card.querySelector('p:not(.note)').textContent=item.meaning[l];card.querySelector('.note').textContent=extraLabels.ref[l]+' '+item.ref+' — '+extraLabels.note[l];card.querySelector('.deen-dua-source').textContent=extraLabels.source[l];}latinText.textContent=localExtra('latin');favoriteText.textContent=localExtra('favorites');latinNote.textContent=localExtra('latinNote');searchText.textContent=t.search;categoryText.textContent=t.category;clear.textContent=t.clear;copyStatus.textContent='';for(const {card} of rows){const button=card.querySelector('.deen-dua-copy');if(button){clearTimeout(copyTimers.get(button));button.textContent=currentCopyLabels()[0];}}
   category.replaceChildren(...['all',...new Set(rows.map(x=>x.topic))].map(key=>{const option=el('option');option.value=key;option.textContent=t[key];return option}));
   category.value=current;apply();
  }
- search.addEventListener('input',apply);category.addEventListener('change',apply);clear.addEventListener('click',()=>{search.value='';category.value='all';apply();search.focus()});
+ search.addEventListener('input',apply);category.addEventListener('change',apply);clear.addEventListener('click',()=>{search.value='';category.value='all';favoriteOnly.checked=false;apply();search.focus()});latin.addEventListener('change',apply);favoriteOnly.addEventListener('change',apply);new MutationObserver(()=>{if(!section.hidden)apply()}).observe(section,{attributes:true,attributeFilter:['hidden']});globalThis.addEventListener?.('storage',apply);
  new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
  // Existing language code may update text after changing lang.
  queueMicrotask(apply);
