@@ -578,3 +578,16 @@ test('V82 Tasbih immersive dialog shares the same counter, closes with Escape an
  await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());await panel.locator('summary').click();await expect(panel.locator('.deen-tasbih-haptic input')).toBeChecked();
  await expect(panel.locator('output')).toHaveText('2 / 33');await panel.locator('.deen-tasbih-expand').click();await dialog.locator('.deen-tasbih-close').click();await expect(panel.locator('output')).toBeVisible();
 });
+
+
+test('V83 optional morning and evening lists persist choices and clear only daily checks',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const panel=page.locator('#deen-dhikr-routines'),morning=panel.locator('[data-routine-period="morning"]'),evening=panel.locator('[data-routine-period="evening"]'),ref='muslim:2691-praise';
+ await panel.locator(':scope > summary').click();await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 0 / 2');await expect(evening.locator('output')).toHaveText('Lu aujourd’hui : 0 / 1');
+ await morning.locator('.deen-routine-settings summary').click();await morning.locator('.deen-routine-choices input[data-routine-ref="'+ref+'"]').check();
+ await morning.locator('.deen-routine-items input[data-routine-ref="'+ref+'"]').check();await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 1 / 3');await expect(evening.locator('output')).toHaveText('Lu aujourd’hui : 0 / 1');
+ await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());await panel.locator(':scope > summary').click();await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 1 / 3');
+ await page.clock.setSystemTime(new Date('2026-12-05T12:00:00Z'));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 0 / 3');await expect(morning.locator('.deen-routine-items input[data-routine-ref="'+ref+'"]')).not.toBeChecked();
+ await expect(page.locator('#duas .deen-dua-entry')).toHaveCount((await import('../duas-preferences.mjs')).DUA_REFS.length);
+});

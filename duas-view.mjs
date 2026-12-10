@@ -230,6 +230,98 @@ export function mountTasbih(section,storage){
  render();
 }
 
+
+ // Personal morning/evening reading lists. A manual check is not a religious ruling
+ // or evidence that a prescribed number of repetitions was completed.
+export const DHIKR_ROUTINE_KEY='deen-dhikr-routines-v1';
+const routineShared=['muslim:2691-praise','muslim:2702a-repent','bukhari:6306-forgiveness','muslim:2708a-stay'];
+export const ROUTINE_OPTIONS=Object.freeze({
+ morning:Object.freeze(['muslim:2723b-morning','muslim:2726a-morning',...routineShared]),
+ evening:Object.freeze(['muslim:2723a-evening',...routineShared])
+});
+const ROUTINE_DEFAULTS=Object.freeze({morning:Object.freeze(['muslim:2723b-morning','muslim:2726a-morning']),evening:Object.freeze(['muslim:2723a-evening'])});
+const routineItems=new Map(DAILY_DUAS.map(item=>[item.ref,item]));
+export function normalizeRoutine(raw,day){
+ let input;try{input=typeof raw==='string'&&raw.length<=4096?JSON.parse(raw):null}catch{}
+ const selected={},done={};
+ for(const period of Object.keys(ROUTINE_OPTIONS)){
+  const valid=ROUTINE_OPTIONS[period];
+  const selection=Array.isArray(input?.selected?.[period])?input.selected[period]:ROUTINE_DEFAULTS[period];
+  selected[period]=valid.filter(ref=>selection.includes(ref));
+  const checked=input?.day===day&&Array.isArray(input?.done?.[period])?input.done[period]:[];
+  done[period]=selected[period].filter(ref=>checked.includes(ref));
+ }
+ return {day,selected,done};
+}
+export function changeRoutine(state,day,period,ref,action){
+ if(!Object.hasOwn(ROUTINE_OPTIONS,period)||!ROUTINE_OPTIONS[period].includes(ref)||!['select','check'].includes(action))throw Error('Invalid routine action');
+ const next=normalizeRoutine(JSON.stringify(state),day);
+ if(action==='select'){
+  next.selected[period]=next.selected[period].includes(ref)?next.selected[period].filter(x=>x!==ref):[...next.selected[period],ref];
+  next.done[period]=next.done[period].filter(x=>next.selected[period].includes(x));
+ }else if(next.selected[period].includes(ref)){
+  next.done[period]=next.done[period].includes(ref)?next.done[period].filter(x=>x!==ref):[...next.done[period],ref];
+ }
+ return normalizeRoutine(JSON.stringify(next),day);
+}
+const routineWords={
+ title:tr('Mes routines de dhikr','My dhikr routines','Zikir rutinlerim','Meine Dhikr-Routinen','أورادي الشخصية'),
+ morning:tr('Matin','Morning','Sabah','Morgen','الصباح'),
+ evening:tr('Soir','Evening','Akşam','Abend','المساء'),
+ customize:tr('Personnaliser cette routine','Customize this routine','Bu rutini özelleştir','Diese Routine anpassen','تخصيص هذا الورد'),
+ optional:tr('Liste personnelle facultative. Les ajouts ne sont pas des prescriptions propres à ce moment de la journée.','Optional personal list. Additions are not prescriptions specific to this time of day.','İsteğe bağlı kişisel liste. Eklenenler bu vakte özgü dini bir öneri değildir.','Freiwillige persönliche Liste. Ergänzungen sind keine besonderen Vorschriften für diese Tageszeit.','قائمة شخصية اختيارية، والإضافات ليست أذكارًا مخصوصة بهذا الوقت.'),
+ check:tr('Marquer comme lu','Mark as read','Okundu olarak işaretle','Als gelesen markieren','وضع علامة تمت القراءة'),
+ empty:tr('Aucune invocation sélectionnée. Personnalisez votre liste.','No supplications selected. Customize your list.','Dua seçilmedi. Listenizi özelleştirin.','Keine Bittgebete ausgewählt. Liste anpassen.','لم يتم اختيار دعاء. خصص قائمتك.'),
+ today:tr('Lu aujourd’hui','Read today','Bugün okunan','Heute gelesen','المقروء اليوم'),
+ storage:tr('Sélection conservée sur cet appareil ; les coches sont remises à zéro chaque jour.','Selection kept on this device; checkmarks reset each day.','Seçim cihazda saklanır; işaretler her gün sıfırlanır.','Auswahl bleibt auf diesem Gerät; Häkchen werden täglich zurückgesetzt.','تحفظ الاختيارات على هذا الجهاز وتصفّر العلامات كل يوم.')
+};
+export function mountDhikrRoutines(section,storage){
+ if(section.querySelector('#deen-dhikr-routines'))return;
+ const doc=section.ownerDocument,win=doc.defaultView,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ let memory=normalizeRoutine(null,dhikrLocalDay()),sessionOnly=!storage;
+ const lang=()=>doc.documentElement.lang.split('-')[0];
+ const label=key=>routineWords[key][lang()]||routineWords[key].fr;
+ const local=row=>row[lang()]||row.fr;
+ function read(){
+  const day=dhikrLocalDay();
+  if(!sessionOnly){try{memory=normalizeRoutine(storage.getItem(DHIKR_ROUTINE_KEY),day)}catch{sessionOnly=true}}
+  memory=normalizeRoutine(JSON.stringify(memory),day);return memory;
+ }
+ const panel=el('details','deen-routines'),summary=el('summary'),note=el('p'),storageNote=el('small'),groups=[];
+ panel.id='deen-dhikr-routines';panel.append(summary,note);
+ for(const period of Object.keys(ROUTINE_OPTIONS)){
+  const group=el('section','deen-routine-group'),title=el('h3'),status=el('output'),progress=el('progress'),empty=el('small'),items=el('div','deen-routine-items'),settings=el('details','deen-routine-settings'),settingsTitle=el('summary'),choices=el('div','deen-routine-choices'),rows=[];
+  group.dataset.routinePeriod=period;status.setAttribute('aria-live','polite');settings.append(settingsTitle,choices);
+  for(const ref of ROUTINE_OPTIONS[period]){
+   const item=routineItems.get(ref);if(!item)continue;
+   const choice=el('label'),select=el('input'),choiceText=el('span'),row=el('div','deen-routine-entry'),name=el('strong'),arabic=el('div','deen-routine-arabic'),latin=el('small'),meaning=el('small'),source=el('a'),checkLabel=el('label'),check=el('input'),checkText=el('span');
+   select.type=check.type='checkbox';select.dataset.routineRef=ref;check.dataset.routineRef=ref;
+   select.onchange=()=>update(period,ref,'select');check.onchange=()=>update(period,ref,'check');
+   arabic.lang='ar';arabic.dir='rtl';arabic.textContent=item.arabic;latin.dir='ltr';latin.lang='und-Latn';latin.textContent=item.latin;
+   source.href=dailyDuaUrl(item);source.target='_blank';source.rel='noopener noreferrer';source.textContent=item.source==='bukhari:6306'?'Bukhari 6306':item.source.replace('muslim:','Muslim ');
+   choice.append(select,choiceText);checkLabel.append(check,checkText);row.append(name,arabic,latin,meaning,source,checkLabel);choices.append(choice);items.append(row);rows.push({ref,item,row,name,meaning,select,choiceText,check,checkText});
+  }
+  group.append(title,status,progress,empty,items,settings);panel.append(group);groups.push({period,title,status,progress,empty,settingsTitle,rows});
+ }
+ panel.append(storageNote);section.querySelector('#deen-tasbih')?.after(panel);
+ function render(){
+  const state=read(),format=new Intl.NumberFormat(lang()||'fr');
+  summary.textContent=label('title');note.textContent=label('optional');storageNote.textContent=sessionOnly?(dhikrWords.session[lang()]||dhikrWords.session.fr):label('storage');
+  for(const g of groups){
+   const selected=state.selected[g.period],done=state.done[g.period];
+   g.title.textContent=label(g.period);g.settingsTitle.textContent=label('customize');g.status.textContent=label('today')+' : '+format.format(done.length)+' / '+format.format(selected.length);g.progress.max=Math.max(1,selected.length);g.progress.value=done.length;g.progress.hidden=selected.length===0;g.progress.setAttribute('aria-label',label('today'));g.empty.hidden=selected.length>0;g.empty.textContent=label('empty');
+   for(const r of g.rows){r.name.textContent=r.choiceText.textContent=local(r.item.title);r.meaning.textContent=local(r.item.meaning);r.checkText.textContent=label('check');r.select.checked=selected.includes(r.ref);r.row.hidden=!r.select.checked;r.check.checked=done.includes(r.ref)}
+  }
+ }
+ function update(period,ref,action){const state=read();memory=changeRoutine(state,state.day,period,ref,action);if(!sessionOnly){try{storage.setItem(DHIKR_ROUTINE_KEY,JSON.stringify(memory))}catch{sessionOnly=true}}render()}
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+ new MutationObserver(()=>{if(!section.hidden)render()}).observe(section,{attributes:true,attributeFilter:['hidden']});
+ win?.addEventListener('storage',e=>{if(e.key===DHIKR_ROUTINE_KEY||e.key===null)render()});
+ win?.addEventListener('focus',render);doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)render()});
+ win?.setInterval(()=>{if(!doc.hidden&&!section.hidden&&memory.day!==dhikrLocalDay())render()},1000);
+ render();
+}
+
 export function mountDuas(section){
  if(!section||section.querySelector('#deen-duas-tools'))return;
  const doc=section.ownerDocument,rows=[...section.querySelectorAll(':scope > .card')].map(card=>({card,topic:DUA_TOPICS[card.querySelector('h3')?.dataset.i18n]})).filter(x=>x.topic);
@@ -299,5 +391,6 @@ export function mountDuas(section){
  mountDuaAudio(section);
  mountDhikrCounters(section,storage);
  mountTasbih(section,storage);
+ mountDhikrRoutines(section,storage);
 }
 if(typeof document!=='undefined')mountDuas(document.getElementById('duas'));

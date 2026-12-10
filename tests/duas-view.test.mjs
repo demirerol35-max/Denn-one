@@ -240,3 +240,23 @@ test('V82 haptic patterns are opt-in and only for accepted increments',()=>{
  assert.equal(tasbihVibration('prayer34',0,1,false),null);assert.equal(tasbihVibration('free',1,0,true),null);
  assert.equal(tasbihVibration('free',0,1,true),12);assert.deepEqual(tasbihVibration('prayer34',32,33,true),[20,45,20]);assert.deepEqual(tasbihVibration('prayer99',99,100,true),[30,65,50]);assert.equal(tasbihVibration('prayer34',100,100,true),null);
 });
+
+import {ROUTINE_OPTIONS,DHIKR_ROUTINE_KEY,normalizeRoutine,changeRoutine} from '../duas-view.mjs';
+test('V83 routines use only existing catalogue references and independent personal selections',()=>{
+ for(const period of ['morning','evening'])for(const ref of ROUTINE_OPTIONS[period])assert.ok(DAILY_DUAS.some(x=>x.ref===ref));
+ const day='2026-12-10',shared='muslim:2691-praise',m='muslim:2726a-morning';
+ let s=normalizeRoutine(null,day);assert.deepEqual(s.selected.morning,['muslim:2723b-morning',m]);assert.deepEqual(s.selected.evening,['muslim:2723a-evening']);
+ s=changeRoutine(s,day,'morning',shared,'select');s=changeRoutine(s,day,'morning',shared,'check');
+ assert.deepEqual(s.done.morning,[shared]);assert.deepEqual(s.done.evening,[]);
+ s=changeRoutine(s,day,'evening',shared,'select');assert.ok(s.selected.evening.includes(shared));assert.deepEqual(s.done.evening,[]);
+ const storage=memoryStorage();storage.setItem(DHIKR_ROUTINE_KEY,JSON.stringify(s));assert.deepEqual(normalizeRoutine(storage.getItem(DHIKR_ROUTINE_KEY),day),s);
+ const tomorrow=normalizeRoutine(storage.getItem(DHIKR_ROUTINE_KEY),'2026-12-11');assert.deepEqual(tomorrow.selected,s.selected);assert.deepEqual(tomorrow.done,{morning:[],evening:[]});
+ s=changeRoutine(s,day,'morning',shared,'select');assert.deepEqual(s.done.morning,[]);assert.ok(s.selected.evening.includes(shared));
+ assert.throws(()=>changeRoutine(s,day,'morning','unknown','select'));assert.throws(()=>changeRoutine(s,day,'__proto__',shared,'select'));
+});
+test('V83 routine state filters forged, duplicate and unselected references, preserves empty selections',()=>{
+ const day='2026-12-10',ref='muslim:2691-praise';
+ const s=normalizeRoutine(JSON.stringify({day,selected:{morning:[ref,ref,'evil'],evening:[]},done:{morning:[ref,'muslim:2726a-morning','evil'],evening:[ref]}}),day);
+ assert.deepEqual(s.selected,{morning:[ref],evening:[]});assert.deepEqual(s.done,{morning:[ref],evening:[]});
+ assert.deepEqual(normalizeRoutine('bad',day).done,{morning:[],evening:[]});
+});
