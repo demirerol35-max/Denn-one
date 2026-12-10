@@ -487,7 +487,7 @@ test('daily praise offers the matched single-phrase recording and reference',asy
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const card=page.locator('#duas [data-dua-ref="muslim:2691-praise"]');
- await expect(card).toBeVisible();await expect(card.locator('.note')).toContainText('Sahih Muslim 2691');
+ await expect(card).toBeVisible();await expect(card.locator(':scope > p.note')).toHaveText(/Sahih Muslim 2691/);
  await expect(card.locator('p:not(.note)').first()).toContainText('cent fois');
  await card.locator('.deen-dua-listen').click();
  await expect(card.locator('audio')).toHaveAttribute('src','https://audio.opendua.org/hisn/v0.0.3/OD-254.mp3');
