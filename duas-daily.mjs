@@ -12,6 +12,7 @@ export const DAILY_DUA_TOPICS=Object.freeze({
  prayer:tr('Après la prière','After prayer','Namazdan sonra','Nach dem Gebet','بعد الصلاة'),
  inprayer:tr('Pendant la prière','During prayer','Namaz sırasında','Während des Gebets','أثناء الصلاة'),
  purification:tr('Ablutions et purification','Ablution and purification','Abdest ve temizlik','Gebetswaschung und Reinigung','الوضوء والطهارة'),
+ family:tr('Famille','Family','Aile','Familie','الأسرة'),
  everyday:tr('Vie quotidienne','Daily life','Günlük yaşam','Alltag','الحياة اليومية'),
  nature:tr('Nature et météo','Nature and weather','Doğa ve hava','Natur und Wetter','الطبيعة والطقس'),
  health:tr('Santé et bienfaits','Health and blessings','Sağlık ve nimetler','Gesundheit und Wohltaten','الصحة والنعم'),

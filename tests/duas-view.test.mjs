@@ -310,7 +310,7 @@ test('every audio remains an explicit catalogue reference with the licensed prov
 test('V90 preserves seventy contextual cards and ten individually sourced additions',()=>{
  for(const [ref,source,topic] of [["muslim:483-allpardon","muslim:483","inprayer"],["muslim:2716b-deeds","muslim:2716b","protection"],["muslim:2697b-provision","muslim:2697b","faith"],["bukhari:141-spouses","bukhari:141","family"],["muslim:2042a-host","muslim:2042a","meals"],["bukhari:6398-mistakes","bukhari:6398","forgiveness"],["muslim:770-nightprayer","muslim:770","inprayer"],["muslim:1373a-fruit","muslim:1373a","nature"],["bukhari:6330-gifts","bukhari:6330","prayer"],["muslim:234a-ablution","muslim:234a","purification"]]){
  const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.match(item.arabic,/\p{Script=Arabic}/u);assert.ok(DUA_LATIN[ref]);if(duaRecording(ref))assert.equal(matchedRecording(ref,item.arabic),duaRecording(ref));
- for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]?.trim());assert.ok(item.meaning[lang]?.trim());assert.ok((DAILY_DUA_TOPICS[topic]||{fr:'Famille',en:'Family',tr:'Aile',de:'Familie',ar:'الأسرة'})[lang])}
+ for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]?.trim());assert.ok(item.meaning[lang]?.trim());assert.ok(DAILY_DUA_TOPICS[topic][lang])}
  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);}
  assert.ok(DUA_REFS.length>=70);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);assert.match(DAILY_DUAS.find(x=>x.ref==='bukhari:6398-mistakes').meaning.fr,/Extrait/);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:1373a-fruit').meaning.fr,/Extrait/);
 });
