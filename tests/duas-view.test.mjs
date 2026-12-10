@@ -29,9 +29,9 @@ import {collectQuranProgress,restoreQuranProgress} from '../privacy/quran-progre
 function memoryStorage(initial={}){
  const data=new Map(Object.entries(initial));return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
 }
-test('all seventeen invocations have stable references and optional Latin reading aids',()=>{
- assert.equal(DUA_REFS.length,17);
- assert.equal(new Set(DUA_REFS).size,17);
+test('all twenty invocations have stable references and optional Latin reading aids',()=>{
+ assert.equal(DUA_REFS.length,20);
+ assert.equal(new Set(DUA_REFS).size,20);
  for(const ref of DUA_REFS)assert.ok(DUA_LATIN[ref]?.trim());
  assert.equal(DUA_LATIN['20:114'],'Rabbi zidnī ʿilmā');
 });
@@ -64,8 +64,8 @@ test('private progress backup includes favorites, validates restore and preserve
 
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl} from '../duas-daily.mjs';
 test('daily invocations have unique stable IDs, verified collection references and all languages',()=>{
- assert.equal(DAILY_DUAS.length,7);
- assert.equal(Object.keys(DAILY_DUA_TOPICS).length,5);
+ assert.equal(DAILY_DUAS.length,10);
+ assert.equal(Object.keys(DAILY_DUA_TOPICS).length,6);
  for(const item of DAILY_DUAS){
   assert.ok(DUA_REFS.includes(item.ref));
   assert.ok(Object.hasOwn(DAILY_DUA_TOPICS,item.topic));
@@ -81,4 +81,8 @@ test('daily favorites survive private backup alongside existing Quran favorites'
  const target=memoryStorage();restoreQuranProgress(target,collectQuranProgress(storage));
  assert.deepEqual(readDuaFavorites(target),['21:87','bukhari:6325-wake']);
  assert.throws(()=>sanitizeDuaFavorites('["https://example.com"]'));
+});
+
+test('new daily references keep the source type and exact collection number',()=>{
+ for(const [id,url] of [['muslim:2734a-meal','https://sunnah.com/muslim:2734a'],['bukhari:6369-worry','https://sunnah.com/bukhari:6369'],['muslim:2721a-guidance','https://sunnah.com/muslim:2721a']]){const item=DAILY_DUAS.find(x=>x.ref===id);assert.ok(item);assert.equal(dailyDuaUrl(item),url);assert.ok(DUA_REFS.includes(id))}
 });
