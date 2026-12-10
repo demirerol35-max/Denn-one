@@ -336,17 +336,17 @@ test('invocation library preserves existing cards and offers multilingual search
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),rows=section.locator('.deen-dua-entry');
- await expect(section).toBeVisible();await expect(rows).toHaveCount(5);
+ await expect(section).toBeVisible();await expect(rows).toHaveCount(10);
  const search=section.locator('#deen-duas-search'),category=section.locator('#deen-duas-category');
- await search.fill('pardon');
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(2);
+ await search.fill('parents');
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
  await category.selectOption('family');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
  await search.fill('zzzzzz');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
  await expect(section.locator('[role=status]')).toContainText('Aucune invocation');
  await section.locator('#deen-duas-tools button').click();
- await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(5);
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(10);
  await search.fill('زدني علما');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
  await expect(section.locator('.deen-dua-entry:visible .deen-dua-copy')).toHaveCount(1);
@@ -355,4 +355,22 @@ test('invocation library preserves existing cards and offers multilingual search
  await expect(search).toHaveValue('زدني علما');
  await page.setViewportSize({width:320,height:780});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('invocation source excerpts and clipboard feedback are localized',async({page})=>{
+ await openHome(page,{language:'tr'});
+ await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),card=section.locator('[data-dua-ref="21:87"]');
+ await expect(card).toBeVisible();
+ await expect(card.locator('h3')).toHaveText('Yunus peygamberin duası');
+ await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://quran.com/21/87');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__duaCopied=text}}})});
+ await card.locator('.deen-dua-copy').click();
+ await expect(card.locator('.deen-dua-copy')).toHaveText('✓ Kopyalandı');
+ expect(await page.evaluate(()=>window.__duaCopied)).toContain('21:87');
+ await page.clock.runFor(1900);
+ await expect(card.locator('.deen-dua-copy')).toHaveText('Duayı kopyala');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}})});
+ await card.locator('.deen-dua-copy').click();
+ await expect(card.locator('.deen-dua-copy')).toHaveText('Kopyalama kullanılamıyor');
 });
