@@ -1,0 +1,31 @@
+name: Editorial freshness report
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+  push:
+    paths:
+      - 'data/discover-news.json'
+      - 'scripts/news-review-report.mjs'
+      - 'scripts/check-news-publication.mjs'
+      - 'tests/news-review-report.test.mjs'
+      - '.github/workflows/editorial-freshness.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test editorial report
+        run: node --test tests/news-review-report.test.mjs
+      - name: Generate freshness report
+        run: |
+          node scripts/news-review-report.mjs > editorial-review.md
+          cat editorial-review.md >> "$GITHUB_STEP_SUMMARY"

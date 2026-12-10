@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "revision": 4,
+  "updated": "2026-12-09",
+  "items": [
+    {
+      "id": "spa-20261208-quba",
+      "source": "spa",
+      "url": "https://www.spa.gov.sa/en/N2746299",
+      "published": "2026-12-08",
+      "eventPeriod": "2026-12-08",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "La mosquée de Quba accueille les pèlerins",
+        "en": "Quba Mosque welcomes pilgrims",
+        "tr": "Kuba Camii umrecileri ağırlıyor",
+        "de": "Quba-Moschee empfängt Pilger",
+        "ar": "مسجد قباء يستقبل المعتمرين"
+      },
+      "summary": {
+        "fr": "Le 8 décembre, SPA a signalé une forte affluence de visiteurs et de pèlerins de la Omra à la mosquée de Quba, à Médine.",
+        "en": "On December 8, SPA reported many visitors and Umrah pilgrims at Quba Mosque in Madinah.",
+        "tr": "SPA, 8 Aralık’ta Medine’deki Kuba Camii’nde çok sayıda ziyaretçi ve umreci bulunduğunu bildirdi.",
+        "de": "Am 8. Dezember berichtete SPA über zahlreiche Besucher und Umra-Pilger in der Quba-Moschee in Medina.",
+        "ar": "أفادت وكالة الأنباء السعودية في 8 ديسمبر بتوافد أعداد كبيرة من الزوار والمعتمرين إلى مسجد قباء في المدينة المنورة."
+      }
+    },
+    {
+      "id": "spa-20261202-mosques",
+      "source": "spa",
+      "url": "https://spa.gov.sa/en/N2741717",
+      "published": "2026-12-02",
+      "eventPeriod": "2026-Q2",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "Fréquentation des deux saintes mosquées",
+        "en": "Visits to the Two Holy Mosques",
+        "tr": "İki kutsal camiye ziyaretler",
+        "de": "Besuche der beiden heiligen Moscheen",
+        "ar": "زيارات الحرمين الشريفين"
+      },
+      "summary": {
+        "fr": "Selon SPA, plus de 130,5 millions de visites de fidèles ont été comptabilisées au deuxième trimestre 2026 dans les deux mosquées.",
+        "en": "SPA reports more than 130.5 million worshipper visits to the two mosques in the second quarter of 2026.",
+        "tr": "SPA, 2026 yılının ikinci çeyreğinde iki camiye 130,5 milyondan fazla ibadet ziyareti bildirildiğini aktarıyor.",
+        "de": "Laut SPA wurden im zweiten Quartal 2026 mehr als 130,5 Millionen Besuche von Gläubigen in beiden Moscheen erfasst.",
+        "ar": "أفادت وكالة الأنباء السعودية بتسجيل أكثر من 130.5 مليون زيارة للمصلين في الحرمين خلال الربع الثاني من عام 2026."
+      }
+    },
+    {
+      "id": "spa-20261129-umrah",
+      "source": "spa",
+      "url": "https://spa.gov.sa/en/w2738818",
+      "published": "2026-11-29",
+      "eventPeriod": "2026-Q2",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "Statistiques de la Omra",
+        "en": "Umrah statistics",
+        "tr": "Umre istatistikleri",
+        "de": "Umra-Statistik",
+        "ar": "إحصاءات العمرة"
+      },
+      "summary": {
+        "fr": "L’agence statistique saoudienne a publié un total de 4 094 293 pèlerins de la Omra pour le deuxième trimestre 2026, rapporte SPA.",
+        "en": "SPA reports that Saudi statistics authorities counted 4,094,293 Umrah performers in the second quarter of 2026.",
+        "tr": "SPA’ya göre Suudi istatistik kurumu 2026 yılının ikinci çeyreğinde 4.094.293 umreci kaydetti.",
+        "de": "Laut SPA meldete die saudische Statistikbehörde 4.094.293 Umra-Pilger im zweiten Quartal 2026.",
+        "ar": "أفادت وكالة الأنباء السعودية بأن هيئة الإحصاء سجلت 4,094,293 معتمرًا في الربع الثاني من عام 2026."
+      }
+    },
+    {
+      "id": "unesco-20261125-yemen",
+      "source": "unesconews",
+      "url": "https://www.unesco.org/en/articles/unesco-and-european-union-announce-eur10-million-programme-combining-climate-action-and-heritage",
+      "published": "2026-11-25",
+      "checked": "2026-12-09",
+      "eventPeriod": "2026-11-25",
+      "title": {
+        "fr": "Yémen : protéger le patrimoine et les populations",
+        "en": "Yemen: protecting heritage and communities",
+        "tr": "Yemen: mirası ve toplulukları korumak",
+        "de": "Jemen: Kulturerbe und Gemeinschaften schützen",
+        "ar": "اليمن: حماية التراث والمجتمعات"
+      },
+      "summary": {
+        "fr": "Le 25 novembre, à Bruxelles, l’UNESCO et l’Union européenne ont présenté le programme SHAMIL, financé à hauteur de 10 millions d’euros par l’UE. Lancé en août 2026 pour une durée de 30 mois, il intervient à Aden et dans l’Hadramaout. La restauration des réservoirs historiques de Tawila à Aden doit notamment préserver le patrimoine tout en réduisant les risques d’inondation. Le programme prévoit aussi des systèmes d’alerte météorologique et des formations destinées à 150 professionnels de la culture.",
+        "en": "On November 25 in Brussels, UNESCO and the European Union presented SHAMIL, a €10 million EU-funded programme. Launched in August 2026 for 30 months, it works in Aden and Hadramout. Restoring Aden’s historic Tawila Tanks aims to preserve heritage while reducing flood risks. The programme also plans weather warning systems and training for 150 cultural practitioners.",
+        "tr": "UNESCO ve Avrupa Birliği, 25 Kasım’da Brüksel’de AB’nin 10 milyon avro ile finanse ettiği SHAMIL programını tanıttı. Ağustos 2026’da başlayan 30 aylık program Aden ve Hadramut’ta yürütülüyor. Aden’deki tarihi Tavila su depolarının onarımı, mirası korurken sel riskini azaltmayı amaçlıyor. Program ayrıca meteorolojik erken uyarı sistemleri ve 150 kültür çalışanına eğitim öngörüyor.",
+        "de": "Am 25. November stellten UNESCO und EU in Brüssel SHAMIL vor, ein von der EU mit 10 Millionen Euro finanziertes Programm. Es begann im August 2026, läuft 30 Monate und wirkt in Aden und Hadramaut. Die Sanierung der historischen Tawila-Wasserbecken in Aden soll Kulturerbe bewahren und Überschwemmungsrisiken verringern. Geplant sind zudem Wetterwarnsysteme und Schulungen für 150 Kulturschaffende.",
+        "ar": "قدّمت اليونسكو والاتحاد الأوروبي في بروكسل يوم 25 نوفمبر برنامج شامل بتمويل أوروبي قدره 10 ملايين يورو. بدأ البرنامج في أغسطس 2026 ويستمر 30 شهرًا في عدن وحضرموت. ويهدف تأهيل صهاريج الطويلة التاريخية في عدن إلى صون التراث والحد من مخاطر الفيضانات. ويشمل البرنامج أيضًا أنظمة للإنذار المبكر بالأحوال الجوية وتدريب 150 من العاملين في المجال الثقافي."
+      }
+    },
+    {
+      "id": "spa-20261208-quran-museum",
+      "source": "spa",
+      "url": "https://spa.gov.sa/en/w2746363",
+      "published": "2026-12-08",
+      "eventPeriod": "2026-12-08",
+      "checked": "2026-12-09",
+      "title": {
+        "fr": "À La Mecque, les premiers supports d’écriture du Coran",
+        "en": "Early Quran writing materials in Makkah",
+        "tr": "Mekke’de Kur’an’ın ilk yazı malzemeleri",
+        "de": "Frühe Schreibmaterialien des Korans in Mekka",
+        "ar": "مواد كتابة القرآن الأولى في مكة"
+      },
+      "summary": {
+        "fr": "Dans le quartier culturel de Hira, le musée du Coran présente des exemples de tablettes en bois et de pièces de selles qui servaient à consigner des versets aux débuts de l’islam. SPA a consacré un article à ces objets le 8 décembre.",
+        "en": "At the Hira Cultural District, the Quran Museum displays examples of wooden tablets and saddle frames used to record verses in early Islam. SPA reported on the exhibits on December 8.",
+        "tr": "Hira Kültür Bölgesi’ndeki Kur’an Müzesi, İslam’ın ilk dönemlerinde ayetleri kaydetmek için kullanılan ahşap levha ve deve semeri parçalarından örnekler sergiliyor. SPA, 8 Aralık’ta bu sergiyi haberleştirdi.",
+        "de": "Das Koranmuseum im Kulturviertel Hira zeigt Beispiele für Holztafeln und Sattelgestelle, die in der Frühzeit des Islams zum Festhalten von Versen dienten. SPA berichtete am 8. Dezember über die Ausstellung.",
+        "ar": "يعرض متحف القرآن الكريم في حي حراء الثقافي نماذج من الألواح الخشبية وأجزاء رحال الإبل التي استُخدمت لتدوين الآيات في صدر الإسلام. وتناولت وكالة الأنباء السعودية هذه المعروضات في 8 ديسمبر."
+      }
+    }
+  ]
+}

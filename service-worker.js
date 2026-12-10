@@ -1,6 +1,6 @@
 // Deen One: cache only the static application shell, never user/API data.
-const CACHE = 'deen-one-shell-v53';
-const SHELL = ['./events-view.mjs', './events-calendar.mjs', './events-content.mjs', './events.css', './private-files.mjs', './privacy/progress-backup.mjs', './privacy/quran-progress.mjs', './privacy/quran-backup-ui.mjs', './quran-player-ui.mjs', './quran-search.mjs', './data/quran-divisions.json', './quran-reader.css', './quran-reader.mjs', './quran-audio.mjs', './quran-reader-i18n.mjs', './home-visual.css', './home-reflections.mjs', './home-reflection-view.mjs', './home-prayer.mjs', './home-daily.mjs', './prayer-offline-bridge.mjs','./prayer-response-cache.mjs', './prayer-cache.mjs', './prayer-calendar.mjs', './prayer-offline.mjs', './vendor/supabase/supabase.mjs', './recitation-core.mjs', './recitation-i18n.mjs', './remote-exams-ui.mjs', './remote-exams-crypto.mjs', './', './index.html', './vision.html', './privacy-policy.html', './terms-of-use.html', './delete-account.html', './manifest.webmanifest', './deen-one-icon.svg', './mosques.js', './android-reminders.js', './android-reminders.js?v=20261129', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122', "./mosques.js?v=20261122-drafts2", "./welcome.js?v=20261122-auth-only9", "./account.js?v=20261122-syntax-fix13", "./home-customization.js?v=3", "./home-background.js?v=1", "./home-density.js?v=1", "./home-shortcuts.js?v=1", "./home-clock-style.js?v=1", "./home-opacity.js?v=1"];
+const CACHE = 'deen-one-shell-v65';
+const SHELL = ['./discover-live.mjs', './discover-photos.mjs', './discover-art.mjs', './discover-news.mjs', './discover-content.mjs', './discover-view.mjs', './discover.css', './events-view.mjs', './events-calendar.mjs', './events-content.mjs', './events.css', './private-files.mjs', './privacy/progress-backup.mjs', './privacy/quran-progress.mjs', './privacy/quran-backup-ui.mjs', './quran-player-ui.mjs', './quran-search.mjs', './data/quran-divisions.json', './quran-reader.css', './quran-reader.mjs', './quran-audio.mjs', './quran-reader-i18n.mjs', './home-visual.css', './home-reflections.mjs', './home-reflection-view.mjs', './home-prayer.mjs', './home-daily.mjs', './prayer-offline-bridge.mjs','./prayer-response-cache.mjs', './prayer-cache.mjs', './prayer-calendar.mjs', './prayer-offline.mjs', './vendor/supabase/supabase.mjs', './recitation-core.mjs', './recitation-i18n.mjs', './remote-exams-ui.mjs', './remote-exams-crypto.mjs', './', './index.html', './vision.html', './privacy-policy.html', './terms-of-use.html', './delete-account.html', './manifest.webmanifest', './deen-one-icon.svg', './mosques.js', './android-reminders.js', './android-reminders.js?v=20261129', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122', "./mosques.js?v=20261122-drafts2", "./welcome.js?v=20261122-auth-only9", "./account.js?v=20261122-syntax-fix13", "./home-customization.js?v=3", "./home-background.js?v=1", "./home-density.js?v=1", "./home-shortcuts.js?v=1", "./home-clock-style.js?v=1", "./home-opacity.js?v=1"];
 const SHELL_URLS = new Set(SHELL.map(path => { const url = new URL(path, self.registration.scope); return url.pathname + url.search; }));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
@@ -8,10 +8,13 @@ self.addEventListener('install', event => {
     await Promise.all(SHELL.map(async path => {
       try { await cache.add(path); } catch (error) { console.warn('Deen One: offline asset unavailable', path, error); }
     }));
-    // The main page must be available before activating the new offline worker.
-    if (!(await cache.match('./vision.html'))) {
+    // Do not activate a new shell if its main page or the discovery module graph is incomplete.
+    // Keep the previous worker/cache intact when a deployment is incomplete.
+    const required = ['./vision.html', './discover-view.mjs', './discover-content.mjs', './discover-news.mjs', './discover-art.mjs', './discover-photos.mjs', './discover-live.mjs', './discover.css'];
+    const missing = (await Promise.all(required.map(async path => (await cache.match(path)) ? null : path))).filter(Boolean);
+    if (missing.length) {
       await caches.delete(CACHE);
-      throw new Error('Deen One: main page not cached');
+      throw new Error('Deen One: incomplete offline shell: ' + missing.join(', '));
     }
   }).then(() => self.skipWaiting()));
 });

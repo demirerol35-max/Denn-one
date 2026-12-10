@@ -162,12 +162,172 @@ test.describe('offline home',()=>{
   });
   await expect.poll(()=>page.evaluate(async()=>{
    const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
-   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css'].map(p=>cache.match('./'+p)))).every(Boolean);
   })).toBe(true);
   const text=await page.locator('#deen-daily-reflection p').innerText();
+  await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
   await context.setOffline(true);await page.reload();
   await expect(page.locator('#deen-daily-reflection p')).toHaveText(text);
+  await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
   await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
   expect(await page.locator('#makkah-digital').evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
  });
+});
+
+test('discovery rail is compact, localized, date-aware and does not embed external streams',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ const panel=page.locator('#deen-discover');
+ await expect(panel).toBeVisible();
+ await expect(panel.locator('.discover-card')).toHaveCount(8);
+ await expect(panel.locator('.discover-rail .discover-art')).toHaveCount(8);
+ await expect(panel.locator('.discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
+ await expect(panel.locator('.discover-rail .discover-art[data-art=madinah]')).toHaveCount(1);
+ await expect(panel.locator('.discover-rail .discover-art[aria-hidden=true]')).toHaveCount(8);
+ await expect(panel.locator('.discover-art image,.discover-art use,.discover-art foreignObject')).toHaveCount(0);
+ await expect(panel.locator('iframe,video')).toHaveCount(0);
+ await expect(panel.locator('.discover-card[data-kind=hadith]')).toHaveCount(1);
+ await expect(panel.locator('.discover-card[data-kind=knowledge]')).toHaveCount(1);
+ await expect(panel.locator('.discover-auto')).toHaveAttribute('aria-pressed','false');
+ await panel.locator('.discover-auto').click();
+ await expect(panel.locator('.discover-auto')).toHaveAttribute('aria-pressed','true');
+ await panel.locator('.discover-auto').click();
+ await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Quba');
+ await panel.locator('.discover-news summary').click();
+ await expect(panel.locator('.discover-refresh')).toBeEnabled();
+ await expect(panel.locator('.discover-article')).toHaveCount(5);
+ await expect(panel.locator('.discover-article').first()).toContainText('Période concernée');
+ await expect(panel.locator('.discover-article').first()).toContainText('Source consultée le');
+ for(const [lang,title] of [['fr','Découvrir et s’informer'],['en','Discover and stay informed'],['tr','Keşfet ve bilgilen'],['de','Entdecken und informieren'],['ar','اكتشف وتابع الأخبار']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(panel.locator('h2')).toHaveText(title);
+  await expect(panel).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ }
+ await page.evaluate(()=>{document.documentElement.lang='fr';document.documentElement.dir='ltr'});
+ await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
+ await page.evaluate(()=>window.dispatchEvent(new Event('deen-local-day-changed')));
+ await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
+ await expect(panel.locator('.discover-article')).toHaveCount(5);
+});
+
+test('editorial news refresh updates and withdraws articles without reloading the app',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ const panel=page.locator('#deen-discover'),refresh=panel.locator('.discover-refresh');
+ await panel.locator('.discover-news summary').click();
+ await expect(refresh).toBeEnabled();
+ const seed=await page.evaluate(async()=>({version:1,revision:1,updated:'2026-12-09',items:(await import('./discover-content.mjs')).NEWS}));
+ let next={...seed,revision:100,items:[seed.items[1]]};
+ let offline=false;
+ await page.route('**/data/discover-news.json',route=>offline?route.abort():route.fulfill({json:next}));
+ await refresh.click();
+ await expect(panel.locator('.discover-article')).toHaveCount(1);
+ await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Fréquentation');
+ await expect(refresh).toBeEnabled();
+ next={...seed,revision:101,items:[]};
+ await refresh.click();
+ await expect(panel.locator('.discover-article')).toHaveCount(0);
+ await expect(panel.locator('.discover-card[data-kind=news]')).toContainText('Aucune actualité récente vérifiée');
+ await expect(refresh).toBeEnabled();
+ offline=true;
+ await refresh.click();
+ await expect(panel.locator('[role=status]')).toContainText('actualisation indisponible');
+ await expect(panel.locator('.discover-article')).toHaveCount(0);
+});
+
+test('news search and archive filters work locally and survive language changes',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ const panel=page.locator('#deen-discover');
+ await panel.locator('.discover-news summary').click();
+ await expect(panel.locator('.discover-refresh')).toBeEnabled();
+ const search=panel.locator('#deen-news-search'),filter=panel.locator('#deen-news-filter'),visible=panel.locator('.discover-article:visible');
+ await search.fill('frequentation');
+ await expect(visible).toHaveCount(1);
+ await expect(visible.first()).toContainText('Fréquentation');
+ await search.fill('xyz-aucun-article');
+ await expect(visible).toHaveCount(0);
+ await expect(panel).toContainText('Aucun article correspondant.');
+ await search.fill('');
+ await filter.selectOption('archive');
+ await expect(visible).toHaveCount(0);
+ await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
+ await page.evaluate(()=>window.dispatchEvent(new Event('deen-local-day-changed')));
+ await expect(filter).toHaveValue('archive');
+ await expect(visible).toHaveCount(5);
+ await filter.selectOption('recent');
+ await expect(visible).toHaveCount(0);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(filter).toHaveValue('recent');
+ await expect(panel.locator('label[for=deen-news-search]')).toContainText('البحث في الأخبار');
+ await filter.selectOption('all');
+ await expect(visible).toHaveCount(5);
+});
+
+test('magazine presents illustrated articles and a local accessible reader',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ await page.setViewportSize({width:320,height:780});
+ const panel=page.locator('#deen-discover'),feature=panel.locator('.discover-card[data-kind=news]'),reader=panel.locator('.discover-reader');
+ await expect(feature).toHaveAttribute('data-featured','true');
+ await feature.locator('.discover-read').click();
+ await expect(reader).toBeVisible();
+ await expect(reader.locator('h2')).toContainText('Quba');
+ await expect(reader.locator('[data-art=quba]')).toHaveCount(1);
+ await expect(reader).toContainText('Résumé rédactionnel');
+ await expect(reader.locator('a.discover-link')).toHaveAttribute('href',/spa\.gov\.sa/);
+ await page.keyboard.press('Escape');
+ await expect(reader).not.toBeVisible();
+ await expect(feature.locator('.discover-read')).toBeFocused();
+ await panel.locator('.discover-news summary').click();
+ await expect(panel.locator('.discover-refresh')).toBeEnabled();
+ await expect(panel.locator('.discover-article .discover-art')).toHaveCount(5);
+ const yemen=panel.locator('.discover-article[data-article-id=unesco-20261125-yemen]');
+ await yemen.locator('.discover-read').click();
+ await expect(reader.locator('[data-art=heritage]')).toHaveCount(1);
+ await expect(reader.locator('h2')).toContainText('Yémen');
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(reader).toHaveAttribute('dir','rtl');
+ await expect(reader.locator('h2')).toContainText('اليمن');
+ expect(await reader.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await reader.locator('.discover-reader-close').click();
+ await expect(reader).not.toBeVisible();
+});
+
+test('magazine keeps licensed photo credits and local art when third-party images fail',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ const panel=page.locator('#deen-discover'),feature=panel.locator('.discover-card[data-kind=news]');
+ const photo=feature.locator('.discover-photo');
+ await expect(photo).toHaveAttribute('data-photo','quba');
+ // Simulate a successful load with a local fixture, then verify the error path.
+ await photo.locator('img').evaluate(img=>{Object.defineProperty(img,'naturalWidth',{configurable:true,value:320});img.hidden=false;img.dispatchEvent(new Event('load'))});
+ await expect(photo).toHaveAttribute('data-loaded','true');
+ await expect(photo.locator('figcaption')).toBeVisible();
+ await expect(photo.locator('img')).toHaveAttribute('referrerpolicy','no-referrer');
+ await expect(photo.locator('figcaption')).toContainText('MrSalmon2');
+ await expect(photo.locator('figcaption a').first()).toHaveAttribute('href','https://creativecommons.org/licenses/by-sa/4.0/');
+ await photo.locator('img').evaluate(img=>img.dispatchEvent(new Event('error')));
+ await expect(photo.locator('svg')).toBeVisible();
+ await expect(photo.locator('img')).toBeHidden();
+ await expect(photo.locator('figcaption')).toBeHidden();
+});
+
+test('official video player requires explicit activation, uses fixed host and unloads on close',async({page})=>{
+ await openHome(page,{now:'2026-12-09T12:00:00Z'});
+ let requests=0;
+ await page.route('https://www.youtube-nocookie.com/**',route=>{requests++;return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Player fixture</title><p>Fixture only</p>'})});
+ const panel=page.locator('#deen-discover'),dialog=panel.locator('.discover-live-dialog');
+ await expect(panel.locator('iframe')).toHaveCount(0);
+ const watches=panel.locator('.discover-watch');await expect(watches).toHaveCount(2);
+ await watches.first().click();
+ await expect(dialog).toBeVisible();await expect(dialog.locator('iframe')).toHaveCount(0);expect(requests).toBe(0);
+ await expect(dialog).toContainText('publicités');
+ await dialog.locator('.discover-live-activate').click();
+ await expect(dialog.locator('iframe')).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/eC4LfEVxvKg?autoplay=0&playsinline=1&controls=1&rel=0');
+ await expect.poll(()=>requests).toBe(1);
+ await page.keyboard.press('Escape');
+ await expect(dialog.locator('iframe')).toHaveCount(0);
+ await expect(dialog).not.toBeVisible();
+ await watches.last().click();await dialog.locator('.discover-live-activate').click();
+ await expect(dialog.locator('iframe')).toHaveAttribute('src',/Rs7St51oDDc/);
+ await page.evaluate(()=>{document.documentElement.lang='tr'});
+ await expect(dialog).not.toBeVisible();await expect(dialog.locator('iframe')).toHaveCount(0);
 });
