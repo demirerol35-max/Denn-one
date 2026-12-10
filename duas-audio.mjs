@@ -5,7 +5,8 @@ const recording=(file,slug,arabic)=>Object.freeze({url:'https://audio.opendua.or
 export const DUA_RECORDINGS=Object.freeze({
  'bukhari:6325-wake':recording('OD-001','when-you-wake-up-1','الْحَمْدُ للَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ'),
  'muslim:2708a-stay':recording('OD-216','a-layover-stopping-along-the-way-on-the-journey','أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ'),
- '2:201':recording('OD-235','between-the-yemenite-corner-and-the-black-stone','﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ﴾')
+ '2:201':recording('OD-235','between-the-yemenite-corner-and-the-black-stone','﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ﴾'),
+ 'muslim:2691-praise':recording('OD-254','excellence-of-remembering-allah-1','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ')
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.
