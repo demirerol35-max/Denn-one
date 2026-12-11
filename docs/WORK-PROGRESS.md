@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 127 cartes, 20 associations audio (V101, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 131 cartes, 20 associations audio (V102, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : dernier bilan local V93 257/257 tests Node réussis. Correctif navigateur 3e671a19 à valider en CI.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -748,3 +748,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 11 décembre — V101, famille, visites et pèlerinage
 - V100 2b48752 : huit workflows réussis sur le même commit (Android 48800237310, Accueil 48800237191, régression 48800237215, récitation 48800237379, offline 48800237416, Mushaf navigateur 48800237342, éditions 48800237322, dépendances 48800237190).
 - Quatre cartes, texte arabe original contrôlé sur https://sunnah.com/bukhari:6344 (Anas), https://sunnah.com/muslim:975 (version de Zuhayr, visite au cimetière), https://sunnah.com/muslim:1184a (Talbiyah prophétique, sans les ajouts rapportés d’Ibn Umar), https://sunnah.com/bukhari:5656 (visite au malade). Contexte explicite dans les cinq langues, pas de garantie de guérison ni de fréquence inventée. 127 cartes (40 coraniques, 87 hadiths), 20 audios, cache V101, tests dédiés. Relecture religieuse indépendante nécessaire. Aucun test local exécuté via connecteur. CI à vérifier avant fusion.
+
+
+### 11 décembre — V102, dhikr, aumône, repas et ouverture de prière
+- V101 a05985d : huit workflows réussis sur le même commit (Android 48801802129, Accueil 48801801200, régression 48801801274, récitation 48801801508, offline 48801801595, Mushaf navigateur 48801801359, éditions 48801801211, dépendances 48801801686).
+- Quatre cartes, arabe comparé aux textes consultés : https://sunnah.com/bukhari:6403 (tahlil, cent récitations journalières explicitement attestées, sans nouveau compteur), https://sunnah.com/muslim:1078a (aumône, formule au pluriel), https://sunnah.com/bukhari:5458 (repas), https://sunnah.com/muslim:601 (ouverture de la prière, non présentée comme obligation). Les variantes Muslim 2714a, 2730a et Bukhari 6380 n'ont pas été ajoutées car proches de cartes existantes. 131 cartes (40 coraniques, 91 hadiths), 20 audios, cache V102, cinq langues, tests dédiés avec verrouillage des textes arabes du lot. Aucun test local exécuté via connecteur ; CI et relecture religieuse indépendante à confirmer. Aucune fusion.

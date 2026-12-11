@@ -378,3 +378,10 @@ test('V101 family, graveyard, pilgrimage and sick visit cards retain their refer
  for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);assert.match(item.arabic,/\p{Script=Arabic}/u);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
  assert.ok(DUA_REFS.length>=127);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V102 tahlil, charity, meals and opening prayer cards preserve exact Arabic and localized provenance',()=>{
+ const expected=[["bukhari:6403-tahlil","faith","bukhari:6403","لاَ إِلَهَ إِلاَّ اللَّهُ، وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ"],["muslim:1078a-charity","everyday","muslim:1078a","اللَّهُمَّ صَلِّ عَلَيْهِمْ"],["bukhari:5458-thanksmeal","meals","bukhari:5458","الْحَمْدُ لِلَّهِ كَثِيرًا طَيِّبًا مُبَارَكًا فِيهِ، غَيْرَ مَكْفِيٍّ، وَلاَ مُوَدَّعٍ وَلاَ مُسْتَغْنًى عَنْهُ، رَبَّنَا"],["muslim:601-opening","inprayer","muslim:601","اللَّهُ أَكْبَرُ كَبِيرًا وَالْحَمْدُ لِلَّهِ كَثِيرًا وَسُبْحَانَ اللَّهِ بُكْرَةً وَأَصِيلاً"]];
+ for(const [ref,topic,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ assert.ok(DUA_REFS.length>=131);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
