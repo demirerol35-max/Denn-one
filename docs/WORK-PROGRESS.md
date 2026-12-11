@@ -702,3 +702,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Ajout d’un artefact `deen-one-android-tested`, créé seulement après succès des tests unitaires, lint et tests Android API 35 sur émulateur. Il contient l’APK, son SHA-256, l’identification de source et `validation.json` (commit, branche, version, lien du run, périmètre réellement testé et limites).
 - Conservation 90 jours sur GitHub Actions. L’artefact APK debug du job de compilation reste disponible pour diagnostic mais ne doit pas être présenté comme validé si le job émulateur échoue. Les contrôles Web et la recette physique restent distincts et nécessaires.
 - Dernier résultat Android/CI à vérifier avant toute annonce de validation ou fusion. Prochaine étape immédiate : relever huit résultats sur le même candidat, corriger tout échec, enregistrer le lien exact de l’artefact et sa date d’expiration.
+
+### 11 décembre — Sources et décisions conservées pour la prochaine rubrique
+- `docs/RELIGIOUS-CONTENT-NEXT.md` rassemble les limites précises, les sources consultées pour les 99 noms, les Qudsi et le parcours de prière, ainsi que les choix de design déjà approuvés. Ne pas présenter ces rubriques comme développées.
+- Point à préserver : Bukhari 7392 ne donne pas une liste ; la transmission énumérée Tirmidhi 3507 est marquée Da’if (Darussalam) sur la source consultée. Construire des fiches sourcées individuellement, sans transformer une liste pédagogique en attribution prophétique certaine.
+- Candidat fonctionnel Web f3933b8 : six portes déjà vertes au contrôle, Accueil et Android en cours. cfe1a05 ajoute uniquement l’archivage APK testé ; résultats à consigner dès achèvement.
