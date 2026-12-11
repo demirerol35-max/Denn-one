@@ -58,7 +58,9 @@ export const DUA_RECORDINGS=Object.freeze({
  "tirmidhi:3401-wake":recording("OD-003","when-you-wake-up-3","الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لي بِذِكْرِهِ"),
  "abudawud:775-opening":recording("OD-028","beginning-of-the-prayer-2","سُبْحانَكَ اللَّهُمَّ وَبِحَمْدِكَ، وَتَبارَكَ اسْمُكَ، وَتَعَالَى جَدُّكَ، وَلاَ إِلَهَ غَيْرُكَ"),
  "abudawud:874-between":recording("OD-048","sitting-between-two-prostrations-1","رَبِّ اغْفِرْ لِي، رَبِّ اغْفِرْ لِي"),
- "abudawud:792-paradise":recording("OD-061","after-the-final-tash-ahhud-and-before-ending-the-prayer-7","اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ")
+ "abudawud:792-paradise":recording("OD-061","after-the-final-tash-ahhud-and-before-ending-the-prayer-7","اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ"),
+ "muslim:234b-testimony":recording("OD-013","completing-ablution-1","أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسُولُهُ.."),
+ "bukhari:3370-ibrahim":recording("OD-053","recite-blessings-on-the-prophet-after-the-tashahhud-1","اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيتَ عَلَى إِبْرَاهِيمَ، وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.

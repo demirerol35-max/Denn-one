@@ -4,7 +4,7 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975.",
   "recordings": [
     {
       "ref": "2:201",
@@ -305,6 +305,23 @@
       "listeningReview": "pending"
     },
     {
+      "ref": "bukhari:3370-ibrahim",
+      "entryId": "entry-000053",
+      "slug": "recite-blessings-on-the-prophet-after-the-tashahhud-1",
+      "arabic": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيتَ عَلَى إِبْرَاهِيمَ، وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-053.mp3",
+      "expectedSeconds": 64,
+      "bytes": 645752,
+      "sha256": "9bdb16e4cec858add500f8188685d50325630c7239b40d6b4d2d603fc6e22d83",
+      "seconds": 64.536,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48855019975,
+      "technicalJob": 150230330138
+    },
+    {
       "ref": "bukhari:5376-meal",
       "entryId": "entry-000178",
       "slug": "before-eating-1",
@@ -526,6 +543,23 @@
       "cors": "*",
       "decode": "ffmpeg full decode passed",
       "listeningReview": "pending"
+    },
+    {
+      "ref": "muslim:234b-testimony",
+      "entryId": "entry-000013",
+      "slug": "completing-ablution-1",
+      "arabic": "أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسُولُهُ..",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-013.mp3",
+      "expectedSeconds": 19,
+      "bytes": 192392,
+      "sha256": "2baf9b29015694376eb651a96793c31bba9add9604efd5949207f5892271819c",
+      "seconds": 19.2,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48855019975,
+      "technicalJob": 150230330138
     },
     {
       "ref": "muslim:2691-praise",

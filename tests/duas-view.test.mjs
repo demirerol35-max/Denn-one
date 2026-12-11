@@ -508,3 +508,17 @@ test('V114 two independently sourced variants preserve earlier readings and all 
  for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
  assert.ok(DUA_REFS.includes('muslim:234a-ablution'));assert.ok(DUA_REFS.includes('muslim:406a-salawat'));assert.ok(DUA_REFS.length>=222);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V115 two verified recordings retain exact text and provenance',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const refs=["muslim:234b-testimony","bukhari:3370-ibrahim"];
+ assert.ok(Object.keys(DUA_RECORDINGS).length>=58);
+ for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48855019975);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+});
+
+test('V115 five source-checked cards preserve wording, contexts and five languages',()=>{
+ const expected=[["abudawud:4020-wearwell","abudawud:4020","تُبْلِي وَيُخْلِفُ اللَّهُ تَعَالَى"],["bukhari:6324-sleep","bukhari:6324","بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا"],["bukhari:4563-reliance","bukhari:4563","حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ"],["muslim:3005-protection","muslim:3005","اللَّهُمَّ اكْفِنِيهِمْ بِمَا شِئْتَ"],["muslim:2664-decree","muslim:2664","قَدَرُ اللَّهِ وَمَا شَاءَ فَعَلَ"]];
+ for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
+ assert.match(DAILY_DUAS.find(x=>x.ref==='abudawud:4020-wearwell').meaning.fr,/Compagnons/);assert.ok(DUA_REFS.includes('bukhari:6325-sleep'));assert.ok(DUA_REFS.length>=227);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
