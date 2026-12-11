@@ -690,3 +690,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Le changement de version du shell déclenche désormais aussi Mushaf livre navigateur et la disponibilité des dépendances ; le candidat peut ainsi obtenir ses huit contrôles sur le même commit, plutôt que réutiliser des résultats anciens.
 - Chromium a pu être téléchargé depuis Google, mais son lancement local échoue car l’environnement interdit le socket Unix de processus (Operation not permitted). Les tests n’ont pas pu exercer l’application localement ; ne pas compter ces lancements comme échecs fonctionnels ou comme tests réussis. CI Ubuntu 24.04 reste la référence.
 - Les suites GitHub sont en cours ; conserver les résultats exacts et les liens APK au prochain point de reprise. Aucun changement de fonctionnalité dans cette étape.
+
+### 11 décembre — V94, tests de navigation proportionnés au catalogue
+- f8ed6fc : Home 48706666769, 51/52 scénarios réussis ; seul échec : 40 ouvertures successives dans un unique test limité à 30 secondes, expiration à 18:10. Les références déjà parcourues étaient correctes ; pas de panne applicative démontrée.
+- Chaque référence coranique du catalogue dispose désormais de son propre test de navigation, avec le même délai de 30 secondes et les mêmes contrôles : référence affichée, vraie activation du bouton, rubrique Coran visible, référence soumise exacte, sources des hadiths préservées au retour. Aucune référence ignorée, aucun délai global allongé.
+- Catalogue synchrone chargé par require(ESM), supporté par Node 22 CI ; collecte locale Playwright vérifiée sans lancement navigateur. 91 tests Accueil après développement du paramétrage (contre 52 dont un regroupait 40 références).
+- Cache V94 pour le candidat de validation des huit workflows, sans nouveau contenu. Préparation Android 429 déjà franchie sur cc4fbca ; attente du résultat complet du candidat final.

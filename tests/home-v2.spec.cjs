@@ -663,13 +663,18 @@ test('all invocation categories match the complete reference catalogue, includin
 });
 
 
-test('Quranic invocation cards open their exact verse internally and keep the source reference',async({page})=>{
- await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas');
- const refs=(await import('../duas-preferences.mjs')).DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref));
- await page.evaluate(()=>{window.__internalVerseRefs=[];const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__internalVerseRefs.push(form.querySelector('input').value)},{capture:true})});
- for(const ref of refs){const card=section.locator('[data-dua-ref="'+ref+'"]');await expect(card.locator(':scope > .note')).toContainText(ref);await card.locator('.deen-dua-open-verse').click();await expect(page.locator('#quran')).toBeVisible();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());}
- expect(await page.evaluate(()=>window.__internalVerseRefs)).toEqual(refs);await expect(section.locator('[data-dua-type="hadith"] .deen-dua-source')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.length);
-});
+// Node 22 loads this synchronous ESM catalogue without evaluating any browser code.
+// Give every reference its own test budget as the catalogue grows.
+for(const ref of require('../duas-preferences.mjs').DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref))){
+ test('Quranic invocation opens its exact internal verse: '+ref,async({page})=>{
+  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas');
+  await page.evaluate(()=>{window.__internalVerseRefs=[];const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__internalVerseRefs.push(form.querySelector('input').value)},{capture:true})});
+  const card=section.locator('[data-dua-ref="'+ref+'"]');await expect(card.locator(':scope > .note')).toContainText(ref);await card.locator('.deen-dua-open-verse').click();await expect(page.locator('#quran')).toBeVisible();
+  expect(await page.evaluate(()=>window.__internalVerseRefs)).toEqual([ref]);
+  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+  await expect(section.locator('[data-dua-type="hadith"] .deen-dua-source')).toHaveCount((await import('../duas-daily.mjs')).DAILY_DUAS.length);
+ });
+}
 
 
 test('V90 ablution, family and prayer entries retain internal cards and hadith references',async({page})=>{
