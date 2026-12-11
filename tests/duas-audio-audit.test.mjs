@@ -44,3 +44,11 @@ test('ambiguous matches expose all source options without auto-selecting',()=>{
  const r=findCandidates(catalogue([make(),make(a,{url:url.replace('001','002')})]),cards);
  assert.equal(r.candidates.length,0);assert.equal(r.ambiguous[0].options.length,2);
 });
+
+
+test('explicit audio choice resolves only an exact option for the named card',()=>{
+ const second=url.replace('001','002');const c=catalogue([make(),make(a,{url:second})]);
+ const r=findCandidates(c,cards,{}, {a:second});assert.equal(r.candidates.length,1);assert.equal(r.candidates[0].url,second);assert.equal(r.candidates[0].selection,'context-reviewed');
+ assert.equal(findCandidates(c,cards,{}, {a:'https://evil.example/x.mp3'}).ambiguous.length,1);
+ assert.equal(findCandidates(c,cards,{a:{}},{a:second}).candidates.length,0);
+});

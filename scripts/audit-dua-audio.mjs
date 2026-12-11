@@ -10,9 +10,18 @@ import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 export const CATALOGUE='https://opendua.org/v0.0.5/catalogue.json';
 export const LICENSE='https://opendua.org/licence/audio';
+// Contextually selected exact matches from V111 run 48839847927; still require MP3 verification.
+export const REVIEWED_AUDIO_CHOICES=Object.freeze({
+  "bukhari:5376-meal": "https://audio.opendua.org/hisn/v0.0.3/OD-178-1.mp3",
+  "muslim:2734a-meal": "https://audio.opendua.org/hisn/v0.0.3/OD-264-1.mp3",
+  "bukhari:6224-sneeze": "https://audio.opendua.org/hisn/v0.0.3/OD-188-1.mp3",
+  "bukhari:6224-reply": "https://audio.opendua.org/hisn/v0.0.3/OD-188-3.mp3",
+  "abudawud:4859-gathering": "https://audio.opendua.org/hisn/v0.0.3/OD-196.mp3",
+  "muslim:2695-fourwords": "https://audio.opendua.org/hisn/v0.0.3/OD-257.mp3"
+});
 const ORIGIN='https://deen-one.example';
 const validAudioUrl=s=>typeof s==='string'&&/^https:\/\/audio\.opendua\.org\/hisn\/v0\.0\.3\/OD-\d{3}(?:-\d+)?\.mp3$/.test(s);
-export function findCandidates(catalogue,cards,approved={}){
+export function findCandidates(catalogue,cards,approved={},choices={}){
  if(catalogue?.dataVersion!=='0.0.5'||catalogue.defaultReciterId!=='reciter-0001'||!Array.isArray(catalogue.entries))throw Error('Unexpected OpenDua release');
  const map=new Map();
  for(const entry of catalogue.entries){
@@ -34,7 +43,11 @@ export function findCandidates(catalogue,cards,approved={}){
   if(Object.hasOwn(approved,card.ref))continue;
   const matches=[...(map.get(normalizeRecordingText(card.arabic))?.values()??[])];
   if(matches.length===1)candidates.push({ref:card.ref,...matches[0]});
-  else if(matches.length>1)ambiguous.push({ref:card.ref,urls:matches.map(x=>x.url),options:matches});
+  else if(matches.length>1){
+   const choice=Object.hasOwn(choices,card.ref)?matches.find(x=>x.url===choices[card.ref]):null;
+   if(choice)candidates.push({ref:card.ref,...choice,selection:'context-reviewed'});
+   else ambiguous.push({ref:card.ref,urls:matches.map(x=>x.url),options:matches});
+  }
   else unmatched.push(card.ref);
  }
  return {candidates,ambiguous,unmatched};
@@ -104,7 +117,7 @@ async function main(){
  const {bytes}=await fetchBounded(CATALOGUE,8*1024*1024);
  const catalogue=JSON.parse(bytes.toString('utf8'));
  const cards=[...DAILY_DUAS,...EXTRA_DUAS];
- const {candidates,ambiguous,unmatched}=findCandidates(catalogue,cards,DUA_RECORDINGS);
+ const {candidates,ambiguous,unmatched}=findCandidates(catalogue,cards,DUA_RECORDINGS,REVIEWED_AUDIO_CHOICES);
  const editorial=findEditorialCandidates(catalogue,cards,DUA_RECORDINGS);
  const selected=candidates.slice(0,limit),verified=[],rejected=[];
  // Bounded parallelism, fixed host, no redirects and no registry mutation.

@@ -473,3 +473,10 @@ test('V111 two additional distress recordings have exact matching texts and trac
  for(const ref of ["abudawud:1525-distress","abudawud:5090-distress"]){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48839223109);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
  assert.ok(Object.keys(DUA_RECORDINGS).length>=41);
 });
+
+
+test('V112 five source-reviewed invocation cards preserve references and reading aids',()=>{
+ const expected=[["abudawud:30-exittoilet","abudawud:30","غُفْرَانَكَ"],["abudawud:873-majesty","abudawud:873","سُبْحَانَ ذِي الْجَبَرُوتِ، وَالْمَلَكُوتِ، وَالْكِبْرِيَاءِ، وَالْعَظَمَةِ"],["bukhari:799-hears","bukhari:799","سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ"],["bukhari:799-blessedpraise","bukhari:799","رَبَّنَا وَلَكَ الْحَمْدُ، حَمْداً كَثيراً طَيِّباً مُبارَكاً فِيهِ"],["tirmidhi:3424-recitation","tirmidhi:3424","اللَّهُمَّ اكْتُبْ لِي بِهَا عِنْدَكَ أَجْراً، وَضَعْ عَنِّي بِهَا وِزْراً، وَاجْعَلْهَا لِي عِنْدَكَ ذُخْراً، وَتَقَبَّلْهَا مِنِّي كَمَا تَقَبَّلْتَهَا مِنْ عَبْدِكَ دَاوُدَ"]];
+ for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
+ assert.ok(DUA_REFS.length>=216);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
