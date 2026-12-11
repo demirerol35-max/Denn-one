@@ -15,6 +15,7 @@ on:
       - 'privacy/*.mjs'
       - 'vendor/supabase/supabase.mjs'
       - 'scripts/check-prayer-week.mjs'
+      - 'scripts/android-prepare-device-tests.sh'
       - '.github/workflows/android-ci.yml'
   pull_request:
     paths:
@@ -30,6 +31,7 @@ on:
       - 'privacy/*.mjs'
       - 'vendor/supabase/supabase.mjs'
       - 'scripts/check-prayer-week.mjs'
+      - 'scripts/android-prepare-device-tests.sh'
       - '.github/workflows/android-ci.yml'
   workflow_dispatch:
 
@@ -68,6 +70,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Compile Android and run unit tests
         run: gradle --no-daemon --console=plain :app:testDebugUnitTest
       - name: Check Android lint
@@ -118,6 +121,8 @@ jobs:
           if-no-files-found: error
 
   media-device:
+    # Let the successful build save this branch’s dependency cache first.
+    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -132,6 +137,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Compile device tests with bounded dependency-throttling retries
+        working-directory: android
+        run: bash ../scripts/android-prepare-device-tests.sh
       - name: Enable KVM for Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -661,3 +661,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Module séparé `duas-quran.mjs`, intégré aux favoris et au cache obligatoire V91, embarqué par Android. Pas de nouvelle requête distante dans l'application ; navigation vers le lecteur Coran existant.
 - 256/256 tests Node et contrôle CSP réussis avant publication. Chromium local absent et téléchargement Playwright refusé HTTP 403 par l'environnement ; ce blocage n'est pas un échec applicatif. Validation navigateur sur GitHub Ubuntu 24.04 à contrôler. Aucun test désactivé.
 - Suite : deuxième lot vérifié, contrôle des MP3 et de leur décodage, puis validation APK. Ni fusion ni certification religieuse indépendante.
+
+### 11 décembre — Stabilisation des téléchargements Gradle
+- V91 sauvegardée : f35cc23. Le nouveau contrôle Android c5d49d0/48705720182 a encore compilé/linté l’APK avec succès mais échoué avant tout test d’émulateur : même HTTP 429 Maven Central, kotlin-bom 1.8.0. Accueil et régression c5d49d0 verts.
+- Cause aggravante : setup-gradle ne sauvegarde par défaut que les caches de la branche principale, alors que le projet travaille sur review/*. Documentation : https://github.com/gradle/actions/blob/main/docs/setup-gradle.md.
+- Correction : cache Gradle enregistré sur les push autorisés de branche, lecture seule sur pull_request ; le job émulateur attend le job Android pour bénéficier du cache. Compilation des deux APK avant démarrage émulateur, trois tentatives au maximum uniquement en cas de HTTP 429 (attente 15 puis 30 secondes). Les erreurs de compilation ordinaires ne sont pas relancées. La commande connectedDebugAndroidTest reste inchangée et s’exécute une seule fois.
+- Ce mécanisme ne masque ni panne durable du fournisseur ni erreur applicative. Aucun test désactivé. À valider dans la CI du prochain commit.
