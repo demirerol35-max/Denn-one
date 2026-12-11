@@ -552,3 +552,19 @@ test('V117 sourced prayers preserve reference, wording, context and all language
  for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
  assert.ok(DUA_REFS.length>=235);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V118 six verified audio files retain exact text and provenance',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const refs=["abudawud:1427-refuge","bukhari:846-rainthanks","bukhari:1014-rain","bukhari:1014-heavy","muslim:1151a-fasting","abudawud:5125-love"];
+ assert.equal(refs.length,6);assert.ok(Object.keys(DUA_RECORDINGS).length>=71);
+ for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48871189569);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+ assert.equal(duaRecording('abudawud:1427-refuge').url,'https://audio.opendua.org/hisn/v0.0.3/OD-117.mp3');
+});
+
+
+test('V118 sourced prayers preserve reference, wording, context and all languages',()=>{
+ const expected=[["abudawud:3854-hospitality","abudawud:3854","أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ وَأَكَلَ طَعَامَكُمُ الأَبْرَارُ وَصَلَّتْ عَلَيْكُمُ الْمَلاَئِكَةُ"],["abudawud:3213-burial","abudawud:3213","بِسْمِ اللَّهِ وَعَلَى سُنَّةِ رَسُولِ اللَّهِ"],["bukhari:3780-generosity","bukhari:3780","بَارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ"],["abudawud:1169-beneficialrain","abudawud:1169","اللَّهُمَّ اسْقِنَا غَيْثًا مُغِيثًا مَرِيئًا مَرِيعاً نَافِعًا غَيْرَ ضَارٍّ عَاجِلاً غَيْرَ آجِلٍ"]];
+ for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
+ assert.ok(DUA_REFS.length>=239);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});

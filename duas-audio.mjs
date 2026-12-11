@@ -67,7 +67,13 @@ export const DUA_RECORDINGS=Object.freeze({
  "muslim:3005-protection":recording("OD-132","if-you-fear-people-may-harm-you","اللَّهُمَّ اكْفِنِيهِمْ بِمَا شِئْتَ"),
  "muslim:2664-decree":recording("OD-144","when-something-you-dislike-happens-or-for-when-you-fail-to-achieve","قَدَرُ اللَّهُ وَمَا شَاءَ فَعَلَ"),
  "bukhari:5674-mercy":recording("OD-150","terminally-ill-1","اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَأَلْحِقْنِي بِالرَّفِيقِ الْأَعْلَى"),
- "muslim:2730a-distress":recording("OD-122","anguish-1","لاَ إِلَهَ إِلاَّ اللَّهُ الْعَظِيمُ الْحَلِيمُ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ السَّمَوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ")
+ "muslim:2730a-distress":recording("OD-122","anguish-1","لاَ إِلَهَ إِلاَّ اللَّهُ الْعَظِيمُ الْحَلِيمُ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ السَّمَوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ"),
+ "abudawud:1427-refuge":recording("OD-117","qunut-in-the-witr-prayer-2","اللَّهُمَّ إِنِّي أَعُوذُ بِرِضَاكَ مِنْ سَخَطِكَ، وَبِمُعَافَاتِكَ مِنْ عُقُوبَتِكَ، وَأَعُوذُ بِكَ مِنْكَ، لاَ أُحْصِي ثَنَاءً عَلَيْكَ، أَنْتَ كَمَا أَثْنَيْتَ عَلَى نَفْسِكَ"),
+ "bukhari:846-rainthanks":recording("OD-173","after-it-rains","مُطِرْنَا بِفَضْلِ اللَّهِ وَرَحْمَتِهِ"),
+ "bukhari:1014-rain":recording("OD-170","rain-2","اللَّهُمَّ أَغِثْنَا، اللَّهُمَّ أَغِثْنَا، اللَّهُمَّ أَغِثْنَا"),
+ "bukhari:1014-heavy":recording("OD-174","withholding-of-the-rain","اللَّهُمَّ حَوَالَيْنَا وَلاَ عَلَيْنَا، اللَّهُمَّ عَلَى الآكَامِ وَالظِّرَابِ، وَبُطُونِ الْأَوْدِيَةِ، وَمَنَابِتِ الشَّجَرِ"),
+ "muslim:1151a-fasting":recording("OD-186","when-you-are-fasting-and-someone-is-rude-to-you","إِنِّي صَائِمٌ، إِنِّي صَائِمٌ"),
+ "abudawud:5125-love":recording("OD-200","someone-who-tells-you-i-love-you-for-the-sake-of-allah","أَحَبَّكَ الَّذِي أَحْبَبْتَنِي لَهُ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.
