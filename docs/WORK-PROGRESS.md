@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 108 cartes, 20 associations audio (V96, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 111 cartes, 20 associations audio (V97, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : dernier bilan local V93 257/257 tests Node réussis. Correctif navigateur 3e671a19 à valider en CI.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -723,3 +723,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 11 décembre — V96, trois invocations supplémentaires
 - V95 47ec2df : huit workflows réussis sur le même commit (Android 48709891205, Accueil 48709891174, régression 48709891202, récitation 48709891196, offline 48709891179, Mushaf navigateur 48709891223, éditions 48709891134, dépendances 48709891147). Les cinq passages arabes V95 ont été revérifiés sur les pages Sunnah.com.
 - Ajout des passages arabes originaux consultés sur https://sunnah.com/bukhari:6386 (bénédiction, extrait), https://sunnah.com/bukhari:6316 (lumière), https://sunnah.com/muslim:2706a (protection). Cinq langues, phonétique, sources et tests dédiés ; aucun audio nouveau ni répétition inventée. Les variantes déjà présentes n’ont pas été ajoutées pour gonfler le compteur. 108 cartes, 20 audios, cache V96. Tests locaux non exécutés via connecteur ; CI à confirmer. Aucune fusion.
+
+
+### 11 décembre — V97, enrichissement et préparation de la prière
+- V96 4aa257d : huit workflows verts sur le même commit (Android 48711129839, Accueil 48711129858, régression 48711129783, récitation 48711129840, offline 48711129890, Mushaf navigateur 48711129835, éditions 48711129820, dépendances 48711130055).
+- Textes arabes contrôlés sur https://sunnah.com/muslim:2712 (coucher), https://sunnah.com/muslim:477 (redressement après rukūʿ), https://sunnah.com/bukhari:6393 (extrait de qunūt, protection des croyants opprimés). Les contextes et limites sont précisés dans les cinq langues. Pas de nouvelle obligation ni fréquence. 111 cartes, 20 associations audio, cache V97, tests dédiés. Validation GitHub en attente, aucun test local exécuté via connecteur. Aucune fusion ni modification des moteurs natifs.

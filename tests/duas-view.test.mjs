@@ -343,3 +343,10 @@ test('V96 wedding, light and protection cards retain exact sources and five lang
  for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
  assert.ok(DUA_REFS.length>=108);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V97 sleep, rising from bowing and oppressed believers cards retain all languages and provenance',()=>{
+ const expected=[["muslim:2712-soul","sleep","muslim:2712"],["muslim:477-rising","inprayer","muslim:477"],["bukhari:6393-oppressed","protection","bukhari:6393"]];
+ for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ assert.ok(DUA_REFS.length>=111);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
