@@ -364,3 +364,10 @@ test('V99 distinct praise and prayer formulas retain source identifiers and all 
  for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
  assert.ok(DUA_REFS.length>=119);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V100 rain, character, beneficial knowledge and pre-salam cards retain Arabic, provenance and localization',()=>{
+ const expected=[["bukhari:6342-heavyrain","nature","bukhari:6342"],["muslim:771a-manners","inprayer","muslim:771a"],["muslim:2722-benefit","faith","muslim:2722"],["muslim:771a-beforetaslim","inprayer","muslim:771a"]];
+ for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);assert.match(item.arabic,/\p{Script=Arabic}/u);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ assert.ok(DUA_REFS.length>=123);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
