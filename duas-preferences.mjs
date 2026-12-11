@@ -1,7 +1,8 @@
 // Stable source identifiers only. No account data, free text or timestamps.
+import {QURAN_DUAS} from './duas-quran.mjs';
 import {DAILY_DUAS} from './duas-daily.mjs';
 export const DUA_FAVORITES_KEY='deen-dua-favorites';
-export const DUA_REFS=Object.freeze(['20:114','2:201','7:23','2:250','14:41','21:87','23:118','28:24','25:74','3:8',...DAILY_DUAS.map(item=>item.ref)]);
+export const DUA_REFS=Object.freeze(['20:114','2:201','7:23','2:250','14:41','21:87','23:118','28:24','25:74','3:8',...QURAN_DUAS.map(item=>item.ref),...DAILY_DUAS.map(item=>item.ref)]);
 export const LEGACY_DUA_REFS=Object.freeze({duasFull0:'20:114',duasFull3:'2:201',duasFull6:'7:23',duasFull9:'2:250',duasFull12:'14:41'});
 export function sanitizeDuaFavorites(raw){
  if(typeof raw!=='string'||raw.length>10000)throw Error('Invalid invocation favorites');
@@ -18,6 +19,7 @@ export function toggleDuaFavorite(storage,ref){
  storage.setItem(DUA_FAVORITES_KEY,JSON.stringify(next));return next;
 }
 export const DUA_LATIN=Object.freeze({
+ ...Object.fromEntries(QURAN_DUAS.map(item=>[item.ref,item.latin])),
  ...Object.fromEntries(DAILY_DUAS.map(item=>[item.ref,item.latin])),
  '20:114':'Rabbi zidnī ʿilmā',
  '2:201':'Rabbanā ātinā fī d-dunyā ḥasanatan wa fī l-ākhirati ḥasanatan wa qinā ʿadhāba n-nār',

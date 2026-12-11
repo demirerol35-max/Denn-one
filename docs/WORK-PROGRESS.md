@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 70 cartes, 8 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 80 cartes, 8 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : 254/254 tests Node locaux réussis, zéro test ignoré. Tests navigateur en cours.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -654,3 +654,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Ajout des dix textes vérifiés dans les passages arabes consultés sur sunnah.com : muslim:483, muslim:2716b, muslim:2697b, bukhari:141, muslim:2042a, bukhari:6398, muslim:770, muslim:1373a, bukhari:6330, muslim:234a. Les deux extraits de textes plus longs (Bukhari 6398 et Muslim 1373a) sont explicitement signalés. Nouvelle catégorie Ablutions et purification. Famille utilise la catégorie préexistante. 70 cartes, 19 thèmes, 8 enregistrements associés, cinq langues, phonétique, favoris, sources. Aucun nouvel audio sans vérification. Pas de redirection Quran.com réintroduite. Tests par références et minimum de catalogue évolutif. Cache V90. Pas de fusion ; CI à confirmer.
 
 - Contrôle préventif V90.1 : déclaration explicite du thème Famille dans le registre des hadiths avec les mêmes cinq libellés que le thème coranique existant, pour respecter la validation globale du catalogue ; aucun nouveau thème en double. Pas de changement de cache, CI à vérifier.
+
+### 11 décembre — V91, premier lot coranique et continuité
+- Correctif CI publié : c5d49d0. Déclenchements Android/Accueil complets pour le catalogue. CI en cours (Android 48705720182).
+- 80 cartes : dix passages coraniques supplémentaires, arabe extrait du texte de référence, titres/sens originaux dans cinq langues, aides latines, sources et empreintes conservées. Voir `docs/duas-quran-sources.md` et `tests/fixtures/duas-quran-sources.json`.
+- Module séparé `duas-quran.mjs`, intégré aux favoris et au cache obligatoire V91, embarqué par Android. Pas de nouvelle requête distante dans l'application ; navigation vers le lecteur Coran existant.
+- 256/256 tests Node et contrôle CSP réussis avant publication. Chromium local absent et téléchargement Playwright refusé HTTP 403 par l'environnement ; ce blocage n'est pas un échec applicatif. Validation navigateur sur GitHub Ubuntu 24.04 à contrôler. Aucun test désactivé.
+- Suite : deuxième lot vérifié, contrôle des MP3 et de leur décodage, puis validation APK. Ni fusion ni certification religieuse indépendante.

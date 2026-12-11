@@ -2,6 +2,7 @@
 // translated meanings, references or copy controls. No network or personal data.
 import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './duas-preferences.mjs';
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl} from './duas-daily.mjs';
+import {QURAN_DUAS} from './duas-quran.mjs';
 import {mountDuaAudio} from './duas-audio.mjs';
 const texts={
  fr:{search:'Rechercher une invocation',category:'Thème',all:'Toutes',knowledge:'Connaissance',wellbeing:'Bien ici-bas et dans l’au-delà',forgiveness:'Pardon',patience:'Patience',family:'Famille',count:'Invocations affichées',empty:'Aucune invocation correspondante.',clear:'Effacer'},
@@ -12,7 +13,7 @@ const texts={
 };
 // Arabic invocation excerpts; meanings are original explanatory paraphrases.
 const tr=(fr,en,tr,de,ar)=>({fr,en,tr,de,ar});
-export const EXTRA_DUAS=Object.freeze([
+export const EXTRA_DUAS=Object.freeze([...QURAN_DUAS,
  {ref:'21:87',topic:'patience',arabic:'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',title:tr('Invocation de Younous','Supplication of Yunus','Yunus peygamberin duası','Bittgebet von Yunus','دعاء يونس'),meaning:tr('Reconnaître l’unicité d’Allah, Le glorifier et reconnaître ses propres torts.','Affirm Allah’s oneness, glorify Him and acknowledge one’s own wrongdoing.','Allah’ın birliğini kabul etmek, O’nu tesbih etmek ve kendi hatasını itiraf etmek.','Allahs Einzigkeit bekennen, Ihn preisen und eigenes Unrecht anerkennen.','الإقرار بتوحيد الله وتنزيهه والاعتراف بظلم النفس.')},
  {ref:'23:118',topic:'forgiveness',arabic:'رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ',title:tr('Demander la miséricorde','Ask for mercy','Merhamet dilemek','Um Barmherzigkeit bitten','طلب الرحمة'),meaning:tr('Implorer le pardon et la miséricorde du Seigneur, le meilleur de ceux qui font miséricorde.','Ask the Lord, the best of those who show mercy, for forgiveness and compassion.','Merhamet edenlerin en hayırlısı olan Rabden bağışlanma ve merhamet dilemek.','Den Herrn, den Besten der Barmherzigen, um Vergebung und Erbarmen bitten.','طلب المغفرة والرحمة من الرب، خير الراحمين.')},
  {ref:'28:24',topic:'wellbeing',arabic:'رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ',title:tr('Invocation de Moussa dans le besoin','Supplication of Musa in need','Musa peygamberin ihtiyaç duası','Bittgebet von Musa in Not','دعاء موسى عند الحاجة'),meaning:tr('Exprimer devant Allah son besoin de tout bien qu’Il accorde.','Express one’s need before Allah for whatever good He grants.','Allah’ın ihsan edeceği her türlü hayra muhtaç olduğunu dile getirmek.','Vor Allah die Bedürftigkeit nach allem Guten ausdrücken, das Er gewährt.','الإقرار بالحاجة إلى كل خير ينزله الله.')},
