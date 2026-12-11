@@ -696,3 +696,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Chaque référence coranique du catalogue dispose désormais de son propre test de navigation, avec le même délai de 30 secondes et les mêmes contrôles : référence affichée, vraie activation du bouton, rubrique Coran visible, référence soumise exacte, sources des hadiths préservées au retour. Aucune référence ignorée, aucun délai global allongé.
 - Catalogue synchrone chargé par require(ESM), supporté par Node 22 CI ; collecte locale Playwright vérifiée sans lancement navigateur. 91 tests Accueil après développement du paramétrage (contre 52 dont un regroupait 40 références).
 - Cache V94 pour le candidat de validation des huit workflows, sans nouveau contenu. Préparation Android 429 déjà franchie sur cc4fbca ; attente du résultat complet du candidat final.
+
+### 11 décembre — Conservation vérifiable des APK testés
+- Candidat précédent : f3933b8 (100 cartes, 20 audios, 257 tests Node, 91 scénarios Accueil collectés). Les huit workflows ont été déclenchés pour ce candidat.
+- Ajout d’un artefact `deen-one-android-tested`, créé seulement après succès des tests unitaires, lint et tests Android API 35 sur émulateur. Il contient l’APK, son SHA-256, l’identification de source et `validation.json` (commit, branche, version, lien du run, périmètre réellement testé et limites).
+- Conservation 90 jours sur GitHub Actions. L’artefact APK debug du job de compilation reste disponible pour diagnostic mais ne doit pas être présenté comme validé si le job émulateur échoue. Les contrôles Web et la recette physique restent distincts et nécessaires.
+- Dernier résultat Android/CI à vérifier avant toute annonce de validation ou fusion. Prochaine étape immédiate : relever huit résultats sur le même candidat, corriger tout échec, enregistrer le lien exact de l’artefact et sa date d’expiration.

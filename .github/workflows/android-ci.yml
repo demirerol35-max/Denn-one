@@ -167,3 +167,49 @@ jobs:
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
           if-no-files-found: warn
+
+  tested-apk:
+    # Keep an installable, traceable bundle only after both Android gates pass.
+    needs: [android, media-device]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: deen-one-android-debug
+          path: tested-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: deen-one-build-info
+          path: tested-apk
+      - name: Record APK integrity and validation scope
+        env:
+          DEEN_SOURCE_SHA: ${{ github.sha }}
+          DEEN_SOURCE_BRANCH: ${{ github.ref_name }}
+          DEEN_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          cd tested-apk
+          sha256sum app-debug.apk > SHA256SUMS
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest = {
+              'commit': os.environ['DEEN_SOURCE_SHA'],
+              'branch': os.environ['DEEN_SOURCE_BRANCH'],
+              'workflow': os.environ['DEEN_RUN_URL'],
+              'versionCode': 1000000 + int(os.environ['GITHUB_RUN_NUMBER']),
+              'versionName': '0.2.0-v3.' + os.environ['GITHUB_RUN_NUMBER'],
+              'checks': ['Android unit tests', 'Android lint', 'Android API 35 instrumentation'],
+              'remaining': ['Separate web workflow results', 'Physical device acceptance', 'Independent religious review'],
+              'distribution': 'Debug test build; not a store release'
+          }
+          Path('validation.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          PY
+      - name: Preserve tested APK and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: deen-one-android-tested
+          path: tested-apk/
+          if-no-files-found: error
+          retention-days: 90
