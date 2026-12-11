@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 80 cartes, 8 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 100 cartes, 8 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : 254/254 tests Node locaux réussis, zéro test ignoré. Tests navigateur en cours.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -667,3 +667,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Cause aggravante : setup-gradle ne sauvegarde par défaut que les caches de la branche principale, alors que le projet travaille sur review/*. Documentation : https://github.com/gradle/actions/blob/main/docs/setup-gradle.md.
 - Correction : cache Gradle enregistré sur les push autorisés de branche, lecture seule sur pull_request ; le job émulateur attend le job Android pour bénéficier du cache. Compilation des deux APK avant démarrage émulateur, trois tentatives au maximum uniquement en cas de HTTP 429 (attente 15 puis 30 secondes). Les erreurs de compilation ordinaires ne sont pas relancées. La commande connectedDebugAndroidTest reste inchangée et s’exécute une seule fois.
 - Ce mécanisme ne masque ni panne durable du fournisseur ni erreur applicative. Aucun test désactivé. À valider dans la CI du prochain commit.
+
+### 11 décembre — V92, cent cartes et contrôle des passages
+- Stabilisation Gradle sauvegardée : dbde565. Quatre essais locaux du script avec commande simulée confirment réussite immédiate, arrêt sur erreur de compilation, récupération après 429 et arrêt après trois refus.
+- Vingt passages coraniques supplémentaires : total 100 cartes (40 coraniques, 60 issues des hadiths). Arabe et sources verrouillés, résumés originaux FR/EN/TR/DE/AR, contexte des prophètes, aides latines, favoris et lecture interne. Aucune répétition obligatoire inventée.
+- Les extraits sont conservés sans réécriture des mots arabes ; 28:16 et 71:28 sont coupés à la fin de la demande, le verset complet reste accessible. 23:97 mentionne sa continuation. Tous les liens et textes de contrôle : docs/duas-quran-sources.md et tests/fixtures/duas-quran-sources.json.
+- Cache V92, tests Node et CSP exécutés. CI et APK du dernier candidat à contrôler ; aucun changement des moteurs natifs. Prochaine étape : audios réels et contrôles navigateur. Objectif 200+ encore non atteint ; 99 noms, Qudsi, apprentissage et design à poursuivre sans remplir artificiellement le catalogue.

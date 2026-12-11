@@ -6,7 +6,7 @@ import {QURAN_DUAS} from '../duas-quran.mjs';
 import {DUA_REFS,DUA_LATIN,sanitizeDuaFavorites} from '../duas-preferences.mjs';
 const sources=JSON.parse(fs.readFileSync(new URL('./fixtures/duas-quran-sources.json',import.meta.url)));
 test('Quranic additions preserve the independently retrieved Arabic excerpts and source references',()=>{
- assert.ok(DUA_REFS.length>=80);
+ assert.ok(DUA_REFS.length>=100);
  for(const source of sources){
   const item=QURAN_DUAS.find(x=>x.ref===source.ref);assert.ok(item,source.ref);
   assert.equal(item.arabic,source.excerpt);assert.ok(source.fullVerse.includes(item.arabic));
