@@ -494,3 +494,17 @@ test('V113 four new source-checked prayers have stable references and five langu
  for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
  assert.ok(DUA_REFS.length>=220);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V114 five verified audio files retain exact matching and provenance',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const refs=["abudawud:873-majesty","tirmidhi:3401-wake","abudawud:775-opening","abudawud:874-between","abudawud:792-paradise"];
+ assert.equal(refs.length,5);assert.ok(Object.keys(DUA_RECORDINGS).length>=56);
+ for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48847415333);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+});
+
+test('V114 two independently sourced variants preserve earlier readings and all languages',()=>{
+ const expected=[["muslim:234b-testimony","muslim:234b","أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ"],["bukhari:3370-ibrahim","bukhari:3370","اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ"]];
+ for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
+ assert.ok(DUA_REFS.includes('muslim:234a-ablution'));assert.ok(DUA_REFS.includes('muslim:406a-salawat'));assert.ok(DUA_REFS.length>=222);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});

@@ -130,7 +130,7 @@ async function main(){
  await writeFile('dua-audio-candidates.json',JSON.stringify(report,null,2)+'\n');
  console.log('DUA_AUDIO_AUDIT_SUMMARY '+JSON.stringify({cardsCompared:cards.length,candidates:candidates.length,ambiguous:ambiguous.length,unmatched:unmatched.length,verified:verified.length,rejected:rejected.length,editorial:editorial.length}));
  for(const row of ambiguous)console.log('DUA_AUDIO_AMBIGUOUS '+JSON.stringify(row));
- for(const row of editorial.slice(0,20))console.log('DUA_EDITORIAL_CANDIDATE '+JSON.stringify(row));
+ for(const row of editorial.slice(0,45))console.log('DUA_EDITORIAL_CANDIDATE '+JSON.stringify(row));
  for(const row of verified)console.log('DUA_AUDIO_CANDIDATE '+JSON.stringify(row));
  for(const row of rejected)console.log('DUA_AUDIO_REJECTED '+JSON.stringify(row));
 }
