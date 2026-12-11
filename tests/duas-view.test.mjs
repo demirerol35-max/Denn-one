@@ -417,3 +417,43 @@ test('V106 twenty new source passages preserve Arabic, provenance, translations 
  for(const [ref,topic,source,arabic,grade,grader] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(item.arabic,arabic);assert.equal(item.grade??null,grade);assert.equal(item.grader??null,grader);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);assert.equal(sanitizeDuaFavorites(JSON.stringify([ref])),JSON.stringify([ref]));assert.equal(DAILY_DUAS.filter(x=>normalize(x.arabic)===normalize(arabic)).length,1);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);assert.ok(dailyDuaSourceLabel(item,lang).includes(source.split(':')[1]));}}
  assert.equal(expected.length,20);assert.ok(DUA_REFS.length>=211);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V107 catalogue audit: shared texts are explicit and new duplicates require review',()=>{
+ const normalize=s=>s.normalize('NFC').replace(/[\p{M}\p{P}\s\u0640]/gu,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+ const allowed=new Set(['bukhari:5376-meal|muslim:2018a-home','bukhari:6224-sneeze|muslim:2734a-meal']);
+ const pairs=new Set();
+ for(let i=0;i<DAILY_DUAS.length;i++)for(let j=i+1;j<DAILY_DUAS.length;j++){
+  const a=DAILY_DUAS[i],b=DAILY_DUAS[j];
+  if(normalize(a.arabic)===normalize(b.arabic)){
+   const key=[a.ref,b.ref].sort().join('|');assert.ok(allowed.has(key),'Unreviewed same-text cards: '+key);pairs.add(key);
+  }
+ }
+ assert.deepEqual([...pairs].sort(),[...allowed].sort());
+ assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+ assert.ok(DUA_REFS.length>=211);
+});
+
+test('V107 grades are not misrepresented by the generic hadith caption',()=>{
+ const source=fs.readFileSync(new URL('../duas-view.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes("hadith:tr('Hadith — extrait et résumé du sens','Hadith — excerpt and summary of meaning','Hadis — alıntı ve anlam özeti','Hadith — Auszug und sinngemäße Zusammenfassung','حديث — مقتطف وخلاصة المعنى')"));
+ assert.ok(!source.includes("hadith:tr('Hadith authentique — extrait et résumé du sens','Authentic hadith — excerpt and summary of meaning','Sahih hadis — alıntı ve anlam özeti','Authentischer Hadith — Auszug und sinngemäße Zusammenfassung','حديث صحيح — مقتطف وخلاصة المعنى')"));
+ const item=DAILY_DUAS.find(x=>x.ref==='tirmidhi:3501-witness');
+ assert.equal(item.grade,'hasan');
+ assert.match(dailyDuaSourceLabel(item,'tr'),/Hasen/);
+ assert.match(dailyDuaSourceLabel(item,'ar'),/حسن/);
+ assert.doesNotMatch(dailyDuaSourceLabel(item,'ar'),/صحيح/);
+});
+
+test('V107 audio inventory: every evidence record corresponds to an existing supported card',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const refs=Object.keys(DUA_RECORDINGS).sort();
+ assert.deepEqual(report.recordings.map(x=>x.ref).sort(),refs);
+ for(const row of report.recordings){
+  assert.ok(DUA_REFS.includes(row.ref),row.ref);
+  const item=[...DAILY_DUAS,...EXTRA_DUAS].find(x=>x.ref===row.ref);
+  if(item)assert.equal(matchedRecording(row.ref,item.arabic),DUA_RECORDINGS[row.ref]);
+  else assert.ok(['20:114','2:201','7:23','2:250','14:41'].includes(row.ref),row.ref);
+  assert.match(row.sha256,/^[a-f0-9]{64}$/);assert.equal(row.url,DUA_RECORDINGS[row.ref].url);
+ }
+});

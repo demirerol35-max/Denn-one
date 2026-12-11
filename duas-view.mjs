@@ -24,7 +24,7 @@ const extraLabels={
  openVerse:tr('Lire dans Deen One','Read in Deen One','Deen One’da oku','In Deen One lesen','اقرأ في Deen One'),
  openVerseNote:tr('Écoute possible dans le lecteur du Coran ; le verset complet peut dépasser cet extrait.','Listen using the Quran reader; the full verse may be longer than this excerpt.','Kur’an okuyucusunda dinlenebilir; ayetin tamamı bu alıntıdan uzun olabilir.','Im Koran-Player anhören; der vollständige Vers kann länger als dieser Auszug sein.','يمكن الاستماع في قارئ القرآن؛ قد تكون الآية الكاملة أطول من هذا المقطع.'),
  verseUnavailable:tr('Le lecteur du Coran est indisponible.','Quran reader unavailable.','Kur’an okuyucusu kullanılamıyor.','Koran-Player nicht verfügbar.','قارئ القرآن غير متاح.'),
- hadith:tr('Hadith authentique — extrait et résumé du sens','Authentic hadith — excerpt and summary of meaning','Sahih hadis — alıntı ve anlam özeti','Authentischer Hadith — Auszug und sinngemäße Zusammenfassung','حديث صحيح — مقتطف وخلاصة المعنى'),
+ hadith:tr('Hadith — extrait et résumé du sens','Hadith — excerpt and summary of meaning','Hadis — alıntı ve anlam özeti','Hadith — Auszug und sinngemäße Zusammenfassung','حديث — مقتطف وخلاصة المعنى'),
  instruction:tr('Formule conforme à l’enseignement du hadith','Formula based on the hadith’s instruction','Hadisin öğüdüne uygun ifade','Formel gemäß der Anweisung des Hadiths','صيغة موافقة لتوجيه الحديث'),
  hadithSource:tr('Consulter le hadith complet','Read the full hadith','Hadisin tamamını oku','Vollständigen Hadith lesen','قراءة الحديث كاملًا'),
  latin:tr('Afficher la phonétique','Show transliteration','Latin harfleriyle okunuş','Umschrift anzeigen','عرض الكتابة اللاتينية'),
