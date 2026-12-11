@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 105 cartes, 20 associations audio (V95, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 108 cartes, 20 associations audio (V96, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : dernier bilan local V93 257/257 tests Node réussis. Correctif navigateur 3e671a19 à valider en CI.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -718,3 +718,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 11 décembre — V95, reprise du catalogue
 - Correctif 3e671a1 : étapes npm test et npm run test:home réussies sur 48709270276 ; régression 48709270321 et récitation 48709270275 vertes. Android cfe1a05/48707418234 vert, artefact testé https://github.com/demirerol35-max/Denn-one/actions/runs/48707418234/artifacts/16485047015 (expiration 11 mars 2027). Test physique distinct.
 - Cinq textes arabes issus de sources relues le 11 décembre : https://sunnah.com/muslim:2717, https://sunnah.com/muslim:2724, https://sunnah.com/bukhari:6390, https://sunnah.com/bukhari:6376, https://sunnah.com/muslim:600. Titres, sens originaux et aides latines, cinq langues, thèmes existants. Muslim 600 est une louange approuvée, pas une obligation. Aucun audio ajouté, aucune fréquence inventée. 105 cartes, 20 associations audio. Cache V95 et test de sources. Pas de test local exécuté lors de cette reprise par connecteur ; CI à vérifier avant fusion.
+
+
+### 11 décembre — V96, trois invocations supplémentaires
+- V95 47ec2df : huit workflows réussis sur le même commit (Android 48709891205, Accueil 48709891174, régression 48709891202, récitation 48709891196, offline 48709891179, Mushaf navigateur 48709891223, éditions 48709891134, dépendances 48709891147). Les cinq passages arabes V95 ont été revérifiés sur les pages Sunnah.com.
+- Ajout des passages arabes originaux consultés sur https://sunnah.com/bukhari:6386 (bénédiction, extrait), https://sunnah.com/bukhari:6316 (lumière), https://sunnah.com/muslim:2706a (protection). Cinq langues, phonétique, sources et tests dédiés ; aucun audio nouveau ni répétition inventée. Les variantes déjà présentes n’ont pas été ajoutées pour gonfler le compteur. 108 cartes, 20 audios, cache V96. Tests locaux non exécutés via connecteur ; CI à confirmer. Aucune fusion.
