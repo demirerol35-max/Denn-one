@@ -15,8 +15,8 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +32,14 @@ jobs:
           curl --fail --silent --show-error --location --max-time 45 --output /dev/null 'https://esm.sh/@tilawa/core@1.0.0-rc.1/web?bundle'
       - name: Test audio candidate matching without network
         run: node --test tests/duas-audio-audit.test.mjs
+      - name: Install and verify MP3 decoding tools
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
       - name: Check up to 20 OpenDua audio candidates (not approved for playback)
         run: |
           command -v ffmpeg
