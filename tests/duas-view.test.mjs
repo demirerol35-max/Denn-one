@@ -1,4 +1,5 @@
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {DUA_TOPICS,EXTRA_DUAS,normalizeDua,matchesDua} from '../duas-view.mjs';
 test('the five existing invocation topics remain distinct',()=>{
@@ -313,4 +314,18 @@ test('V90 preserves seventy contextual cards and ten individually sourced additi
  for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]?.trim());assert.ok(item.meaning[lang]?.trim());assert.ok(DAILY_DUA_TOPICS[topic][lang])}
  const storage=memoryStorage();assert.deepEqual(toggleDuaFavorite(storage,ref),[ref]);}
  assert.ok(DUA_REFS.length>=70);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);assert.match(DAILY_DUAS.find(x=>x.ref==='bukhari:6398-mistakes').meaning.fr,/Extrait/);assert.match(DAILY_DUAS.find(x=>x.ref==='muslim:1373a-fruit').meaning.fr,/Extrait/);
+});
+
+test('all twenty audio mappings retain real-file decoding evidence and exact catalogue provenance',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ assert.ok(Object.keys(DUA_RECORDINGS).length>=20);
+ for(const [ref,recording] of Object.entries(DUA_RECORDINGS)){
+  const evidence=report.recordings.find(r=>r.ref===ref);assert.ok(evidence,ref);
+  assert.equal(evidence.url,recording.url);assert.equal(evidence.arabic,recording.arabic);
+  assert.equal(recording.source,'https://opendua.org/dua/'+evidence.slug);
+  assert.match(evidence.sha256,/^[a-f0-9]{64}$/);assert.ok(evidence.bytes>1000&&evidence.bytes<=MAX_DUA_AUDIO_BYTES);
+  assert.ok(evidence.seconds>0&&evidence.seconds<120);assert.equal(evidence.cors,'*');
+  assert.equal(evidence.decode,'ffmpeg full decode passed');assert.equal(evidence.listeningReview,'pending');
+ }
+ assert.equal(report.licenceId,'CC-BY-4.0');
 });

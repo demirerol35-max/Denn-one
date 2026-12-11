@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 100 cartes, 8 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 100 cartes, 20 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : 254/254 tests Node locaux réussis, zéro test ignoré. Tests navigateur en cours.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -677,3 +677,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 11 décembre — Extension du contrôle 429 au premier job Android
 - dbde565/48706389403 : le même refus Maven 429 s’est produit dans le premier job, avant le démarrage du job émulateur. Le préchargement avec relance bornée s’applique donc également avant les tests unitaires du premier job ; il compile les tests sans les exécuter. Les trois portes testDebugUnitTest, lintDebug et connectedDebugAndroidTest restent strictes et sans relance automatique.
 - Lot 100 cartes sauvegardé : f8ed6fc. Nouveau contrôle Android requis. Les refus fournisseurs persistants doivent rester des échecs visibles, pas être transformés en succès.
+
+### 11 décembre — V93, vingt enregistrements documentés et décodés
+- Douze correspondances nouvelles, toutes explicites, mot pour mot (hors signes/ponctuation) entre le texte arabe existant et l’étape de récitation OpenDua v0.0.5 : OD-030, 034, 035, 046, 108, 154, 182, 187, 192, 215, 260 et 263. Le contexte de chaque page fournisseur correspond à la carte retenue. Pas d’association automatique avec une variante de texte.
+- Les 20 MP3 (8 existants + 12 nouveaux) ont réellement été téléchargés et entièrement décodés avec FFmpeg sans erreur. 3 089 920 octets au total, chaque fichier sous 2 Mio. HTTP audio/mpeg, CORS autorisant l’origine de l’application, durées et SHA-256 enregistrés dans docs/duas-audio-verification.json. Cela confirme l’intégrité technique, pas une écoute humaine certifiée de la prononciation : revue indépendante et recette S25 Ultra encore nécessaires.
+- Licence relue : https://opendua.org/licence/audio, CC BY 4.0, crédit Muhammad Jumah affiché. Lecture/téléchargement restent volontaires ; aucune requête audio avant action, coexistence audio existante et suppression individuelle conservées. Pas de modification Media3/Bluetooth/Tilawa/microphone.
+- Cache V93, tests de concordance étendus au registre entier et contrôle des preuves. CI finale à suivre ; aucun APK déclaré validé tant que tous les tests Android ne sont pas verts. Correctif 429 étendu au premier job : cc4fbca.
