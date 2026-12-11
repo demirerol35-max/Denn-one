@@ -350,3 +350,10 @@ test('V97 sleep, rising from bowing and oppressed believers cards retain all lan
  for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
  assert.ok(DUA_REFS.length>=111);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V98 salawat, funeral and heart purification cards retain provenance and localized context',()=>{
+ const expected=[["muslim:406a-salawat","inprayer","muslim:406a"],["muslim:963a-deceased","inprayer","muslim:963a"],["muslim:920a-grave","family","muslim:920a"],["bukhari:6368-heart","forgiveness","bukhari:6368"]];
+ for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ assert.ok(DUA_REFS.length>=115);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
