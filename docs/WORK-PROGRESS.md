@@ -5,7 +5,7 @@
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
 - État : 100 cartes, 20 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
-- Contrôles de base : 254/254 tests Node locaux réussis, zéro test ignoré. Tests navigateur en cours.
+- Contrôles de base : dernier bilan local V93 257/257 tests Node réussis. Correctif navigateur 3e671a19 à valider en CI.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -707,3 +707,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - `docs/RELIGIOUS-CONTENT-NEXT.md` rassemble les limites précises, les sources consultées pour les 99 noms, les Qudsi et le parcours de prière, ainsi que les choix de design déjà approuvés. Ne pas présenter ces rubriques comme développées.
 - Point à préserver : Bukhari 7392 ne donne pas une liste ; la transmission énumérée Tirmidhi 3507 est marquée Da’if (Darussalam) sur la source consultée. Construire des fiches sourcées individuellement, sans transformer une liste pédagogique en attribution prophétique certaine.
 - Candidat fonctionnel Web f3933b8 : six portes déjà vertes au contrôle, Accueil et Android en cours. cfe1a05 ajoute uniquement l’archivage APK testé ; résultats à consigner dès achèvement.
+
+
+### 11 décembre — Reprise hors Work, correctif navigateur
+- Tête vérifiée à la reprise : 09968f7. Régression 48707742979 verte ; Android cfe1a05/48707418234 vert ; sur f3933b8 les sept portes hors Accueil sont vertes (dont Android). Accueil 48707303613 : validation Node verte, navigateur 39/91 réussis, 52 échecs avec `ReferenceError: exports is not defined in ES module scope` au chargement dynamique des modules Duas depuis les tests CJS.
+- Correctif 3e671a19 : remplacement des 12 imports dynamiques côté Node des modules Duas par require(ESM), déjà utilisé à la collecte des tests et pris en charge par Node 22. Imports exécutés dans le navigateur inchangés. Aucun scénario ni assertion supprimé, Ubuntu 24.04 conservé. Le correctif reste à confirmer par la nouvelle CI ; pas de fusion.
+- Catalogue inchangé : 100 cartes, 20 audios, 257 tests Node réussis au dernier bilan local V93. Suite : vérifier les 91 scénarios Accueil puis reprendre les lots sourcés. Recette sur S25 Ultra distincte.
