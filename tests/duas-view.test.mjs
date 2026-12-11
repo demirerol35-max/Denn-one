@@ -537,3 +537,18 @@ test('V116 source-checked additions retain precise context and all languages',()
  for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
  assert.ok(DUA_REFS.length>=230);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V117 two verified recordings retain matching texts and CI evidence',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const refs=["bukhari:5674-mercy","muslim:2730a-distress"];
+ assert.equal(refs.length,2);assert.ok(Object.keys(DUA_RECORDINGS).length>=65);
+ for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48867801839);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+});
+
+
+test('V117 sourced prayers preserve reference, wording, context and all languages',()=>{
+ const expected=[["bukhari:846-rainthanks","bukhari:846","مُطِرْنَا بِفَضْلِ اللَّهِ وَرَحْمَتِهِ"],["bukhari:1014-rain","bukhari:1014","اللَّهُمَّ أَغِثْنَا اللَّهُمَّ أَغِثْنَا اللَّهُمَّ أَغِثْنَا"],["bukhari:1014-heavy","bukhari:1014","اللَّهُمَّ حَوَالَيْنَا وَلاَ عَلَيْنَا اللَّهُمَّ عَلَى الآكَامِ وَالظِّرَابِ وَبُطُونِ الأَوْدِيَةِ وَمَنَابِتِ الشَّجَرِ"],["muslim:1151a-fasting","muslim:1151a","إِنِّي صَائِمٌ إِنِّي صَائِمٌ"],["abudawud:5125-love","abudawud:5125","أَحَبَّكَ الَّذِي أَحْبَبْتَنِي لَهُ"]];
+ for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
+ assert.ok(DUA_REFS.length>=235);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});

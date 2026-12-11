@@ -65,7 +65,9 @@ export const DUA_RECORDINGS=Object.freeze({
  "bukhari:6324-sleep":recording("OD-105","before-sleeping-7","بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا"),
  "bukhari:4563-reliance":recording("OD-128","when-you-meet-an-adversary-or-a-powerful-ruler-3","حَسْبُنا اللَّهُ وَنِعْمَ الْوَكِيلُ"),
  "muslim:3005-protection":recording("OD-132","if-you-fear-people-may-harm-you","اللَّهُمَّ اكْفِنِيهِمْ بِمَا شِئْتَ"),
- "muslim:2664-decree":recording("OD-144","when-something-you-dislike-happens-or-for-when-you-fail-to-achieve","قَدَرُ اللَّهُ وَمَا شَاءَ فَعَلَ")
+ "muslim:2664-decree":recording("OD-144","when-something-you-dislike-happens-or-for-when-you-fail-to-achieve","قَدَرُ اللَّهُ وَمَا شَاءَ فَعَلَ"),
+ "bukhari:5674-mercy":recording("OD-150","terminally-ill-1","اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَأَلْحِقْنِي بِالرَّفِيقِ الْأَعْلَى"),
+ "muslim:2730a-distress":recording("OD-122","anguish-1","لاَ إِلَهَ إِلاَّ اللَّهُ الْعَظِيمُ الْحَلِيمُ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ السَّمَوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.
