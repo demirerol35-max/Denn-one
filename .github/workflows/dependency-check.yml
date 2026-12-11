@@ -8,13 +8,15 @@ on:
       - 'account.js'
       - 'vision.html'
       - 'service-worker.js'
+      - 'scripts/audit-dua-audio.mjs'
+      - 'tests/duas-audio-audit.test.mjs'
       - '.github/workflows/dependency-check.yml'
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,3 +30,17 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --max-time 45 --output /dev/null 'https://esm.sh/@supabase/supabase-js@2.119.2'
           curl --fail --silent --show-error --location --max-time 45 --output /dev/null 'https://esm.sh/@tilawa/core@1.0.0-rc.1/web?bundle'
+      - name: Test audio candidate matching without network
+        run: node --test tests/duas-audio-audit.test.mjs
+      - name: Check up to 20 OpenDua audio candidates (not approved for playback)
+        run: |
+          command -v ffmpeg
+          command -v ffprobe
+          node scripts/audit-dua-audio.mjs 20
+      - name: Save audio candidate report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dua-audio-candidates
+          path: dua-audio-candidates.json
+          if-no-files-found: error
+          retention-days: 14

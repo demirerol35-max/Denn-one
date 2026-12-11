@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {findCandidates} from '../scripts/audit-dua-audio.mjs';
+const a='رَبِّ اغْفِرْ لِي', b='رَبِّ ارْحَمْنِي';
+const url='https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3';
+const make=(arabic=a,options={})=>({id:'entry-000001',slug:'test-entry',variations:[{steps:[{type:'recitation',items:[{dua:{arabic,...(options.placeholder?{placeholders:[{}]}:{})},...(options.times?{times:options.times}:{})},...(options.multiple?[{dua:{arabic:b}}]:[])],recordings:[{url:options.url??url,reciterId:options.reciter??'reciter-0001',durationSeconds:5}]}]}]});
+const catalogue=(entries)=>({dataVersion:'0.0.5',defaultReciterId:'reciter-0001',entries});
+const cards=[{ref:'a',arabic:a},{ref:'b',arabic:b}];
+test('audio candidates use the app strict normalization and reject partial matches',()=>{
+ const r=findCandidates(catalogue([make('رب اغفر لي')]),cards);
+ assert.equal(r.candidates.length,1);assert.equal(r.candidates[0].ref,'a');assert.deepEqual(r.unmatched,['b']);
+ assert.equal(findCandidates(catalogue([make(a+' '+b)]),cards).candidates.length,0);
+ assert.equal(findCandidates(catalogue([make()]),cards,{a:{}}).candidates.length,0);
+});
+test('audio audit rejects unsafe, multi-item, placeholder and repeated steps',()=>{
+ for(const option of [{url:'https://evil.example/OD-001.mp3'},{url:'https://audio.opendua.org/hisn/v0.0.2/OD-001.mp3'},{reciter:'unknown'},{multiple:true},{placeholder:true},{times:3}]){
+  assert.equal(findCandidates(catalogue([make(a,option)]),cards).candidates.length,0);
+ }
+ assert.throws(()=>findCandidates({...catalogue([]),dataVersion:'latest'},cards));
+});
+test('ambiguous exact audio matches require manual selection',()=>{
+ const r=findCandidates(catalogue([make(),make(a,{url:url.replace('001','002')})]),cards);
+ assert.equal(r.candidates.length,0);assert.equal(r.ambiguous[0].ref,'a');
+});
