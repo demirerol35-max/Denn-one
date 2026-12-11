@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 115 cartes, 20 associations audio (V98, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 119 cartes, 20 associations audio (V99, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : dernier bilan local V93 257/257 tests Node réussis. Correctif navigateur 3e671a19 à valider en CI.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -733,3 +733,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 11 décembre — V98, salawat, défunts et purification du cœur
 - V97 bb2153c : huit workflows verts sur le même commit (Android 48713404186, Accueil 48713404231, régression 48713404187, récitation 48713404184, offline 48713404237, Mushaf navigateur 48713404246, éditions 48713404286, dépendances 48713404320).
 - Quatre nouvelles cartes, sources arabes effectivement consultées : https://sunnah.com/muslim:406a (salawat), https://sunnah.com/muslim:963a (début de l'invocation funéraire), https://sunnah.com/muslim:920a (extrait de la prière pour Abu Salama), https://sunnah.com/bukhari:6368 (extrait final sur la purification). Les extraits et pronoms masculins du récit sont explicités, autres formulations de salawat reconnues. Cinq langues, phonétique, cache V98, tests dédiés. 115 cartes, 20 associations audio, aucune fréquence ni audio ajouté. Aucun test local exécuté via connecteur. CI à confirmer, relecture religieuse indépendante encore nécessaire. Aucune fusion.
+
+
+### 11 décembre — V99, dhikr et récitations de prière nocturne
+- V98 aae2be5 : huit workflows verts sur le même commit (Android 48715259979, Accueil 48715259966, régression 48715259965, récitation 48715259922, offline 48715259915, Mushaf navigateur 48715259919, éditions 48715259850, dépendances 48715259848).
+- Quatre cartes : textes arabes comparés aux pages https://sunnah.com/muslim:2696 (premier dhikr), https://sunnah.com/muslim:771a (deux formules distinctes, rukūʿ et sujūd), https://sunnah.com/bukhari:6335 (court extrait). Les contextes sont explicités, sans obligation ni répétition inventée. Les variantes de détresse déjà couvertes n'ont pas été ajoutées. 119 cartes, 20 audios, cinq langues, phonétique, cache V99 et tests dédiés. Relecture religieuse indépendante à prévoir. Pas de test local exécuté via connecteur. CI à vérifier, pas de fusion.

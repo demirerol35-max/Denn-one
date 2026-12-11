@@ -357,3 +357,10 @@ test('V98 salawat, funeral and heart purification cards retain provenance and lo
  for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
  assert.ok(DUA_REFS.length>=115);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V99 distinct praise and prayer formulas retain source identifiers and all languages',()=>{
+ const expected=[["muslim:2696-glorification","faith","muslim:2696"],["muslim:771a-ruku","inprayer","muslim:771a"],["muslim:771a-sujud","inprayer","muslim:771a"],["bukhari:6335-mercy","everyday","bukhari:6335"]];
+ for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ assert.ok(DUA_REFS.length>=119);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
