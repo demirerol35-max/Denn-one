@@ -4,7 +4,7 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109.",
   "recordings": [
     {
       "ref": "2:201",
@@ -48,6 +48,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48836920429,
       "technicalJob": 150166092395
+    },
+    {
+      "ref": "abudawud:1525-distress",
+      "entryId": "entry-000125",
+      "slug": "anguish-4",
+      "arabic": "اللَّهُ اللَّهُ رَبِّي لاَ أُشْرِكُ بِهِ شَيْئاً",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-125.mp3",
+      "expectedSeconds": 9,
+      "bytes": 93752,
+      "sha256": "46348f230a394645ec360fd2d8ef4e3f8de4a4cde6a3a011d8a2c12eed5106ef",
+      "seconds": 9.336,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48839223109,
+      "technicalJob": 150174281800
     },
     {
       "ref": "abudawud:1537-danger",
@@ -150,6 +167,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48836920429,
       "technicalJob": 150166092395
+    },
+    {
+      "ref": "abudawud:5090-distress",
+      "entryId": "entry-000123",
+      "slug": "anguish-2",
+      "arabic": "اللَّهُمَّ رَحْمَتَكَ أَرْجُو، فَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لاَ إِلَهَ إِلاَّ أَنْتَ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-123.mp3",
+      "expectedSeconds": 20,
+      "bytes": 199352,
+      "sha256": "17d506b7c6e46a7a781f6fe8fdeeeebf6d3ce1171e4091ab46095fce2f880743",
+      "seconds": 19.896,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48839223109,
+      "technicalJob": 150174281800
     },
     {
       "ref": "bukhari:141-spouses",

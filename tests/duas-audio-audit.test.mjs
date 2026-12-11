@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findCandidates} from '../scripts/audit-dua-audio.mjs';
+import {findCandidates,findEditorialCandidates} from '../scripts/audit-dua-audio.mjs';
 const a='رَبِّ اغْفِرْ لِي', b='رَبِّ ارْحَمْنِي';
 const url='https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3';
 const make=(arabic=a,options={})=>({id:'entry-000001',slug:'test-entry',variations:[{steps:[{type:'recitation',items:[{dua:{arabic,...(options.placeholder?{placeholders:[{}]}:{})},...(options.times?{times:options.times}:{})},...(options.multiple?[{dua:{arabic:b}}]:[])],recordings:[{url:options.url??url,reciterId:options.reciter??'reciter-0001',durationSeconds:5}]}]}]});
@@ -27,4 +27,20 @@ test('ambiguous exact audio matches require manual selection',()=>{
 test('truncated catalogue wording is excluded even when normalization would match',()=>{
  assert.equal(findCandidates(catalogue([make(a+'...')]),cards).candidates.length,0);
  assert.equal(findCandidates(catalogue([make(a+'…')]),cards).candidates.length,0);
+});
+
+
+test('editorial shortlist excludes existing, incomplete or multi-step entries and remains review-only',()=>{
+ const full=(arabic=b,options={})=>({...make(arabic,options),type:'invocation',collectionId:'hisn-al-muslim',sourceReference:'12'});
+ const good=full();
+ const r=findEditorialCandidates(catalogue([full(a),good]),[{ref:'a',arabic:a}]);
+ assert.equal(r.length,1);assert.equal(r[0].status,'editorial-review-required');assert.equal(r[0].arabic,b);
+ assert.equal(findEditorialCandidates(catalogue([full(b,{multiple:true}),full(b+'...'),full(b,{times:3}),full(b,{placeholder:true})]),[]).length,0);
+ assert.equal(findEditorialCandidates(catalogue([{...good,sourceReference:''}]),[]).length,0);
+ assert.equal(findEditorialCandidates(catalogue([good,good]),[]).length,1);
+ assert.equal(findEditorialCandidates(catalogue([good]),[],{old:{url}}).length,0);
+});
+test('ambiguous matches expose all source options without auto-selecting',()=>{
+ const r=findCandidates(catalogue([make(),make(a,{url:url.replace('001','002')})]),cards);
+ assert.equal(r.candidates.length,0);assert.equal(r.ambiguous[0].options.length,2);
 });

@@ -466,3 +466,10 @@ test('V110 manually selected audio candidates preserve exact text and CI evidenc
  for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48836920429);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
  assert.equal(duaRecording('abudawud:4023-clothing'),null);
 });
+
+
+test('V111 two additional distress recordings have exact matching texts and traceable evidence',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ for(const ref of ["abudawud:1525-distress","abudawud:5090-distress"]){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48839223109);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+ assert.ok(Object.keys(DUA_RECORDINGS).length>=41);
+});
