@@ -329,3 +329,10 @@ test('all twenty audio mappings retain real-file decoding evidence and exact cat
  }
  assert.equal(report.licenceId,'CC-BY-4.0');
 });
+
+
+test('V95 five additional hadith invocations retain their sources and all languages',()=>{
+ const expected=[["muslim:2717-trust","faith","muslim:2717"],["muslim:2724-victory","faith","muslim:2724"],["bukhari:6390-refuge","protection","bukhari:6390"],["bukhari:6376-trials","protection","bukhari:6376"],["muslim:600-praise","inprayer","muslim:600"]];
+ for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ assert.ok(DUA_REFS.length>=105);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});

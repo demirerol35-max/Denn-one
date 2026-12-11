@@ -4,7 +4,7 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 100 cartes, 20 associations audio. Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
+- État : 105 cartes, 20 associations audio (V95, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
 - Contrôles de base : dernier bilan local V93 257/257 tests Node réussis. Correctif navigateur 3e671a19 à valider en CI.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
@@ -713,3 +713,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Tête vérifiée à la reprise : 09968f7. Régression 48707742979 verte ; Android cfe1a05/48707418234 vert ; sur f3933b8 les sept portes hors Accueil sont vertes (dont Android). Accueil 48707303613 : validation Node verte, navigateur 39/91 réussis, 52 échecs avec `ReferenceError: exports is not defined in ES module scope` au chargement dynamique des modules Duas depuis les tests CJS.
 - Correctif 3e671a19 : remplacement des 12 imports dynamiques côté Node des modules Duas par require(ESM), déjà utilisé à la collecte des tests et pris en charge par Node 22. Imports exécutés dans le navigateur inchangés. Aucun scénario ni assertion supprimé, Ubuntu 24.04 conservé. Le correctif reste à confirmer par la nouvelle CI ; pas de fusion.
 - Catalogue inchangé : 100 cartes, 20 audios, 257 tests Node réussis au dernier bilan local V93. Suite : vérifier les 91 scénarios Accueil puis reprendre les lots sourcés. Recette sur S25 Ultra distincte.
+
+
+### 11 décembre — V95, reprise du catalogue
+- Correctif 3e671a1 : étapes npm test et npm run test:home réussies sur 48709270276 ; régression 48709270321 et récitation 48709270275 vertes. Android cfe1a05/48707418234 vert, artefact testé https://github.com/demirerol35-max/Denn-one/actions/runs/48707418234/artifacts/16485047015 (expiration 11 mars 2027). Test physique distinct.
+- Cinq textes arabes issus de sources relues le 11 décembre : https://sunnah.com/muslim:2717, https://sunnah.com/muslim:2724, https://sunnah.com/bukhari:6390, https://sunnah.com/bukhari:6376, https://sunnah.com/muslim:600. Titres, sens originaux et aides latines, cinq langues, thèmes existants. Muslim 600 est une louange approuvée, pas une obligation. Aucun audio ajouté, aucune fréquence inventée. 105 cartes, 20 associations audio. Cache V95 et test de sources. Pas de test local exécuté lors de cette reprise par connecteur ; CI à vérifier avant fusion.
