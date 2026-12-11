@@ -5,7 +5,7 @@ set -euo pipefail
 build_log=$(mktemp)
 trap 'rm -f "$build_log"' EXIT
 for attempt in 1 2 3; do
-  if gradle --no-daemon --console=plain :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$build_log"; then
+  if gradle --no-daemon --console=plain :app:assembleDebug :app:assembleDebugAndroidTest :app:compileDebugUnitTestKotlin 2>&1 | tee "$build_log"; then
     exit 0
   else
     build_status=$?
