@@ -4,7 +4,7 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150.",
   "recordings": [
     {
       "ref": "2:201",
@@ -150,6 +150,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48836920429,
       "technicalJob": 150166092395
+    },
+    {
+      "ref": "abudawud:4020-wearwell",
+      "entryId": "entry-000007",
+      "slug": "someone-who-has-put-on-new-clothes-1",
+      "arabic": "تُبْلِي وَيُخْلِفُ اللَّهُ تَعَالَى",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-007.mp3",
+      "expectedSeconds": 5,
+      "bytes": 48872,
+      "sha256": "21f0d3c25494ab354b5b8662043043a36133f68ab184fcb3f6c7a2755452a381",
+      "seconds": 4.848,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48857361150,
+      "technicalJob": 150238632268
     },
     {
       "ref": "abudawud:4859-gathering",
@@ -322,6 +339,23 @@
       "technicalJob": 150230330138
     },
     {
+      "ref": "bukhari:4563-reliance",
+      "entryId": "entry-000128",
+      "slug": "when-you-meet-an-adversary-or-a-powerful-ruler-3",
+      "arabic": "حَسْبُنا اللَّهُ وَنِعْمَ الْوَكِيلُ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-128.mp3",
+      "expectedSeconds": 4,
+      "bytes": 41672,
+      "sha256": "0f6b91e6e56c61a4bd8893197a75abf58d85813568ebc9ea9aa120380441d398",
+      "seconds": 4.128,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48857361150,
+      "technicalJob": 150238632268
+    },
+    {
       "ref": "bukhari:5376-meal",
       "entryId": "entry-000178",
       "slug": "before-eating-1",
@@ -421,6 +455,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48844906487,
       "technicalJob": 150194514106
+    },
+    {
+      "ref": "bukhari:6324-sleep",
+      "entryId": "entry-000105",
+      "slug": "before-sleeping-7",
+      "arabic": "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-105.mp3",
+      "expectedSeconds": 6,
+      "bytes": 57992,
+      "sha256": "c4e2e6ea1b19cea62178832d40357bf6839a00a8b08b601b273de88e898ea43f",
+      "seconds": 5.76,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48857361150,
+      "technicalJob": 150238632268
     },
     {
       "ref": "bukhari:6325-wake",
@@ -562,6 +613,23 @@
       "technicalJob": 150230330138
     },
     {
+      "ref": "muslim:2664-decree",
+      "entryId": "entry-000144",
+      "slug": "when-something-you-dislike-happens-or-for-when-you-fail-to-achieve",
+      "arabic": "قَدَرُ اللَّهُ وَمَا شَاءَ فَعَلَ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-144.mp3",
+      "expectedSeconds": 4,
+      "bytes": 45512,
+      "sha256": "02d68f0ecf54cb1ac9df377679683a6c1238c59215ee79ae2931c367f55d41fb",
+      "seconds": 4.512,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48857361150,
+      "technicalJob": 150238632268
+    },
+    {
       "ref": "muslim:2691-praise",
       "slug": "excellence-of-remembering-allah-1",
       "arabic": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
@@ -697,6 +765,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48844906487,
       "technicalJob": 150194514106
+    },
+    {
+      "ref": "muslim:3005-protection",
+      "entryId": "entry-000132",
+      "slug": "if-you-fear-people-may-harm-you",
+      "arabic": "اللَّهُمَّ اكْفِنِيهِمْ بِمَا شِئْتَ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-132.mp3",
+      "expectedSeconds": 6,
+      "bytes": 59912,
+      "sha256": "c0988e6f6e219e54dc2f4011c579650f94e16bd6215c330ffe1563a75604619c",
+      "seconds": 5.952,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48857361150,
+      "technicalJob": 150238632268
     },
     {
       "ref": "muslim:402a-tashahhud",

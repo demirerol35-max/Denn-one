@@ -522,3 +522,18 @@ test('V115 five source-checked cards preserve wording, contexts and five languag
  for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
  assert.match(DAILY_DUAS.find(x=>x.ref==='abudawud:4020-wearwell').meaning.fr,/Compagnons/);assert.ok(DUA_REFS.includes('bukhari:6325-sleep'));assert.ok(DUA_REFS.length>=227);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V116 five recordings retain exact text and CI evidence',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const refs=["abudawud:4020-wearwell","bukhari:6324-sleep","bukhari:4563-reliance","muslim:3005-protection","muslim:2664-decree"];
+ assert.equal(refs.length,5);assert.ok(Object.keys(DUA_RECORDINGS).length>=63);
+ for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48857361150);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+});
+
+
+test('V116 source-checked additions retain precise context and all languages',()=>{
+ const expected=[["bukhari:5674-mercy","bukhari:5674","اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي وَأَلْحِقْنِي بِالرَّفِيقِ الأَعْلَى"],["muslim:2730a-distress","muslim:2730a","لاَ إِلَهَ إِلاَّ اللَّهُ الْعَظِيمُ الْحَلِيمُ لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ السَّمَوَاتِ وَرَبُّ الأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ"],["abudawud:1427-refuge","abudawud:1427","اللَّهُمَّ إِنِّي أَعُوذُ بِرِضَاكَ مِنْ سَخَطِكَ وَبِمُعَافَاتِكَ مِنْ عُقُوبَتِكَ وَأَعُوذُ بِكَ مِنْكَ لاَ أُحْصِي ثَنَاءً عَلَيْكَ أَنْتَ كَمَا أَثْنَيْتَ عَلَى نَفْسِكَ"]];
+ for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
+ assert.ok(DUA_REFS.length>=230);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});

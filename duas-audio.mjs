@@ -60,7 +60,12 @@ export const DUA_RECORDINGS=Object.freeze({
  "abudawud:874-between":recording("OD-048","sitting-between-two-prostrations-1","رَبِّ اغْفِرْ لِي، رَبِّ اغْفِرْ لِي"),
  "abudawud:792-paradise":recording("OD-061","after-the-final-tash-ahhud-and-before-ending-the-prayer-7","اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ"),
  "muslim:234b-testimony":recording("OD-013","completing-ablution-1","أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسُولُهُ.."),
- "bukhari:3370-ibrahim":recording("OD-053","recite-blessings-on-the-prophet-after-the-tashahhud-1","اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيتَ عَلَى إِبْرَاهِيمَ، وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ")
+ "bukhari:3370-ibrahim":recording("OD-053","recite-blessings-on-the-prophet-after-the-tashahhud-1","اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيتَ عَلَى إِبْرَاهِيمَ، وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ"),
+ "abudawud:4020-wearwell":recording("OD-007","someone-who-has-put-on-new-clothes-1","تُبْلِي وَيُخْلِفُ اللَّهُ تَعَالَى"),
+ "bukhari:6324-sleep":recording("OD-105","before-sleeping-7","بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا"),
+ "bukhari:4563-reliance":recording("OD-128","when-you-meet-an-adversary-or-a-powerful-ruler-3","حَسْبُنا اللَّهُ وَنِعْمَ الْوَكِيلُ"),
+ "muslim:3005-protection":recording("OD-132","if-you-fear-people-may-harm-you","اللَّهُمَّ اكْفِنِيهِمْ بِمَا شِئْتَ"),
+ "muslim:2664-decree":recording("OD-144","when-something-you-dislike-happens-or-for-when-you-fail-to-achieve","قَدَرُ اللَّهُ وَمَا شَاءَ فَعَلَ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.
