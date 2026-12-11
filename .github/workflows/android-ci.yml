@@ -4,21 +4,31 @@ on:
   push:
     paths:
       - 'android/**'
-      - 'vision.html'
-      - 'quran-*.mjs'
-      - 'quran-reader.css'
-      - 'service-worker.js'
-      - 'android-reminders.js'
+      # Keep CI aligned with every asset packaged by bundleWebShell.
+      - '*.html'
+      - '*.mjs'
+      - '*.js'
+      - '*.css'
+      - '*.svg'
+      - '*.webmanifest'
+      - 'data/*.json'
+      - 'privacy/*.mjs'
+      - 'vendor/supabase/supabase.mjs'
       - 'scripts/check-prayer-week.mjs'
       - '.github/workflows/android-ci.yml'
   pull_request:
     paths:
       - 'android/**'
-      - 'vision.html'
-      - 'quran-*.mjs'
-      - 'quran-reader.css'
-      - 'service-worker.js'
-      - 'android-reminders.js'
+      # Keep CI aligned with every asset packaged by bundleWebShell.
+      - '*.html'
+      - '*.mjs'
+      - '*.js'
+      - '*.css'
+      - '*.svg'
+      - '*.webmanifest'
+      - 'data/*.json'
+      - 'privacy/*.mjs'
+      - 'vendor/supabase/supabase.mjs'
       - 'scripts/check-prayer-week.mjs'
       - '.github/workflows/android-ci.yml'
   workflow_dispatch:

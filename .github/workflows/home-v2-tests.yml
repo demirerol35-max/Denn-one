@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'duas-*.mjs'
+      - 'duas.css'
       - 'quran-player-ui.mjs'
       - 'home-*.mjs'
       - 'home-*.css'
@@ -20,6 +22,8 @@ on:
   pull_request:
     paths:
       - 'android/**'
+      - 'duas-*.mjs'
+      - 'duas.css'
       - 'quran-player-ui.mjs'
       - 'home-*.mjs'
       - 'home-*.css'
