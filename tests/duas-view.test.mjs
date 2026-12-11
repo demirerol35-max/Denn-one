@@ -371,3 +371,10 @@ test('V100 rain, character, beneficial knowledge and pre-salam cards retain Arab
  for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);assert.match(item.arabic,/\p{Script=Arabic}/u);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
  assert.ok(DUA_REFS.length>=123);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V101 family, graveyard, pilgrimage and sick visit cards retain their references and five languages',()=>{
+ const expected=[["bukhari:6344-blessing","family","bukhari:6344"],["muslim:975-graveyard","everyday","muslim:975"],["muslim:1184a-talbiyah","travel","muslim:1184a"],["bukhari:5656-sickvisit","health","bukhari:5656"]];
+ for(const [ref,topic,source] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.topic,topic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);assert.match(item.arabic,/\p{Script=Arabic}/u);for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}}
+ assert.ok(DUA_REFS.length>=127);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
