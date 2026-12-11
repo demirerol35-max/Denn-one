@@ -22,3 +22,9 @@ test('ambiguous exact audio matches require manual selection',()=>{
  const r=findCandidates(catalogue([make(),make(a,{url:url.replace('001','002')})]),cards);
  assert.equal(r.candidates.length,0);assert.equal(r.ambiguous[0].ref,'a');
 });
+
+
+test('truncated catalogue wording is excluded even when normalization would match',()=>{
+ assert.equal(findCandidates(catalogue([make(a+'...')]),cards).candidates.length,0);
+ assert.equal(findCandidates(catalogue([make(a+'…')]),cards).candidates.length,0);
+});

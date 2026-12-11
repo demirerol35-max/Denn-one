@@ -301,7 +301,7 @@ test('V88 ten contextual entries preserve source identifiers and all five langua
 
 test('every audio remains an explicit catalogue reference with the licensed provider and exact text',()=>{
  for(const [ref,recording] of Object.entries(DUA_RECORDINGS)){
- assert.ok(DUA_REFS.includes(ref));assert.match(recording.url,/^https:\/\/audio\.opendua\.org\/hisn\/v0\.0\.3\/OD-\d{3}\.mp3$/);assert.match(recording.source,/^https:\/\/opendua\.org\/dua\/[a-z0-9-]+$/);assert.equal(recording.license,'https://opendua.org/licence/audio');assert.equal(recording.credit,'Recitation by Muhammad Jumah for OpenDua.');
+ assert.ok(DUA_REFS.includes(ref));assert.match(recording.url,/^https:\/\/audio\.opendua\.org\/hisn\/v0\.0\.3\/OD-\d{3}(?:-\d+)?\.mp3$/);assert.match(recording.source,/^https:\/\/opendua\.org\/dua\/[a-z0-9-]+$/);assert.equal(recording.license,'https://opendua.org/licence/audio');assert.equal(recording.credit,'Recitation by Muhammad Jumah for OpenDua.');
  const item=[...DAILY_DUAS,...EXTRA_DUAS].find(x=>x.ref===ref);if(item)assert.equal(matchedRecording(ref,item.arabic),recording);else assert.ok(['20:114','2:201','7:23','2:250','14:41'].includes(ref));
  assert.equal(matchedRecording(ref,recording.arabic+' الله'),null);
  }
@@ -456,4 +456,13 @@ test('V107 audio inventory: every evidence record corresponds to an existing sup
   else assert.ok(['20:114','2:201','7:23','2:250','14:41'].includes(row.ref),row.ref);
   assert.match(row.sha256,/^[a-f0-9]{64}$/);assert.equal(row.url,DUA_RECORDINGS[row.ref].url);
  }
+});
+
+
+test('V110 manually selected audio candidates preserve exact text and CI evidence',()=>{
+ const refs=["bukhari:6224-mercy","muslim:899b-wind","muslim:2696-glorification","muslim:771a-sujud","muslim:771a-beforetaslim","muslim:1184a-talbiyah","bukhari:5656-sickvisit","abudawud:1522-worship","abudawud:5068-morning","abudawud:2130-marriage","abudawud:2357-iftar","abudawud:4020-newclothes","abudawud:5045-resurrection","tirmidhi:3443-farewell","tirmidhi:3563-lawful","tirmidhi:3475-oneness","abudawud:1537-danger","tirmidhi:2035-thanks","muslim:402a-tashahhud"];
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ assert.equal(refs.length,19);assert.ok(Object.keys(DUA_RECORDINGS).length>=39);
+ for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48836920429);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+ assert.equal(duaRecording('abudawud:4023-clothing'),null);
 });

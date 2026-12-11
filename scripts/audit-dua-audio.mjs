@@ -20,7 +20,7 @@ export function findCandidates(catalogue,cards,approved={}){
   for(const variation of entry.variations??[])for(const step of variation.steps??[]){
    if(step.type!=='recitation'||step.items?.length!==1)continue;
    const item=step.items[0],arabic=item.dua?.arabic;
-   if(typeof arabic!=='string'||item.dua.placeholders?.length||item.times>1)continue;
+   if(typeof arabic!=='string'||item.dua.placeholders?.length||item.times>1||/\.{3}|…/.test(arabic))continue;
    const normalized=normalizeRecordingText(arabic);if(!normalized)continue;
    for(const recording of step.recordings??[]){
     if(recording.reciterId!=='reciter-0001'||!validAudioUrl(recording.url)||!Number.isFinite(recording.durationSeconds)||recording.durationSeconds<=0)continue;

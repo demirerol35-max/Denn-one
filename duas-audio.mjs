@@ -1,4 +1,4 @@
-// Fixed, reviewed text-to-recording mapping; do not infer IDs for other duas.
+// Fixed, technically checked text-to-recording mapping; independent listening review pending. Never infer IDs for other duas.
 // The publisher permits streaming and redistribution under CC BY 4.0.
 const credit='Recitation by Muhammad Jumah for OpenDua.',license='https://opendua.org/licence/audio';
 const recording=(file,slug,arabic)=>Object.freeze({url:'https://audio.opendua.org/hisn/v0.0.3/'+file+'.mp3',source:'https://opendua.org/dua/'+slug,credit,license,arabic});
@@ -22,7 +22,26 @@ export const DUA_RECORDINGS=Object.freeze({
  "bukhari:141-spouses":recording("OD-192","before-intercourse","بِسْمِ اللَّهِ، اللَّهُمَّ جَنِّبْنَا الشَّيْطَانَ، وَجَنِّبِ الشَّيْطَانَ مَا رَزَقْتَنَا"),
  "muslim:2718-dawntravel":recording("OD-215","travelers-invocation-at-dawn","سَمَّعَ سَامِعٌ بِحَمْدِ اللَّهِ، وَحُسْنِ بَلاَئِهِ عَلَيْنَا، رَبَّنَا صاحِبْنَا، وَأَفْضِلْ عَلَيْنَا، عَائِذاً بِاللَّهِ مِنَ النَّارِ"),
  "bukhari:6384-strength":recording("OD-260","excellence-of-remembering-allah-7","لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ"),
- "muslim:2697b-provision":recording("OD-263","excellence-of-remembering-allah-10","اللَّهُمَّ اغْفِرِ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي وَارْزُقْنِي")
+ "muslim:2697b-provision":recording("OD-263","excellence-of-remembering-allah-10","اللَّهُمَّ اغْفِرِ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي وَارْزُقْنِي"),
+ "bukhari:6224-mercy":recording("OD-188-2","sneezing","يَرْحَمُكَ اللَّهُ"),
+ "muslim:899b-wind":recording("OD-167","when-the-wind-blows-2","اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَهَا، وَخَيْرَ مَا فِيهَا، وَخَيْرَ مَا أُرْسِلَتْ بِهِ، وَأَعُوذُ بِكَ مِنْ شَرِّهَا، وَشَرِّ مَا فِيهَا، وَشَرِّ مَا أُرْسِلَتْ بِهِ"),
+ "muslim:2696-glorification":recording("OD-262-1","excellence-of-remembering-allah-9","لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، اللَّهُ أَكْبَرُ كَبِيراً، وَالْحَمْدُ لِلَّهِ كَثِيراً، سُبْحَانَ اللَّهِ رَبِّ العَالَمِينَ، لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ الْعَزِيزِ الْحَكِيمِ"),
+ "muslim:771a-sujud":recording("OD-044","during-sujood-4","اللَّهُمَّ لَكَ سَجَدْتُ وَبِكَ آمَنْتُ، وَلَكَ أَسْلَمْتُ، سَجَدَ وَجْهِيَ لِلَّذِي خَلَقَهُ، وَصَوَّرَهُ، وَشَقَّ سَمْعَهُ وَبَصَرَهُ، تَبَارَكَ اللَّهُ أَحْسنُ الْخَالِقينَ"),
+ "muslim:771a-beforetaslim":recording("OD-058","after-the-final-tash-ahhud-and-before-ending-the-prayer-4","اللَّهُمَّ اغْفِرْ لِي مَا قَدَّمْتُ، وَمَا أَخَّرْتُ، وَمَا أَسْرَرْتُ، وَمَا أَعْلَنْتُ، وَمَا أَسْرَفْتُ، وَمَا أَنْتَ أَعْلَمُ بِهِ مِنِّي. أَنْتَ الْمُقَدِّمُ، وَأَنْتَ الْمُؤَخِّرُ لاَ إِلَهَ إِلاَّ أَنْتَ"),
+ "muslim:1184a-talbiyah":recording("OD-233","pilgrims-announcement-of-his-arrival-for-hajj-or-umrah","لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لاَ شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ، وَالنِّعْمَةَ، لَكَ وَالْمُلْكَ، لاَ شَرِيكَ لَكَ"),
+ "bukhari:5656-sickvisit":recording("OD-147","visiting-the-sick-1","لاَ بأْسَ طَهُورٌ إِنْ شَاءَ اللَّهُ"),
+ "abudawud:1522-worship":recording("OD-059","after-the-final-tash-ahhud-and-before-ending-the-prayer-5","اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ، وَشُكْرِكَ، وَحُسْنِ عِبادَتِكَ"),
+ "abudawud:5068-morning":recording("OD-078-1","morning-and-evening-4","اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ"),
+ "abudawud:2130-marriage":recording("OD-190","groom","بَارَكَ اللَّهُ لَكَ، وَبَارَكَ عَلَيْكَ، وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ"),
+ "abudawud:2357-iftar":recording("OD-176","breaking-the-fast-1","ذَهَبَ الظَّمَأُ وَابْتَلَّتِ العُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ"),
+ "abudawud:4020-newclothes":recording("OD-006","when-putting-on-new-clothes","اللَّهُمَّ لَكَ الْحَمْدُ أَنْتَ كَسَوْتَنِيهِ، أَسْأَلُكَ مِنْ خَيْرِهِ وَخَيْرِ مَا صُنِعَ لَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّهِ وَشَرِّ مَا صُنِعَ لَهُ"),
+ "abudawud:5045-resurrection":recording("OD-104","before-sleeping-6","اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ"),
+ "tirmidhi:3443-farewell":recording("OD-212","residents-invocations-for-the-traveler-1","أَسْتَوْدِعُ اللَّهَ دِينَكَ، وَأَمَانَتَكَ، وَخَوَاتِيمَ عَمَلِكَ"),
+ "tirmidhi:3563-lawful":recording("OD-136","settling-of-a-debt-1","اللَّهُمَّ اكْفِنِي بِحَلاَلِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكِ عَمَّنْ سِوَاكَ"),
+ "tirmidhi:3475-oneness":recording("OD-065","after-the-final-tash-ahhud-and-before-ending-the-prayer-11","((اللَّهُمَّ إِنِّي أَسْأَلُكَ بِأَنَّي أَشْهَدُ أَنَّكَ أَنْتَ اللَّهُ لاَ إِلَهَ إِلاَّ أَنْتَ الْأَحَدُ الصَّمَدُ الَّذِي لَمْ يَلِدْ وَلَمْ يُولَدْ وَلَمْ يَكُنْ لَهُ كُفُواً أَحَدٌ))"),
+ "abudawud:1537-danger":recording("OD-126","when-you-meet-an-adversary-or-a-powerful-ruler-1","اللَّهُمَّ إِنَّا نَجْعَلُكَ فِي نُحُورِهِم، وَنَعُوذُ بِكَ مِنْ شُرُورِهِمْ"),
+ "tirmidhi:2035-thanks":recording("OD-198","someone-who-does-good-to-you","جَزَاكَ اللَّهُ خَيْراً"),
+ "muslim:402a-tashahhud":recording("OD-052","at-tashahhud-sitting-in-prayer","التَّحِيَّاتُ لِلَّهِ، وَالصَّلَواتُ، وَالطَّيِّباتُ، السَّلاَمُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلاَمُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ. أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسولُهُ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.
