@@ -4,7 +4,7 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396.",
   "recordings": [
     {
       "ref": "2:201",
@@ -31,6 +31,23 @@
       "cors": "*",
       "decode": "ffmpeg full decode passed",
       "listeningReview": "pending"
+    },
+    {
+      "ref": "abudawud:1169-beneficialrain",
+      "entryId": "entry-000169",
+      "slug": "rain-1",
+      "arabic": "اللَّهُمَّ اسْقِنَا غَيْثاً مُغِيثاً مَرِيئاً مَرِيعاً، نَافِعاً غَيْرَ ضَارٍّ، عَاجِلاً غَيْرَ آجِلٍ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-169.mp3",
+      "expectedSeconds": 21,
+      "bytes": 207512,
+      "sha256": "440f46ec353b6aec2c81d3c550e8d1241df0816a71d5ef009c04220ac93519e5",
+      "seconds": 20.712,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48876037396,
+      "technicalJob": 150304880199
     },
     {
       "ref": "abudawud:1427-refuge",
@@ -151,6 +168,40 @@
       "checked": "2026-12-11",
       "technicalRun": 48844906487,
       "technicalJob": 150194514106
+    },
+    {
+      "ref": "abudawud:3213-burial",
+      "entryId": "entry-000163",
+      "slug": "when-placing-the-dead-in-his-grave",
+      "arabic": "بِسْمِ اللَّهِ وَعَلَى سُنَّةِ رَسُولِ اللَّهِ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-163.mp3",
+      "expectedSeconds": 5,
+      "bytes": 54392,
+      "sha256": "ea142a72ca1a05ac571e807abf59f1706e244e9e894efff102221ebcca7443cc",
+      "seconds": 5.4,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48876037396,
+      "technicalJob": 150304880199
+    },
+    {
+      "ref": "abudawud:3854-hospitality",
+      "entryId": "entry-000184",
+      "slug": "a-family-who-invites-you-to-break-your-fast-with-them",
+      "arabic": "أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ، وَأَكَلَ طَعَامَكُمُ الْأَبْرَارُ، وَصَلَّتْ عَلَيْكُمُ الْمَلاَئِكَةُ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-184.mp3",
+      "expectedSeconds": 19,
+      "bytes": 186392,
+      "sha256": "cafe7516692652c320e7017ea31e00fd59915476eb90075fc5396ce6f9530560",
+      "seconds": 18.6,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48876037396,
+      "technicalJob": 150304880199
     },
     {
       "ref": "abudawud:4020-newclothes",
@@ -406,6 +457,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48855019975,
       "technicalJob": 150230330138
+    },
+    {
+      "ref": "bukhari:3780-generosity",
+      "entryId": "entry-000201",
+      "slug": "someone-who-offers-you-a-share-of-his-wealth",
+      "arabic": "بَارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-201.mp3",
+      "expectedSeconds": 5,
+      "bytes": 54632,
+      "sha256": "8d4b41027da750629842f4fcabfa338bc72fd6d9c1a1cade29bb1e8ab6daeb5b",
+      "seconds": 5.424,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48876037396,
+      "technicalJob": 150304880199
     },
     {
       "ref": "bukhari:4563-reliance",

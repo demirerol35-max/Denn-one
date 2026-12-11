@@ -73,7 +73,11 @@ export const DUA_RECORDINGS=Object.freeze({
  "bukhari:1014-rain":recording("OD-170","rain-2","اللَّهُمَّ أَغِثْنَا، اللَّهُمَّ أَغِثْنَا، اللَّهُمَّ أَغِثْنَا"),
  "bukhari:1014-heavy":recording("OD-174","withholding-of-the-rain","اللَّهُمَّ حَوَالَيْنَا وَلاَ عَلَيْنَا، اللَّهُمَّ عَلَى الآكَامِ وَالظِّرَابِ، وَبُطُونِ الْأَوْدِيَةِ، وَمَنَابِتِ الشَّجَرِ"),
  "muslim:1151a-fasting":recording("OD-186","when-you-are-fasting-and-someone-is-rude-to-you","إِنِّي صَائِمٌ، إِنِّي صَائِمٌ"),
- "abudawud:5125-love":recording("OD-200","someone-who-tells-you-i-love-you-for-the-sake-of-allah","أَحَبَّكَ الَّذِي أَحْبَبْتَنِي لَهُ")
+ "abudawud:5125-love":recording("OD-200","someone-who-tells-you-i-love-you-for-the-sake-of-allah","أَحَبَّكَ الَّذِي أَحْبَبْتَنِي لَهُ"),
+ "abudawud:3854-hospitality":recording("OD-184","a-family-who-invites-you-to-break-your-fast-with-them","أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ، وَأَكَلَ طَعَامَكُمُ الْأَبْرَارُ، وَصَلَّتْ عَلَيْكُمُ الْمَلاَئِكَةُ"),
+ "abudawud:3213-burial":recording("OD-163","when-placing-the-dead-in-his-grave","بِسْمِ اللَّهِ وَعَلَى سُنَّةِ رَسُولِ اللَّهِ"),
+ "bukhari:3780-generosity":recording("OD-201","someone-who-offers-you-a-share-of-his-wealth","بَارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ"),
+ "abudawud:1169-beneficialrain":recording("OD-169","rain-1","اللَّهُمَّ اسْقِنَا غَيْثاً مُغِيثاً مَرِيئاً مَرِيعاً، نَافِعاً غَيْرَ ضَارٍّ، عَاجِلاً غَيْرَ آجِلٍ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.

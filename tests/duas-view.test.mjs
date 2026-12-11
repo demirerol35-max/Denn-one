@@ -568,3 +568,16 @@ test('V118 sourced prayers preserve reference, wording, context and all language
  for(const [ref,source,arabic] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}}
  assert.ok(DUA_REFS.length>=239);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V119 four verified recordings retain exact text and provenance',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const refs=["abudawud:3854-hospitality","abudawud:3213-burial","bukhari:3780-generosity","abudawud:1169-beneficialrain"];
+ assert.equal(refs.length,4);assert.ok(Object.keys(DUA_RECORDINGS).length>=75);
+ for(const ref of refs){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording,ref);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48876037396);assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);}
+});
+
+test('V119 travel wishes preserve the dialogue context and five languages',()=>{
+ const item=DAILY_DUAS.find(x=>x.ref==='tirmidhi:3444-fulltravel');assert.ok(item);assert.equal(item.arabic,"زَوَّدَكَ اللَّهُ التَّقْوَى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الْخَيْرَ حَيْثُمَا كُنْتَ");assert.equal(dailyDuaUrl(item),'https://sunnah.com/tirmidhi:3444');assert.ok(DUA_REFS.includes(item.ref));assert.ok(DUA_LATIN[item.ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}
+ assert.match(item.meaning.fr,/dialogue/);assert.ok(DUA_REFS.includes('tirmidhi:3444-traveler'));assert.ok(DUA_REFS.includes('tirmidhi:3444-goodness'));assert.ok(DUA_REFS.length>=240);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
