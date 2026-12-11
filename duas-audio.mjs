@@ -43,7 +43,17 @@ export const DUA_RECORDINGS=Object.freeze({
  "tirmidhi:2035-thanks":recording("OD-198","someone-who-does-good-to-you","جَزَاكَ اللَّهُ خَيْراً"),
  "muslim:402a-tashahhud":recording("OD-052","at-tashahhud-sitting-in-prayer","التَّحِيَّاتُ لِلَّهِ، وَالصَّلَواتُ، وَالطَّيِّباتُ، السَّلاَمُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلاَمُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ. أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسولُهُ"),
  "abudawud:1525-distress":recording("OD-125","anguish-4","اللَّهُ اللَّهُ رَبِّي لاَ أُشْرِكُ بِهِ شَيْئاً"),
- "abudawud:5090-distress":recording("OD-123","anguish-2","اللَّهُمَّ رَحْمَتَكَ أَرْجُو، فَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لاَ إِلَهَ إِلاَّ أَنْتَ")
+ "abudawud:5090-distress":recording("OD-123","anguish-2","اللَّهُمَّ رَحْمَتَكَ أَرْجُو، فَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لاَ إِلَهَ إِلاَّ أَنْتَ"),
+ "bukhari:5376-meal":recording("OD-178-1","before-eating-1","بِسْمِ اللَّهِ"),
+ "muslim:2734a-meal":recording("OD-264-1","excellence-of-remembering-allah-11","الْحَمْدُ لِلَّهِ"),
+ "bukhari:6224-sneeze":recording("OD-188-1","sneezing","الْحَمْدُ لِلَّهِ"),
+ "bukhari:6224-reply":recording("OD-188-3","sneezing","يَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ"),
+ "abudawud:4859-gathering":recording("OD-196","expiation-of-assembly-kaffaratul-majlis","سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ"),
+ "muslim:2695-fourwords":recording("OD-257","excellence-of-remembering-allah-4","سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ"),
+ "abudawud:30-exittoilet":recording("OD-011","leaving-the-restroom","غُفْرَانَكَ"),
+ "bukhari:799-hears":recording("OD-038","rising-from-the-ruki-1","سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ"),
+ "bukhari:799-blessedpraise":recording("OD-039","rising-from-the-ruki-2","رَبَّنَا وَلَكَ الْحَمْدُ، حَمْداً كَثيراً طَيِّباً مُبارَكاً فِيهِ"),
+ "tirmidhi:3424-recitation":recording("OD-051","prostrating-due-to-recitation-of-the-quran-2","اللَّهُمَّ اكْتُبْ لِي بِهَا عِنْدَكَ أَجْراً، وَضَعْ عَنِّي بِهَا وِزْراً، وَاجْعَلْهَا لِي عِنْدَكَ ذُخْراً، وَتَقَبَّلْهَا مِنِّي كَمَا تَقَبَّلْتَهَا مِنْ عَبْدِكَ دَاوُدَ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.
