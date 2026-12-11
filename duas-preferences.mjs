@@ -7,7 +7,7 @@ export const LEGACY_DUA_REFS=Object.freeze({duasFull0:'20:114',duasFull3:'2:201'
 export function sanitizeDuaFavorites(raw){
  if(typeof raw!=='string'||raw.length>10000)throw Error('Invalid invocation favorites');
  const parsed=JSON.parse(raw);
- if(!Array.isArray(parsed)||parsed.length>114*286||parsed.some(ref=>typeof ref!=='string'||! /^(?:\d{1,3}:\d{1,3}|(?:bukhari|muslim):\d{1,5}[a-z]?-[a-z]{1,24})$/.test(ref)))throw Error('Invalid invocation favorites');
+ if(!Array.isArray(parsed)||parsed.length>114*286||parsed.some(ref=>typeof ref!=='string'||! /^(?:\d{1,3}:\d{1,3}|(?:bukhari|muslim|abudawud|tirmidhi):\d{1,5}[a-z]?-[a-z]{1,24})$/.test(ref)))throw Error('Invalid invocation favorites');
  return JSON.stringify([...new Set(parsed.filter(ref=>DUA_REFS.includes(ref)))]);
 }
 export function readDuaFavorites(storage){

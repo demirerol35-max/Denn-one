@@ -1,7 +1,7 @@
 // Enhance the existing five sourced invocations without replacing their Arabic,
 // translated meanings, references or copy controls. No network or personal data.
 import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './duas-preferences.mjs';
-import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl} from './duas-daily.mjs';
+import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl,dailyDuaSourceLabel} from './duas-daily.mjs';
 import {QURAN_DUAS} from './duas-quran.mjs';
 import {mountDuaAudio} from './duas-audio.mjs';
 const texts={
@@ -299,7 +299,7 @@ export function mountDhikrRoutines(section,storage){
    select.type=check.type='checkbox';select.dataset.routineRef=ref;check.dataset.routineRef=ref;
    select.onchange=()=>update(period,ref,'select');check.onchange=()=>update(period,ref,'check');
    arabic.lang='ar';arabic.dir='rtl';arabic.textContent=item.arabic;latin.dir='ltr';latin.lang='und-Latn';latin.textContent=item.latin;
-   source.href=dailyDuaUrl(item);source.target='_blank';source.rel='noopener noreferrer';source.textContent=item.source==='bukhari:6306'?'Bukhari 6306':item.source.replace('muslim:','Muslim ');
+   source.href=dailyDuaUrl(item);source.target='_blank';source.rel='noopener noreferrer';source.textContent=dailyDuaSourceLabel(item,lang());
    choice.append(select,choiceText);checkLabel.append(check,checkText);row.append(name,arabic,latin,meaning,source,checkLabel);choices.append(choice);items.append(row);rows.push({ref,item,row,name,meaning,select,choiceText,check,checkText});
   }
   group.append(title,status,progress,empty,items,settings);panel.append(group);groups.push({period,title,status,progress,empty,settingsTitle,rows});
@@ -426,7 +426,7 @@ export function mountDuas(section){
   status.textContent=count?t.count+' : '+count+' / '+rows.length:t.empty;
  }
  function translate(){
-  const t=labels(),current=category.value||'all';for(const {card,item} of rows){if(!item)continue;const l=Object.hasOwn(texts,lang())?lang():'fr';card.querySelector('h3').textContent=item.title[l];card.querySelector('p:not(.note)').textContent=item.meaning[l];if(item.source){const [collection,number]=item.source.split(':');card.querySelector('.note').textContent=(l==='ar'?(collection==='bukhari'?'صحيح البخاري':'صحيح مسلم'):(collection==='bukhari'?'Sahih al-Bukhari':'Sahih Muslim'))+' '+number+' — '+localExtra(item.instruction?'instruction':'hadith');card.querySelector('.deen-dua-source').textContent=localExtra('hadithSource');}else{card.querySelector('.note').textContent=extraLabels.ref[l]+' '+item.ref+' — '+extraLabels.note[l];}}latinText.textContent=localExtra('latin');favoriteText.textContent=localExtra('favorites');latinNote.textContent=localExtra('latinNote');searchText.textContent=t.search;categoryText.textContent=t.category;clear.textContent=t.clear;copyStatus.textContent='';for(const {card} of rows){const button=card.querySelector('.deen-dua-copy');if(button){clearTimeout(copyTimers.get(button));button.textContent=currentCopyLabels()[0];}const verse=card.querySelector('.deen-dua-open-verse');if(verse){verse.textContent=localExtra('openVerse');card.querySelector('.deen-dua-verse-note').textContent=localExtra('openVerseNote');}}
+  const t=labels(),current=category.value||'all';for(const {card,item} of rows){if(!item)continue;const l=Object.hasOwn(texts,lang())?lang():'fr';card.querySelector('h3').textContent=item.title[l];card.querySelector('p:not(.note)').textContent=item.meaning[l];if(item.source){card.querySelector('.note').textContent=dailyDuaSourceLabel(item,l)+' — '+localExtra(item.instruction?'instruction':'hadith');card.querySelector('.deen-dua-source').textContent=localExtra('hadithSource');}else{card.querySelector('.note').textContent=extraLabels.ref[l]+' '+item.ref+' — '+extraLabels.note[l];}}latinText.textContent=localExtra('latin');favoriteText.textContent=localExtra('favorites');latinNote.textContent=localExtra('latinNote');searchText.textContent=t.search;categoryText.textContent=t.category;clear.textContent=t.clear;copyStatus.textContent='';for(const {card} of rows){const button=card.querySelector('.deen-dua-copy');if(button){clearTimeout(copyTimers.get(button));button.textContent=currentCopyLabels()[0];}const verse=card.querySelector('.deen-dua-open-verse');if(verse){verse.textContent=localExtra('openVerse');card.querySelector('.deen-dua-verse-note').textContent=localExtra('openVerseNote');}}
   category.replaceChildren(...['all',...new Set(rows.map(x=>x.topic))].map(key=>{const option=el('option');option.value=key;option.textContent=t[key];return option}));
   category.value=current;apply();
  }
