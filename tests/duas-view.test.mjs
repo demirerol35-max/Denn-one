@@ -70,7 +70,7 @@ test('daily invocations have unique stable IDs, verified collection references a
  for(const item of DAILY_DUAS){
   assert.ok(DUA_REFS.includes(item.ref));
   assert.ok(Object.hasOwn(DAILY_DUA_TOPICS,item.topic));
-  assert.match(dailyDuaUrl(item),/^https:\/\/sunnah\.com\/(bukhari|muslim|abudawud|tirmidhi):\d+[a-z]?$/);
+  assert.match(dailyDuaUrl(item),/^https:\/\/sunnah\.com\/(bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah):\d+[a-z]?$/);
   for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]?.trim());assert.ok(item.meaning[lang]?.trim())}
  }
  assert.equal(dailyDuaUrl({source:'https://example.com'}),null);
@@ -586,4 +586,13 @@ test('V119 travel wishes preserve the dialogue context and five languages',()=>{
 test('V120 travel recording retains exact text and technical evidence',()=>{
  const ref='tirmidhi:3444-fulltravel';const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording);assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/OD-213.mp3');assert.equal(matchedRecording(ref,item.arabic+' الله'),null);
  const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48878376407);assert.equal(e.technicalJob,150313047828);assert.equal(e.sha256,'bcf63adcf7951cb408bed77a254172206652ab7872fa221bf67d8c16cd6c1e3f');assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.ok(Object.keys(DUA_RECORDINGS).length>=76);
+});
+
+
+test('V121 new collections preserve source, Arabic, grade, all languages and favorite backup',()=>{
+ const expected=[["nasai:1301-forgiveness","nasai:1301","اللَّهُمَّ إِنِّي أَسْأَلُكَ يَا اللَّهُ بِأَنَّكَ الْوَاحِدُ الأَحَدُ الصَّمَدُ الَّذِي لَمْ يَلِدْ وَلَمْ يُولَدْ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ أَنْ تَغْفِرَ لِي ذُنُوبِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ","sahih","Al-Albani"],["ibnmajah:3878-nightwake","ibnmajah:3878","لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلاَ إِلَهَ إِلاَّ اللَّهُ وَاللَّهُ أَكْبَرُ وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ الْعَلِيِّ الْعَظِيمِ رَبِّ اغْفِرْ لِي","sahih","Darussalam"],["ibnmajah:2825-farewell","ibnmajah:2825","أَسْتَوْدِعُكَ اللَّهَ الَّذِي لاَ تَضِيعُ وَدَائِعُهُ","sahih","Darussalam"]];
+ const storage=memoryStorage({[DUA_FAVORITES_KEY]:'["21:87"]'});
+ for(const [ref,source,arabic,grade,grader] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(item.grade,grade);assert.equal(item.grader,grader);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}toggleDuaFavorite(storage,ref);}
+ const target=memoryStorage();restoreQuranProgress(target,collectQuranProgress(storage));assert.deepEqual(readDuaFavorites(target),['21:87',...expected.map(x=>x[0])]);assert.throws(()=>sanitizeDuaFavorites('["other:1-test"]'));assert.equal(sanitizeDuaFavorites('["nasai:99999-unknown"]'),'[]');
+ assert.match(dailyDuaSourceLabel(DAILY_DUAS.find(x=>x.ref==='nasai:1301-forgiveness'),'ar'),/سنن النسائي.*صحيح/);assert.match(dailyDuaSourceLabel(DAILY_DUAS.find(x=>x.ref==='ibnmajah:3878-nightwake'),'fr'),/Sunan Ibn Majah 3878.*Sahih.*Darussalam/);assert.ok(DUA_REFS.length>=243);
 });

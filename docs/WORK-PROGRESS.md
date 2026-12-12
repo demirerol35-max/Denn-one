@@ -4,8 +4,8 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 240 fiches, 76 associations audio (V120, CI à confirmer). Les 99 noms et 40 Qudsi restent à achever.
-- Contrôles de base : V119 a43295f : huit workflows push réussis, V120 à valider.
+- État : 243 fiches, 76 associations audio (V121, CI à confirmer). Les 99 noms et 40 Qudsi restent à achever.
+- Contrôles de base : V120 50d843d : huit workflows push réussis, V121 à valider.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -846,3 +846,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 12 décembre — V120, 76 enregistrements
 - V119 a43295f : 8/8 workflows réussis (Android 48878376406, récitation 48878376539, régression 48878376424, Mushaf 48878376403, offline 48878376467, accueil 48878376432, éditions 48878376446, dépendances 48878376407). Audit job 150313047828 : 1 candidat vérifié, 0 rejet, 1 ambigu, 159 sans correspondance, 73 candidats éditoriaux.
 - Ajout OD-213 pour tirmidhi:3444-fulltravel à partir de la preuve technique réelle (SHA-256, taille, CORS et décodage complet). Les trois souhaits restent présentés comme une aide à la mémorisation d'un dialogue. 240 fiches, 76 pistes. Test dédié ajouté, cache V120. Aucune écoute humaine ni validation CI V120 revendiquée. Aucun test désactivé ni fusion. Suite : étudier Nasai et Ibn Majah, puis poursuivre les ajouts sourcés.
+
+
+### 12 décembre — V121, extension aux six recueils
+- V120 50d843d : 8/8 workflows réussis (dépendances 48953708949, récitation 48953709018, éditions 48953708950, Mushaf 48953709015, offline 48953708931, accueil 48953708929, régression 48953708906, Android 48953708999). Audit job 150566663789 : 0 candidat nouveau vérifié, 1 ambigu, 159 sans correspondance, 73 candidats éditoriaux.
+- Ajout des collections Nasai et Ibn Majah dans les libellés, identifiants de favoris et sauvegarde privée. Sources effectivement consultées : https://sunnah.com/nasai:1301, https://sunnah.com/ibnmajah:3878, https://sunnah.com/ibnmajah:2825. Pour Nasai 1301, qualification sahih Al-Albani vérifiée aussi sur https://fawazahmed0.github.io/hadiths/books/nasai/1301 et variante référencée https://dorar.net/h/uxdHvjyx?sims=1. Ibn Majah 3878 : deux passages regroupés pour mémorisation; 2825 : singulier, pas de confusion avec la piste au pluriel. Correspondances strictes OpenDua relevées : nasai:1301-forgiveness=; ibnmajah:3878-nightwake=; ibnmajah:2825-farewell=. Aucun audio activé sans téléchargement et preuve technique. 243 fiches, 76 audios. Test dédié des langues, références, favoris et restauration privée; cache V121. CI et relecture indépendante à confirmer; aucun test supprimé ni fusion.
