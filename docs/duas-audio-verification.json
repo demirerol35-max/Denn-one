@@ -4,7 +4,7 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396. V120 addition technically verified by GitHub Actions run 48878376407. V123 additions technically verified by GitHub Actions run 48993407660. V125 additions technically verified by GitHub Actions run 48998747073.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396. V120 addition technically verified by GitHub Actions run 48878376407. V123 additions technically verified by GitHub Actions run 48993407660. V125 additions technically verified by GitHub Actions run 48998747073. V126 addition technically verified by GitHub Actions run 49001810207.",
   "recordings": [
     {
       "ref": "21:87",
@@ -639,6 +639,24 @@
       "cors": "*",
       "decode": "ffmpeg full decode passed",
       "listeningReview": "pending"
+    },
+    {
+      "ref": "bukhari:6363-worry",
+      "entryId": "entry-000121",
+      "slug": "times-of-worry-and-grief-2",
+      "arabic": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-121.mp3",
+      "expectedSeconds": 20,
+      "selection": "context-reviewed",
+      "bytes": 204152,
+      "sha256": "c305ed04b4db27a6c5589e1864090c11f4eb49bc21ef0db81e6023dc1f8b29f7",
+      "seconds": 20.376,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-12",
+      "technicalRun": 49001810207,
+      "technicalJob": 150720090120
     },
     {
       "ref": "bukhari:6384-strength",
