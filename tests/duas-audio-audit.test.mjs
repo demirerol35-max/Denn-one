@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findCandidates,findEditorialCandidates,REVIEWED_AUDIO_CHOICES} from '../scripts/audit-dua-audio.mjs';
+import {findCandidates,findEditorialCandidates,REVIEWED_AUDIO_CHOICES,preflightEditorial} from '../scripts/audit-dua-audio.mjs';
 const a='رَبِّ اغْفِرْ لِي', b='رَبِّ ارْحَمْنِي';
 const url='https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3';
 const make=(arabic=a,options={})=>({id:'entry-000001',slug:'test-entry',variations:[{steps:[{type:'recitation',items:[{dua:{arabic,...(options.placeholder?{placeholders:[{}]}:{})},...(options.times?{times:options.times}:{})},...(options.multiple?[{dua:{arabic:b}}]:[])],recordings:[{url:options.url??url,reciterId:options.reciter??'reciter-0001',durationSeconds:5}]}]}]});
@@ -60,4 +60,14 @@ test('V125 worry recording choice is restricted to the exact named candidate',()
  const list=[{ref,arabic:text}];assert.equal(REVIEWED_AUDIO_CHOICES[ref],chosen);
  const r=findCandidates(catalogue([make(text,{url:chosen}),make(text,{url:other})]),list,{},REVIEWED_AUDIO_CHOICES);assert.equal(r.candidates.length,1);assert.equal(r.candidates[0].url,chosen);assert.equal(r.candidates[0].selection,'context-reviewed');
  const rejected=findCandidates(catalogue([make(text+' الله',{url:chosen}),make(text,{url:other}),make(text,{url:url})]),list,{},REVIEWED_AUDIO_CHOICES);assert.equal(rejected.candidates.length,0);assert.equal(rejected.ambiguous.length,1);
+});
+
+
+test('V127 bulk editorial preflight is bounded and cannot approve playback or religious content',async()=>{
+ const list=Array.from({length:6},(_,i)=>({entryId:'entry-'+i,url:url+i,arabic:a,status:'editorial-review-required'}));
+ const verify=async c=>{if(c.entryId==='entry-1')throw Error('invalid MP3');return {...c,sha256:'proof',status:'candidate-only',listeningReview:'pending'}};
+ const result=await preflightEditorial(list,{limit:5,verify});assert.equal(result.processed,5);assert.equal(result.verified.length,4);assert.equal(result.rejected.length,1);assert.equal(result.remaining.length,1);assert.ok(result.verified.every(x=>x.status==='editorial-technical-only'&&x.religiousReview==='pending'&&x.listeningReview==='pending'));assert.ok(list.every(x=>x.status==='editorial-review-required'));
+ const none=await preflightEditorial(list,{limit:0,verify});assert.equal(none.processed,0);assert.equal(none.remaining.length,6);
+ const expired=await preflightEditorial(list,{limit:6,budgetMs:0,verify,now:()=>1});assert.equal(expired.processed,0);assert.equal(expired.remaining.length,6);
+ await assert.rejects(preflightEditorial(list,{limit:81,verify}));
 });

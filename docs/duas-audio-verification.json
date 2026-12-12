@@ -4,7 +4,7 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396. V120 addition technically verified by GitHub Actions run 48878376407. V123 additions technically verified by GitHub Actions run 48993407660. V125 additions technically verified by GitHub Actions run 48998747073. V126 addition technically verified by GitHub Actions run 49001810207.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396. V120 addition technically verified by GitHub Actions run 48878376407. V123 additions technically verified by GitHub Actions run 48993407660. V125 additions technically verified by GitHub Actions run 48998747073. V126 addition technically verified by GitHub Actions run 49001810207. V127 addition technically verified by GitHub Actions run 49004203045.",
   "recordings": [
     {
       "ref": "21:87",
@@ -1199,6 +1199,23 @@
       "cors": "*",
       "decode": "ffmpeg full decode passed",
       "listeningReview": "pending"
+    },
+    {
+      "ref": "nasai:1309-refuge",
+      "entryId": "entry-000056",
+      "slug": "after-the-final-tash-ahhud-and-before-ending-the-prayer-2",
+      "arabic": "اللَّهُمَّ إِنِّي أَعوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، وَأَعوذُ بِكَ مِنْ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ، وَأَعوذُ بِكَ مِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ. اللَّهُمَّ إِنِّي أَعوذُ بِكَ مِنَ الْمَأْثَمِ وَالْمَغْرَمِ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-056.mp3",
+      "expectedSeconds": 26,
+      "bytes": 256712,
+      "sha256": "28dc6e39bf7b6fbe4a7426266b37a808c9b18f86799d7abdd29268c9dfca93fb",
+      "seconds": 25.632,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-12",
+      "technicalRun": 49004203045,
+      "technicalJob": 150727793663
     },
     {
       "ref": "nasai:4683-loanthanks",

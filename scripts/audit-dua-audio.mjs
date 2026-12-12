@@ -116,8 +116,27 @@ export async function verifyCandidate(candidate){
   return {...candidate,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),seconds,cors,decode:'ffmpeg full decode passed',listeningReview:'pending',status:'candidate-only'};
  }finally{await rm(dir,{recursive:true,force:true})}
 }
+// Bulk technical preflight of editorial candidates; never grants religious or playback approval.
+export async function preflightEditorial(candidates,{limit=64,budgetMs=300000,verify=verifyCandidate,now=Date.now}={}){
+ if(!Number.isInteger(limit)||limit<0||limit>80||!Number.isFinite(budgetMs)||budgetMs<0)throw Error('Invalid editorial preflight limits');
+ const selected=candidates.slice(0,limit),verified=[],rejected=[];
+ const deadline=now()+budgetMs;let processed=0;
+ for(let i=0;i<selected.length;i+=4){
+  if(now()>=deadline)break;
+  const batch=selected.slice(i,i+4);
+  const results=await Promise.all(batch.map(async c=>{try{
+   const proof=await verify(c);
+   return {ok:true,value:{...proof,status:'editorial-technical-only',religiousReview:'pending',listeningReview:'pending'}};
+  }catch(e){return {ok:false,value:{entryId:c.entryId,url:c.url,error:String(e.message??e),status:'editorial-technical-rejected'}}}}));
+  for(const item of results)(item.ok?verified:rejected).push(item.value);
+  processed+=batch.length;
+ }
+ return {verified,rejected,remaining:candidates.slice(processed).map(x=>({entryId:x.entryId,url:x.url})),processed};
+}
+
 async function main(){
  const limit=Number(process.argv[2]??20);if(!Number.isInteger(limit)||limit<1||limit>20)throw Error('Limit must be 1..20');
+ const editorialLimit=Number(process.argv[3]??0);if(!Number.isInteger(editorialLimit)||editorialLimit<0||editorialLimit>80)throw Error('Editorial limit must be 0..80');
  const {bytes}=await fetchBounded(CATALOGUE,8*1024*1024);
  const catalogue=JSON.parse(bytes.toString('utf8'));
  const cards=[...DAILY_DUAS,...EXTRA_DUAS];
@@ -129,11 +148,15 @@ async function main(){
   const batch=await Promise.all(selected.slice(i,i+4).map(async c=>{try{return {ok:true,value:await verifyCandidate(c)}}catch(e){return {ok:false,value:{ref:c.ref,url:c.url,error:String(e.message??e)}}}}));
   for(const item of batch)(item.ok?verified:rejected).push(item.value);
  }
- const report={catalogue:CATALOGUE,license:LICENSE,credit:'Recitation by Muhammad Jumah for OpenDua.',status:'technical-candidates-only',cardsCompared:cards.length,candidateCount:candidates.length,ambiguous,unmatched,verified,rejected,editorial,remainingCandidates:candidates.slice(limit).map(x=>x.ref)};
+ const editorialPreflight=await preflightEditorial(editorial,{limit:editorialLimit});
+ const report={editorialPreflight,catalogue:CATALOGUE,license:LICENSE,credit:'Recitation by Muhammad Jumah for OpenDua.',status:'technical-candidates-only',cardsCompared:cards.length,candidateCount:candidates.length,ambiguous,unmatched,verified,rejected,editorial,remainingCandidates:candidates.slice(limit).map(x=>x.ref)};
  await writeFile('dua-audio-candidates.json',JSON.stringify(report,null,2)+'\n');
  console.log('DUA_AUDIO_AUDIT_SUMMARY '+JSON.stringify({cardsCompared:cards.length,candidates:candidates.length,ambiguous:ambiguous.length,unmatched:unmatched.length,verified:verified.length,rejected:rejected.length,editorial:editorial.length}));
  for(const row of ambiguous)console.log('DUA_AUDIO_AMBIGUOUS '+JSON.stringify(row));
  for(const row of editorial.slice(0,100))console.log('DUA_EDITORIAL_CANDIDATE '+JSON.stringify(row));
+ console.log('DUA_EDITORIAL_PREFLIGHT_SUMMARY '+JSON.stringify({processed:editorialPreflight.processed,verified:editorialPreflight.verified.length,rejected:editorialPreflight.rejected.length,remaining:editorialPreflight.remaining.length}));
+ for(const row of editorialPreflight.verified)console.log('DUA_EDITORIAL_TECHNICAL_ONLY '+JSON.stringify(row));
+ for(const row of editorialPreflight.rejected)console.log('DUA_EDITORIAL_TECHNICAL_REJECTED '+JSON.stringify(row));
  for(const row of verified)console.log('DUA_AUDIO_CANDIDATE '+JSON.stringify(row));
  for(const row of rejected)console.log('DUA_AUDIO_REJECTED '+JSON.stringify(row));
 }
