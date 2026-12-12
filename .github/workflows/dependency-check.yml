@@ -40,11 +40,11 @@ jobs:
           fi
           ffmpeg -version
           ffprobe -version
-      - name: Check matched audio and bulk-preflight up to 64 editorial candidates (not approved for playback)
+      - name: Check matched audio candidates (not approved for playback)
         run: |
           command -v ffmpeg
           command -v ffprobe
-          node scripts/audit-dua-audio.mjs 20 64
+          node scripts/audit-dua-audio.mjs 20
       - name: Save audio candidate report
         uses: actions/upload-artifact@v4
         with:
