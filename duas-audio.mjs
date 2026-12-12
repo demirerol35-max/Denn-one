@@ -77,7 +77,8 @@ export const DUA_RECORDINGS=Object.freeze({
  "abudawud:3854-hospitality":recording("OD-184","a-family-who-invites-you-to-break-your-fast-with-them","أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ، وَأَكَلَ طَعَامَكُمُ الْأَبْرَارُ، وَصَلَّتْ عَلَيْكُمُ الْمَلاَئِكَةُ"),
  "abudawud:3213-burial":recording("OD-163","when-placing-the-dead-in-his-grave","بِسْمِ اللَّهِ وَعَلَى سُنَّةِ رَسُولِ اللَّهِ"),
  "bukhari:3780-generosity":recording("OD-201","someone-who-offers-you-a-share-of-his-wealth","بَارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ"),
- "abudawud:1169-beneficialrain":recording("OD-169","rain-1","اللَّهُمَّ اسْقِنَا غَيْثاً مُغِيثاً مَرِيئاً مَرِيعاً، نَافِعاً غَيْرَ ضَارٍّ، عَاجِلاً غَيْرَ آجِلٍ")
+ "abudawud:1169-beneficialrain":recording("OD-169","rain-1","اللَّهُمَّ اسْقِنَا غَيْثاً مُغِيثاً مَرِيئاً مَرِيعاً، نَافِعاً غَيْرَ ضَارٍّ، عَاجِلاً غَيْرَ آجِلٍ"),
+ "tirmidhi:3444-fulltravel":recording("OD-213","residents-invocations-for-the-traveler-2","زَوَّدَكَ اللَّهُ التَّقْوَى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الخَيْرَ حَيْثُ ما كُنْتَ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.

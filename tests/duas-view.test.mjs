@@ -581,3 +581,9 @@ test('V119 travel wishes preserve the dialogue context and five languages',()=>{
  const item=DAILY_DUAS.find(x=>x.ref==='tirmidhi:3444-fulltravel');assert.ok(item);assert.equal(item.arabic,"زَوَّدَكَ اللَّهُ التَّقْوَى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الْخَيْرَ حَيْثُمَا كُنْتَ");assert.equal(dailyDuaUrl(item),'https://sunnah.com/tirmidhi:3444');assert.ok(DUA_REFS.includes(item.ref));assert.ok(DUA_LATIN[item.ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}
  assert.match(item.meaning.fr,/dialogue/);assert.ok(DUA_REFS.includes('tirmidhi:3444-traveler'));assert.ok(DUA_REFS.includes('tirmidhi:3444-goodness'));assert.ok(DUA_REFS.length>=240);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V120 travel recording retains exact text and technical evidence',()=>{
+ const ref='tirmidhi:3444-fulltravel';const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording);assert.equal(recording.url,'https://audio.opendua.org/hisn/v0.0.3/OD-213.mp3');assert.equal(matchedRecording(ref,item.arabic+' الله'),null);
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.technicalRun,48878376407);assert.equal(e.technicalJob,150313047828);assert.equal(e.sha256,'bcf63adcf7951cb408bed77a254172206652ab7872fa221bf67d8c16cd6c1e3f');assert.equal(e.listeningReview,'pending');assert.equal(e.url,recording.url);assert.ok(Object.keys(DUA_RECORDINGS).length>=76);
+});

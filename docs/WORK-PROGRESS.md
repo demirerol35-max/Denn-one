@@ -1,11 +1,11 @@
 # Deen One — suivi de développement
 
-## Point de reprise actif — 11 décembre 2026
+## Point de reprise actif — 12 décembre 2026
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 211 cartes, 20 associations audio (V106, CI à confirmer). Ni 200+ invocations, ni 99 noms, ni 40 Qudsi achevés. Aucun contenu religieux nouveau dans cette étape.
-- Contrôles de base : dernier bilan local V93 257/257 tests Node réussis. Correctif navigateur 3e671a19 à valider en CI.
+- État : 240 fiches, 76 associations audio (V120, CI à confirmer). Les 99 noms et 40 Qudsi restent à achever.
+- Contrôles de base : V119 a43295f : huit workflows push réussis, V120 à valider.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -841,3 +841,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 11 décembre — V119, 75 audios et une nouvelle fiche
 - V118 a49957a : 8/8 workflows réussis (Android 48876037345, Accueil 48876037360, régression 48876037398, récitation 48876037346, offline 48876037337, Mushaf navigateur 48876037386, éditions 48876037322, dépendances 48876037396). Job 150304880199 : 4 candidats vérifiés, 0 rejet technique, 1 ambigu, 159 sans correspondance, 74 candidats éditoriaux. Ajout des quatre pistes du journal réel avec correspondance exacte du texte, URL, taille, SHA-256, CORS et décodage complet. Aucune écoute humaine revendiquée.
 - Tirmidhi 3444 : https://sunnah.com/tirmidhi:3444 (arabe et grade Hasan Darussalam consultés). Les trois souhaits successifs sont groupés pour la mémorisation, pas présentés comme une récitation continue prescrite ; les deux extraits existants restent. Correspondance stricte à l'entrée 213 du catalogue audio ; MP3 encore candidat. Abu Dawud 1176 : https://sunnah.com/abudawud:1176 consulté, mais la graphie du catalogue diffère et le contrôle strict a refusé la fiche ; non ajoutée. Aucune normalisation assouplie. Deux tests ajoutés. 240 fiches et 75 audios en branche review, objectif 117. Relecture indépendante, écoute et CI V119 restent nécessaires. Prochaine piste : étudier la prise en charge explicite de Nasai et Ibn Majah, sans modifier les références existantes. Cache V119. Aucun test désactivé ni fusion.
+
+
+### 12 décembre — V120, 76 enregistrements
+- V119 a43295f : 8/8 workflows réussis (Android 48878376406, récitation 48878376539, régression 48878376424, Mushaf 48878376403, offline 48878376467, accueil 48878376432, éditions 48878376446, dépendances 48878376407). Audit job 150313047828 : 1 candidat vérifié, 0 rejet, 1 ambigu, 159 sans correspondance, 73 candidats éditoriaux.
+- Ajout OD-213 pour tirmidhi:3444-fulltravel à partir de la preuve technique réelle (SHA-256, taille, CORS et décodage complet). Les trois souhaits restent présentés comme une aide à la mémorisation d'un dialogue. 240 fiches, 76 pistes. Test dédié ajouté, cache V120. Aucune écoute humaine ni validation CI V120 revendiquée. Aucun test désactivé ni fusion. Suite : étudier Nasai et Ibn Majah, puis poursuivre les ajouts sourcés.

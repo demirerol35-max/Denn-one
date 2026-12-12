@@ -4,7 +4,7 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396. V120 addition technically verified by GitHub Actions run 48878376407.",
   "recordings": [
     {
       "ref": "2:201",
@@ -1198,6 +1198,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48836920429,
       "technicalJob": 150166092395
+    },
+    {
+      "ref": "tirmidhi:3444-fulltravel",
+      "entryId": "entry-000213",
+      "slug": "residents-invocations-for-the-traveler-2",
+      "arabic": "زَوَّدَكَ اللَّهُ التَّقْوَى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الخَيْرَ حَيْثُ ما كُنْتَ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-213.mp3",
+      "expectedSeconds": 12,
+      "bytes": 123032,
+      "sha256": "bcf63adcf7951cb408bed77a254172206652ab7872fa221bf67d8c16cd6c1e3f",
+      "seconds": 12.264,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-11",
+      "technicalRun": 48878376407,
+      "technicalJob": 150313047828
     },
     {
       "ref": "tirmidhi:3475-oneness",
