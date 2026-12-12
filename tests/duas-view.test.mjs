@@ -596,3 +596,10 @@ test('V121 new collections preserve source, Arabic, grade, all languages and fav
  const target=memoryStorage();restoreQuranProgress(target,collectQuranProgress(storage));assert.deepEqual(readDuaFavorites(target),['21:87',...expected.map(x=>x[0])]);assert.throws(()=>sanitizeDuaFavorites('["other:1-test"]'));assert.equal(sanitizeDuaFavorites('["nasai:99999-unknown"]'),'[]');
  assert.match(dailyDuaSourceLabel(DAILY_DUAS.find(x=>x.ref==='nasai:1301-forgiveness'),'ar'),/سنن النسائي.*صحيح/);assert.match(dailyDuaSourceLabel(DAILY_DUAS.find(x=>x.ref==='ibnmajah:3878-nightwake'),'fr'),/Sunan Ibn Majah 3878.*Sahih.*Darussalam/);assert.ok(DUA_REFS.length>=243);
 });
+
+
+test('V122 source-checked cards retain references, context, languages and audio verification gate',()=>{
+ const expected=[["muslim:407-familyblessings","muslim:407","اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى أَزْوَاجِهِ وَذُرِّيَّتِهِ كَمَا صَلَّيْتَ عَلَى آلِ إِبْرَاهِيمَ وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى أَزْوَاجِهِ وَذُرِّيَّتِهِ كَمَا بَارَكْتَ عَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",null,null],["tirmidhi:3458-foodthanks","tirmidhi:3458","الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ","hasan","Darussalam"],["nasai:4683-loanthanks","nasai:4683","بَارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ إِنَّمَا جَزَاءُ السَّلَفِ الْحَمْدُ وَالأَدَاءُ","hasan","Darussalam"]];
+ for(const [ref,source,arabic,grade,grader] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(item.grade??null,grade);assert.equal(item.grader??null,grader);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}if(duaRecording(ref))assert.equal(matchedRecording(ref,item.arabic),duaRecording(ref));}
+ assert.ok(DUA_REFS.length>=246);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
