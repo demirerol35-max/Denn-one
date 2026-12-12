@@ -426,7 +426,9 @@ test('daily invocations show separate hadith provenance and filter by daily circ
  await openHome(page);
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
- await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount((require('../duas-daily.mjs')).DAILY_DUAS.length);
+ const {DAILY_DUAS}=require('../duas-daily.mjs');
+ await expect(section.locator('[data-dua-type="hadith"]')).toHaveCount(DAILY_DUAS.filter(item=>!item.compilation).length);
+ await expect(section.locator('[data-dua-type="compilation"]')).toHaveCount(DAILY_DUAS.filter(item=>item.compilation).length);
  await expect(section.locator('[data-dua-type="quran"]')).toHaveCount((require('../duas-preferences.mjs')).DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref)).length);
  await filter.selectOption('mosque');
  await expectDuaCategory(section,'mosque');
@@ -447,7 +449,7 @@ test('Quranic duas navigate to the existing reference reader without starting au
  await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="20:114"]');
  await expect(section.locator('.deen-dua-open-verse')).toHaveCount((require('../duas-preferences.mjs')).DUA_REFS.filter(ref=>/^\d+:\d+$/.test(ref)).length);
- await expect(section.locator('[data-dua-type="hadith"] .deen-dua-open-verse')).toHaveCount(0);
+ await expect(section.locator('[data-dua-type="hadith"] .deen-dua-open-verse, [data-dua-type="compilation"] .deen-dua-open-verse')).toHaveCount(0);
  await expect(section.locator('[data-dua-type="quran"] a[href*="quran.com"]')).toHaveCount(0);
  await expect(section.locator('[data-dua-type="quran"] .deen-dua-source')).toHaveCount(0);
  await expect(card.locator('.deen-dua-open-verse')).toHaveText('Lire dans Deen One');
@@ -675,7 +677,9 @@ for(const ref of require('../duas-preferences.mjs').DUA_REFS.filter(ref=>/^\d+:\
   const card=section.locator('[data-dua-ref="'+ref+'"]');await expect(card.locator(':scope > .note')).toContainText(ref);await card.locator('.deen-dua-open-verse').click();await expect(page.locator('#quran')).toBeVisible();
   expect(await page.evaluate(()=>window.__internalVerseRefs)).toEqual([ref]);
   await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
-  await expect(section.locator('[data-dua-type="hadith"] .deen-dua-source')).toHaveCount((require('../duas-daily.mjs')).DAILY_DUAS.length);
+  const {DAILY_DUAS}=require('../duas-daily.mjs');
+  await expect(section.locator('[data-dua-type="hadith"] .deen-dua-source')).toHaveCount(DAILY_DUAS.filter(item=>!item.compilation).length);
+  await expect(section.locator('[data-dua-type="compilation"] .deen-dua-source')).toHaveCount(DAILY_DUAS.filter(item=>item.compilation).length);
  });
 }
 
@@ -683,4 +687,17 @@ for(const ref of require('../duas-preferences.mjs').DUA_REFS.filter(ref=>/^\d+:\
 test('V90 ablution, family and prayer entries retain internal cards and hadith references',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas'),filter=section.locator('#deen-duas-category');
  for(const [topic,ref,source] of [['purification','muslim:234a-ablution','muslim:234a'],['family','bukhari:141-spouses','bukhari:141'],['inprayer','muslim:770-nightprayer','muslim:770'],['prayer','bukhari:6330-gifts','bukhari:6330']]){await filter.selectOption(topic);await expectDuaCategory(section,topic);const card=section.locator('[data-dua-ref="'+ref+'"]');await expect(card).toBeVisible();await expect(card.locator('.deen-dua-source')).toHaveAttribute('href','https://sunnah.com/'+source);await expect(card.locator('.arabic')).not.toBeEmpty()}
+});
+
+
+test('Hisn compilation cards retain explicit source type, exact references and all catalogued audio',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const section=page.locator('#duas');
+ const {DAILY_DUAS}=require('../duas-daily.mjs'),{DUA_RECORDINGS}=require('../duas-audio.mjs');
+ const items=DAILY_DUAS.filter(item=>item.compilation);expect(items.length).toBeGreaterThanOrEqual(30);
+ await expect(section.locator('[data-dua-type="compilation"]')).toHaveCount(items.length);
+ const rendered=await section.locator('[data-dua-type="compilation"]').evaluateAll(cards=>cards.map(card=>({ref:card.dataset.duaRef,arabic:card.querySelector('.arabic')?.textContent,href:card.querySelector('.deen-dua-source')?.getAttribute('href'),note:card.querySelector('.note')?.textContent,internalVerse:!!card.querySelector('.deen-dua-open-verse')})));
+ const byRef=new Map(rendered.map(item=>[item.ref,item]));expect(byRef.size).toBe(items.length);
+ for(const item of items){const card=byRef.get(item.ref);expect(card).toBeDefined();expect(card.arabic).toBe(item.arabic);expect(card.href).toBe('https://sunnah.com/'+item.source);expect(card.note).toContain('Hisn al-Muslim');expect(card.internalVerse).toBe(false);expect(DUA_RECORDINGS[item.ref]).toBeDefined();}
+ const first=section.locator('[data-dua-ref="'+items[0].ref+'"]');await first.locator('.deen-dua-favorite').click();await section.locator('#deen-duas-favorites').check();await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);await expect(first).toBeVisible();
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(first.locator('.note')).toContainText('حصن المسلم');
 });
