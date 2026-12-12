@@ -372,6 +372,752 @@ export function mountDhikrReminders(section){
  new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
 }
 
+
+// Original explanatory summaries, with a Quranic occurrence for each name.
+// This is a developing selection, not an authenticated fixed enumeration of 99.
+export const ALLAH_NAMES=Object.freeze([
+ {
+  "id": "allah",
+  "arabic": "اللَّه",
+  "latin": "Allah",
+  "ref": "59:22",
+  "meaning": {
+   "fr": "Le seul digne d’adoration, sans associé.",
+   "en": "The only One worthy of worship, without partner.",
+   "tr": "Ortağı olmayan, ibadete layık tek ilah.",
+   "de": "Der einzig Anbetungswürdige ohne Teilhaber.",
+   "ar": "المعبود بحق وحده لا شريك له."
+  }
+ },
+ {
+  "id": "rahman",
+  "arabic": "الرَّحْمَٰن",
+  "latin": "Ar-Raḥmān",
+  "ref": "59:22",
+  "meaning": {
+   "fr": "Sa miséricorde embrasse la création.",
+   "en": "His mercy encompasses creation.",
+   "tr": "Rahmeti bütün yaratılmışları kuşatır.",
+   "de": "Seine Barmherzigkeit umfasst die Schöpfung.",
+   "ar": "وسعت رحمته الخلق."
+  }
+ },
+ {
+  "id": "rahim",
+  "arabic": "الرَّحِيم",
+  "latin": "Ar-Raḥīm",
+  "ref": "59:22",
+  "meaning": {
+   "fr": "Il accorde abondamment Sa miséricorde.",
+   "en": "He bestows abundant mercy.",
+   "tr": "Bol merhamet ihsan eder.",
+   "de": "Er gewährt reichlich Barmherzigkeit.",
+   "ar": "ذو الرحمة الواصلة إلى عباده."
+  }
+ },
+ {
+  "id": "malik",
+  "arabic": "الْمَلِك",
+  "latin": "Al-Malik",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "Sa souveraineté est parfaite et absolue.",
+   "en": "His sovereignty is perfect and absolute.",
+   "tr": "Hükümranlığı eksiksiz ve mutlaktır.",
+   "de": "Seine Herrschaft ist vollkommen und absolut.",
+   "ar": "له الملك التام المطلق."
+  }
+ },
+ {
+  "id": "quddus",
+  "arabic": "الْقُدُّوس",
+  "latin": "Al-Quddūs",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "Il est exempt de toute imperfection.",
+   "en": "He is free of every imperfection.",
+   "tr": "Her türlü eksiklikten münezzehtir.",
+   "de": "Er ist frei von jeder Unvollkommenheit.",
+   "ar": "منزه عن كل نقص."
+  }
+ },
+ {
+  "id": "salam",
+  "arabic": "السَّلَام",
+  "latin": "As-Salām",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "Il est exempt de défaut et accorde la paix.",
+   "en": "He is free of defect and grants peace.",
+   "tr": "Kusurdan münezzehtir ve esenlik verir.",
+   "de": "Er ist frei von Mängeln und schenkt Frieden.",
+   "ar": "السالم من كل نقص وواهب السلام."
+  }
+ },
+ {
+  "id": "mumin",
+  "arabic": "الْمُؤْمِن",
+  "latin": "Al-Muʾmin",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "Il accorde la sécurité et confirme la vérité.",
+   "en": "He grants security and confirms truth.",
+   "tr": "Güven verir ve hakkı doğrular.",
+   "de": "Er gewährt Sicherheit und bestätigt die Wahrheit.",
+   "ar": "يمنح الأمن ويصدق الحق."
+  }
+ },
+ {
+  "id": "muhaymin",
+  "arabic": "الْمُهَيْمِن",
+  "latin": "Al-Muhaymin",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "Il veille sur toute chose et rien ne Lui échappe.",
+   "en": "He watches over all things; nothing escapes Him.",
+   "tr": "Her şeyi gözetir, hiçbir şey O’ndan gizli kalmaz.",
+   "de": "Er wacht über alles; nichts entgeht Ihm.",
+   "ar": "الرقيب على كل شيء لا يغيب عنه شيء."
+  }
+ },
+ {
+  "id": "aziz",
+  "arabic": "الْعَزِيز",
+  "latin": "Al-ʿAzīz",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "Sa puissance est invincible.",
+   "en": "His might is invincible.",
+   "tr": "Kudreti yenilmezdir.",
+   "de": "Seine Macht ist unüberwindlich.",
+   "ar": "له العزة التي لا تغلب."
+  }
+ },
+ {
+  "id": "jabbar",
+  "arabic": "الْجَبَّار",
+  "latin": "Al-Jabbār",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "Sa puissance domine et Il restaure ce qui est brisé.",
+   "en": "His might prevails and He restores what is broken.",
+   "tr": "Kudreti üstündür ve kırılmış olanı onarır.",
+   "de": "Seine Macht setzt sich durch; Er richtet Zerbrochenes auf.",
+   "ar": "القاهر الذي يجبر الكسير."
+  }
+ },
+ {
+  "id": "mutakabbir",
+  "arabic": "الْمُتَكَبِّر",
+  "latin": "Al-Mutakabbir",
+  "ref": "59:23",
+  "meaning": {
+   "fr": "La grandeur suprême Lui appartient seul.",
+   "en": "Supreme greatness belongs to Him alone.",
+   "tr": "Mutlak büyüklük yalnız O’na aittir.",
+   "de": "Die höchste Größe gebührt Ihm allein.",
+   "ar": "له وحده الكبرياء."
+  }
+ },
+ {
+  "id": "khaliq",
+  "arabic": "الْخَالِق",
+  "latin": "Al-Khāliq",
+  "ref": "59:24",
+  "meaning": {
+   "fr": "Il est le Créateur de toute chose.",
+   "en": "He is the Creator of all things.",
+   "tr": "Her şeyin yaratıcısıdır.",
+   "de": "Er ist der Schöpfer aller Dinge.",
+   "ar": "خالق كل شيء."
+  }
+ },
+ {
+  "id": "bari",
+  "arabic": "الْبَارِئ",
+  "latin": "Al-Bāriʾ",
+  "ref": "59:24",
+  "meaning": {
+   "fr": "Il fait exister les créatures selon Sa volonté.",
+   "en": "He brings creatures into being according to His will.",
+   "tr": "Yaratılmışları iradesine göre var eder.",
+   "de": "Er bringt die Geschöpfe nach Seinem Willen hervor.",
+   "ar": "يبرأ الخلق على ما يشاء."
+  }
+ },
+ {
+  "id": "musawwir",
+  "arabic": "الْمُصَوِّر",
+  "latin": "Al-Muṣawwir",
+  "ref": "59:24",
+  "meaning": {
+   "fr": "Il donne aux créatures leurs formes.",
+   "en": "He gives creatures their forms.",
+   "tr": "Yaratılmışlara şekillerini verir.",
+   "de": "Er gibt den Geschöpfen ihre Gestalt.",
+   "ar": "يصور المخلوقات كيف يشاء."
+  }
+ },
+ {
+  "id": "hakim",
+  "arabic": "الْحَكِيم",
+  "latin": "Al-Ḥakīm",
+  "ref": "59:24",
+  "meaning": {
+   "fr": "Sa sagesse est parfaite dans Ses actes et décisions.",
+   "en": "His wisdom is perfect in His acts and judgments.",
+   "tr": "Fiillerinde ve hükümlerinde hikmeti eksiksizdir.",
+   "de": "Seine Weisheit ist in Seinen Taten und Urteilen vollkommen.",
+   "ar": "كامل الحكمة في أفعاله وأحكامه."
+  }
+ },
+ {
+  "id": "hayy",
+  "arabic": "الْحَيّ",
+  "latin": "Al-Ḥayy",
+  "ref": "2:255",
+  "meaning": {
+   "fr": "Sa vie est parfaite et ne connaît pas la mort.",
+   "en": "His life is perfect and never ends.",
+   "tr": "Hayatı eksiksizdir, ölümü yoktur.",
+   "de": "Sein Leben ist vollkommen und endet nie.",
+   "ar": "له الحياة الكاملة التي لا يلحقها موت."
+  }
+ },
+ {
+  "id": "qayyum",
+  "arabic": "الْقَيُّوم",
+  "latin": "Al-Qayyūm",
+  "ref": "2:255",
+  "meaning": {
+   "fr": "Il subsiste par Lui-même et soutient toute chose.",
+   "en": "He is self-sustaining and sustains all things.",
+   "tr": "Kendi zatıyla kaimdir ve her şeyi ayakta tutar.",
+   "de": "Er besteht aus sich selbst und erhält alles.",
+   "ar": "القائم بنفسه المقيم لكل شيء."
+  }
+ },
+ {
+  "id": "ali",
+  "arabic": "الْعَلِيّ",
+  "latin": "Al-ʿAliyy",
+  "ref": "2:255",
+  "meaning": {
+   "fr": "Il possède une élévation et une grandeur parfaites.",
+   "en": "His exaltedness and greatness are perfect.",
+   "tr": "Yüceliği ve büyüklüğü eksiksizdir.",
+   "de": "Seine Erhabenheit und Größe sind vollkommen.",
+   "ar": "له العلو الكامل."
+  }
+ },
+ {
+  "id": "azim",
+  "arabic": "الْعَظِيم",
+  "latin": "Al-ʿAẓīm",
+  "ref": "2:255",
+  "meaning": {
+   "fr": "Sa majesté dépasse tout ce que nous concevons.",
+   "en": "His majesty surpasses all we can conceive.",
+   "tr": "Azameti kavrayışımızın ötesindedir.",
+   "de": "Seine Majestät übersteigt unser Begreifen.",
+   "ar": "له العظمة التي لا تحيط بها العقول."
+  }
+ },
+ {
+  "id": "awwal",
+  "arabic": "الْأَوَّل",
+  "latin": "Al-Awwal",
+  "ref": "57:3",
+  "meaning": {
+   "fr": "Rien ne Le précède.",
+   "en": "Nothing precedes Him.",
+   "tr": "O’ndan önce hiçbir şey yoktur.",
+   "de": "Nichts geht Ihm voraus.",
+   "ar": "ليس قبله شيء."
+  }
+ },
+ {
+  "id": "akhir",
+  "arabic": "الْآخِر",
+  "latin": "Al-Ākhir",
+  "ref": "57:3",
+  "meaning": {
+   "fr": "Rien ne vient après Lui.",
+   "en": "Nothing comes after Him.",
+   "tr": "O’ndan sonra hiçbir şey yoktur.",
+   "de": "Nichts kommt nach Ihm.",
+   "ar": "ليس بعده شيء."
+  }
+ },
+ {
+  "id": "zahir",
+  "arabic": "الظَّاهِر",
+  "latin": "Aẓ-Ẓāhir",
+  "ref": "57:3",
+  "meaning": {
+   "fr": "Rien n’est au-dessus de Lui.",
+   "en": "Nothing is above Him.",
+   "tr": "O’nun üstünde hiçbir şey yoktur.",
+   "de": "Nichts steht über Ihm.",
+   "ar": "ليس فوقه شيء."
+  }
+ },
+ {
+  "id": "batin",
+  "arabic": "الْبَاطِن",
+  "latin": "Al-Bāṭin",
+  "ref": "57:3",
+  "meaning": {
+   "fr": "Rien n’échappe à Sa connaissance intime.",
+   "en": "Nothing escapes His intimate knowledge.",
+   "tr": "Hiçbir gizli şey O’nun ilminden kaçmaz.",
+   "de": "Nichts entgeht Seinem innersten Wissen.",
+   "ar": "لا يخفى عليه باطن شيء."
+  }
+ },
+ {
+  "id": "sami",
+  "arabic": "السَّمِيع",
+  "latin": "As-Samīʿ",
+  "ref": "42:11",
+  "meaning": {
+   "fr": "Il entend toute chose sans aucune limite.",
+   "en": "He hears all things without limit.",
+   "tr": "Her şeyi sınırsızca işitir.",
+   "de": "Er hört alles ohne Grenze.",
+   "ar": "يسمع كل شيء بلا حد."
+  }
+ },
+ {
+  "id": "basir",
+  "arabic": "الْبَصِير",
+  "latin": "Al-Baṣīr",
+  "ref": "42:11",
+  "meaning": {
+   "fr": "Il voit toute chose, sans que rien Lui soit caché.",
+   "en": "He sees all things; nothing is hidden from Him.",
+   "tr": "Her şeyi görür; hiçbir şey O’ndan gizli değildir.",
+   "de": "Er sieht alles; nichts bleibt Ihm verborgen.",
+   "ar": "يبصر كل شيء ولا يخفى عليه شيء."
+  }
+ },
+ {
+  "id": "ghafur",
+  "arabic": "الْغَفُور",
+  "latin": "Al-Ghafūr",
+  "ref": "85:14",
+  "meaning": {
+   "fr": "Son pardon est immense pour ceux qui reviennent à Lui.",
+   "en": "His forgiveness is vast for those who turn to Him.",
+   "tr": "O’na dönenlere bağışlaması engindir.",
+   "de": "Seine Vergebung ist weit für jene, die zu Ihm umkehren.",
+   "ar": "واسع المغفرة لمن رجع إليه."
+  }
+ },
+ {
+  "id": "wadud",
+  "arabic": "الْوَدُود",
+  "latin": "Al-Wadūd",
+  "ref": "85:14",
+  "meaning": {
+   "fr": "Il aime et accorde Son amour à Ses serviteurs.",
+   "en": "He loves and grants His love to His servants.",
+   "tr": "Kullarını sever ve sevgisini ihsan eder.",
+   "de": "Er liebt und schenkt Seinen Dienern Seine Liebe.",
+   "ar": "المحب لعباده الذي يتودد إليهم."
+  }
+ },
+ {
+  "id": "razzaq",
+  "arabic": "الرَّزَّاق",
+  "latin": "Ar-Razzāq",
+  "ref": "51:58",
+  "meaning": {
+   "fr": "Il pourvoit aux besoins de Ses créatures.",
+   "en": "He provides for the needs of His creatures.",
+   "tr": "Yaratılmışların rızkını verir.",
+   "de": "Er versorgt Seine Geschöpfe.",
+   "ar": "يرزق خلقه."
+  }
+ },
+ {
+  "id": "matin",
+  "arabic": "الْمَتِين",
+  "latin": "Al-Matīn",
+  "ref": "51:58",
+  "meaning": {
+   "fr": "Sa force ne connaît ni faiblesse ni fatigue.",
+   "en": "His strength knows neither weakness nor fatigue.",
+   "tr": "Kuvvetinde zayıflık ve yorgunluk yoktur.",
+   "de": "Seine Kraft kennt weder Schwäche noch Ermüdung.",
+   "ar": "قوته لا يلحقها ضعف ولا تعب."
+  }
+ },
+ {
+  "id": "fattah",
+  "arabic": "الْفَتَّاح",
+  "latin": "Al-Fattāḥ",
+  "ref": "34:26",
+  "meaning": {
+   "fr": "Il tranche avec vérité et ouvre les voies du bien.",
+   "en": "He judges with truth and opens ways to good.",
+   "tr": "Hak ile hükmeder ve hayır yollarını açar.",
+   "de": "Er richtet in Wahrheit und öffnet Wege zum Guten.",
+   "ar": "يحكم بالحق ويفتح أبواب الخير."
+  }
+ },
+ {
+  "id": "alim",
+  "arabic": "الْعَلِيم",
+  "latin": "Al-ʿAlīm",
+  "ref": "34:26",
+  "meaning": {
+   "fr": "Sa connaissance embrasse toute chose.",
+   "en": "His knowledge encompasses everything.",
+   "tr": "İlmi her şeyi kuşatır.",
+   "de": "Sein Wissen umfasst alles.",
+   "ar": "أحاط علمه بكل شيء."
+  }
+ },
+ {
+  "id": "ghaffar",
+  "arabic": "الْغَفَّار",
+  "latin": "Al-Ghaffār",
+  "ref": "39:5",
+  "meaning": {
+   "fr": "Il pardonne encore et encore.",
+   "en": "He forgives again and again.",
+   "tr": "Tekrar tekrar bağışlar.",
+   "de": "Er vergibt immer wieder.",
+   "ar": "كثير المغفرة."
+  }
+ },
+ {
+  "id": "ahad",
+  "arabic": "الْأَحَد",
+  "latin": "Al-Aḥad",
+  "ref": "112:1",
+  "meaning": {
+   "fr": "Il est unique, sans égal ni associé.",
+   "en": "He is uniquely One, without equal or partner.",
+   "tr": "Tektir; eşi ve ortağı yoktur.",
+   "de": "Er ist einzig, ohne Gleichen oder Teilhaber.",
+   "ar": "واحد لا نظير له ولا شريك."
+  }
+ },
+ {
+  "id": "samad",
+  "arabic": "الصَّمَد",
+  "latin": "Aṣ-Ṣamad",
+  "ref": "112:2",
+  "meaning": {
+   "fr": "Tous dépendent de Lui et Lui ne dépend de personne.",
+   "en": "All depend on Him; He depends on none.",
+   "tr": "Herkes O’na muhtaçtır; O kimseye muhtaç değildir.",
+   "de": "Alle sind auf Ihn angewiesen; Er auf niemanden.",
+   "ar": "تصمد إليه الخلائق وهو غني عنها."
+  }
+ },
+ {
+  "id": "wahhab",
+  "arabic": "الْوَهَّاب",
+  "latin": "Al-Wahhāb",
+  "ref": "3:8",
+  "meaning": {
+   "fr": "Il accorde Ses dons par pure générosité.",
+   "en": "He grants gifts through pure generosity.",
+   "tr": "Karşılıksız bağışlarda bulunur.",
+   "de": "Er schenkt aus reiner Großzügigkeit.",
+   "ar": "كثير الهبات بلا عوض."
+  }
+ },
+ {
+  "id": "wahid",
+  "arabic": "الْوَاحِد",
+  "latin": "Al-Wāḥid",
+  "ref": "13:16",
+  "meaning": {
+   "fr": "Il est un dans Sa divinité, sans associé.",
+   "en": "He is One in divinity, without partner.",
+   "tr": "İlahlığında tektir, ortağı yoktur.",
+   "de": "Er ist einzig in Seiner Göttlichkeit, ohne Teilhaber.",
+   "ar": "المتفرد بالألوهية بلا شريك."
+  }
+ },
+ {
+  "id": "qahhar",
+  "arabic": "الْقَهَّار",
+  "latin": "Al-Qahhār",
+  "ref": "13:16",
+  "meaning": {
+   "fr": "Toute la création est soumise à Sa puissance.",
+   "en": "All creation is subject to His power.",
+   "tr": "Bütün yaratılmışlar kudretine boyun eğer.",
+   "de": "Die ganze Schöpfung untersteht Seiner Macht.",
+   "ar": "خضع له كل شيء."
+  }
+ },
+ {
+  "id": "latif",
+  "arabic": "اللَّطِيف",
+  "latin": "Al-Laṭīf",
+  "ref": "22:63",
+  "meaning": {
+   "fr": "Il connaît les choses subtiles et accorde des bienfaits avec douceur.",
+   "en": "He knows subtle things and bestows kindness gently.",
+   "tr": "İncelikleri bilir ve lütufla nimet verir.",
+   "de": "Er kennt das Feinste und gewährt Güte auf sanfte Weise.",
+   "ar": "يعلم دقائق الأمور ويلطف بعباده."
+  }
+ },
+ {
+  "id": "khabir",
+  "arabic": "الْخَبِير",
+  "latin": "Al-Khabīr",
+  "ref": "22:63",
+  "meaning": {
+   "fr": "Il connaît la réalité de toute chose.",
+   "en": "He knows the inner reality of all things.",
+   "tr": "Her şeyin iç yüzünü bilir.",
+   "de": "Er kennt die innere Wirklichkeit aller Dinge.",
+   "ar": "العالم بحقائق الأمور."
+  }
+ },
+ {
+  "id": "ghani",
+  "arabic": "الْغَنِيّ",
+  "latin": "Al-Ghaniyy",
+  "ref": "2:263",
+  "meaning": {
+   "fr": "Il se suffit à Lui-même et n’a besoin de rien.",
+   "en": "He is self-sufficient and needs nothing.",
+   "tr": "Hiçbir şeye muhtaç değildir.",
+   "de": "Er ist sich selbst genug und bedarf nichts.",
+   "ar": "الغني عن كل ما سواه."
+  }
+ },
+ {
+  "id": "halim",
+  "arabic": "الْحَلِيم",
+  "latin": "Al-Ḥalīm",
+  "ref": "2:263",
+  "meaning": {
+   "fr": "Il ne précipite pas le châtiment malgré les fautes.",
+   "en": "He does not hasten punishment despite wrongdoing.",
+   "tr": "Hatalara rağmen cezalandırmada acele etmez.",
+   "de": "Er eilt trotz Verfehlungen nicht mit der Strafe.",
+   "ar": "لا يعاجل العصاة بالعقوبة."
+  }
+ },
+ {
+  "id": "hamid",
+  "arabic": "الْحَمِيد",
+  "latin": "Al-Ḥamīd",
+  "ref": "11:73",
+  "meaning": {
+   "fr": "Il mérite toute louange en raison de Sa perfection.",
+   "en": "He deserves all praise through His perfection.",
+   "tr": "Kemali sebebiyle her türlü hamde layıktır.",
+   "de": "Ihm gebührt aller Lobpreis aufgrund Seiner Vollkommenheit.",
+   "ar": "المستحق للحمد كله لكماله."
+  }
+ },
+ {
+  "id": "majid",
+  "arabic": "الْمَجِيد",
+  "latin": "Al-Majīd",
+  "ref": "11:73",
+  "meaning": {
+   "fr": "Sa gloire et Sa noblesse sont immenses.",
+   "en": "His glory and nobility are vast.",
+   "tr": "Şanı ve yüceliği engindir.",
+   "de": "Seine Herrlichkeit und Erhabenheit sind unermesslich.",
+   "ar": "عظيم المجد والشرف."
+  }
+ },
+ {
+  "id": "qarib",
+  "arabic": "الْقَرِيب",
+  "latin": "Al-Qarīb",
+  "ref": "11:61",
+  "meaning": {
+   "fr": "Il est proche de ceux qui L’invoquent.",
+   "en": "He is near to those who call upon Him.",
+   "tr": "Kendisine dua edenlere yakındır.",
+   "de": "Er ist denen nahe, die Ihn anrufen.",
+   "ar": "قريب ممن دعاه."
+  }
+ },
+ {
+  "id": "mujib",
+  "arabic": "الْمُجِيب",
+  "latin": "Al-Mujīb",
+  "ref": "11:61",
+  "meaning": {
+   "fr": "Il répond aux invocations selon Sa sagesse.",
+   "en": "He answers supplications according to His wisdom.",
+   "tr": "Dualara hikmetiyle karşılık verir.",
+   "de": "Er erhört Bittgebete gemäß Seiner Weisheit.",
+   "ar": "يجيب الدعاء بحكمته."
+  }
+ },
+ {
+  "id": "wasi",
+  "arabic": "الْوَاسِع",
+  "latin": "Al-Wāsiʿ",
+  "ref": "2:115",
+  "meaning": {
+   "fr": "Sa connaissance et Ses bienfaits sont sans étroitesse.",
+   "en": "His knowledge and bounty are vast.",
+   "tr": "İlmi ve ihsanı geniştir.",
+   "de": "Sein Wissen und Seine Gaben sind unermesslich.",
+   "ar": "واسع العلم والفضل."
+  }
+ },
+ {
+  "id": "shakur",
+  "arabic": "الشَّكُور",
+  "latin": "Ash-Shakūr",
+  "ref": "35:30",
+  "meaning": {
+   "fr": "Il récompense généreusement les bonnes œuvres.",
+   "en": "He rewards good deeds generously.",
+   "tr": "İyi amelleri bolca mükâfatlandırır.",
+   "de": "Er belohnt gute Taten großzügig.",
+   "ar": "يجزل الثواب على العمل الصالح."
+  }
+ },
+ {
+  "id": "qawiyy",
+  "arabic": "الْقَوِيّ",
+  "latin": "Al-Qawiyy",
+  "ref": "42:19",
+  "meaning": {
+   "fr": "Sa force est parfaite et ne diminue jamais.",
+   "en": "His strength is perfect and never diminishes.",
+   "tr": "Gücü eksiksizdir ve azalmaz.",
+   "de": "Seine Kraft ist vollkommen und nimmt nie ab.",
+   "ar": "له القوة الكاملة التي لا تنقص."
+  }
+ },
+ {
+  "id": "wali",
+  "arabic": "الْوَلِيّ",
+  "latin": "Al-Waliyy",
+  "ref": "42:28",
+  "meaning": {
+   "fr": "Il protège et soutient Ses serviteurs.",
+   "en": "He protects and supports His servants.",
+   "tr": "Kullarını korur ve destekler.",
+   "de": "Er schützt und unterstützt Seine Diener.",
+   "ar": "يتولى عباده ويحفظهم."
+  }
+ },
+ {
+  "id": "tawwab",
+  "arabic": "التَّوَّاب",
+  "latin": "At-Tawwāb",
+  "ref": "2:37",
+  "meaning": {
+   "fr": "Il accueille le repentir sincère.",
+   "en": "He accepts sincere repentance.",
+   "tr": "Samimi tövbeyi kabul eder.",
+   "de": "Er nimmt aufrichtige Reue an.",
+   "ar": "يقبل توبة التائبين."
+  }
+ },
+ {
+  "id": "afuw",
+  "arabic": "الْعَفُوّ",
+  "latin": "Al-ʿAfuw",
+  "ref": "4:99",
+  "meaning": {
+   "fr": "Il efface les fautes par Son pardon.",
+   "en": "He effaces faults through His pardon.",
+   "tr": "Affıyla kusurları siler.",
+   "de": "Er tilgt Verfehlungen durch Seine Verzeihung.",
+   "ar": "يمحو السيئات بعفوه."
+  }
+ },
+ {
+  "id": "rauf",
+  "arabic": "الرَّؤُوف",
+  "latin": "Ar-Raʾūf",
+  "ref": "9:117",
+  "meaning": {
+   "fr": "Il témoigne d’une immense compassion envers Ses serviteurs.",
+   "en": "He shows immense compassion to His servants.",
+   "tr": "Kullarına engin şefkat gösterir.",
+   "de": "Er zeigt Seinen Dienern großes Mitgefühl.",
+   "ar": "شديد الرأفة بعباده."
+  }
+ },
+ {
+  "id": "wakil",
+  "arabic": "الْوَكِيل",
+  "latin": "Al-Wakīl",
+  "ref": "6:102",
+  "meaning": {
+   "fr": "Il prend en charge les affaires de la création.",
+   "en": "He takes care of the affairs of creation.",
+   "tr": "Yaratılmışların işlerini gözetir.",
+   "de": "Er sorgt für die Angelegenheiten der Schöpfung.",
+   "ar": "القائم على أمور الخلق."
+  }
+ },
+ {
+  "id": "hasib",
+  "arabic": "الْحَسِيب",
+  "latin": "Al-Ḥasīb",
+  "ref": "4:86",
+  "meaning": {
+   "fr": "Il tient compte de toute chose et suffit à Ses serviteurs.",
+   "en": "He accounts for all things and suffices His servants.",
+   "tr": "Her şeyin hesabını bilir ve kullarına yeter.",
+   "de": "Er rechnet alles ab und genügt Seinen Dienern.",
+   "ar": "المحاسب على كل شيء والكافي لعباده."
+  }
+ },
+ {
+  "id": "muqit",
+  "arabic": "الْمُقِيت",
+  "latin": "Al-Muqīt",
+  "ref": "4:85",
+  "meaning": {
+   "fr": "Il dispense la subsistance et veille sur toute chose.",
+   "en": "He grants sustenance and watches over all things.",
+   "tr": "Rızık verir ve her şeyi gözetir.",
+   "de": "Er gewährt Unterhalt und wacht über alles.",
+   "ar": "يوصل الأقوات وهو على كل شيء مقتدر."
+  }
+ }
+]);
+const nameWords={
+ title:tr('Les beaux noms d’Allah','The beautiful names of Allah','Allah’ın güzel isimleri','Die schönen Namen Allahs','أسماء الله الحسنى'),
+ note:tr('Sélection en cours de constitution, avec références coraniques. Le hadith authentique (Al-Bukhari 2736) évoque 99 noms, sans en donner la liste. L’énumération d’At-Tirmidhi 3507 est classée faible. Les résumés sont des aides à la compréhension, non des traductions exhaustives.','A growing selection with Quran references. The authentic hadith (Al-Bukhari 2736) mentions 99 names without listing them. The enumeration in At-Tirmidhi 3507 is graded weak. These summaries aid understanding rather than giving exhaustive translations.','Kur’an kaynaklı, genişletilmekte olan seçki. Sahih hadis (Buhari 2736) 99 isimden söz eder ancak liste vermez. Tirmizi 3507’deki sıralama zayıf kabul edilmiştir. Açıklamalar anlamaya yardımcı özetlerdir.','Eine wachsende Auswahl mit Koranstellen. Der authentische Hadith (Al-Bukhari 2736) nennt 99 Namen ohne Auflistung. Die Aufzählung in At-Tirmidhi 3507 gilt als schwach. Die Erläuterungen sind Verständnishilfen, keine vollständigen Übersetzungen.','اختيار قيد الإكمال مع مراجع قرآنية. يذكر الحديث الصحيح (البخاري 2736) تسعة وتسعين اسما دون سردها، وسرد الترمذي 3507 ضعيف. الشروح تقريبية وليست تفسيرا شاملا.'),
+ search:tr('Rechercher un nom','Search a name','İsim ara','Namen suchen','ابحث عن اسم'),
+ source:tr('Lire le verset','Read the verse','Ayeti oku','Vers lesen','اقرأ الآية'),
+ empty:tr('Aucun nom correspondant.','No matching name.','Eşleşen isim yok.','Kein passender Name.','لا يوجد اسم مطابق.'),
+ count:tr('Noms affichés','Names displayed','Gösterilen isimler','Angezeigte Namen','الأسماء المعروضة'),
+ hadith:tr('Hadith sur les 99 noms','Hadith about the 99 names','99 isim hakkındaki hadis','Hadith über die 99 Namen','حديث التسعة والتسعين اسما')
+};
+export function findAllahNames(query='',lang='fr'){
+ return ALLAH_NAMES.filter(item=>normalizeDua(query,lang).split(' ').every(word=>normalizeDua([item.arabic,item.latin,item.meaning[lang]||item.meaning.fr,item.ref].join(' '),lang).includes(word)));
+}
+export function mountAllahNames(section){
+ if(section.querySelector('#deen-allah-names'))return;
+ const doc=section.ownerDocument,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ const panel=el('details','deen-allah-names'),summary=el('summary'),note=el('p','note'),link=el('a'),label=el('label'),input=el('input'),status=el('p','note'),grid=el('div','deen-allah-names-grid');
+ panel.id='deen-allah-names';link.href='https://sunnah.com/bukhari:2736';link.target='_blank';link.rel='noopener noreferrer';input.type='search';input.maxLength=120;input.id='deen-allah-names-search';label.htmlFor=input.id;status.setAttribute('role','status');
+ const searchText=el('span');label.append(searchText,input);panel.append(summary,note,link,label,status,grid);section.querySelector('#deen-duas-tools')?.before(panel);
+ const lang=()=>doc.documentElement.lang.split('-')[0];
+ const word=k=>nameWords[k][lang()]||nameWords[k].fr;
+ function render(){summary.textContent=word('title')+' · '+ALLAH_NAMES.length;note.textContent=word('note');link.textContent=word('hadith');searchText.textContent=word('search');const found=findAllahNames(input.value,lang());status.textContent=found.length?word('count')+' : '+found.length+' / '+ALLAH_NAMES.length:word('empty');grid.replaceChildren();
+ for(const item of found){const card=el('article','deen-allah-name'),ar=el('h3'),latin=el('p','deen-allah-name-latin'),meaning=el('p'),source=el('a');card.dataset.nameId=item.id;ar.lang='ar';ar.dir='rtl';ar.textContent=item.arabic;latin.dir='ltr';latin.textContent=item.latin;meaning.textContent=item.meaning[lang()]||item.meaning.fr;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('source')+' · '+item.ref;card.append(ar,latin,meaning,source);grid.append(card);}
+ }
+ input.addEventListener('input',render);new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
+}
+
 export function mountDuas(section){
  if(!section||section.querySelector('#deen-duas-tools'))return;
  const doc=section.ownerDocument,rows=[...section.querySelectorAll(':scope > .card')].map(card=>({card,topic:DUA_TOPICS[card.querySelector('h3')?.dataset.i18n]})).filter(x=>x.topic);
@@ -437,6 +1183,7 @@ export function mountDuas(section){
  // Existing language code may update text after changing lang.
  queueMicrotask(apply);
  translate();
+ mountAllahNames(section);
  mountDuaAudio(section);
  mountDhikrCounters(section,storage);
  mountTasbih(section,storage);
