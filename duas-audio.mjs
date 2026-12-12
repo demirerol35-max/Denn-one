@@ -78,7 +78,10 @@ export const DUA_RECORDINGS=Object.freeze({
  "abudawud:3213-burial":recording("OD-163","when-placing-the-dead-in-his-grave","بِسْمِ اللَّهِ وَعَلَى سُنَّةِ رَسُولِ اللَّهِ"),
  "bukhari:3780-generosity":recording("OD-201","someone-who-offers-you-a-share-of-his-wealth","بَارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ"),
  "abudawud:1169-beneficialrain":recording("OD-169","rain-1","اللَّهُمَّ اسْقِنَا غَيْثاً مُغِيثاً مَرِيئاً مَرِيعاً، نَافِعاً غَيْرَ ضَارٍّ، عَاجِلاً غَيْرَ آجِلٍ"),
- "tirmidhi:3444-fulltravel":recording("OD-213","residents-invocations-for-the-traveler-2","زَوَّدَكَ اللَّهُ التَّقْوَى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الخَيْرَ حَيْثُ ما كُنْتَ")
+ "tirmidhi:3444-fulltravel":recording("OD-213","residents-invocations-for-the-traveler-2","زَوَّدَكَ اللَّهُ التَّقْوَى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الخَيْرَ حَيْثُ ما كُنْتَ"),
+ "muslim:407-familyblessings":recording("OD-054","recite-blessings-on-the-prophet-after-the-tashahhud-2","اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى أَزْوَاجِهِ وَذُرِّيَّتِهِ، كَمَا صَلَّيْتَ عَلَى آلِ إِبْرَاهِيمَ. وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى أَزْواجِهِ وَذُرِّيَّتِهِ، كَمَا بَارَكْتَ عَلَى آلِ إِبْرَاهِيمَ. إِنَّكَ حَمِيدٌ مَجِيدٌ"),
+ "tirmidhi:3458-foodthanks":recording("OD-180","after-eating-1","الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ"),
+ "nasai:4683-loanthanks":recording("OD-202","receipt-of-the-loan-for-someone-who-lends-you-money","بارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ، إِنَّمَا جَزَاءُ السَّلَفِ الْحَمْدُ وَالأَدَاءُ")
 });
 export function duaRecording(ref){return Object.hasOwn(DUA_RECORDINGS,ref)?DUA_RECORDINGS[ref]:null}
 // Ignore only vowel marks, tatweel, whitespace and punctuation. Preserve word order.

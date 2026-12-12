@@ -4,8 +4,8 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 246 fiches, 76 associations audio (V122, CI à confirmer). Les 99 noms et 40 Qudsi restent à achever.
-- Contrôles de base : V121 d2f60d6 : huit workflows push réussis, V122 à valider.
+- État : 246 fiches, 79 associations audio (V123, CI à confirmer). Les 99 noms et 40 Qudsi restent à achever.
+- Contrôles de base : V122 10c6ef8 : huit workflows push réussis, V123 à valider.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -856,3 +856,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 12 décembre — V122, nouvelles fiches et candidats audio
 - V121 d2f60d6 : 8/8 workflows réussis (offline 48979965921, accueil 48979965870, éditions 48979965910, dépendances 48979965875, Mushaf 48979965883, régression 48979965826, récitation 48979965853, Android 48979965918). Audit job 150650276993 : 0 candidat nouveau vérifié, 1 ambigu, 162 sans correspondance, 71 candidats éditoriaux.
 - Ajouts après consultation effective des textes arabes sur https://sunnah.com/muslim:407, https://sunnah.com/tirmidhi:3458, https://sunnah.com/nasai:4683 et comparaison stricte aux entrées OpenDua entry-000054, entry-000180, entry-000202. Titres, translittération et résumés originaux en cinq langues; grade Hasan Darussalam pour Tirmidhi 3458 et Nasai 4683. Le texte de Muslim 2712 ne contient pas le premier إني de la piste 103; Ibn Majah 2424 inverse les termes finaux de 202; Ibn Majah 3794 est classé faible dans l'édition consultée; Tirmidhi 3432 est classé faible par Darussalam malgré l'appréciation de Tirmidhi. Non retenus pour ce lot. Les trois références V121 ont également été revérifiées sur les textes arabes Sunnah.com; la qualification Nasai 1301 nécessite une source de grade séparée. 246 fiches, 76 audios. Aucun audio nouveau activé avant vérification technique. Test ajouté, cache V122. CI et écoute indépendante à confirmer; pas de fusion ni test supprimé.
+
+
+### 12 décembre — V123, 79 enregistrements et reprise après interruption
+- V122 10c6ef8 : 8/8 workflows réussis (offline 48993407552, accueil 48993407539, Android 48993407547, éditions 48993407599, dépendances 48993407660, récitation 48993407542, régression 48993407640, Mushaf 48993407579). Audit job 150692906158 : 3 candidats vérifiés, 0 rejet, 1 ambigu, 162 sans correspondance, 68 candidats éditoriaux.
+- Ajout des pistes OD-054, OD-180 et OD-202 après contrôle strict des trois textes existants et lecture du journal technique réel : URL fixe, taille, SHA-256, CORS et décodage complet. Aucune écoute humaine revendiquée. 246 fiches, 79 audios, objectif 117. Nouveau test de non-régression, cache V123. Aucun test local via connecteur; CI V123 à confirmer. Aucune modification du Coran, Media3, Tilawa ou sauvegarde; aucun test supprimé ni fusion. Reprendre à partir du HEAD de cette branche si la conversation est interrompue.

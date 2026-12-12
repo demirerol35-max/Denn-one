@@ -603,3 +603,11 @@ test('V122 source-checked cards retain references, context, languages and audio 
  for(const [ref,source,arabic,grade,grader] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(item.grade??null,grade);assert.equal(item.grader??null,grader);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}if(duaRecording(ref))assert.equal(matchedRecording(ref,item.arabic),duaRecording(ref));}
  assert.ok(DUA_REFS.length>=246);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V123 three source-matched recordings retain technical evidence and exact text gate',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const expected=[["muslim:407-familyblessings","https://audio.opendua.org/hisn/v0.0.3/OD-054.mp3","873237d7e93ac0450894bd0781da415ad3b7b9a7419f9eee32af903af0380dc0",385832,38.544],["tirmidhi:3458-foodthanks","https://audio.opendua.org/hisn/v0.0.3/OD-180.mp3","8e4625f842f92725023762f1447bf9c75a7bb8dc9bb8a258b3819198165dabc3",149432,14.904],["nasai:4683-loanthanks","https://audio.opendua.org/hisn/v0.0.3/OD-202.mp3","be75183abe2791ace962131138977a63f7b779c776874dafd2edb5e16a6e476b",118952,11.856]];
+ for(const [ref,url,sha256,bytes,seconds] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording);assert.equal(recording.url,url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);const e=report.recordings.find(x=>x.ref===ref);assert.ok(e);assert.equal(e.url,url);assert.equal(e.sha256,sha256);assert.equal(e.bytes,bytes);assert.equal(e.seconds,seconds);assert.equal(e.technicalRun,48993407660);assert.equal(e.technicalJob,150692906158);assert.equal(e.cors,'*');assert.equal(e.decode,'ffmpeg full decode passed');assert.equal(e.listeningReview,'pending');}
+ assert.ok(Object.keys(DUA_RECORDINGS).length>=79);
+});

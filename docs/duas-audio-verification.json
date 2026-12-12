@@ -4,21 +4,8 @@
   "credit": "Recitation by Muhammad Jumah for OpenDua.",
   "catalogue": "https://opendua.org/v0.0.5/catalogue.json",
   "checked": "2026-12-11",
-  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396. V120 addition technically verified by GitHub Actions run 48878376407.",
+  "verification": "Exact catalogue text match, HTTP download, CORS, file size, SHA-256 and full MP3 decoding; independent listening review pending. V110 additions verified by GitHub Actions run 48836920429; integration on review branch only. V111 additions technically verified by GitHub Actions run 48839223109. V113 additions technically verified by GitHub Actions run 48844906487. V114 additions technically verified by GitHub Actions run 48847415333. V115 additions technically verified by GitHub Actions run 48855019975. V116 additions technically verified by GitHub Actions run 48857361150. V117 additions technically verified by GitHub Actions run 48867801839. V118 additions technically verified by GitHub Actions run 48871189569. V119 additions technically verified by GitHub Actions run 48876037396. V120 addition technically verified by GitHub Actions run 48878376407. V123 additions technically verified by GitHub Actions run 48993407660.",
   "recordings": [
-    {
-      "ref": "2:201",
-      "slug": "between-the-yemenite-corner-and-the-black-stone",
-      "arabic": "﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ﴾",
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-235.mp3",
-      "checked": "2026-12-11",
-      "bytes": 144392,
-      "sha256": "a96c2d139f9dd41d22a3bab43dee9815045c4d2658a7e6224c463b164bd4cb81",
-      "seconds": 14.4,
-      "cors": "*",
-      "decode": "ffmpeg full decode passed",
-      "listeningReview": "pending"
-    },
     {
       "ref": "21:87",
       "slug": "anguish-3",
@@ -28,6 +15,19 @@
       "bytes": 140072,
       "sha256": "e5d5239e0e269750fd46b4cd7c3a66e0860fe4fbf31a8129009c739493a99135",
       "seconds": 13.968,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending"
+    },
+    {
+      "ref": "2:201",
+      "slug": "between-the-yemenite-corner-and-the-black-stone",
+      "arabic": "﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ﴾",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-235.mp3",
+      "checked": "2026-12-11",
+      "bytes": 144392,
+      "sha256": "a96c2d139f9dd41d22a3bab43dee9815045c4d2658a7e6224c463b164bd4cb81",
+      "seconds": 14.4,
       "cors": "*",
       "decode": "ffmpeg full decode passed",
       "listeningReview": "pending"
@@ -1006,6 +1006,23 @@
       "technicalJob": 150166092395
     },
     {
+      "ref": "muslim:407-familyblessings",
+      "entryId": "entry-000054",
+      "slug": "recite-blessings-on-the-prophet-after-the-tashahhud-2",
+      "arabic": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى أَزْوَاجِهِ وَذُرِّيَّتِهِ، كَمَا صَلَّيْتَ عَلَى آلِ إِبْرَاهِيمَ. وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى أَزْواجِهِ وَذُرِّيَّتِهِ، كَمَا بَارَكْتَ عَلَى آلِ إِبْرَاهِيمَ. إِنَّكَ حَمِيدٌ مَجِيدٌ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-054.mp3",
+      "expectedSeconds": 38,
+      "bytes": 385832,
+      "sha256": "873237d7e93ac0450894bd0781da415ad3b7b9a7419f9eee32af903af0380dc0",
+      "seconds": 38.544,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-12",
+      "technicalRun": 48993407660,
+      "technicalJob": 150692906158
+    },
+    {
       "ref": "muslim:483-allpardon",
       "slug": "during-sujood-6",
       "arabic": "اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ: دِقَّهُ وَجِلَّهُ، وَأَوَّلَهُ وَآخِرَهُ، وَعَلاَنِيَّتَهُ وَسِرَّهُ",
@@ -1132,6 +1149,23 @@
       "listeningReview": "pending"
     },
     {
+      "ref": "nasai:4683-loanthanks",
+      "entryId": "entry-000202",
+      "slug": "receipt-of-the-loan-for-someone-who-lends-you-money",
+      "arabic": "بارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ، إِنَّمَا جَزَاءُ السَّلَفِ الْحَمْدُ وَالأَدَاءُ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-202.mp3",
+      "expectedSeconds": 12,
+      "bytes": 118952,
+      "sha256": "be75183abe2791ace962131138977a63f7b779c776874dafd2edb5e16a6e476b",
+      "seconds": 11.856,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-12",
+      "technicalRun": 48993407660,
+      "technicalJob": 150692906158
+    },
+    {
       "ref": "tirmidhi:2035-thanks",
       "entryId": "entry-000198",
       "slug": "someone-who-does-good-to-you",
@@ -1215,6 +1249,23 @@
       "checked": "2026-12-11",
       "technicalRun": 48878376407,
       "technicalJob": 150313047828
+    },
+    {
+      "ref": "tirmidhi:3458-foodthanks",
+      "entryId": "entry-000180",
+      "slug": "after-eating-1",
+      "arabic": "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-180.mp3",
+      "expectedSeconds": 15,
+      "bytes": 149432,
+      "sha256": "8e4625f842f92725023762f1447bf9c75a7bb8dc9bb8a258b3819198165dabc3",
+      "seconds": 14.904,
+      "cors": "*",
+      "decode": "ffmpeg full decode passed",
+      "listeningReview": "pending",
+      "checked": "2026-12-12",
+      "technicalRun": 48993407660,
+      "technicalJob": 150692906158
     },
     {
       "ref": "tirmidhi:3475-oneness",
