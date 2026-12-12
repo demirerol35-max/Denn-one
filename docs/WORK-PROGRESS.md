@@ -4,8 +4,8 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 246 fiches, 79 associations audio (V123, CI à confirmer). Les 99 noms et 40 Qudsi restent à achever.
-- Contrôles de base : V122 10c6ef8 : huit workflows push réussis, V123 à valider.
+- État : 249 fiches, 79 associations audio (V124, CI à confirmer). Les 99 noms et 40 Qudsi restent à achever.
+- Contrôles de base : V123 df352cb : huit workflows push réussis, V124 à valider.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -861,3 +861,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 12 décembre — V123, 79 enregistrements et reprise après interruption
 - V122 10c6ef8 : 8/8 workflows réussis (offline 48993407552, accueil 48993407539, Android 48993407547, éditions 48993407599, dépendances 48993407660, récitation 48993407542, régression 48993407640, Mushaf 48993407579). Audit job 150692906158 : 3 candidats vérifiés, 0 rejet, 1 ambigu, 162 sans correspondance, 68 candidats éditoriaux.
 - Ajout des pistes OD-054, OD-180 et OD-202 après contrôle strict des trois textes existants et lecture du journal technique réel : URL fixe, taille, SHA-256, CORS et décodage complet. Aucune écoute humaine revendiquée. 246 fiches, 79 audios, objectif 117. Nouveau test de non-régression, cache V123. Aucun test local via connecteur; CI V123 à confirmer. Aucune modification du Coran, Media3, Tilawa ou sauvegarde; aucun test supprimé ni fusion. Reprendre à partir du HEAD de cette branche si la conversation est interrompue.
+
+
+### 12 décembre — V124, trois invocations sourcées supplémentaires
+- V123 df352cb : 8/8 workflows réussis (Mushaf éditions 48997591430, dépendances 48997591435, récitation 48997591474, régression 48997591445, Mushaf navigateur 48997591447, accueil 48997591429, offline 48997591439, Android 48997591434). Job 150706391735 : 0 candidat nouveau vérifié, 1 ambigu, 162 sans correspondance, 68 candidats éditoriaux.
+- Trois nouvelles fiches : https://sunnah.com/bukhari:6363, https://sunnah.com/ibnmajah:1498 et https://sunnah.com/ibnmajah:1499. Textes arabes effectivement consultés et concordance stricte avec les entrées OpenDua 121, 157 et 158 vérifiée. Ibn Majah 1498 et 1499 classés hasan par Darussalam. Variante Bukhari 6363 conservée à côté de 6369 avec différence d’ordre explicitée. Le nom générique de 1499 est expliqué. Les textes de Ibn Majah 3558 (da'if Darussalam), Abu Dawud 5095 (absence du premier wa dans la source), Ibn Majah 3727 (instruction sans formule exacte) et Bukhari 2822 (formulation différente) ne sont pas assimilés. 249 fiches, 79 audios ; aucune activation audio sans preuve technique. Nouveau test, cache V124. CI et écoute indépendante à confirmer; aucun test supprimé ni fusion, pas de tests locaux via connecteur.
