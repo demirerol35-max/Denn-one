@@ -70,7 +70,7 @@ test('daily invocations have unique stable IDs, verified collection references a
  for(const item of DAILY_DUAS){
   assert.ok(DUA_REFS.includes(item.ref));
   assert.ok(Object.hasOwn(DAILY_DUA_TOPICS,item.topic));
-  assert.match(dailyDuaUrl(item),/^https:\/\/sunnah\.com\/(bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah):\d+[a-z]?$/);
+  assert.match(dailyDuaUrl(item),/^https:\/\/sunnah\.com\/(bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah|hisn):\d+[a-z]?$/);
   for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]?.trim());assert.ok(item.meaning[lang]?.trim())}
  }
  assert.equal(dailyDuaUrl({source:'https://example.com'}),null);
@@ -651,4 +651,13 @@ test('V128 bulk preflight evidence remains separate from approved recordings',()
  const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));const expected=[["nasai:5479-refuge","https://audio.opendua.org/hisn/v0.0.3/OD-060.mp3","0ebcd8101b9fd203aeae5ed1a5d3419349d59a004c48d90177d63dea7b8ee0d6",235592,23.52],["bukhari:115-subhanallah","https://audio.opendua.org/hisn/v0.0.3/OD-240.mp3","9447189125a07d06a65e1549aa508deb24e456843c0364daa6605ff477ac6114",25352,2.496],["bukhari:6218-takbir","https://audio.opendua.org/hisn/v0.0.3/OD-241.mp3","52da9f6ef5853117f05681595f37ac5741d784386fd98ba64252010dd2ccdcbb",19352,1.896],["bukhari:3346-tawhid","https://audio.opendua.org/hisn/v0.0.3/OD-245.mp3","b2ba829e248d42583c84be17e7dc9fe7caf6de33db89227612f82beb41417803",46472,4.608]];
  for(const [ref,url,hash,bytes,seconds] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(matchedRecording(ref,item.arabic)?.url,url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);const e=report.recordings.find(x=>x.ref===ref);assert.equal(e.sha256,hash);assert.equal(e.bytes,bytes);assert.equal(e.seconds,seconds);assert.equal(e.technicalRun,49004564346);assert.equal(e.technicalJob,150728972769);assert.equal(e.listeningReview,'pending');for(const lang of ['fr','en','tr','de','ar']){assert.ok(item.title[lang]);assert.ok(item.meaning[lang]);}assert.ok(DUA_REFS.includes(ref));}
  assert.ok(Object.keys(DUA_RECORDINGS).length>=87);assert.ok(DUA_REFS.length>=254);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
+});
+
+
+test('V129 bulk Hisn compilation cards preserve five languages, source type, favorites and archived audio evidence',()=>{
+ const decisions=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-hisn-v129.json',import.meta.url)));const archived=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-editorial-preflight-v127.json',import.meta.url)));const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ assert.equal(decisions.recordings.length,30);assert.equal(new Set(decisions.recordings.map(x=>x.url)).size,30);assert.equal(decisions.dataAttribution.licenceId,'CC-BY-4.0');
+ for(const row of decisions.recordings){const item=DAILY_DUAS.find(x=>x.ref===row.ref);assert.ok(item?.compilation);assert.ok(!item.grade);assert.equal(dailyDuaUrl(item),row.source);assert.match(row.source,/^https:\/\/sunnah\.com\/hisn:\d+$/);assert.equal(item.underlying,row.underlying);assert.equal(item.arabic,row.arabic);assert.ok(DUA_REFS.includes(row.ref));assert.equal(sanitizeDuaFavorites(JSON.stringify([row.ref])),JSON.stringify([row.ref]));assert.ok(DUA_LATIN[row.ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);assert.match(dailyDuaSourceLabel(item,l),/Hisn al-Muslim|حصن المسلم/);}
+ const proof=archived.verified.find(x=>x.url===row.url),e=report.recordings.find(x=>x.ref===row.ref);assert.ok(proof);assert.equal(proof.sha256,row.sha256);assert.equal(proof.arabic,row.arabic);assert.equal(e.sha256,row.sha256);assert.equal(e.technicalRun,49004564346);assert.equal(e.technicalJob,150728972769);assert.equal(e.listeningReview,'pending');assert.equal(row.independentReligiousReview,'pending');assert.equal(matchedRecording(row.ref,item.arabic)?.url,row.url);assert.equal(matchedRecording(row.ref,item.arabic+' الله'),null);}
+ assert.ok(Object.keys(DUA_RECORDINGS).length>=117);assert.ok(DUA_REFS.length>=284);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);assert.equal(new Set(Object.values(DUA_RECORDINGS).map(x=>x.url)).size,Object.keys(DUA_RECORDINGS).length);
 });
