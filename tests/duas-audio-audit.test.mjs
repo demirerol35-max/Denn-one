@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findCandidates,findEditorialCandidates} from '../scripts/audit-dua-audio.mjs';
+import {findCandidates,findEditorialCandidates,REVIEWED_AUDIO_CHOICES} from '../scripts/audit-dua-audio.mjs';
 const a='رَبِّ اغْفِرْ لِي', b='رَبِّ ارْحَمْنِي';
 const url='https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3';
 const make=(arabic=a,options={})=>({id:'entry-000001',slug:'test-entry',variations:[{steps:[{type:'recitation',items:[{dua:{arabic,...(options.placeholder?{placeholders:[{}]}:{})},...(options.times?{times:options.times}:{})},...(options.multiple?[{dua:{arabic:b}}]:[])],recordings:[{url:options.url??url,reciterId:options.reciter??'reciter-0001',durationSeconds:5}]}]}]});
@@ -51,4 +51,13 @@ test('explicit audio choice resolves only an exact option for the named card',()
  const r=findCandidates(c,cards,{}, {a:second});assert.equal(r.candidates.length,1);assert.equal(r.candidates[0].url,second);assert.equal(r.candidates[0].selection,'context-reviewed');
  assert.equal(findCandidates(c,cards,{}, {a:'https://evil.example/x.mp3'}).ambiguous.length,1);
  assert.equal(findCandidates(c,cards,{a:{}},{a:second}).candidates.length,0);
+});
+
+
+test('V125 worry recording choice is restricted to the exact named candidate',()=>{
+ const ref='bukhari:6363-worry', chosen='https://audio.opendua.org/hisn/v0.0.3/OD-121.mp3', other='https://audio.opendua.org/hisn/v0.0.3/OD-137.mp3';
+ const text="اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ";
+ const list=[{ref,arabic:text}];assert.equal(REVIEWED_AUDIO_CHOICES[ref],chosen);
+ const r=findCandidates(catalogue([make(text,{url:chosen}),make(text,{url:other})]),list,{},REVIEWED_AUDIO_CHOICES);assert.equal(r.candidates.length,1);assert.equal(r.candidates[0].url,chosen);assert.equal(r.candidates[0].selection,'context-reviewed');
+ const rejected=findCandidates(catalogue([make(text+' الله',{url:chosen}),make(text,{url:other}),make(text,{url:url})]),list,{},REVIEWED_AUDIO_CHOICES);assert.equal(rejected.candidates.length,0);assert.equal(rejected.ambiguous.length,1);
 });

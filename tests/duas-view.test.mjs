@@ -618,3 +618,11 @@ test('V124 source-matched variants preserve context and strict recording gate',(
  for(const [ref,source,arabic,grade,grader] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);assert.equal(item.arabic,arabic);assert.equal(item.grade??null,grade);assert.equal(item.grader??null,grader);assert.equal(dailyDuaUrl(item),'https://sunnah.com/'+source);assert.ok(DUA_REFS.includes(ref));assert.ok(DUA_LATIN[ref]);for(const l of ['fr','en','tr','de','ar']){assert.ok(item.title[l]);assert.ok(item.meaning[l]);}if(duaRecording(ref))assert.equal(matchedRecording(ref,arabic),duaRecording(ref));}
  assert.ok(DUA_REFS.includes('bukhari:6369-worry'));assert.match(DAILY_DUAS.find(x=>x.ref==='ibnmajah:1499-funeral').meaning.fr,/nom du défunt/);assert.ok(DUA_REFS.length>=249);assert.equal(new Set(DUA_REFS).size,DUA_REFS.length);
 });
+
+
+test('V125 funeral recordings preserve the exact text gate and technical evidence',()=>{
+ const report=JSON.parse(fs.readFileSync(new URL('../docs/duas-audio-verification.json',import.meta.url)));
+ const expected=[["ibnmajah:1498-funeral","https://audio.opendua.org/hisn/v0.0.3/OD-157.mp3","f53c1b1f394ffb1ac457f99f5c6e897a54a3a613118ef13577a36ed2bd41b759",501512,50.112],["ibnmajah:1499-funeral","https://audio.opendua.org/hisn/v0.0.3/OD-158.mp3","63191b1bcef112bfa66a21428a5feee90f737bfbb6e6140f1f446bba605a2b2e",298472,29.808]];
+ for(const [ref,url,sha256,bytes,seconds] of expected){const item=DAILY_DUAS.find(x=>x.ref===ref);assert.ok(item);const recording=matchedRecording(ref,item.arabic);assert.ok(recording);assert.equal(recording.url,url);assert.equal(matchedRecording(ref,item.arabic+' الله'),null);const e=report.recordings.find(x=>x.ref===ref);assert.ok(e);assert.equal(e.url,url);assert.equal(e.sha256,sha256);assert.equal(e.bytes,bytes);assert.equal(e.seconds,seconds);assert.equal(e.technicalRun,48998747073);assert.equal(e.technicalJob,150710112771);assert.equal(e.cors,'*');assert.equal(e.decode,'ffmpeg full decode passed');assert.equal(e.listeningReview,'pending');}
+ assert.ok(Object.keys(DUA_RECORDINGS).length>=81);
+});

@@ -12,6 +12,8 @@ export const CATALOGUE='https://opendua.org/v0.0.5/catalogue.json';
 export const LICENSE='https://opendua.org/licence/audio';
 // Contextually selected exact matches from V111 run 48839847927; still require MP3 verification.
 export const REVIEWED_AUDIO_CHOICES=Object.freeze({
+  // V124 audit 48998747073: worry/grief context matches OD-121; OD-137 is debt-specific.
+  "bukhari:6363-worry": "https://audio.opendua.org/hisn/v0.0.3/OD-121.mp3",
   "abudawud:1427-refuge": "https://audio.opendua.org/hisn/v0.0.3/OD-117.mp3",
   "abudawud:873-majesty": "https://audio.opendua.org/hisn/v0.0.3/OD-037.mp3",
   "bukhari:5376-meal": "https://audio.opendua.org/hisn/v0.0.3/OD-178-1.mp3",
