@@ -7,3 +7,7 @@ Sources principales consultées : https://quran.com/5/6 ; https://sunnah.com/buk
 
 ## V135
 Sources supplémentaires consultées : https://sunnah.com/bukhari:789 (takbir et redressement), https://sunnah.com/muslim:772 (rukūʿ et sujūd), https://sunnah.com/muslim:402a (tashahhud), https://sunnah.com/bukhari:3370 (salawat), https://sunnah.com/abudawud:874 (entre les prosternations), https://sunnah.com/nasai:1324 (salutation). Les formules d'ouverture et de protection avant le salut sont réutilisées du catalogue, avec leurs références propres. Al-Fatiha 1:1–7 et Al-Ikhlas 112:1–4 (Hafs, basmala avant la sourate) ; résumés pédagogiques et phonétique indicative, pas traduction exhaustive. Audio exclusivement par correspondance exacte avec le registre existant OpenDua ; les autres formules restent sans audio propre. Ne pas considérer les variantes comme seules formes admises. Relecture indépendante en attente.
+
+
+## V136 — repères comparatifs et quiz
+Comparaison limitée à quatre sujets, d'après https://dorar.net/en/feqhia/32 (intention), https://dorar.net/en/feqhia/33 (ablutions) et https://dorar.net/en/feqhia/76 (gestes). Les avis de référence sont résumés, non exhaustifs ; il existe des divergences internes. Relecture indépendante en attente. Quiz familial basé sur les fiches V134/V135 et le nombre usuel de rakats obligatoires ; aucun jugement sur les personnes, aucune donnée enregistrée. Les questions de nombre renvoient à la leçon générale et non à un hadith prétendant donner les cinq nombres à lui seul.

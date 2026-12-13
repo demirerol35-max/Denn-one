@@ -3317,4 +3317,636 @@ export function mountPrayerLearning(doc){
  const translate=()=>{shortcut.textContent=word('title');render()};new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});translate();
 }
 
-if(typeof document!=='undefined'){mountDuas(document.getElementById('duas'));mountPrayerLearning(document);}
+
+export const PRAYER_SCHOOL_TOPICS=Object.freeze([
+ {
+  "id": "intention",
+  "source": "https://dorar.net/en/feqhia/32",
+  "title": {
+   "fr": "Intention des ablutions",
+   "en": "Intention for ablution",
+   "tr": "Abdestte niyet",
+   "de": "Absicht bei der Gebetswaschung",
+   "ar": "نية الوضوء"
+  },
+  "schools": {
+   "hanafi": {
+    "fr": "Recommandée ; pas une condition de validité selon l’avis de référence.",
+    "en": "Recommended; not a validity condition in the relied-upon view.",
+    "tr": "Müstehaptır; esas görüşte sıhhat şartı değildir.",
+    "de": "Empfohlen; nach maßgeblicher Ansicht keine Gültigkeitsbedingung.",
+    "ar": "مستحبة وليست شرط صحة في المعتمد."
+   },
+   "maliki": {
+    "fr": "Nécessaire à la validité.",
+    "en": "Required for validity.",
+    "tr": "Sıhhat için gereklidir.",
+    "de": "Für die Gültigkeit erforderlich.",
+    "ar": "لا بد منها لصحة الوضوء."
+   },
+   "shafii": {
+    "fr": "Nécessaire à la validité.",
+    "en": "Required for validity.",
+    "tr": "Sıhhat için gereklidir.",
+    "de": "Für die Gültigkeit erforderlich.",
+    "ar": "لا بد منها لصحة الوضوء."
+   },
+   "hanbali": {
+    "fr": "Nécessaire à la validité.",
+    "en": "Required for validity.",
+    "tr": "Sıhhat için gereklidir.",
+    "de": "Für die Gültigkeit erforderlich.",
+    "ar": "لا بد منها لصحة الوضوء."
+   }
+  }
+ },
+ {
+  "id": "head",
+  "source": "https://dorar.net/en/feqhia/33",
+  "title": {
+   "fr": "Étendue du passage sur la tête",
+   "en": "Extent of wiping the head",
+   "tr": "Başın mesh miktarı",
+   "de": "Umfang des Kopfstreichens",
+   "ar": "مقدار مسح الرأس"
+  },
+  "schools": {
+   "hanafi": {
+    "fr": "Au minimum un quart de la tête selon l’avis courant.",
+    "en": "At least one quarter of the head in the common view.",
+    "tr": "Yaygın görüşte başın en az dörtte biri.",
+    "de": "Nach verbreiteter Ansicht mindestens ein Viertel des Kopfes.",
+    "ar": "ربع الرأس على الأقل في المشهور."
+   },
+   "maliki": {
+    "fr": "Toute la tête selon l’avis connu.",
+    "en": "The whole head in the well-known view.",
+    "tr": "Meşhur görüşte başın tamamı.",
+    "de": "Nach bekannter Ansicht der ganze Kopf.",
+    "ar": "مسح جميع الرأس في المشهور."
+   },
+   "shafii": {
+    "fr": "Une partie de la tête suffit, avec des conditions de détail.",
+    "en": "Wiping part of the head suffices, subject to details.",
+    "tr": "Ayrıntılı şartlarla başın bir kısmı yeterlidir.",
+    "de": "Ein Teil des Kopfes genügt unter näheren Voraussetzungen.",
+    "ar": "يكفي مسح بعض الرأس مع تفاصيله."
+   },
+   "hanbali": {
+    "fr": "Toute la tête selon l’avis de référence.",
+    "en": "The whole head in the relied-upon view.",
+    "tr": "Esas görüşte başın tamamı.",
+    "de": "Nach maßgeblicher Ansicht der ganze Kopf.",
+    "ar": "مسح جميع الرأس في المعتمد."
+   }
+  }
+ },
+ {
+  "id": "mouthnose",
+  "source": "https://dorar.net/en/feqhia/33",
+  "title": {
+   "fr": "Rinçage de la bouche et du nez",
+   "en": "Rinsing mouth and nose",
+   "tr": "Ağız ve buruna su verme",
+   "de": "Mund und Nase spülen",
+   "ar": "المضمضة والاستنشاق"
+  },
+  "schools": {
+   "hanafi": {
+    "fr": "Recommandé dans les petites ablutions.",
+    "en": "Recommended in minor ablution.",
+    "tr": "Abdestte sünnettir.",
+    "de": "Bei der kleinen Gebetswaschung empfohlen.",
+    "ar": "سنة في الوضوء."
+   },
+   "maliki": {
+    "fr": "Recommandé dans les petites ablutions.",
+    "en": "Recommended in minor ablution.",
+    "tr": "Abdestte sünnettir.",
+    "de": "Bei der kleinen Gebetswaschung empfohlen.",
+    "ar": "سنة في الوضوء."
+   },
+   "shafii": {
+    "fr": "Recommandé dans les petites ablutions.",
+    "en": "Recommended in minor ablution.",
+    "tr": "Abdestte sünnettir.",
+    "de": "Bei der kleinen Gebetswaschung empfohlen.",
+    "ar": "سنة في الوضوء."
+   },
+   "hanbali": {
+    "fr": "Obligatoire selon l’avis de référence.",
+    "en": "Required in the relied-upon view.",
+    "tr": "Esas görüşte farzdır.",
+    "de": "Nach maßgeblicher Ansicht verpflichtend.",
+    "ar": "واجب في المعتمد."
+   }
+  }
+ },
+ {
+  "id": "hands",
+  "source": "https://dorar.net/en/feqhia/76",
+  "title": {
+   "fr": "Lever les mains dans la prière",
+   "en": "Raising hands in prayer",
+   "tr": "Namazda elleri kaldırmak",
+   "de": "Hände im Gebet heben",
+   "ar": "رفع اليدين في الصلاة"
+  },
+  "schools": {
+   "hanafi": {
+    "fr": "Habituellement au takbir d’ouverture seulement.",
+    "en": "Usually at the opening takbir only.",
+    "tr": "Genellikle sadece iftitah tekbirinde.",
+    "de": "Üblicherweise nur beim Eröffnungstakbir.",
+    "ar": "غالبا عند تكبيرة الإحرام فقط."
+   },
+   "maliki": {
+    "fr": "Avis connu : à l’ouverture ; d’autres avis existent dans l’école.",
+    "en": "Well-known view: at the opening; other views exist within the school.",
+    "tr": "Meşhur görüş: başlangıçta; mezhepte başka görüşler vardır.",
+    "de": "Bekannte Ansicht: zur Eröffnung; weitere Ansichten bestehen.",
+    "ar": "المشهور عند الإحرام، وفي المذهب أقوال أخرى."
+   },
+   "shafii": {
+    "fr": "À l’ouverture, avant et après le rukūʿ ; aussi en se relevant du premier tashahhud.",
+    "en": "At opening, before and after bowing; also when rising from the first tashahhud.",
+    "tr": "Başlangıçta, rükû öncesi ve sonrası; ilk teşehhüdden kalkarken de.",
+    "de": "Zur Eröffnung, vor und nach der Verbeugung; auch beim Aufstehen nach dem ersten Taschahhud.",
+    "ar": "عند الإحرام وقبل الركوع وبعده وعند القيام من التشهد الأول."
+   },
+   "hanbali": {
+    "fr": "À l’ouverture, avant et après le rukūʿ ; d’autres détails ont des variantes.",
+    "en": "At opening, before and after bowing; further details have variants.",
+    "tr": "Başlangıçta, rükû öncesi ve sonrası; diğer ayrıntılarda farklı rivayetler vardır.",
+    "de": "Zur Eröffnung, vor und nach der Verbeugung; weitere Einzelheiten variieren.",
+    "ar": "عند الإحرام وقبل الركوع وبعده، وفي بعض التفاصيل روايات."
+   }
+  }
+ }
+]);
+export const PRAYER_KIDS_QUIZ=Object.freeze([
+ {
+  "id": "qibla",
+  "lesson": "ready",
+  "question": {
+   "fr": "Vers quoi se tourne-t-on pour prier ?",
+   "en": "Which direction do we face in prayer?",
+   "tr": "Namazda nereye yöneliriz?",
+   "de": "Wohin wenden wir uns beim Gebet?",
+   "ar": "إلى أين نتجه في الصلاة؟"
+  },
+  "options": [
+   {
+    "fr": "La Qibla",
+    "en": "Qibla",
+    "tr": "Kıble",
+    "de": "Qibla",
+    "ar": "القبلة"
+   },
+   {
+    "fr": "La fenêtre",
+    "en": "The window",
+    "tr": "Pencere",
+    "de": "Das Fenster",
+    "ar": "النافذة"
+   },
+   {
+    "fr": "Le téléphone",
+    "en": "The phone",
+    "tr": "Telefon",
+    "de": "Das Telefon",
+    "ar": "الهاتف"
+   }
+  ],
+  "correct": 0
+ },
+ {
+  "id": "face",
+  "lesson": "face",
+  "question": {
+   "fr": "Que lave-t-on lors des ablutions ?",
+   "en": "What do we wash during ablution?",
+   "tr": "Abdestte neyi yıkarız?",
+   "de": "Was waschen wir beim Wudu?",
+   "ar": "ماذا نغسل في الوضوء؟"
+  },
+  "options": [
+   {
+    "fr": "Les cheveux uniquement",
+    "en": "Only hair",
+    "tr": "Sadece saç",
+    "de": "Nur die Haare",
+    "ar": "الشعر فقط"
+   },
+   {
+    "fr": "Le visage",
+    "en": "The face",
+    "tr": "Yüz",
+    "de": "Das Gesicht",
+    "ar": "الوجه"
+   },
+   {
+    "fr": "Les vêtements",
+    "en": "Clothes",
+    "tr": "Elbise",
+    "de": "Kleidung",
+    "ar": "الثياب"
+   }
+  ],
+  "correct": 1
+ },
+ {
+  "id": "arms",
+  "lesson": "arms",
+  "question": {
+   "fr": "Jusqu’où lave-t-on les bras ?",
+   "en": "How far do we wash the arms?",
+   "tr": "Kollar nereye kadar yıkanır?",
+   "de": "Bis wohin werden die Arme gewaschen?",
+   "ar": "إلى أين نغسل اليدين؟"
+  },
+  "options": [
+   {
+    "fr": "Aux poignets",
+    "en": "To the wrists",
+    "tr": "Bileklere",
+    "de": "Bis zu den Handgelenken",
+    "ar": "إلى الرسغين"
+   },
+   {
+    "fr": "Aux épaules",
+    "en": "To the shoulders",
+    "tr": "Omuzlara",
+    "de": "Bis zu den Schultern",
+    "ar": "إلى الكتفين"
+   },
+   {
+    "fr": "Coudes compris",
+    "en": "Including elbows",
+    "tr": "Dirsekler dahil",
+    "de": "Mit Ellenbogen",
+    "ar": "مع المرفقين"
+   }
+  ],
+  "correct": 2
+ },
+ {
+  "id": "head",
+  "lesson": "head",
+  "question": {
+   "fr": "Que fait-on avec la tête pendant les ablutions ?",
+   "en": "What do we do with the head during ablution?",
+   "tr": "Abdestte başa ne yapılır?",
+   "de": "Was tun wir beim Wudu am Kopf?",
+   "ar": "ماذا نفعل بالرأس في الوضوء؟"
+  },
+  "options": [
+   {
+    "fr": "On la couvre",
+    "en": "Cover it",
+    "tr": "Örteriz",
+    "de": "Bedecken",
+    "ar": "نغطيه"
+   },
+   {
+    "fr": "On passe les mains mouillées",
+    "en": "Wipe with wet hands",
+    "tr": "Islak elle mesh",
+    "de": "Mit nassen Händen streichen",
+    "ar": "نمسحه بالماء"
+   },
+   {
+    "fr": "On saute toujours cette étape",
+    "en": "Always skip it",
+    "tr": "Her zaman atlarız",
+    "de": "Immer auslassen",
+    "ar": "نتركه دائما"
+   }
+  ],
+  "correct": 1
+ },
+ {
+  "id": "feet",
+  "lesson": "feet",
+  "question": {
+   "fr": "Que faut-il inclure dans le lavage des pieds ?",
+   "en": "What is included when washing feet?",
+   "tr": "Ayakları yıkarken ne dahil edilir?",
+   "de": "Was gehört zur Fußwaschung?",
+   "ar": "ماذا يدخل في غسل القدمين؟"
+  },
+  "options": [
+   {
+    "fr": "Les chevilles",
+    "en": "The ankles",
+    "tr": "Ayak bilekleri",
+    "de": "Die Knöchel",
+    "ar": "الكعبان"
+   },
+   {
+    "fr": "Seulement les talons",
+    "en": "Only heels",
+    "tr": "Sadece topuklar",
+    "de": "Nur die Fersen",
+    "ar": "العقبان فقط"
+   },
+   {
+    "fr": "Seulement les orteils",
+    "en": "Only toes",
+    "tr": "Sadece parmaklar",
+    "de": "Nur die Zehen",
+    "ar": "الأصابع فقط"
+   }
+  ],
+  "correct": 0
+ },
+ {
+  "id": "takbir",
+  "lesson": "takbir",
+  "question": {
+   "fr": "Par quelle formule commence la prière ?",
+   "en": "Which wording opens prayer?",
+   "tr": "Namaz hangi sözle başlar?",
+   "de": "Mit welcher Formel beginnt das Gebet?",
+   "ar": "بماذا تبدأ الصلاة؟"
+  },
+  "options": [
+   {
+    "fr": "Le salut final",
+    "en": "Final greeting",
+    "tr": "Son selam",
+    "de": "Abschlussgruß",
+    "ar": "التسليم"
+   },
+   {
+    "fr": "Une conversation",
+    "en": "A conversation",
+    "tr": "Sohbet",
+    "de": "Ein Gespräch",
+    "ar": "حديث عادي"
+   },
+   {
+    "fr": "Allāhu akbar",
+    "en": "Allāhu akbar",
+    "tr": "Allāhu akbar",
+    "de": "Allāhu akbar",
+    "ar": "الله أكبر"
+   }
+  ],
+  "correct": 2
+ },
+ {
+  "id": "recite",
+  "lesson": "recite",
+  "question": {
+   "fr": "Quelle sourate apprend-on pour la prière ?",
+   "en": "Which surah do we learn for prayer?",
+   "tr": "Namaz için hangi sureyi öğreniriz?",
+   "de": "Welche Sure lernen wir für das Gebet?",
+   "ar": "أي سورة نتعلم للصلاة؟"
+  },
+  "options": [
+   {
+    "fr": "Al-Fatiha",
+    "en": "Al-Fatiha",
+    "tr": "Fâtiha",
+    "de": "Al-Fatiha",
+    "ar": "الفاتحة"
+   },
+   {
+    "fr": "Un texte inventé",
+    "en": "An invented text",
+    "tr": "Uydurma metin",
+    "de": "Erfundener Text",
+    "ar": "نص مخترع"
+   },
+   {
+    "fr": "Aucune",
+    "en": "None",
+    "tr": "Hiçbiri",
+    "de": "Keine",
+    "ar": "لا شيء"
+   }
+  ],
+  "correct": 0
+ },
+ {
+  "id": "ruku",
+  "lesson": "ruku",
+  "question": {
+   "fr": "Que signifie Ruku ?",
+   "en": "What is Ruku?",
+   "tr": "Rükû nedir?",
+   "de": "Was ist Ruku?",
+   "ar": "ما الركوع؟"
+  },
+  "options": [
+   {
+    "fr": "S’asseoir",
+    "en": "Sitting",
+    "tr": "Oturmak",
+    "de": "Sitzen",
+    "ar": "الجلوس"
+   },
+   {
+    "fr": "S’incliner",
+    "en": "Bowing",
+    "tr": "Eğilmek",
+    "de": "Verbeugen",
+    "ar": "الانحناء"
+   },
+   {
+    "fr": "Courir",
+    "en": "Running",
+    "tr": "Koşmak",
+    "de": "Laufen",
+    "ar": "الجري"
+   }
+  ],
+  "correct": 1
+ },
+ {
+  "id": "sujud",
+  "lesson": "sujud",
+  "question": {
+   "fr": "Combien de prosternations comporte une rakat ?",
+   "en": "How many prostrations in one rak'ah?",
+   "tr": "Bir rekâtta kaç secde vardır?",
+   "de": "Wie viele Niederwerfungen pro Rakʿah?",
+   "ar": "كم سجدة في الركعة؟"
+  },
+  "options": [
+   {
+    "fr": "Une",
+    "en": "One",
+    "tr": "Bir",
+    "de": "Eine",
+    "ar": "واحدة"
+   },
+   {
+    "fr": "Trois",
+    "en": "Three",
+    "tr": "Üç",
+    "de": "Drei",
+    "ar": "ثلاث"
+   },
+   {
+    "fr": "Deux",
+    "en": "Two",
+    "tr": "İki",
+    "de": "Zwei",
+    "ar": "اثنتان"
+   }
+  ],
+  "correct": 2
+ },
+ {
+  "id": "fajr",
+  "lesson": "ready",
+  "question": {
+   "fr": "Combien de rakats obligatoires à Fajr ?",
+   "en": "How many obligatory rak'ahs in Fajr?",
+   "tr": "Sabah farzı kaç rekâttır?",
+   "de": "Wie viele Pflichteinheiten beim Fajr?",
+   "ar": "كم ركعة في فرض الفجر؟"
+  },
+  "options": [
+   {
+    "fr": "Deux",
+    "en": "Two",
+    "tr": "İki",
+    "de": "Zwei",
+    "ar": "اثنتان"
+   },
+   {
+    "fr": "Trois",
+    "en": "Three",
+    "tr": "Üç",
+    "de": "Drei",
+    "ar": "ثلاث"
+   },
+   {
+    "fr": "Quatre",
+    "en": "Four",
+    "tr": "Dört",
+    "de": "Vier",
+    "ar": "أربع"
+   }
+  ],
+  "correct": 0
+ },
+ {
+  "id": "maghrib",
+  "lesson": "ready",
+  "question": {
+   "fr": "Combien de rakats obligatoires à Maghrib ?",
+   "en": "How many obligatory rak'ahs in Maghrib?",
+   "tr": "Akşam farzı kaç rekâttır?",
+   "de": "Wie viele Pflichteinheiten beim Maghrib?",
+   "ar": "كم ركعة في فرض المغرب؟"
+  },
+  "options": [
+   {
+    "fr": "Quatre",
+    "en": "Four",
+    "tr": "Dört",
+    "de": "Vier",
+    "ar": "أربع"
+   },
+   {
+    "fr": "Trois",
+    "en": "Three",
+    "tr": "Üç",
+    "de": "Drei",
+    "ar": "ثلاث"
+   },
+   {
+    "fr": "Deux",
+    "en": "Two",
+    "tr": "İki",
+    "de": "Zwei",
+    "ar": "اثنتان"
+   }
+  ],
+  "correct": 1
+ },
+ {
+  "id": "calm",
+  "lesson": "calm",
+  "question": {
+   "fr": "Comment effectuer les gestes de la prière ?",
+   "en": "How should we perform prayer movements?",
+   "tr": "Namaz hareketleri nasıl yapılır?",
+   "de": "Wie führen wir Gebetsbewegungen aus?",
+   "ar": "كيف نؤدي حركات الصلاة؟"
+  },
+  "options": [
+   {
+    "fr": "Le plus vite possible",
+    "en": "As fast as possible",
+    "tr": "Çok hızlı",
+    "de": "Möglichst schnell",
+    "ar": "بسرعة شديدة"
+   },
+   {
+    "fr": "Sans attention",
+    "en": "Without attention",
+    "tr": "Dikkatsizce",
+    "de": "Ohne Aufmerksamkeit",
+    "ar": "بلا انتباه"
+   },
+   {
+    "fr": "Calmement",
+    "en": "Calmly",
+    "tr": "Sükûnetle",
+    "de": "Ruhig",
+    "ar": "بطمأنينة"
+   }
+  ],
+  "correct": 2
+ }
+]);
+const schoolNames={hanafi:tr('Hanafite','Hanafi','Hanefî','Hanafitisch','الحنفي'),maliki:tr('Malikite','Maliki','Mâlikî','Malikitisch','المالكي'),shafii:tr('Chaféite','Shafi’i','Şâfiî','Schafiitisch','الشافعي'),hanbali:tr('Hanbalite','Hanbali','Hanbelî','Hanbalitisch','الحنبلي')};
+const studyWords={
+ schools:tr('Comprendre les quatre écoles sunnites','Understand the four Sunni schools','Dört Sünni mezhebi tanı','Die vier sunnitischen Rechtsschulen verstehen','التعرف على المذاهب السنية الأربعة'),
+ schoolNote:tr('Repères introductifs, non exhaustifs, sur quelques avis de référence. Les nuances et les avis internes varient. Ne juge pas la prière d’autrui à partir de ces fiches ; demande conseil à un enseignant qualifié.','Introductory, non-exhaustive notes on selected mainstream views. Details and internal opinions vary. Do not judge others’ prayers from these cards; consult a qualified teacher.','Bazı esas görüşlere dair sınırlı giriş bilgileri. Ayrıntılar ve mezhep içi görüşler değişebilir. Başkasının namazına bu kartlarla hükmetme; ehil bir öğretmene danış.','Einführende, nicht vollständige Hinweise zu ausgewählten Lehrmeinungen. Einzelheiten und innerschulische Ansichten variieren. Beurteile fremde Gebete nicht anhand dieser Karten; frage eine Fachperson.','مدخل مختصر لبعض الأقوال المعتمدة، مع وجود تفصيل وخلاف داخل المذاهب. لا تحكم على صلاة غيرك بهذه البطاقات واستشر معلما مؤهلا.'),
+ compare:tr('Comparer toutes les écoles','Compare all schools','Tüm mezhepleri karşılaştır','Alle Schulen vergleichen','مقارنة المذاهب'),
+ source:tr('Source de fiqh comparé','Comparative fiqh source','Karşılaştırmalı fıkıh kaynağı','Quelle zum vergleichenden Fiqh','مصدر الفقه المقارن'),
+ quiz:tr('Mes premières prières — quiz','My first prayers — quiz','İlk namazlarım — test','Meine ersten Gebete — Quiz','صلواتي الأولى — اختبار'),
+ quizNote:tr('Pour apprendre en famille, à ton rythme. Pas de chronomètre, de classement ni d’évaluation de ta foi. Tes réponses restent dans cette session.','Learn with your family at your own pace. No timer, rankings or assessment of faith. Answers remain in this session.','Ailenle kendi hızında öğren. Süre, sıralama veya iman değerlendirmesi yok. Cevapların yalnız bu oturumda kalır.','Lerne mit deiner Familie im eigenen Tempo. Keine Zeitmessung, Rangliste oder Glaubensbewertung. Antworten bleiben in dieser Sitzung.','تعلم مع أسرتك على مهلك، بلا مؤقت ولا ترتيب ولا تقييم للإيمان. تبقى إجاباتك في هذه الجلسة.'),
+ question:tr('Question','Question','Soru','Frage','السؤال'),
+ correct:tr('Bonne réponse !','Correct!','Doğru cevap!','Richtig!','إجابة صحيحة!'),
+ retry:tr('Regarde la bonne réponse et retiens-la.','Look at the correct answer and remember it.','Doğru cevaba bak ve öğren.','Schau dir die richtige Antwort an und merke sie dir.','انظر إلى الإجابة الصحيحة وتعلمها.'),
+ next:tr('Question suivante','Next question','Sonraki soru','Nächste Frage','السؤال التالي'),
+ finish:tr('Voir mon bilan','See my review','Sonucu gör','Übersicht ansehen','عرض النتيجة'),
+ done:tr('Bravo, tu as terminé le quiz !','Well done, you completed the quiz!','Tebrikler, testi bitirdin!','Gut gemacht, du hast das Quiz beendet!','أحسنت، أكملت الاختبار!'),
+ result:tr('Bonnes réponses','Correct answers','Doğru cevaplar','Richtige Antworten','الإجابات الصحيحة'),
+ restart:tr('Recommencer','Try again','Tekrar dene','Noch einmal','أعد المحاولة'),
+ lesson:tr('Revoir la leçon','Review the lesson','Dersi tekrar gör','Lektion wiederholen','راجع الدرس')
+};
+export function prayerQuizResult(answers){
+ const accepted=PRAYER_KIDS_QUIZ.filter(item=>Number.isInteger(answers?.[item.id])&&answers[item.id]>=0&&answers[item.id]<item.options.length);
+ return {answered:accepted.length,correct:accepted.filter(item=>answers[item.id]===item.correct).length,total:PRAYER_KIDS_QUIZ.length};
+}
+export function mountPrayerStudy(doc){
+ const guide=doc.getElementById('deen-prayer-learning');if(!guide||doc.getElementById('deen-prayer-schools'))return;
+ const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ const lang=()=>doc.documentElement.lang.split('-')[0],loc=o=>o[lang()]||o.fr,word=k=>loc(studyWords[k]);
+ const schools=el('details','deen-allah-names deen-prayer-study'),schoolTitle=el('summary'),schoolNote=el('p','note'),select=el('select'),grid=el('div','deen-school-grid');
+ schools.id='deen-prayer-schools';select.id='deen-school-select';schools.append(schoolTitle,schoolNote,select,grid);guide.after(schools);let choice='all';
+ function renderSchools(){schoolTitle.textContent=word('schools');schoolNote.textContent=word('schoolNote');select.setAttribute('aria-label',word('schools'));select.replaceChildren(...['all',...Object.keys(schoolNames)].map(k=>{const o=el('option');o.value=k;o.textContent=k==='all'?word('compare'):loc(schoolNames[k]);return o}));select.value=choice;grid.replaceChildren();
+ for(const topic of PRAYER_SCHOOL_TOPICS){const card=el('article','deen-school-card'),title=el('h3'),link=el('a');card.dataset.schoolTopic=topic.id;title.textContent=loc(topic.title);card.append(title);for(const [k,value] of Object.entries(topic.schools)){if(choice!=='all'&&choice!==k)continue;const row=el('div','deen-school-row'),name=el('strong'),text=el('p');row.dataset.school=k;name.textContent=loc(schoolNames[k]);text.textContent=loc(value);row.append(name,text);card.append(row);}link.href=topic.source;link.target='_blank';link.rel='noopener noreferrer';link.textContent=word('source');card.append(link);grid.append(card);}}
+ select.onchange=()=>{choice=select.value;renderSchools()};
+ const quiz=el('details','deen-allah-names deen-prayer-study'),quizTitle=el('summary'),quizNote=el('p','note'),progress=el('p','note'),bar=el('progress'),area=el('div','deen-quiz-area'),shortcut=el('button','outline deen-lesson-shortcut');
+ quiz.id='deen-prayer-kids-quiz';quiz.append(quizTitle,quizNote,progress,bar,area);schools.after(quiz);progress.setAttribute('role','status');bar.max=PRAYER_KIDS_QUIZ.length;
+ let index=0,answers=Object.create(null),finished=false;
+ function renderQuiz(){quizTitle.textContent=word('quiz');quizNote.textContent=word('quizNote');shortcut.textContent=word('quiz');const result=prayerQuizResult(answers);bar.value=result.answered;area.replaceChildren();if(finished){progress.textContent=word('done');const p=el('h3'),restart=el('button','outline');p.textContent=word('result')+' : '+result.correct+' / '+result.total;restart.type='button';restart.textContent=word('restart');restart.onclick=()=>{index=0;answers=Object.create(null);finished=false;renderQuiz()};area.append(p,restart);return;}
+ const item=PRAYER_KIDS_QUIZ[index],title=el('h3'),options=el('div','deen-kids-options'),feedback=el('div','deen-kids-feedback');progress.textContent=word('question')+' '+(index+1)+' / '+result.total;title.textContent=loc(item.question);area.dataset.quizId=item.id;area.append(title,options,feedback);feedback.setAttribute('role','status');const answered=Object.hasOwn(answers,item.id);
+ item.options.forEach((value,i)=>{const b=el('button','outline');b.type='button';b.dataset.answer=String(i);b.textContent=loc(value);b.disabled=answered;if(answered){b.dataset.correct=String(i===item.correct);if(i===answers[item.id])b.setAttribute('aria-pressed','true');}b.onclick=()=>{if(Object.hasOwn(answers,item.id))return;answers[item.id]=i;renderQuiz()};options.append(b)});
+ if(answered){const msg=el('p'),explain=el('p'),source=el('a'),next=el('button','outline');const lesson=PRAYER_LESSONS.find(x=>x.id===item.lesson);msg.textContent=word(answers[item.id]===item.correct?'correct':'retry')+' '+loc(item.options[item.correct]);explain.textContent=['fajr','maghrib','sujud'].includes(item.id)?loc(item.options[item.correct]):loc(lesson.body);source.href=prayerLessonSource(lesson.ref);source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('lesson');next.type='button';next.id='deen-kids-next';next.textContent=word(index===result.total-1?'finish':'next');next.onclick=()=>{if(index===result.total-1)finished=true;else index++;renderQuiz()};feedback.append(msg,explain,source,next);}
+ }
+ shortcut.id='deen-prayer-kids-shortcut';shortcut.type='button';shortcut.onclick=()=>{doc.querySelector('[data-tab="prayer"]')?.click();quiz.open=true;quiz.scrollIntoView({block:'start'});quizTitle.focus()};doc.getElementById('arabic')?.querySelector('#deen-prayer-learning-shortcut')?.after(shortcut);
+ const translate=()=>{renderSchools();renderQuiz()};new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});translate();
+}
+
+if(typeof document!=='undefined'){mountDuas(document.getElementById('duas'));mountPrayerLearning(document);mountPrayerStudy(document);}
