@@ -3446,6 +3446,11 @@ export function mountPrayerLearning(doc){
  stepSelect.onchange=()=>{const target=Number(stepSelect.value);if(Number.isInteger(target)&&target>=0&&target<prayerLessonPlan(kind,selected).length){index=target;render()}};
  mode.onchange=()=>{kind=mode.value;index=0;render()};prayer.onchange=()=>{selected=prayer.value;index=0;render()};prev.onclick=()=>{if(index>0){index--;render()}};next.onclick=()=>{if(index<prayerLessonPlan(kind,selected).length-1){index++;render()}};reset.onclick=()=>{index=0;render()};
  const learning=doc.getElementById('arabic'),shortcut=el('button','outline deen-lesson-shortcut');shortcut.type='button';shortcut.id='deen-prayer-learning-shortcut';shortcut.onclick=()=>{doc.querySelector('[data-tab="prayer"]')?.click();panel.open=true;panel.scrollIntoView({block:'start'});heading.focus()};learning?.querySelector('h2')?.after(shortcut);
+ panel.addEventListener('deen-review-lesson',event=>{
+  const id=event.detail;if(typeof id!=='string')return;
+  const found=['wudu','prayer','tips'].map(mode=>({mode,index:prayerLessonPlan(mode,selected).findIndex(item=>item.id===id)})).find(item=>item.index>=0);
+  if(!found)return;kind=found.mode;index=found.index;panel.open=true;render();panel.scrollIntoView({block:'start'});heading.focus();
+ });
  const translate=()=>{shortcut.textContent=word('title');render()};new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});translate();
 }
 
@@ -4037,6 +4042,287 @@ export const PRAYER_KIDS_QUIZ=Object.freeze([
   ],
   "correct": 2
  }
+,
+{
+  "id": "intention",
+  "lesson": "intention",
+  "question": {
+    "fr": "Où forme-t-on son intention de prier ?",
+    "en": "Where do we form the intention to pray?",
+    "tr": "Namaz niyeti nerede edilir?",
+    "de": "Wo fasst man die Absicht zum Gebet?",
+    "ar": "أين تكون نية الصلاة؟"
+  },
+  "options": [
+    {
+      "fr": "Dans le cœur",
+      "en": "In the heart",
+      "tr": "Kalpte",
+      "de": "Im Herzen",
+      "ar": "في القلب"
+    },
+    {
+      "fr": "Sur un écran",
+      "en": "On a screen",
+      "tr": "Ekranda",
+      "de": "Auf einem Bildschirm",
+      "ar": "على الشاشة"
+    },
+    {
+      "fr": "Sur un papier",
+      "en": "On paper",
+      "tr": "Kâğıtta",
+      "de": "Auf Papier",
+      "ar": "على الورق"
+    }
+  ],
+  "correct": 0
+},
+{
+  "id": "hands",
+  "lesson": "hands",
+  "question": {
+    "fr": "Jusqu’où lave-t-on les mains au début des ablutions ?",
+    "en": "How far do we wash the hands at the start of ablution?",
+    "tr": "Abdestin başında eller nereye kadar yıkanır?",
+    "de": "Bis wohin wäscht man die Hände zu Beginn der Gebetswaschung?",
+    "ar": "إلى أين نغسل الكفين في بداية الوضوء؟"
+  },
+  "options": [
+    {
+      "fr": "Seulement les doigts",
+      "en": "Only fingers",
+      "tr": "Sadece parmaklar",
+      "de": "Nur die Finger",
+      "ar": "الأصابع فقط"
+    },
+    {
+      "fr": "Jusqu’aux poignets",
+      "en": "To the wrists",
+      "tr": "Bileklere kadar",
+      "de": "Bis zu den Handgelenken",
+      "ar": "إلى الرسغين"
+    },
+    {
+      "fr": "Seulement les ongles",
+      "en": "Only nails",
+      "tr": "Sadece tırnaklar",
+      "de": "Nur die Nägel",
+      "ar": "الأظافر فقط"
+    }
+  ],
+  "correct": 1
+},
+{
+  "id": "mouth",
+  "lesson": "mouth",
+  "question": {
+    "fr": "Que fait-on après avoir rincé la bouche ?",
+    "en": "What do we do after rinsing the mouth?",
+    "tr": "Ağzımızı çalkaladıktan sonra ne yaparız?",
+    "de": "Was tun wir nach dem Ausspülen des Mundes?",
+    "ar": "ماذا نفعل بعد المضمضة؟"
+  },
+  "options": [
+    {
+      "fr": "On court",
+      "en": "Run",
+      "tr": "Koşarız",
+      "de": "Wir laufen",
+      "ar": "نجري"
+    },
+    {
+      "fr": "On garde l’eau dans la bouche",
+      "en": "Keep the water in the mouth",
+      "tr": "Suyu ağızda tutarız",
+      "de": "Wasser im Mund behalten",
+      "ar": "نبقي الماء في الفم"
+    },
+    {
+      "fr": "On recrache l’eau",
+      "en": "Spit out the water",
+      "tr": "Suyu çıkarırız",
+      "de": "Wasser ausspucken",
+      "ar": "نمج الماء"
+    }
+  ],
+  "correct": 2
+},
+{
+  "id": "nose",
+  "lesson": "nose",
+  "question": {
+    "fr": "Comment rincer le nez pendant les ablutions ?",
+    "en": "How should we rinse the nose during ablution?",
+    "tr": "Abdestte burun nasıl temizlenir?",
+    "de": "Wie spült man die Nase bei der Gebetswaschung?",
+    "ar": "كيف نستنشق الماء في الوضوء؟"
+  },
+  "options": [
+    {
+      "fr": "Doucement, sans forcer",
+      "en": "Gently, without forcing",
+      "tr": "Nazikçe, zorlamadan",
+      "de": "Sanft, ohne Zwang",
+      "ar": "برفق دون تكلف"
+    },
+    {
+      "fr": "Avec force",
+      "en": "Forcefully",
+      "tr": "Zorlayarak",
+      "de": "Mit Gewalt",
+      "ar": "بعنف"
+    },
+    {
+      "fr": "En se précipitant",
+      "en": "In a rush",
+      "tr": "Aceleyle",
+      "de": "In Eile",
+      "ar": "بعجلة"
+    }
+  ],
+  "correct": 0
+},
+{
+  "id": "rise",
+  "lesson": "rise",
+  "question": {
+    "fr": "Après le Ruku, que fait-on avant de se prosterner ?",
+    "en": "After bowing, what do we do before prostrating?",
+    "tr": "Rükûdan sonra secdeden önce ne yaparız?",
+    "de": "Was tun wir nach der Verbeugung vor der Niederwerfung?",
+    "ar": "ماذا نفعل بعد الركوع وقبل السجود؟"
+  },
+  "options": [
+    {
+      "fr": "On se précipite",
+      "en": "Rush",
+      "tr": "Acele ederiz",
+      "de": "Wir eilen",
+      "ar": "نتعجل"
+    },
+    {
+      "fr": "On se redresse calmement",
+      "en": "Stand upright calmly",
+      "tr": "Sükûnetle doğruluruz",
+      "de": "Ruhig aufrichten",
+      "ar": "نعتدل قائمين بطمأنينة"
+    },
+    {
+      "fr": "On termine la prière",
+      "en": "End prayer",
+      "tr": "Namazı bitiririz",
+      "de": "Das Gebet beenden",
+      "ar": "ننهي الصلاة"
+    }
+  ],
+  "correct": 1
+},
+{
+  "id": "sit",
+  "lesson": "sit",
+  "question": {
+    "fr": "Que fait-on entre les deux prosternations ?",
+    "en": "What do we do between two prostrations?",
+    "tr": "İki secde arasında ne yaparız?",
+    "de": "Was tun wir zwischen zwei Niederwerfungen?",
+    "ar": "ماذا نفعل بين السجدتين؟"
+  },
+  "options": [
+    {
+      "fr": "On saute",
+      "en": "Jump",
+      "tr": "Zıplarız",
+      "de": "Wir springen",
+      "ar": "نقفز"
+    },
+    {
+      "fr": "On court",
+      "en": "Run",
+      "tr": "Koşarız",
+      "de": "Wir laufen",
+      "ar": "نجري"
+    },
+    {
+      "fr": "On s’assied calmement",
+      "en": "Sit calmly",
+      "tr": "Sükûnetle otururuz",
+      "de": "Ruhig sitzen",
+      "ar": "نجلس بطمأنينة"
+    }
+  ],
+  "correct": 2
+},
+{
+  "id": "salam",
+  "lesson": "salam",
+  "question": {
+    "fr": "Comment termine-t-on habituellement la prière ?",
+    "en": "How do we normally end prayer?",
+    "tr": "Namaz genellikle nasıl bitirilir?",
+    "de": "Wie beendet man gewöhnlich das Gebet?",
+    "ar": "بماذا نختم الصلاة عادة؟"
+  },
+  "options": [
+    {
+      "fr": "Par le taslim (salutation)",
+      "en": "With taslim (greeting)",
+      "tr": "Selam ile",
+      "de": "Mit Taslim (Gruß)",
+      "ar": "بالتسليم"
+    },
+    {
+      "fr": "En courant",
+      "en": "By running",
+      "tr": "Koşarak",
+      "de": "Durch Laufen",
+      "ar": "بالجري"
+    },
+    {
+      "fr": "En ouvrant une autre application",
+      "en": "By opening another app",
+      "tr": "Başka uygulama açarak",
+      "de": "Durch Öffnen einer anderen App",
+      "ar": "بفتح تطبيق آخر"
+    }
+  ],
+  "correct": 0
+},
+{
+  "id": "ability",
+  "lesson": "ability",
+  "question": {
+    "fr": "Si une personne ne peut pas prier debout, que peut-elle faire ?",
+    "en": "If someone cannot pray standing, what can they do?",
+    "tr": "Ayakta namaz kılamayan kişi ne yapabilir?",
+    "de": "Was kann jemand tun, der nicht im Stehen beten kann?",
+    "ar": "ماذا يفعل من لا يستطيع الصلاة قائما؟"
+  },
+  "options": [
+    {
+      "fr": "Se mettre en danger",
+      "en": "Put themselves in danger",
+      "tr": "Kendini tehlikeye atmak",
+      "de": "Sich gefährden",
+      "ar": "يعرض نفسه للخطر"
+    },
+    {
+      "fr": "Prier assise selon ses capacités",
+      "en": "Pray seated according to ability",
+      "tr": "Gücüne göre oturarak kılmak",
+      "de": "Nach Fähigkeit sitzend beten",
+      "ar": "يصلي قاعدا حسب استطاعته"
+    },
+    {
+      "fr": "Forcer malgré son incapacité",
+      "en": "Force themselves despite inability",
+      "tr": "Gücü yetmediği halde zorlamak",
+      "de": "Sich trotz Unfähigkeit zwingen",
+      "ar": "يتكلف ما لا يستطيع"
+    }
+  ],
+  "correct": 1
+}
 ]);
 const schoolNames={hanafi:tr('Hanafite','Hanafi','Hanefî','Hanafitisch','الحنفي'),maliki:tr('Malikite','Maliki','Mâlikî','Malikitisch','المالكي'),shafii:tr('Chaféite','Shafi’i','Şâfiî','Schafiitisch','الشافعي'),hanbali:tr('Hanbalite','Hanbali','Hanbelî','Hanbalitisch','الحنبلي')};
 const studyWords={
@@ -4054,7 +4340,10 @@ const studyWords={
  done:tr('Bravo, tu as terminé le quiz !','Well done, you completed the quiz!','Tebrikler, testi bitirdin!','Gut gemacht, du hast das Quiz beendet!','أحسنت، أكملت الاختبار!'),
  result:tr('Bonnes réponses','Correct answers','Doğru cevaplar','Richtige Antworten','الإجابات الصحيحة'),
  restart:tr('Recommencer','Try again','Tekrar dene','Noch einmal','أعد المحاولة'),
- lesson:tr('Revoir la leçon','Review the lesson','Dersi tekrar gör','Lektion wiederholen','راجع الدرس')
+ lesson:tr('Revoir la leçon','Review the lesson','Dersi tekrar gör','Lektion wiederholen','راجع الدرس'),
+ reference:tr('Lire la référence','Read the source','Kaynağı oku','Quelle lesen','اقرأ المصدر'),
+ mistakes:tr('À revoir ensemble','Review together','Birlikte tekrar edelim','Gemeinsam wiederholen','لنراجع معا'),
+ retryMistakes:tr('Revoir les questions manquées','Review missed questions','Yanlış soruları tekrar et','Falsche Antworten wiederholen','راجع الأسئلة التي أخطأت فيها')
 };
 export function prayerQuizResult(answers){
  const accepted=PRAYER_KIDS_QUIZ.filter(item=>Number.isInteger(answers?.[item.id])&&answers[item.id]>=0&&answers[item.id]<item.options.length);
@@ -4071,11 +4360,13 @@ export function mountPrayerStudy(doc){
  select.onchange=()=>{choice=select.value;renderSchools()};
  const quiz=el('details','deen-allah-names deen-prayer-study'),quizTitle=el('summary'),quizNote=el('p','note'),progress=el('p','note'),bar=el('progress'),area=el('div','deen-quiz-area'),shortcut=el('button','outline deen-lesson-shortcut');
  quiz.id='deen-prayer-kids-quiz';quiz.append(quizTitle,quizNote,progress,bar,area);schools.after(quiz);progress.setAttribute('role','status');bar.max=PRAYER_KIDS_QUIZ.length;
- let index=0,answers=Object.create(null),finished=false;
- function renderQuiz(){quizTitle.textContent=word('quiz');quizNote.textContent=word('quizNote');shortcut.textContent=word('quiz');const result=prayerQuizResult(answers);bar.value=result.answered;area.replaceChildren();if(finished){progress.textContent=word('done');const p=el('h3'),restart=el('button','outline');p.textContent=word('result')+' : '+result.correct+' / '+result.total;restart.type='button';restart.textContent=word('restart');restart.onclick=()=>{index=0;answers=Object.create(null);finished=false;renderQuiz()};area.append(p,restart);return;}
- const item=PRAYER_KIDS_QUIZ[index],title=el('h3'),options=el('div','deen-kids-options'),feedback=el('div','deen-kids-feedback');progress.textContent=word('question')+' '+(index+1)+' / '+result.total;title.textContent=loc(item.question);area.dataset.quizId=item.id;area.append(title,options,feedback);feedback.setAttribute('role','status');const answered=Object.hasOwn(answers,item.id);
+ let index=0,answers=Object.create(null),finished=false,questions=PRAYER_KIDS_QUIZ;
+ function openLesson(id){guide.dispatchEvent(new CustomEvent('deen-review-lesson',{detail:id}))}
+ function begin(list){questions=list;index=0;answers=Object.create(null);finished=false;renderQuiz()}
+ function renderQuiz(){quizTitle.textContent=word('quiz');quizNote.textContent=word('quizNote');shortcut.textContent=word('quiz');const answeredItems=questions.filter(q=>Object.hasOwn(answers,q.id)),result={answered:answeredItems.length,correct:answeredItems.filter(q=>answers[q.id]===q.correct).length,total:questions.length};bar.max=result.total;bar.value=result.answered;area.replaceChildren();if(finished){delete area.dataset.quizId;progress.textContent=word('done');const p=el('h3'),restart=el('button','outline');p.textContent=word('result')+' : '+result.correct+' / '+result.total;restart.type='button';restart.id='deen-kids-restart';restart.textContent=word('restart');restart.onclick=()=>begin(PRAYER_KIDS_QUIZ);area.append(p,restart);const missed=questions.filter(q=>answers[q.id]!==q.correct);if(missed.length){const label=el('h4'),review=el('button','outline'),list=el('div','deen-kids-review');label.textContent=word('mistakes');review.type='button';review.id='deen-kids-retry-missed';review.textContent=word('retryMistakes');review.onclick=()=>begin(missed);for(const q of missed){const row=el('article','deen-kids-review-item'),question=el('p'),answer=el('p'),lesson=el('button','outline');question.textContent=loc(q.question);answer.textContent=loc(q.options[q.correct]);lesson.type='button';lesson.textContent=word('lesson');lesson.onclick=()=>openLesson(q.lesson);row.append(question,answer,lesson);list.append(row)}area.append(label,list,review)}return;}
+ const item=questions[index],title=el('h3'),options=el('div','deen-kids-options'),feedback=el('div','deen-kids-feedback');progress.textContent=word('question')+' '+(index+1)+' / '+result.total;title.textContent=loc(item.question);area.dataset.quizId=item.id;area.append(title,options,feedback);feedback.setAttribute('role','status');const answered=Object.hasOwn(answers,item.id);
  item.options.forEach((value,i)=>{const b=el('button','outline');b.type='button';b.dataset.answer=String(i);b.textContent=loc(value);b.disabled=answered;if(answered){b.dataset.correct=String(i===item.correct);if(i===answers[item.id])b.setAttribute('aria-pressed','true');}b.onclick=()=>{if(Object.hasOwn(answers,item.id))return;answers[item.id]=i;renderQuiz()};options.append(b)});
- if(answered){const msg=el('p'),explain=el('p'),source=el('a'),next=el('button','outline');const lesson=PRAYER_LESSONS.find(x=>x.id===item.lesson);msg.textContent=word(answers[item.id]===item.correct?'correct':'retry')+' '+loc(item.options[item.correct]);explain.textContent=['fajr','maghrib','sujud'].includes(item.id)?loc(item.options[item.correct]):loc(lesson.body);source.href=prayerLessonSource(lesson.ref);source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('lesson');next.type='button';next.id='deen-kids-next';next.textContent=word(index===result.total-1?'finish':'next');next.onclick=()=>{if(index===result.total-1)finished=true;else index++;renderQuiz()};feedback.append(msg,explain,source,next);}
+ if(answered){const msg=el('p'),explain=el('p'),source=el('a'),next=el('button','outline');const lesson=PRAYER_LESSONS.find(x=>x.id===item.lesson);msg.textContent=word(answers[item.id]===item.correct?'correct':'retry')+' '+loc(item.options[item.correct]);explain.textContent=['fajr','maghrib','sujud'].includes(item.id)?loc(item.options[item.correct]):loc(lesson.body);source.href=prayerLessonSource(lesson.ref);source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('reference');const reviewLesson=el('button','outline');reviewLesson.type='button';reviewLesson.className='outline deen-kids-review-lesson';reviewLesson.textContent=word('lesson');reviewLesson.onclick=()=>openLesson(item.lesson);next.type='button';next.id='deen-kids-next';next.textContent=word(index===result.total-1?'finish':'next');next.onclick=()=>{if(index===result.total-1)finished=true;else index++;renderQuiz()};feedback.append(msg,explain,reviewLesson,source,next);}
  }
  shortcut.id='deen-prayer-kids-shortcut';shortcut.type='button';shortcut.onclick=()=>{doc.querySelector('[data-tab="prayer"]')?.click();quiz.open=true;quiz.scrollIntoView({block:'start'});quizTitle.focus()};doc.getElementById('arabic')?.querySelector('#deen-prayer-learning-shortcut')?.after(shortcut);
  const translate=()=>{renderSchools();renderQuiz()};new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});translate();
