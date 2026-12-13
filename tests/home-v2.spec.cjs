@@ -761,3 +761,36 @@ test('optional home background motion is previewed, saved, reduced and reset wit
  await page.evaluate(()=>document.querySelector('[data-tab="settings"]').click());await expect(page.locator('#settings')).toBeVisible();await gallery.locator('summary').click();
  await gallery.locator('#deen-background-reset').click();await gallery.locator('#deen-background-save').click();await expect(home).toHaveAttribute('data-background-mode','theme');await expect(home).toHaveAttribute('data-background-motion','false');
 });
+
+
+test('optional prayer journal stays local, supports previous days and clears only its own data',async({page})=>{
+ await openHome(page,{now:'2026-12-13T10:00:00Z'});
+ await page.locator('#deen-bottom-nav button').nth(1).click();
+ const journal=page.locator('#deen-prayer-journal'),key='deen-prayer-journal-v1';
+ await expect(journal.locator('summary')).toBeVisible();
+ expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+ await journal.locator('summary').click();
+ await expect(journal.locator('input[type="checkbox"]')).toHaveCount(5);
+ const date=journal.locator('#deen-journal-date'),fajr=journal.locator('[data-prayer="fajr"]'),isha=journal.locator('[data-prayer="isha"]');
+ await expect(date).toHaveValue('2026-12-13');
+ await fajr.check();await date.fill('2026-12-12');await isha.check();
+ await journal.locator('#deen-journal-today').click();await expect(fajr).toBeChecked();await expect(isha).not.toBeChecked();
+ await page.reload();await page.locator('#deen-bottom-nav button').nth(1).click();await journal.locator('summary').click();
+ await expect(fajr).toBeChecked();await date.fill('2026-12-12');await expect(isha).toBeChecked();
+ await page.evaluate(()=>localStorage.setItem('deen-routine-2026-12-13','{"fajr":true}'));
+ page.once('dialog',d=>d.accept());await journal.locator('#deen-journal-clear').click();
+ await expect(isha).not.toBeChecked();expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-routine-2026-12-13'))).toBe('{"fajr":true}');
+});
+
+test('open prayer journal advances the current day at local midnight without carrying checkmarks',async({page})=>{
+ await openHome(page,{now:'2026-12-13T22:59:50Z'});
+ await page.locator('#deen-bottom-nav button').nth(1).click();
+ const journal=page.locator('#deen-prayer-journal');await journal.locator('summary').click();
+ await journal.locator('[data-prayer="isha"]').check();
+ await page.clock.runFor(35000);
+ await expect(journal.locator('#deen-journal-date')).toHaveValue('2026-12-14');
+ await expect(journal.locator('[data-prayer="isha"]')).not.toBeChecked();
+ await journal.locator('#deen-journal-date').fill('2026-12-13');
+ await expect(journal.locator('[data-prayer="isha"]')).toBeChecked();
+});

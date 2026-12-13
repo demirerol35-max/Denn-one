@@ -5,7 +5,7 @@
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
 - État : 284 fiches, 117 associations audio conservées ; V132 complète les 99 noms d'Allah selon la sélection d'Ibn Uthaymin (81 Coran, 18 Sunna), cinq langues et sources. V133 ajoute les 40 fiches Qudsi avec résumés originaux en cinq langues, références et liens vers les textes intégraux. Les textes intégraux hors ligne et la relecture restent à finaliser.
-- Contrôles de base : dernier candidat V143 6d09a6f : 8/8 workflows push réussis ; V144 à valider.
+- Contrôles de base : V144 7df6f3f : 8/8 workflows push réussis ; V145 à valider.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -972,3 +972,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 13 décembre — V144, animation facultative des fonds d’accueil
 - V143 complément de renommage 6d09a6f : huit workflows push réussis, notamment Home 49109227305 et Android 49109227148. Logo, identifiants historiques et nom public Noor Al-Imene conservés.
 - Option d'animation lente (32 secondes) des huit motifs CSS existants, sans image distante ni vidéo, aperçu avant sauvegarde, désactivée par défaut, indisponible sur fond du thème et photo personnelle. Respect de prefers-reduced-motion et pause lorsque le document est masqué. Aucun mouvement des cartes ou textes, aucune nouvelle permission, aucune modification du lecteur Coran. Les fonds et photos historiques restent compatibles. Cinq langues. Test navigateur ajouté : aperçu, annulation, sauvegarde, réduction du mouvement, persistance, réinitialisation. Cache V144. CI et mesure de consommation/recette physique non effectuées à ce stade ; aucune fusion. Suite : suivi des prières facultatif. Adhan Al-Qatami en attente des droits.
+
+
+### 13 décembre — V145, carnet personnel des cinq prières
+- V144 7df6f3f : huit workflows push réussis, notamment Home 49116634071 et Android 49116634047.
+- Ajout d'un carnet facultatif replié dans Prières, cinq cases réversibles, navigation par date locale du téléphone sur 30 jours, bascule à minuit, suppression intégrale après confirmation. Aucune inscription automatique, aucun score ou jugement religieux, aucun réseau, compte, localisation ou export vers la sauvegarde Coran. Clé distincte de la routine générale existante, non chiffrée dans le stockage local ; données effaçables. Les anciennes dates sont filtrées à la lecture et purgées lors d'une modification. Cinq langues. Tests unitaires et navigateur, cache V145 ; scripts inline et politique CSP inchangés. CI et recette sur téléphone à confirmer ; aucune fusion. Suite : Iftar et Suhoor selon calendrier local.

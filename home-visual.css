@@ -55,3 +55,7 @@ body:not(.deen-inside-page)>main{margin-top:18px;padding-bottom:24px}
  #home[data-background-motion="true"],.deen-background-preview[data-background-motion="true"]{animation:deen-background-drift 32s ease-in-out infinite}
  html[data-deen-background-hidden="true"] :is(#home,.deen-background-preview){animation-play-state:paused}
 }
+
+/* V145: optional local prayer journal */
+#deen-prayer-journal>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
+.deen-journal-date{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:12px}.deen-journal-date input{min-height:44px;max-width:100%;font:inherit}.deen-journal-date button{min-height:44px}.deen-journal-rows{display:grid;gap:6px;margin-block:12px}.deen-journal-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border:1px solid #b89a5666;border-radius:10px;cursor:pointer}.deen-journal-row input{width:22px;height:22px;accent-color:#14745b;flex:none}#deen-journal-clear{min-height:44px}
