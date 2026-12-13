@@ -22,7 +22,7 @@ enum PrayerNotifications {
             old.filter { $0.identifier.hasPrefix("deen.prayer.") }.map(\.identifier))
         for item in valid {
             let content = UNMutableNotificationContent()
-            content.title = "Deen One • " + item.prayer
+            content.title = "Noor Al-Imene • " + item.prayer
             content.body = "C'est l'heure de la prière."
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(

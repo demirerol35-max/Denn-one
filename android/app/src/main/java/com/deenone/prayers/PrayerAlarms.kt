@@ -186,7 +186,7 @@ object PrayerAlarms {
         if (mode == 4) return
         val channel = if (mode == 3) "deen_prayer_vibration" else CHANNEL
         if (mode == 3) {
-            val vibration = NotificationChannel(channel, "Deen One · Vibration", NotificationManager.IMPORTANCE_HIGH)
+            val vibration = NotificationChannel(channel, "Noor Al-Imene · Vibration", NotificationManager.IMPORTANCE_HIGH)
             vibration.setSound(null, null)
             vibration.enableVibration(true)
             vibration.vibrationPattern = longArrayOf(0, 250, 150, 250)

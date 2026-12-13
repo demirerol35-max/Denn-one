@@ -221,7 +221,7 @@ class QuranPlaybackService : MediaSessionService() {
                 .setMediaMetadata(MediaMetadata.Builder()
                     .setTitle(queue.getString("title") + " · " + (i + 1) + "/" + tracks.length())
                     .setArtist(queue.optString("reciterName", queue.getString("reciter")))
-                    .setAlbumTitle("Deen One · Qur’an")
+                    .setAlbumTitle("Noor Al-Imene · Qur’an")
                     .apply { mediaArtwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
                     .setTrackNumber(i + 1).setTotalTrackCount(tracks.length()).build()).build()
         }

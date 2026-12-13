@@ -29,7 +29,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Development WebView shell for the existing Deen One site.
+ * Development WebView shell for the existing Noor Al-Imene site.
  * The origin-restricted WebView message bridge schedules native prayer alarms.
  */
 class MainActivity : Activity() {
@@ -205,7 +205,7 @@ class MainActivity : Activity() {
             setPadding(40, 40, 40, 40)
             setBackgroundColor(android.graphics.Color.WHITE)
             addView(TextView(this@MainActivity).apply {
-                text = "Deen One ne peut pas charger la page. Vérifie ta connexion Internet. Les rappels de prière déjà programmés sur ce téléphone restent actifs si tu les as autorisés."
+                text = "Noor Al-Imene ne peut pas charger la page. Vérifie ta connexion Internet. Les rappels de prière déjà programmés sur ce téléphone restent actifs si tu les as autorisés."
                 textSize = 18f
                 gravity = Gravity.CENTER
             })
@@ -217,7 +217,7 @@ class MainActivity : Activity() {
         }
         root.addView(offlineNotice, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
-        // Only the trusted Deen One HTTPS origin can send native schedule messages.
+        // Only the trusted Noor Al-Imene HTTPS origin can send native schedule messages.
         // This avoids exposing a broad JavascriptInterface to arbitrary pages.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(
@@ -231,7 +231,7 @@ class MainActivity : Activity() {
                     sourceOrigin.port != -1
                 ) return@addWebMessageListener
                 // GitHub Pages shares an origin across repositories. Only the
-                // Deen One repository path may control native prayer alarms.
+                // Noor Al-Imene repository path may control native prayer alarms.
                 if (!isTrustedPrayerPage()) return@addWebMessageListener
                 val request = runCatching { JSONObject(message.data ?: "") }.getOrNull()
                 val type = request?.optString("type")
@@ -269,7 +269,7 @@ class MainActivity : Activity() {
                             reminderDialogOpen = true
                             AlertDialog.Builder(this)
                             .setTitle(prayerDialogText("Rappels des cinq prières", "Five daily prayer reminders", "Beş vakit namaz hatırlatmaları", "Erinnerungen an die fünf Gebete", "تذكيرات الصلوات الخمس"))
-                            .setMessage(prayerDialogText("Autoriser Deen One à programmer les rappels de prière sur ce téléphone ?", "Allow Deen One to schedule prayer reminders on this phone?", "Deen One bu telefonda namaz hatırlatmaları planlasın mı?", "Darf Deen One Gebetserinnerungen auf diesem Telefon planen?", "هل تسمح لتطبيق Deen One بجدولة تذكيرات الصلاة على هذا الهاتف؟"))
+                            .setMessage(prayerDialogText("Autoriser Noor Al-Imene à programmer les rappels de prière sur ce téléphone ?", "Allow Noor Al-Imene to schedule prayer reminders on this phone?", "Noor Al-Imene bu telefonda namaz hatırlatmaları planlasın mı?", "Darf Noor Al-Imene Gebetserinnerungen auf diesem Telefon planen?", "هل تسمح لتطبيق Noor Al-Imene بجدولة تذكيرات الصلاة على هذا الهاتف؟"))
                             .setNegativeButton(prayerDialogText("Non", "No", "Hayır", "Nein", "لا"), null)
                             .setPositiveButton(prayerDialogText("Autoriser", "Allow", "İzin ver", "Erlauben", "سماح")) { _, _ ->
                                 if (Build.VERSION.SDK_INT >= 33 &&
@@ -631,7 +631,7 @@ class MainActivity : Activity() {
     }
 
     // OAuth returns through a dedicated Android deep link. Only an authorization
-    // code or OAuth error is forwarded to the trusted Deen One page; never tokens.
+    // code or OAuth error is forwarded to the trusted Noor Al-Imene page; never tokens.
     private fun oauthCallbackUrl(uri: Uri?): String? {
         if (uri?.scheme != "deenone" || uri.host != "auth" || uri.path != "/callback") return null
         if (uri.encodedAuthority != "auth" || uri.encodedPath != "/callback" || uri.fragment != null) return null
@@ -679,7 +679,7 @@ class MainActivity : Activity() {
         if (prefs.getBoolean("notification_onboarding_shown", false)) return
         AlertDialog.Builder(this)
             .setTitle(prayerDialogText("Notifications des cinq prières", "Five daily prayer notifications", "Beş vakit namaz bildirimleri", "Benachrichtigungen für die fünf Gebete", "إشعارات الصلوات الخمس"))
-            .setMessage(prayerDialogText("Veux-tu recevoir les rappels des cinq prières, même lorsque Deen One est fermée ? Android va te demander l'autorisation des notifications.", "Receive reminders for the five prayers even when Deen One is closed? Android will ask for notification permission.", "Deen One kapalıyken de beş vakit namaz hatırlatmaları almak ister misin? Android bildirim izni isteyecek.", "Möchtest du auch bei geschlossener App Gebetserinnerungen erhalten? Android fragt nach der Benachrichtigungsberechtigung.", "هل تريد تلقي تذكيرات الصلوات الخمس حتى عند إغلاق التطبيق؟ سيطلب أندرويد إذن الإشعارات."))
+            .setMessage(prayerDialogText("Veux-tu recevoir les rappels des cinq prières, même lorsque Noor Al-Imene est fermée ? Android va te demander l'autorisation des notifications.", "Receive reminders for the five prayers even when Noor Al-Imene is closed? Android will ask for notification permission.", "Noor Al-Imene kapalıyken de beş vakit namaz hatırlatmaları almak ister misin? Android bildirim izni isteyecek.", "Möchtest du auch bei geschlossener App Gebetserinnerungen erhalten? Android fragt nach der Benachrichtigungsberechtigung.", "هل تريد تلقي تذكيرات الصلوات الخمس حتى عند إغلاق التطبيق؟ سيطلب أندرويد إذن الإشعارات."))
             .setNegativeButton(prayerDialogText("Plus tard", "Later", "Daha sonra", "Später", "لاحقًا")) { _, _ ->
                 // Keep the onboarding available at the next launch if postponed.
             }
@@ -718,7 +718,7 @@ class MainActivity : Activity() {
     private fun showNotificationSettingsDialog() {
         AlertDialog.Builder(this)
             .setTitle(prayerDialogText("Notifications désactivées", "Notifications disabled", "Bildirimler kapalı", "Benachrichtigungen deaktiviert", "الإشعارات معطلة"))
-            .setMessage(prayerDialogText("Les notifications de Deen One sont bloquées. Autorise-les dans les paramètres Android pour recevoir les rappels de prière.", "Deen One notifications are blocked. Allow them in Android settings to receive prayer reminders.", "Deen One bildirimleri engellendi. Namaz hatırlatmaları için Android ayarlarından izin ver.", "Deen One-Benachrichtigungen sind blockiert. Erlaube sie in den Android-Einstellungen.", "إشعارات Deen One محظورة. اسمح بها في إعدادات أندرويد لتلقي تذكيرات الصلاة."))
+            .setMessage(prayerDialogText("Les notifications de Noor Al-Imene sont bloquées. Autorise-les dans les paramètres Android pour recevoir les rappels de prière.", "Noor Al-Imene notifications are blocked. Allow them in Android settings to receive prayer reminders.", "Noor Al-Imene bildirimleri engellendi. Namaz hatırlatmaları için Android ayarlarından izin ver.", "Noor Al-Imene-Benachrichtigungen sind blockiert. Erlaube sie in den Android-Einstellungen.", "إشعارات Noor Al-Imene محظورة. اسمح بها في إعدادات أندرويد لتلقي تذكيرات الصلاة."))
             .setNegativeButton(prayerDialogText("Plus tard", "Later", "Daha sonra", "Später", "لاحقًا"), null)
             .setPositiveButton(prayerDialogText("Ouvrir les paramètres", "Open settings", "Ayarları aç", "Einstellungen öffnen", "فتح الإعدادات")) { _, _ ->
                 runCatching {
@@ -734,7 +734,7 @@ class MainActivity : Activity() {
                         )
                     }.onFailure {
                         AlertDialog.Builder(this)
-                            .setMessage(prayerDialogText("Ouvre les paramètres Android, puis Applications, Deen One et Notifications.", "Open Android settings, then Apps, Deen One and Notifications.", "Android ayarlarında Uygulamalar, Deen One ve Bildirimler bölümünü aç.", "Öffne Android-Einstellungen, dann Apps, Deen One und Benachrichtigungen.", "افتح إعدادات أندرويد ثم التطبيقات وDeen One والإشعارات."))
+                            .setMessage(prayerDialogText("Ouvre les paramètres Android, puis Applications, Noor Al-Imene et Notifications.", "Open Android settings, then Apps, Noor Al-Imene and Notifications.", "Android ayarlarında Uygulamalar, Noor Al-Imene ve Bildirimler bölümünü aç.", "Öffne Android-Einstellungen, dann Apps, Noor Al-Imene und Benachrichtigungen.", "افتح إعدادات أندرويد ثم التطبيقات وNoor Al-Imene والإشعارات."))
                             .setPositiveButton("OK", null)
                             .show()
                     }
@@ -758,7 +758,7 @@ class MainActivity : Activity() {
                     )
                 }.onFailure {
                     AlertDialog.Builder(this)
-                        .setMessage(prayerDialogText("Ouvre les paramètres Android, puis autorise les alarmes et rappels pour Deen One.", "Open Android settings and allow alarms and reminders for Deen One.", "Android ayarlarını aç ve Deen One için alarmlara ve hatırlatıcılara izin ver.", "Öffne die Android-Einstellungen und erlaube Alarme und Erinnerungen für Deen One.", "افتح إعدادات أندرويد واسمح بالمنبهات والتذكيرات لتطبيق Deen One."))
+                        .setMessage(prayerDialogText("Ouvre les paramètres Android, puis autorise les alarmes et rappels pour Noor Al-Imene.", "Open Android settings and allow alarms and reminders for Noor Al-Imene.", "Android ayarlarını aç ve Noor Al-Imene için alarmlara ve hatırlatıcılara izin ver.", "Öffne die Android-Einstellungen und erlaube Alarme und Erinnerungen für Noor Al-Imene.", "افتح إعدادات أندرويد واسمح بالمنبهات والتذكيرات لتطبيق Noor Al-Imene."))
                         .setPositiveButton("OK", null)
                         .show()
                 }
@@ -799,7 +799,7 @@ class MainActivity : Activity() {
                 } else {
                     AlertDialog.Builder(this)
                         .setTitle(prayerDialogText("Notifications non autorisées", "Notifications not permitted", "Bildirim izni verilmedi", "Benachrichtigungen nicht erlaubt", "الإشعارات غير مسموحة"))
-                        .setMessage(prayerDialogText("Les rappels de prière restent désactivés. Tu pourras autoriser les notifications de Deen One dans les paramètres Android.", "Prayer reminders remain disabled. You can allow Deen One notifications in Android settings.", "Namaz hatırlatmaları kapalı kalır. Android ayarlarından Deen One bildirimlerine izin verebilirsin.", "Gebetserinnerungen bleiben deaktiviert. Du kannst Deen One-Benachrichtigungen in den Android-Einstellungen erlauben.", "تبقى تذكيرات الصلاة معطلة. يمكنك السماح بإشعارات Deen One في إعدادات أندرويد."))
+                        .setMessage(prayerDialogText("Les rappels de prière restent désactivés. Tu pourras autoriser les notifications de Noor Al-Imene dans les paramètres Android.", "Prayer reminders remain disabled. You can allow Noor Al-Imene notifications in Android settings.", "Namaz hatırlatmaları kapalı kalır. Android ayarlarından Noor Al-Imene bildirimlerine izin verebilirsin.", "Gebetserinnerungen bleiben deaktiviert. Du kannst Noor Al-Imene-Benachrichtigungen in den Android-Einstellungen erlauben.", "تبقى تذكيرات الصلاة معطلة. يمكنك السماح بإشعارات Noor Al-Imene في إعدادات أندرويد."))
                         .setPositiveButton(prayerDialogText("Compris", "Got it", "Anladım", "Verstanden", "فهمت"), null)
                         .show()
                 }
