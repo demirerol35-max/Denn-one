@@ -853,8 +853,8 @@ test('Qudsi Arabic text opens locally, separate from summaries, with unverified 
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
  const panel=page.locator('#deen-qudsi-hadiths');await panel.locator('summary').click();
  await expect(panel.locator('.deen-qudsi-card')).toHaveCount(40);
- await expect(panel.locator('.deen-qudsi-arabic-toggle')).toHaveCount(26);
- await expect(panel.locator('.deen-qudsi-pending')).toHaveCount(14);
+ await expect(panel.locator('.deen-qudsi-arabic-toggle')).toHaveCount(39);
+ await expect(panel.locator('.deen-qudsi-pending')).toHaveCount(1);
  const first=panel.locator('[data-qudsi-id="1"]'),body=first.locator('.deen-qudsi-arabic'),toggle=first.locator('.deen-qudsi-arabic-toggle');
  await expect(body).toBeHidden();await toggle.click();await expect(body).toBeVisible();await expect(body).toHaveAttribute('lang','ar');await expect(body).toHaveAttribute('dir','rtl');
  await expect(body).toHaveText(require('../qudsi-arabic.mjs').qudsiArabic(1));await toggle.click();await expect(body).toBeHidden();
@@ -865,7 +865,9 @@ test('Qudsi Arabic text opens locally, separate from summaries, with unverified 
  await expect(long.locator('.deen-qudsi-arabic')).toHaveText(require('../qudsi-arabic.mjs').qudsiArabic(36));
  await expect(long.locator('.deen-qudsi-arabic')).toBeVisible();
  await long.locator('.deen-qudsi-arabic-toggle').click();await expect(long.locator('.deen-qudsi-arabic')).toBeHidden();
- await expect(panel.locator('[data-qudsi-id="23"] .deen-qudsi-pending')).toBeVisible();
+ const corrected=panel.locator('[data-qudsi-id="23"]');await corrected.locator('.deen-qudsi-arabic-toggle').click();await expect(corrected.locator('.deen-qudsi-arabic')).toContainText('رواه مسلم (2566)');
+ await expect(panel.locator('[data-qudsi-id="3"] .deen-qudsi-editorial')).toBeVisible();
+ await expect(panel.locator('[data-qudsi-id="26"] .deen-qudsi-pending')).toContainText('2347');
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
  await expect(first.locator('.deen-qudsi-arabic-toggle')).toHaveText('قراءة النص العربي');
 });
