@@ -54,3 +54,6 @@
 
 /* V137: side-view articulated diagrams and explicit audio download actions. */
 .deen-articulated-pose{width:min(100%,290px);max-height:240px}.deen-lesson-motion{min-height:44px;width:100%;margin-block:4px 8px}.deen-lesson-motion+small{display:block;line-height:1.55}.deen-prayer-download{min-height:44px;width:100%;margin-block:6px}.deen-prayer-download[hidden]{display:none!important}.deen-lesson-quran{min-height:44px;width:100%;margin-block:4px}.deen-prayer-formula audio{max-width:100%}
+
+/* V149: separate source text from editorial summaries. */
+.deen-qudsi-arabic-toggle{min-height:44px;width:100%;margin-block:8px}.deen-qudsi-arabic{border-inline-start:3px solid #b89a56;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1!important;font-size:clamp(19px,5vw,25px);text-align:start}.deen-qudsi-arabic[hidden]{display:none!important}.deen-qudsi-pending{font-size:.85rem}

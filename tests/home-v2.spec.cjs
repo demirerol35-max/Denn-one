@@ -843,3 +843,18 @@ test('Qibla distinguishes geographic reference from fresh sensor readings and st
  await page.locator('#deen-bottom-nav button').nth(0).click();await expect(card).toHaveAttribute('data-qibla-mode','north');
  await send();await expect(card).toHaveAttribute('data-qibla-mode','north');
 });
+
+
+test('Qudsi Arabic text opens locally, separate from summaries, with unverified entries labelled',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const panel=page.locator('#deen-qudsi-hadiths');await panel.locator('summary').click();
+ await expect(panel.locator('.deen-qudsi-card')).toHaveCount(40);
+ await expect(panel.locator('.deen-qudsi-arabic-toggle')).toHaveCount(15);
+ await expect(panel.locator('.deen-qudsi-pending')).toHaveCount(25);
+ const first=panel.locator('[data-qudsi-id="1"]'),body=first.locator('.deen-qudsi-arabic'),toggle=first.locator('.deen-qudsi-arabic-toggle');
+ await expect(body).toBeHidden();await toggle.click();await expect(body).toBeVisible();await expect(body).toHaveAttribute('lang','ar');await expect(body).toHaveAttribute('dir','rtl');
+ await expect(body).toHaveText(require('../qudsi-arabic.mjs').qudsiArabic(1));await toggle.click();await expect(body).toBeHidden();
+ await expect(panel.locator('[data-qudsi-id="23"] .deen-qudsi-pending')).toBeVisible();
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(first.locator('.deen-qudsi-arabic-toggle')).toHaveText('قراءة النص العربي');
+});
