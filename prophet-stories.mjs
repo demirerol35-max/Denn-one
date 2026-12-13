@@ -1,0 +1,212 @@
+// Original short educational summaries of individual Quran verses, not full biographies or translations.
+// Independent religious and pedagogical review remains required.
+export const PROPHET_STORIES=Object.freeze([
+  {
+    "id": "adam",
+    "ref": "2:37",
+    "name": {
+      "fr": "Adam",
+      "en": "Adam",
+      "tr": "Âdem",
+      "de": "Adam",
+      "ar": "آدم"
+    },
+    "title": {
+      "fr": "Le pardon",
+      "en": "Forgiveness",
+      "tr": "Bağışlanma",
+      "de": "Vergebung",
+      "ar": "التوبة"
+    },
+    "story": {
+      "fr": "Adam reçut des paroles de son Seigneur. Allah accepta son repentir.",
+      "en": "Adam received words from his Lord, and Allah accepted his repentance.",
+      "tr": "Âdem Rabbinden sözler aldı. Allah onun tövbesini kabul etti.",
+      "de": "Adam empfing Worte von seinem Herrn. Allah nahm seine Reue an.",
+      "ar": "تلقى آدم كلمات من ربه فتاب الله عليه."
+    },
+    "lesson": {
+      "fr": "Quand je fais une erreur, je peux la reconnaître et demander pardon à Allah.",
+      "en": "When I make a mistake, I can admit it and ask Allah for forgiveness.",
+      "tr": "Hata yaptığımda bunu kabul edip Allah’tan bağışlanma dileyebilirim.",
+      "de": "Wenn ich einen Fehler mache, kann ich ihn eingestehen und Allah um Vergebung bitten.",
+      "ar": "إذا أخطأت أستطيع الاعتراف بخطئي وطلب المغفرة من الله."
+    }
+  },
+  {
+    "id": "nuh",
+    "ref": "11:37",
+    "name": {
+      "fr": "Nuh (Noé)",
+      "en": "Nuh (Noah)",
+      "tr": "Nuh",
+      "de": "Nuh (Noah)",
+      "ar": "نوح"
+    },
+    "title": {
+      "fr": "La confiance",
+      "en": "Trust",
+      "tr": "Tevekkül",
+      "de": "Vertrauen",
+      "ar": "التوكل"
+    },
+    "story": {
+      "fr": "Allah ordonna à Nuh de construire une arche selon Sa révélation.",
+      "en": "Allah instructed Nuh to build an ark according to His revelation.",
+      "tr": "Allah Nuh’a vahyi doğrultusunda bir gemi yapmasını emretti.",
+      "de": "Allah befahl Nuh, nach Seiner Offenbarung eine Arche zu bauen.",
+      "ar": "أمر الله نوحا بصنع السفينة وفق وحيه."
+    },
+    "lesson": {
+      "fr": "Je peux apprendre à faire des efforts tout en plaçant ma confiance en Allah.",
+      "en": "I can learn to make an effort while trusting Allah.",
+      "tr": "Gayret gösterirken Allah’a tevekkül etmeyi öğrenebilirim.",
+      "de": "Ich kann lernen, mich anzustrengen und dabei auf Allah zu vertrauen.",
+      "ar": "أتعلم أن أبذل جهدي وأتوكل على الله."
+    }
+  },
+  {
+    "id": "ibrahim-ismail",
+    "ref": "2:127",
+    "name": {
+      "fr": "Ibrahim et Ismail",
+      "en": "Ibrahim and Ismail",
+      "tr": "İbrahim ve İsmail",
+      "de": "Ibrahim und Ismail",
+      "ar": "إبراهيم وإسماعيل"
+    },
+    "title": {
+      "fr": "Faire le bien ensemble",
+      "en": "Doing good together",
+      "tr": "Birlikte iyilik",
+      "de": "Gemeinsam Gutes tun",
+      "ar": "التعاون على الخير"
+    },
+    "story": {
+      "fr": "Ibrahim et Ismail élevèrent les fondations de la Maison sacrée en demandant à Allah d’accepter leur œuvre.",
+      "en": "Ibrahim and Ismail raised the foundations of the Sacred House, asking Allah to accept their work.",
+      "tr": "İbrahim ve İsmail Kâbe’nin temellerini yükseltirken Allah’tan yaptıklarını kabul etmesini dilediler.",
+      "de": "Ibrahim und Ismail errichteten die Fundamente des heiligen Hauses und baten Allah, ihr Werk anzunehmen.",
+      "ar": "رفع إبراهيم وإسماعيل قواعد البيت وسألا الله قبول عملهما."
+    },
+    "lesson": {
+      "fr": "En famille, nous pouvons nous entraider et demander à Allah d’accepter nos bonnes actions.",
+      "en": "As a family, we can help one another and ask Allah to accept our good deeds.",
+      "tr": "Ailece birbirimize yardım edip Allah’tan iyiliklerimizi kabul etmesini dileyebiliriz.",
+      "de": "Als Familie können wir einander helfen und Allah bitten, unsere guten Taten anzunehmen.",
+      "ar": "نتعاون في الأسرة ونسأل الله قبول أعمالنا الصالحة."
+    }
+  },
+  {
+    "id": "yusuf",
+    "ref": "12:90",
+    "name": {
+      "fr": "Yusuf (Joseph)",
+      "en": "Yusuf (Joseph)",
+      "tr": "Yusuf",
+      "de": "Yusuf (Josef)",
+      "ar": "يوسف"
+    },
+    "title": {
+      "fr": "La patience",
+      "en": "Patience",
+      "tr": "Sabır",
+      "de": "Geduld",
+      "ar": "الصبر"
+    },
+    "story": {
+      "fr": "Yusuf révéla son identité à ses frères. Il leur rappela les bienfaits d’Allah et la valeur de la piété et de la patience.",
+      "en": "Yusuf revealed his identity to his brothers. He reminded them of Allah’s blessings and the value of mindfulness and patience.",
+      "tr": "Yusuf kardeşlerine kimliğini açıkladı. Allah’ın nimetlerini, takvanın ve sabrın değerini hatırlattı.",
+      "de": "Yusuf gab sich seinen Brüdern zu erkennen. Er erinnerte an Allahs Wohltaten und den Wert von Gottesbewusstsein und Geduld.",
+      "ar": "عرّف يوسف إخوته بنفسه وذكّرهم بفضل الله وقيمة التقوى والصبر."
+    },
+    "lesson": {
+      "fr": "Je peux rester patient et choisir de faire le bien même quand c’est difficile.",
+      "en": "I can be patient and choose to do good even when it is difficult.",
+      "tr": "Zor olsa da sabredip iyilik yapmayı seçebilirim.",
+      "de": "Ich kann geduldig bleiben und Gutes tun, auch wenn es schwerfällt.",
+      "ar": "أستطيع الصبر واختيار الخير ولو كان الأمر صعبا."
+    }
+  },
+  {
+    "id": "musa",
+    "ref": "20:25",
+    "name": {
+      "fr": "Musa (Moïse)",
+      "en": "Musa (Moses)",
+      "tr": "Musa",
+      "de": "Musa (Mose)",
+      "ar": "موسى"
+    },
+    "title": {
+      "fr": "Demander de l’aide",
+      "en": "Asking for help",
+      "tr": "Yardım istemek",
+      "de": "Um Hilfe bitten",
+      "ar": "طلب العون"
+    },
+    "story": {
+      "fr": "Musa demanda à Allah de lui ouvrir le cœur avant sa mission.",
+      "en": "Musa asked Allah to open his heart before his mission.",
+      "tr": "Musa görevi öncesinde Allah’tan göğsüne ferahlık vermesini diledi.",
+      "de": "Musa bat Allah vor seiner Aufgabe darum, sein Herz zu weiten.",
+      "ar": "سأل موسى ربه أن يشرح صدره قبل مهمته."
+    },
+    "lesson": {
+      "fr": "Avant une tâche difficile, je peux invoquer Allah et demander de l’aide.",
+      "en": "Before a difficult task, I can pray to Allah and ask for help.",
+      "tr": "Zor bir görevden önce Allah’a dua edip yardım isteyebilirim.",
+      "de": "Vor einer schwierigen Aufgabe kann ich Allah anrufen und um Hilfe bitten.",
+      "ar": "قبل مهمة صعبة أستطيع دعاء الله وطلب العون."
+    }
+  },
+  {
+    "id": "yunus",
+    "ref": "21:87",
+    "name": {
+      "fr": "Yunus (Jonas)",
+      "en": "Yunus (Jonah)",
+      "tr": "Yunus",
+      "de": "Yunus (Jona)",
+      "ar": "يونس"
+    },
+    "title": {
+      "fr": "L’invocation",
+      "en": "Supplication",
+      "tr": "Dua",
+      "de": "Bittgebet",
+      "ar": "الدعاء"
+    },
+    "story": {
+      "fr": "Dans les ténèbres, Yunus invoqua Allah, proclama Son unicité et reconnut son erreur.",
+      "en": "In the darkness, Yunus called upon Allah, affirmed His oneness and acknowledged his mistake.",
+      "tr": "Yunus karanlıklar içinde Allah’a dua etti, O’nun birliğini dile getirdi ve hatasını kabul etti.",
+      "de": "In der Finsternis rief Yunus Allah an, bekannte Seine Einzigkeit und erkannte seinen Fehler an.",
+      "ar": "نادى يونس في الظلمات ربه وأقر بتوحيده واعترف بخطئه."
+    },
+    "lesson": {
+      "fr": "Même dans un moment difficile, je peux me tourner vers Allah.",
+      "en": "Even in a difficult moment, I can turn to Allah.",
+      "tr": "Zor bir anda bile Allah’a yönelebilirim.",
+      "de": "Auch in schwierigen Momenten kann ich mich Allah zuwenden.",
+      "ar": "حتى في الشدة أستطيع التوجه إلى الله."
+    }
+  }
+]);
+const labels={"title":{"fr":"Histoires des prophètes — premiers récits","en":"Stories of the prophets — first lessons","tr":"Peygamber kıssaları — ilk dersler","de":"Prophetengeschichten — erste Lektionen","ar":"قصص الأنبياء — دروس أولى"},"note":{"fr":"Courts résumés pédagogiques de versets, à découvrir en famille. Ils ne constituent pas des récits intégraux.","en":"Short educational summaries of verses to explore as a family. Not complete narratives.","tr":"Ailece okunabilecek kısa ayet özetleri; kıssaların tamamı değildir.","de":"Kurze pädagogische Verszusammenfassungen für Familien, keine vollständigen Erzählungen.","ar":"ملخصات تعليمية قصيرة للآيات تقرأ مع الأسرة، وليست القصص الكاملة."},"lesson":{"fr":"À retenir","en":"Takeaway","tr":"Hatırlayalım","de":"Merksatz","ar":"ما نتعلمه"},"read":{"fr":"Lire le verset dans Noor Al-Imene","en":"Read the verse in Noor Al-Imene","tr":"Ayeti Noor Al-Imene’da oku","de":"Vers in Noor Al-Imene lesen","ar":"اقرأ الآية في نور الإيمان"},"source":{"fr":"Source coranique","en":"Quran reference","tr":"Kur’an kaynağı","de":"Koranquelle","ar":"المرجع القرآني"},"unavailable":{"fr":"Lecteur indisponible actuellement.","en":"Reader currently unavailable.","tr":"Okuyucu şu anda kullanılamıyor.","de":"Leser derzeit nicht verfügbar.","ar":"القارئ غير متاح حاليا."}};
+export function mountProphetStories(doc){
+ const host=doc.getElementById('arabic');if(!host||doc.getElementById('deen-prophet-stories'))return;
+ const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ const panel=el('details','deen-allah-names deen-prophet-stories'),title=el('summary'),note=el('p','note'),grid=el('div','deen-prophet-grid'),status=el('p','note');panel.id='deen-prophet-stories';status.setAttribute('role','status');panel.append(title,note,grid,status);
+ const anchor=host.querySelector('#deen-prayer-kids-shortcut')||host.querySelector('h2');if(anchor)anchor.after(panel);else host.prepend(panel);
+ function render(){
+  const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
+  title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
+  for(const item of PROPHET_STORIES){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+   read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
+   card.append(heading,topic,body,lesson,read,source);grid.append(card);
+  }
+ }
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
+}

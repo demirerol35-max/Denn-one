@@ -65,3 +65,5 @@
 .deen-prayer-optional{border:1px solid #b89a56;border-radius:12px;padding:10px;min-width:0}.deen-prayer-optional>summary{min-height:44px;cursor:pointer;font-weight:700}.deen-prayer-optional>.deen-prayer-formula{margin-block:10px}.deen-prayer-optional>.note{line-height:1.55;overflow-wrap:anywhere}
 
 .deen-kids-review{display:grid;gap:10px;margin-block:12px}.deen-kids-review-item{border:1px solid #b89a56;border-radius:12px;padding:12px;overflow-wrap:anywhere}.deen-kids-review-item p{margin-block:6px;line-height:1.55}.deen-kids-review-item button{width:100%;min-height:44px;white-space:normal}.deen-quiz-area>button+button{margin-block-start:8px}
+
+.deen-prophet-grid{display:grid;gap:12px}.deen-prophet-story{border:1px solid #b89a56;border-inline-start:4px solid #287458;border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere;line-height:1.6;background:linear-gradient(140deg,#28745812,#b89a5612)}.deen-prophet-story h3{margin-block:4px 8px}.deen-prophet-story button{width:100%;min-height:44px;white-space:normal}.deen-prophet-story a{display:block;color:inherit;padding-block:10px;text-decoration:underline}

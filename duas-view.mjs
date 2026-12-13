@@ -1,3 +1,4 @@
+import {mountProphetStories} from './prophet-stories.mjs';
 // Enhance the existing five sourced invocations without replacing their Arabic,
 // translated meanings, references or copy controls. No network or personal data.
 import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './duas-preferences.mjs';
@@ -4372,4 +4373,4 @@ export function mountPrayerStudy(doc){
  const translate=()=>{renderSchools();renderQuiz()};new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});translate();
 }
 
-if(typeof document!=='undefined'){mountDuas(document.getElementById('duas'));mountPrayerLearning(document);mountPrayerStudy(document);}
+if(typeof document!=='undefined'){mountDuas(document.getElementById('duas'));mountPrayerLearning(document);mountPrayerStudy(document);mountProphetStories(document);}
