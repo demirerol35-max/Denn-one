@@ -1,0 +1,39 @@
+# Noor Al-Imene — recette de la bêta privée 1.0
+
+## Candidat de référence
+- V160, commit `3824e7e85fad846b413b132ec9b95ceabf54faf3`, branche review/duas-audio-v86.
+- 8/8 workflows GitHub réussis : Home 49176442853, Android 49176442830, Mushaf éditions 49176442873, dépendances 49176442771, régression 49176442809, récitation 49176442859, Mushaf navigateur 49176442860, offline 49176442899.
+- [APK Android testé (archive de développement)](https://github.com/demirerol35-max/Denn-one/actions/runs/49176442830/artifacts/16702413373). Ne pas installer au-dessus d'un certificat différent ; la CI ne garantit pas la migration. Ce lien désigne V160 et non V161.
+- V161 ajoute la migration du livre ; attendre ses propres résultats avant de déclarer cette version validée.
+
+## Avant de distribuer une bêta
+1. Configurer la clé persistante selon android-test-signing.md, hors du dépôt, sur un poste administrateur de confiance. Comparer les empreintes des deux prochains APK, les codes version, effectuer une vraie mise à jour sans perte. La clé de développement antérieure ne peut pas être récupérée depuis son APK.
+2. Exporter une sauvegarde privée chiffrée, vérifier le mot de passe et la restauration dans un environnement de test séparé. Les sauvegardes V161 couvrent les clés explicitement autorisées (Coran, favoris de duas, récitation et page/taille du livre). Ne pas promettre la récupération du carnet, des téléchargements, des comptes, des réglages système ou de toutes les préférences.
+3. Ne pas distribuer comme version de production un APK debug, même validé sur émulateur.
+
+## Recette sur appareils physiques — à réaliser
+| ID | Appareil / scénario | Résultat attendu | État |
+|---|---|---|---|
+| A01 | Samsung, installation puis mise à jour signée identiquement | Pas de désinstallation, données conservées | À faire |
+| A02 | Samsung, sauvegarde puis restauration | Coran, favoris, page/taille Adam restaurés ; mot de passe incorrect refusé | À faire |
+| A03 | Samsung, récitation en arrière-plan, écran éteint sur plusieurs versets | Continuité, notification, commandes verrouillées | À faire |
+| A04 | Ray-Ban Meta / Bluetooth voiture, pause puis reprise et changement de verset | Commandes cohérentes, aucun redémarrage involontaire | À faire |
+| A05 | Samsung, appel entrant et reprise selon préférence | Audio focus correct | À faire |
+| A06 | Samsung, mode avion après téléchargements explicites | Mushaf, audios téléchargés, livre Adam et favoris disponibles | À faire |
+| A07 | Samsung, permission notification et alarmes, prière programmée | Notification attendue selon réglages ; aucun contournement du système | À faire |
+| A08 | Samsung, sept widgets, redimensionnement et écran verrouillé si compatible | Lisibilité et données actuelles | À faire |
+| A09 | Samsung, Qibla extérieur, calibration et permission refusée | Orientation cohérente, état de précision et mode manuel | À faire |
+| A10 | Samsung, langue arabe et français, thèmes et grandes polices | RTL, aucun texte tronqué, navigation | À faire |
+| A11 | Samsung, Tilawa, microphone accordé/refusé | Fonctionnement contrôlé, aucun enregistrement non sollicité | À faire |
+| A12 | Samsung, livre Adam, six chapitres, images, références, quiz | Reprise après fermeture et mode avion | À faire |
+| A13 | Xiaomi Wear OS, cadran et commandes | Valider séparément sur matériel | À faire |
+| A14 | iPhone, prototype web, puis build natif réel | Tester selon disponibilité ; ne pas assimiler PWA et application App Store | À faire |
+
+Pour chaque essai, noter version, appareil, OS, étapes, résultat observé, capture si nécessaire, sans identifiant personnel ni jeton. Un échec bloquant doit être corrigé et retesté. Aucun résultat matériel n'est prérempli comme réussi.
+
+## Contenu et publication
+- Adam seul au lancement ; TikTok, YouTube et autres récits après publication.
+- Relecture religieuse indépendante : Coran Hafs/Warsh, invocations et variantes, Qudsi (39 textes arabes sur 40, résumé et avertissement pour le dernier), prière, écoles, Adam, 99 noms. Écoute humaine et droits audio, Adhan Al-Qatami non autorisé tant que licence non établie.
+- Validation visuelle réelle et accessibilité des écrans et illustrations. Vérifier la politique de confidentialité et les déclarations de collecte sur la base de l'implémentation réelle.
+- Publication : vérifier nom et droits, signer la version de production séparément, produire bundle Android, vérifier les exigences de la plateforme au moment de déposer. iOS est un chantier distinct. Gratuité et absence de publicité intégrée.
+- Aucun passage en production tant que les blocages pertinents restent ouverts.

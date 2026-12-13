@@ -1,7 +1,15 @@
 // Explicit Quran progress allowlist: never export account, GPS, tokens or audio cache.
 import {HISTORY_KEY,REMOTE_DRAFT_KEY,sanitizeRecitationBackup} from '../recitation-core.mjs';
 import {DUA_FAVORITES_KEY,sanitizeDuaFavorites} from '../duas-preferences.mjs';
+import {PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,normalizeBookPage,normalizeBookSize} from '../prophet-book.mjs';
 const recitationKeys=new Set([HISTORY_KEY,REMOTE_DRAFT_KEY]);
+function sanitizeProgressEntry(key,value){
+ if(key===DUA_FAVORITES_KEY)return sanitizeDuaFavorites(value);
+ if(recitationKeys.has(key))return sanitizeRecitationBackup(key,value);
+ if(key===PROPHET_BOOK_KEY&&String(normalizeBookPage(value))!==value)throw Error('Invalid book page');
+ if(key===PROPHET_BOOK_SIZE_KEY&&normalizeBookSize(value)!==value)throw Error('Invalid book text size');
+ return value;
+}
 export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-quran-auto-position','deen-quran-last','deen-quran-favorites',
  'deen-quran-listening','deen-quran-daily-goal','deen-quran-goal-history',
@@ -10,12 +18,12 @@ export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-quran-follow','deen-quran-font','deen-quran-translation-language',
  'deen-quran-selected-surah','deen-quran-view-position','deen-quran-view',
  'deen-mushaf-layout','deen-mushaf-bookmarks-hafs','deen-mushaf-bookmarks-warsh',
- 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY
+ 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY
 ]);
 export function collectQuranProgress(storage){
  if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
  const reading={};
- for(const key of QURAN_PROGRESS_KEYS){const value=storage.getItem(key);if(value!==null)reading[key]=key===DUA_FAVORITES_KEY?sanitizeDuaFavorites(value):recitationKeys.has(key)?sanitizeRecitationBackup(key,value):value}
+ for(const key of QURAN_PROGRESS_KEYS){const value=storage.getItem(key);if(value!==null)reading[key]=sanitizeProgressEntry(key,value)}
  return {reading};
 }
 
@@ -31,7 +39,7 @@ export function restoreQuranProgress(storage,progress){
   if(!allowed.has(key)||typeof value!=='string'||value.length>500000)throw new Error('Invalid Quran progress entry');
  }
  // Validate and canonicalize all incoming recitation data before any write.
- entries=entries.map(([key,value])=>[key,key===DUA_FAVORITES_KEY?sanitizeDuaFavorites(value):recitationKeys.has(key)?sanitizeRecitationBackup(key,value):value]);
+ entries=entries.map(([key,value])=>[key,sanitizeProgressEntry(key,value)]);
  const previous=entries.map(([key])=>[key,storage.getItem(key)]);
  try{for(const [key,value] of entries)storage.setItem(key,value)}
  catch(error){
