@@ -2696,4 +2696,468 @@ export function mountDuas(section){
  mountDhikrRoutines(section,storage);
  mountDhikrReminders(section);
 }
-if(typeof document!=='undefined')mountDuas(document.getElementById('duas'));
+
+export const PRAYER_LESSONS=Object.freeze([
+ {
+  "id": "intention",
+  "pose": "prepare",
+  "ref": "bukhari:1",
+  "title": {
+   "fr": "L’intention",
+   "en": "Intention",
+   "tr": "Niyet",
+   "de": "Absicht",
+   "ar": "النية"
+  },
+  "body": {
+   "fr": "Forme l’intention dans ton cœur pour Allah. Aucune formule prononcée n’est imposée ici.",
+   "en": "Form your intention in your heart for Allah. No spoken formula is imposed here.",
+   "tr": "Allah için kalben niyet et. Burada sözlü bir kalıp zorunlu tutulmaz.",
+   "de": "Fasse die Absicht im Herzen für Allah. Hier wird keine gesprochene Formel vorgeschrieben.",
+   "ar": "انو بقلبك لله، ولا نلزمك بصيغة لفظية."
+  }
+ },
+ {
+  "id": "hands",
+  "pose": "hands",
+  "ref": "bukhari:164",
+  "title": {
+   "fr": "Les mains",
+   "en": "Hands",
+   "tr": "Eller",
+   "de": "Hände",
+   "ar": "اليدان"
+  },
+  "body": {
+   "fr": "Lave les mains jusqu’aux poignets. Le récit de ‘Uthman décrit trois lavages.",
+   "en": "Wash your hands to the wrists. Uthman’s report describes washing three times.",
+   "tr": "Ellerini bileklere kadar yıka. Osman’ın rivayetinde üç defa yıkanır.",
+   "de": "Wasche die Hände bis zu den Handgelenken. Uthmans Bericht beschreibt drei Waschungen.",
+   "ar": "اغسل الكفين إلى الرسغين؛ وصف عثمان الغسل ثلاثا."
+  }
+ },
+ {
+  "id": "mouth",
+  "pose": "mouth",
+  "ref": "bukhari:164",
+  "title": {
+   "fr": "La bouche",
+   "en": "Mouth",
+   "tr": "Ağız",
+   "de": "Mund",
+   "ar": "المضمضة"
+  },
+  "body": {
+   "fr": "Rince doucement la bouche avec de l’eau, puis recrache-la.",
+   "en": "Gently rinse your mouth with water, then spit it out.",
+   "tr": "Ağzını suyla nazikçe çalkala ve suyu çıkar.",
+   "de": "Spüle den Mund vorsichtig mit Wasser und spucke es aus.",
+   "ar": "تمضمض بالماء برفق ثم مجه."
+  }
+ },
+ {
+  "id": "nose",
+  "pose": "nose",
+  "ref": "bukhari:164",
+  "title": {
+   "fr": "Le nez",
+   "en": "Nose",
+   "tr": "Burun",
+   "de": "Nase",
+   "ar": "الاستنشاق"
+  },
+  "body": {
+   "fr": "Fais entrer un peu d’eau dans le nez, puis expulse-la doucement. Ne force pas.",
+   "en": "Draw a little water into the nose, then gently expel it. Do not force it.",
+   "tr": "Burnuna az su çekip nazikçe çıkar. Zorlama.",
+   "de": "Ziehe etwas Wasser in die Nase und stoße es sanft aus. Nicht erzwingen.",
+   "ar": "استنشق قليلا من الماء ثم استنثر برفق دون تكلف."
+  }
+ },
+ {
+  "id": "face",
+  "pose": "face",
+  "ref": "5:6",
+  "title": {
+   "fr": "Le visage",
+   "en": "Face",
+   "tr": "Yüz",
+   "de": "Gesicht",
+   "ar": "الوجه"
+  },
+  "body": {
+   "fr": "Lave tout le visage, de la naissance habituelle des cheveux au menton et d’une oreille à l’autre.",
+   "en": "Wash the whole face, from the usual hairline to the chin and from ear to ear.",
+   "tr": "Yüzünü normal saç bitiminden çeneye ve kulaktan kulağa yıka.",
+   "de": "Wasche das ganze Gesicht vom üblichen Haaransatz bis zum Kinn und von Ohr zu Ohr.",
+   "ar": "اغسل الوجه كله من منابت الشعر المعتادة إلى الذقن ومن الأذن إلى الأذن."
+  }
+ },
+ {
+  "id": "arms",
+  "pose": "arms",
+  "ref": "5:6",
+  "title": {
+   "fr": "Les avant-bras",
+   "en": "Forearms",
+   "tr": "Kollar",
+   "de": "Unterarme",
+   "ar": "اليدان إلى المرفقين"
+  },
+  "body": {
+   "fr": "Lave les bras, coudes compris, en commençant habituellement à droite.",
+   "en": "Wash the arms including the elbows, usually beginning on the right.",
+   "tr": "Kolları dirsekler dahil yıka, genellikle sağdan başla.",
+   "de": "Wasche die Arme einschließlich der Ellenbogen, gewöhnlich rechts beginnend.",
+   "ar": "اغسل الذراعين مع المرفقين، والبدء باليمين من السنة."
+  }
+ },
+ {
+  "id": "head",
+  "pose": "head",
+  "ref": "5:6",
+  "title": {
+   "fr": "La tête",
+   "en": "Head",
+   "tr": "Baş",
+   "de": "Kopf",
+   "ar": "مسح الرأس"
+  },
+  "body": {
+   "fr": "Passe les mains mouillées sur la tête. L’étendue exigée diffère selon les écoles.",
+   "en": "Wipe the head with wet hands. The required extent differs among schools.",
+   "tr": "Islak ellerle başını mesh et. Gerekli miktar mezheplere göre değişir.",
+   "de": "Streiche mit nassen Händen über den Kopf. Der erforderliche Umfang variiert nach Rechtsschule.",
+   "ar": "امسح الرأس بيدين مبللتين، ويختلف القدر الواجب بين المذاهب."
+  }
+ },
+ {
+  "id": "feet",
+  "pose": "feet",
+  "ref": "5:6",
+  "title": {
+   "fr": "Les pieds",
+   "en": "Feet",
+   "tr": "Ayaklar",
+   "de": "Füße",
+   "ar": "القدمان"
+  },
+  "body": {
+   "fr": "Lave les pieds, chevilles comprises. Le passage sur certaines chaussettes relève de conditions distinctes.",
+   "en": "Wash the feet including the ankles. Wiping over certain socks has separate conditions.",
+   "tr": "Ayakları topuk eklemleri dahil yıka. Bazı çoraplar üzerine mesh ayrı şartlara bağlıdır.",
+   "de": "Wasche die Füße einschließlich der Knöchel. Das Streichen über bestimmte Socken hat eigene Voraussetzungen.",
+   "ar": "اغسل القدمين مع الكعبين، وللمسح على بعض الجوارب شروط خاصة."
+  }
+ },
+ {
+  "id": "ready",
+  "pose": "prepare",
+  "ref": "bukhari:757",
+  "title": {
+   "fr": "Se préparer à prier",
+   "en": "Prepare for prayer",
+   "tr": "Namaza hazırlık",
+   "de": "Gebetsvorbereitung",
+   "ar": "الاستعداد للصلاة"
+  },
+  "body": {
+   "fr": "Vérifie l’heure, la purification, la tenue couvrante et l’orientation vers la Qibla ; forme l’intention de la prière.",
+   "en": "Check the time, purification, appropriate covering and Qibla direction; form your prayer intention.",
+   "tr": "Vakti, temizliği, örtünmeyi ve kıbleyi kontrol et; namaza niyet et.",
+   "de": "Prüfe Zeit, Reinheit, angemessene Bedeckung und Qibla; fasse die Gebetsabsicht.",
+   "ar": "تحقق من الوقت والطهارة والستر واستقبال القبلة وانْو الصلاة."
+  }
+ },
+ {
+  "id": "takbir",
+  "pose": "takbir",
+  "ref": "bukhari:757",
+  "title": {
+   "fr": "Takbir d’ouverture",
+   "en": "Opening takbir",
+   "tr": "İftitah tekbiri",
+   "de": "Eröffnungstakbir",
+   "ar": "تكبيرة الإحرام"
+  },
+  "body": {
+   "fr": "Debout si tu en es capable, commence par le takbir. Lever les mains est une pratique attestée dont les détails varient.",
+   "en": "Stand if able and begin with the takbir. Raising the hands is an established practice with varying details.",
+   "tr": "Gücün yetiyorsa ayakta tekbirle başla. Elleri kaldırma sünnetinin ayrıntıları değişir.",
+   "de": "Beginne, wenn möglich stehend, mit dem Takbir. Das Heben der Hände ist überliefert, mit unterschiedlichen Einzelheiten.",
+   "ar": "ابدأ قائما إن استطعت بالتكبير، ورفع اليدين سنة تختلف بعض تفاصيلها."
+  }
+ },
+ {
+  "id": "recite",
+  "pose": "stand",
+  "ref": "bukhari:756",
+  "title": {
+   "fr": "Réciter debout",
+   "en": "Recite standing",
+   "tr": "Ayakta kıraat",
+   "de": "Im Stehen rezitieren",
+   "ar": "القيام والقراءة"
+  },
+  "body": {
+   "fr": "Récite Al-Fatiha. Dans les deux premières rakats, on ajoute habituellement un passage du Coran ; dans les suivantes, Al-Fatiha suffit dans le parcours présenté. Les règles derrière l’imam diffèrent.",
+   "en": "Recite Al-Fatiha. Usually add Quran in the first two units; in later units Al-Fatiha suffices in this guide. Rules behind an imam differ.",
+   "tr": "Fâtiha’yı oku. İlk iki rekâtta genellikle Kur’an’dan bir bölüm eklenir; sonraki rekâtlarda bu rehberde Fâtiha yeterlidir. İmama uyma hükümleri farklıdır.",
+   "de": "Rezitiere die Fatiha. In den ersten zwei Gebetseinheiten folgt gewöhnlich Koran; danach genügt hier die Fatiha. Hinter dem Imam gelten unterschiedliche Regeln.",
+   "ar": "اقرأ الفاتحة ويضاف عادة قرآن في الأوليين، وتكفي الفاتحة في الباقيتين في هذا المسار؛ وتختلف أحكام القراءة خلف الإمام."
+  }
+ },
+ {
+  "id": "ruku",
+  "pose": "bow",
+  "ref": "bukhari:757",
+  "title": {
+   "fr": "Inclinaison (Ruku)",
+   "en": "Bowing (Ruku)",
+   "tr": "Rükû",
+   "de": "Verbeugung (Ruku)",
+   "ar": "الركوع"
+  },
+  "body": {
+   "fr": "Incline-toi, pose les mains sur les genoux si possible et reste immobile un instant.",
+   "en": "Bow, place your hands on your knees if able and become still for a moment.",
+   "tr": "Rükûya eğil, mümkünse ellerini dizlerine koy ve bir an dur.",
+   "de": "Verbeuge dich, lege nach Möglichkeit die Hände auf die Knie und verweile ruhig.",
+   "ar": "اركع وضع يديك على ركبتيك إن استطعت واطمئن."
+  }
+ },
+ {
+  "id": "rise",
+  "pose": "stand",
+  "ref": "bukhari:757",
+  "title": {
+   "fr": "Se redresser",
+   "en": "Rise from bowing",
+   "tr": "Rükûdan doğrulma",
+   "de": "Aufrichten",
+   "ar": "الرفع من الركوع"
+  },
+  "body": {
+   "fr": "Redresse-toi complètement et marque un temps de stabilité avant la prosternation.",
+   "en": "Stand fully upright and pause before prostrating.",
+   "tr": "Tam doğrul ve secdeden önce bir süre sükûnetle dur.",
+   "de": "Richte dich ganz auf und verweile vor der Niederwerfung.",
+   "ar": "اعتدل قائما واطمئن قبل السجود."
+  }
+ },
+ {
+  "id": "sujud",
+  "pose": "prostrate",
+  "ref": "bukhari:812",
+  "title": {
+   "fr": "Prosternation (Sujud)",
+   "en": "Prostration (Sujud)",
+   "tr": "Secde",
+   "de": "Niederwerfung (Sujud)",
+   "ar": "السجود"
+  },
+  "body": {
+   "fr": "Pose le front avec le nez, les deux mains, les genoux et les orteils au sol dans la mesure de tes capacités. Reste posé, sans précipitation.",
+   "en": "Place forehead with nose, both hands, knees and toes on the ground as able. Remain still without rushing.",
+   "tr": "Gücün yettiğince alın ve burun, iki el, dizler ve ayak parmakları yere değsin. Acele etmeden dur.",
+   "de": "Setze Stirn mit Nase, Hände, Knie und Zehen soweit möglich auf. Verweile ohne Eile.",
+   "ar": "اسجد على الجبهة مع الأنف واليدين والركبتين وأطراف القدمين قدر الاستطاعة واطمئن."
+  }
+ },
+ {
+  "id": "sit",
+  "pose": "sit",
+  "ref": "bukhari:757",
+  "title": {
+   "fr": "Entre les deux prosternations",
+   "en": "Between prostrations",
+   "tr": "İki secde arasında",
+   "de": "Zwischen den Niederwerfungen",
+   "ar": "الجلوس بين السجدتين"
+  },
+  "body": {
+   "fr": "Assieds-toi et reste calme un instant avant d’effectuer la deuxième prosternation.",
+   "en": "Sit calmly for a moment before the second prostration.",
+   "tr": "İkinci secdeden önce otur ve bir an sükûnetle bekle.",
+   "de": "Setze dich ruhig, bevor die zweite Niederwerfung folgt.",
+   "ar": "اجلس مطمئنا قبل السجدة الثانية."
+  }
+ },
+ {
+  "id": "tashahhud",
+  "pose": "sit",
+  "ref": "bukhari:831",
+  "title": {
+   "fr": "Tashahhud",
+   "en": "Tashahhud",
+   "tr": "Teşehhüt",
+   "de": "Taschahhud",
+   "ar": "التشهد"
+  },
+  "body": {
+   "fr": "Assieds-toi pour réciter le tashahhud après la deuxième rakat ; à la dernière assise, complète avec les prières sur le Prophète. Les formulations et gestes peuvent varier.",
+   "en": "Sit for tashahhud after the second unit; at the final sitting add prayers upon the Prophet. Wording and gestures may vary.",
+   "tr": "İkinci rekâttan sonra teşehhüt için otur; son oturuşta Peygambere salavatı ekle. Lafız ve hareketler değişebilir.",
+   "de": "Sitze nach der zweiten Einheit zum Taschahhud; ergänze beim letzten Sitzen Segenswünsche für den Propheten. Wortlaut und Gesten können variieren.",
+   "ar": "اجلس للتشهد بعد الثانية، وفي الجلوس الأخير أضف الصلاة على النبي، وتختلف بعض الصيغ والهيئات."
+  }
+ },
+ {
+  "id": "salam",
+  "pose": "sit",
+  "ref": "muslim:498",
+  "title": {
+   "fr": "Salutation finale",
+   "en": "Final salutation",
+   "tr": "Selam",
+   "de": "Abschlussgruß",
+   "ar": "التسليم"
+  },
+  "body": {
+   "fr": "Termine la prière par le taslim. La forme habituelle comporte un salut à droite puis à gauche ; les détails juridiques varient.",
+   "en": "End prayer with taslim. The common form is a greeting to the right and then left; legal details vary.",
+   "tr": "Namazı selamla bitir. Yaygın şekil sağa sonra sola selamdır; fıkhi ayrıntılar değişir.",
+   "de": "Beende das Gebet mit Taslim. Üblich ist der Gruß nach rechts und links; Rechtsdetails variieren.",
+   "ar": "اختم الصلاة بالتسليم، والمعتاد السلام يمينا ثم يسارا، وتختلف بعض الأحكام."
+  }
+ },
+ {
+  "id": "calm",
+  "pose": "bow",
+  "ref": "bukhari:757",
+  "title": {
+   "fr": "Éviter la précipitation",
+   "en": "Avoid rushing",
+   "tr": "Acele etmemek",
+   "de": "Eile vermeiden",
+   "ar": "ترك العجلة"
+  },
+  "body": {
+   "fr": "Prends le temps de te stabiliser à chaque position. Ce guide n’évalue pas la validité de ta prière.",
+   "en": "Become still at each position. This guide does not judge the validity of your prayer.",
+   "tr": "Her duruşta sükûnetle bekle. Bu rehber namazının geçerliliğine hükmetmez.",
+   "de": "Verweile ruhig in jeder Haltung. Diese Anleitung beurteilt nicht die Gültigkeit deines Gebets.",
+   "ar": "اطمئن في كل هيئة، ولا يحكم هذا الدليل على صحة صلاتك."
+  }
+ },
+ {
+  "id": "missed",
+  "pose": "prepare",
+  "ref": "muslim:684a",
+  "title": {
+   "fr": "Prière oubliée ou manquée",
+   "en": "Forgotten or missed prayer",
+   "tr": "Unutulan veya kaçırılan namaz",
+   "de": "Vergessenes oder versäumtes Gebet",
+   "ar": "الصلاة الفائتة"
+  },
+  "body": {
+   "fr": "Si tu as oublié une prière, accomplis-la lorsque tu t’en souviens. Le rattrapage d’abandons volontaires et son ordre font l’objet de précisions juridiques ; demande conseil à une personne qualifiée.",
+   "en": "If you forgot a prayer, perform it when you remember. Deliberately missed prayers and the order of making them up involve legal details; seek qualified advice.",
+   "tr": "Unuttuğun namazı hatırlayınca kıl. Kasten kaçırılan namazların kazası ve sırası fıkhi ayrıntılar içerir; ehline danış.",
+   "de": "Bete ein vergessenes Gebet, sobald du dich erinnerst. Absichtlich versäumte Gebete und Nachholreihenfolge haben Rechtsdetails; frage eine Fachperson.",
+   "ar": "صل ما نسيت إذا ذكرت، وأما المتروك عمدا وترتيب القضاء ففيهما تفصيل فقهي فاسأل أهل العلم."
+  }
+ },
+ {
+  "id": "ability",
+  "pose": "sit",
+  "ref": "bukhari:1117",
+  "title": {
+   "fr": "Prier selon ses capacités",
+   "en": "Pray according to ability",
+   "tr": "Gücüne göre namaz",
+   "de": "Nach Fähigkeit beten",
+   "ar": "الصلاة حسب الاستطاعة"
+  },
+  "body": {
+   "fr": "Prie debout si possible, sinon assis, et si cela est impossible, sur le côté selon tes capacités. Ne te mets pas en danger.",
+   "en": "Pray standing if able, otherwise seated, and if that is impossible on your side according to ability. Do not endanger yourself.",
+   "tr": "Mümkünse ayakta, değilse oturarak, o da mümkün değilse gücüne göre yan üzere kıl. Kendini tehlikeye atma.",
+   "de": "Bete nach Möglichkeit stehend, sonst sitzend und wenn auch das nicht möglich ist, auf der Seite. Gefährde dich nicht.",
+   "ar": "صل قائما إن استطعت وإلا فقاعدا وإلا فعلى جنب بحسب استطاعتك ولا تعرض نفسك للضرر."
+  }
+ }
+]);
+export const PRAYER_RAKATS=Object.freeze({Fajr:2,Dhuhr:4,Asr:4,Maghrib:3,Isha:4});
+export function prayerLessonPlan(mode,prayer='Fajr'){
+ if(mode==='wudu')return ['intention','hands','mouth','nose','face','arms','head','feet'].map(id=>({id,rakat:0}));
+ if(mode==='tips')return ['calm','missed','ability'].map(id=>({id,rakat:0}));
+ if(mode!=='prayer'||!Object.hasOwn(PRAYER_RAKATS,prayer))throw Error('Unknown prayer lesson');
+ const n=PRAYER_RAKATS[prayer],plan=[{id:'ready',rakat:0},{id:'takbir',rakat:1}];
+ for(let r=1;r<=n;r++){for(const id of ['recite','ruku','rise','sujud','sit','sujud'])plan.push({id,rakat:r});if(r===2||r===n)plan.push({id:'tashahhud',rakat:r});}
+ return [...plan,{id:'salam',rakat:n}];
+}
+export function prayerLessonSource(ref){
+ if(/^\d+:\d+$/.test(ref))return 'https://quran.com/'+ref.replace(':','/');
+ if(/^(bukhari|muslim):\d+[a-z]?$/.test(ref))return 'https://sunnah.com/'+ref;
+ throw Error('Invalid prayer reference');
+}
+const lessonWords={
+ title:tr('Apprendre la prière','Learn to pray','Namazı öğren','Beten lernen','تعلم الصلاة'),
+ note:tr('Parcours d’initiation sunnite : les obligations, gestes et récitations ont des détails différents selon les écoles. Les schémas sont simplifiés ; ils ne mesurent pas la validité de la prière. Apprends les récitations avec un enseignant qualifié.','Sunni introductory guide: duties, gestures and recitations have differing details among schools. Diagrams are simplified and do not assess prayer validity. Learn recitations with a qualified teacher.','Sünni başlangıç rehberi: farzlar, hareketler ve kıraat ayrıntıları mezheplere göre değişir. Şemalar basittir, namazın sıhhatini ölçmez. Kıraati ehil bir öğretmenden öğren.','Sunnitische Einführung: Pflichten, Gesten und Rezitation unterscheiden sich im Detail nach Rechtsschule. Schemata sind vereinfacht und bewerten keine Gültigkeit. Lerne Rezitation mit qualifizierter Lehrkraft.','دليل تمهيدي سني، تختلف تفاصيل الأحكام والهيئات والقراءة بين المذاهب. الرسوم مبسطة ولا تقيس صحة الصلاة. تعلم القراءة مع معلم مؤهل.'),
+ wudu:tr('Ablutions','Ablution','Abdest','Gebetswaschung','الوضوء'),
+ prayer:tr('Prière pas à pas','Prayer step by step','Adım adım namaz','Gebet Schritt für Schritt','الصلاة خطوة خطوة'),
+ tips:tr('Conseils et rattrapage','Tips and missed prayers','Öneriler ve kaza','Hinweise und Nachholen','إرشادات وقضاء'),
+ choose:tr('Choisir un parcours','Choose a lesson','Bir ders seç','Lektion auswählen','اختر الدرس'),
+ select:tr('Choisir la prière obligatoire','Choose obligatory prayer','Farz namazı seç','Pflichtgebet auswählen','اختر الصلاة المفروضة'),
+ prev:tr('Précédent','Previous','Önceki','Zurück','السابق'),
+ next:tr('Suivant','Next','Sonraki','Weiter','التالي'),
+ restart:tr('Recommencer','Restart','Baştan başla','Neu beginnen','ابدأ من جديد'),
+ source:tr('Référence','Source','Kaynak','Quelle','المصدر'),
+ step:tr('Étape','Step','Adım','Schritt','الخطوة'),
+ rakat:tr('Rakat','Rakʿah','Rekât','Gebetseinheit','ركعة'),
+ fatiha:tr('Ouvrir Al-Fatiha dans le Coran','Open Al-Fatiha in the Quran','Kur’an’da Fâtiha’yı aç','Fatiha im Koran öffnen','افتح الفاتحة في القرآن'),
+ transition:tr('Lors des changements de position, les formules de transition sont à apprendre ; elles ne sont pas toutes détaillées ici.','Learn the transition phrases between positions; not all are detailed here.','Geçiş zikirlerini öğren; hepsi burada ayrıntılı değildir.','Lerne die Übergangsformeln; nicht alle sind hier aufgeführt.','تعلم أذكار الانتقال؛ لم نفصلها كلها هنا.'),
+ diagram:tr('Schéma indicatif','Illustrative diagram','Temsili şema','Schematische Darstellung','رسم توضيحي'),
+ wuduNote:tr('Exemple tiré du récit de ‘Uthman. Le lavage triple n’est pas une condition générale ; les écoles distinguent obligations et actes recommandés. Évite le gaspillage.','Example from Uthman’s report. Washing three times is not a general requirement; schools distinguish duties and recommendations. Avoid waste.','Osman’ın rivayetinden örnek. Üç kez yıkamak genel şart değildir; farzlar ve sünnetler ayrılır. İsraftan kaçın.','Beispiel aus Uthmans Bericht. Dreimaliges Waschen ist keine allgemeine Bedingung; Rechtsschulen unterscheiden Pflichten und Empfehlungen. Vermeide Verschwendung.','مثال من رواية عثمان؛ التثليث ليس شرطا عاما، وتفرق المذاهب بين الواجب والمستحب. تجنب الإسراف.')
+};
+const lessonPrayerNames={Fajr:tr('Fajr','Fajr','Sabah','Fajr','الفجر'),Dhuhr:tr('Dhuhr','Dhuhr','Öğle','Dhuhr','الظهر'),Asr:tr('Asr','Asr','İkindi','Asr','العصر'),Maghrib:tr('Maghrib','Maghrib','Akşam','Maghrib','المغرب'),Isha:tr('Isha','Isha','Yatsı','Isha','العشاء')};
+// Original schematic silhouettes. The educational illustrations are not depictions of the Prophet.
+const lessonShapes={
+ prepare:['M32 17L88 17L98 96L22 96Z','M39 25H81V89H39Z','M55 32H65V45H55Z'],
+ stand:['M60 32V65L48 96M60 65L72 96','M43 40L60 48L77 40'],
+ takbir:['M60 32V65L48 96M60 65L72 96','M60 38L39 49L34 23M60 38L81 49L86 23'],
+ bow:['M80 48L45 48L45 75L45 96M45 75L57 96','M65 48L48 72L43 78'],
+ prostrate:['M43 76L72 58L87 77L75 94L105 94','M43 76L57 90L35 94'],
+ sit:['M58 43V73L77 87L45 95','M58 73L48 87L80 96','M58 51L77 77'],
+ hands:['M38 85V42L42 25L47 43L50 19L55 43L61 24L66 48L72 35L75 63L64 85Z','M77 88L94 67','M26 30L22 40M93 19L89 30'],
+ mouth:['M40 23Q83 15 86 55L79 64L77 82Q58 95 43 78','M52 67Q66 73 79 67','M96 60L84 68'],
+ nose:['M42 20Q80 13 83 47L91 61L77 64L77 84Q49 96 40 77','M102 49L91 56'],
+ face:['M34 26Q60 5 86 26L92 58Q90 93 60 100Q30 93 28 58Z','M44 48H50M70 48H76M60 50V65M48 77H72'],
+ arms:['M26 25L50 70L99 70L99 87L46 88L12 36Z','M50 72L50 87','M65 28L56 52M78 32L70 56'],
+ head:['M31 58Q28 15 60 12Q92 15 89 58','M37 33Q60 16 83 33','M37 23L46 19M74 19L83 23'],
+ feet:['M35 17V65L23 80Q17 96 36 96H82Q100 96 90 83L62 69V17','M35 65H62','M81 34L75 44M91 48L85 58']
+};
+function lessonDrawing(doc,pose,label){
+ const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 120 112');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);svg.classList.add('deen-lesson-diagram');
+ const add=(tag,attrs)=>{const n=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n};
+ add('rect',{x:5,y:5,width:110,height:102,rx:14,fill:'#b89a5617',stroke:'#b89a56'});
+ for(const d of lessonShapes[pose]||lessonShapes.prepare)add('path',{d,fill:'none',stroke:'currentColor','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const heads={stand:[60,22],takbir:[60,22],bow:[91,48],prostrate:[32,83],sit:[58,32]};if(heads[pose])add('circle',{cx:heads[pose][0],cy:heads[pose][1],r:8,fill:'none',stroke:'currentColor','stroke-width':3});
+ return svg;
+}
+export function mountPrayerLearning(doc){
+ const section=doc.getElementById('prayer');if(!section||doc.getElementById('deen-prayer-learning'))return;
+ const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ const panel=el('details','deen-allah-names deen-prayer-learning'),heading=el('summary'),note=el('p','note'),modeLabel=el('label'),modeText=el('span'),mode=el('select'),prayerLabel=el('label'),prayerText=el('span'),prayer=el('select'),progress=el('p','note'),bar=el('progress'),card=el('article','deen-lesson-card'),footer=el('p','note'),nav=el('div','deen-lesson-nav'),prev=el('button','outline'),next=el('button','outline'),reset=el('button','outline');
+ panel.id='deen-prayer-learning';mode.id='deen-lesson-mode';prayer.id='deen-lesson-prayer';modeLabel.htmlFor=mode.id;prayerLabel.htmlFor=prayer.id;modeLabel.append(modeText,mode);prayerLabel.append(prayerText,prayer);progress.setAttribute('role','status');bar.max=1;bar.value=0;for(const b of [prev,next,reset])b.type='button';prev.id='deen-lesson-prev';next.id='deen-lesson-next';reset.id='deen-lesson-reset';nav.append(prev,next,reset);panel.append(heading,note,modeLabel,prayerLabel,progress,bar,card,nav,footer);section.querySelector('h2')?.after(panel);
+ const lang=()=>doc.documentElement.lang.split('-')[0],word=k=>lessonWords[k][lang()]||lessonWords[k].fr,loc=o=>o[lang()]||o.fr;
+ let index=0,kind='wudu',selected='Fajr';
+ function render(){
+ heading.textContent=word('title');note.textContent=word('note');modeText.textContent=word('choose');prayerText.textContent=word('select');
+ mode.replaceChildren(...['wudu','prayer','tips'].map(k=>{const o=el('option');o.value=k;o.textContent=word(k);return o}));mode.value=kind;
+ prayer.replaceChildren(...Object.entries(PRAYER_RAKATS).map(([k,n])=>{const o=el('option');o.value=k;o.textContent=loc(lessonPrayerNames[k])+' · '+n;return o}));prayer.value=selected;prayerLabel.hidden=kind!=='prayer';
+ const plan=prayerLessonPlan(kind,selected),at=plan[index],item=PRAYER_LESSONS.find(x=>x.id===at.id);progress.textContent=word('step')+' '+(index+1)+' / '+plan.length+(at.rakat?' · '+word('rakat')+' '+at.rakat+' / '+PRAYER_RAKATS[selected]:'');bar.value=(index+1)/plan.length;
+ card.dataset.lessonId=item.id;card.dataset.rakat=String(at.rakat);card.replaceChildren();const title=el('h3'),body=el('p'),source=el('a');title.textContent=loc(item.title);body.textContent=loc(item.body);source.href=prayerLessonSource(item.ref);source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('source')+' · '+item.ref;card.append(title,lessonDrawing(doc,item.pose,word('diagram')+' — '+loc(item.title)),body);
+ const formulas={takbir:'اللَّهُ أَكْبَرُ',ruku:'سُبْحَانَ رَبِّيَ الْعَظِيمِ',rise:'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ · رَبَّنَا وَلَكَ الْحَمْدُ',sujud:'سُبْحَانَ رَبِّيَ الْأَعْلَى',sit:'رَبِّ اغْفِرْ لِي',salam:'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ'};
+ if(formulas[item.id]){const ar=el('p','deen-lesson-formula');ar.lang='ar';ar.dir='rtl';ar.textContent=formulas[item.id];card.append(ar);}
+ if(item.id==='recite'){const b=el('button','outline');b.type='button';b.textContent=word('fatiha');b.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]');if(!input||!submit||submit.disabled)return;doc.querySelector('[data-tab="quran"]')?.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value='1:1';form.requestSubmit(submit)};card.append(b);}
+ card.append(source);prev.textContent=word('prev');next.textContent=word('next');reset.textContent=word('restart');prev.disabled=index===0;next.disabled=index===plan.length-1;footer.textContent=kind==='wudu'?word('wuduNote'):kind==='prayer'?word('transition'):'';
+ }
+ mode.onchange=()=>{kind=mode.value;index=0;render()};prayer.onchange=()=>{selected=prayer.value;index=0;render()};prev.onclick=()=>{if(index>0){index--;render()}};next.onclick=()=>{if(index<prayerLessonPlan(kind,selected).length-1){index++;render()}};reset.onclick=()=>{index=0;render()};
+ const learning=doc.getElementById('arabic'),shortcut=el('button','outline deen-lesson-shortcut');shortcut.type='button';shortcut.id='deen-prayer-learning-shortcut';shortcut.onclick=()=>{doc.querySelector('[data-tab="prayer"]')?.click();panel.open=true;panel.scrollIntoView({block:'start'});heading.focus()};learning?.querySelector('h2')?.after(shortcut);
+ const translate=()=>{shortcut.textContent=word('title');render()};new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});translate();
+}
+
+if(typeof document!=='undefined'){mountDuas(document.getElementById('duas'));mountPrayerLearning(document);}

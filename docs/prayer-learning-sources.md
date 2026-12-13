@@ -1,0 +1,5 @@
+# Guide de prière — V134
+
+Parcours introductif sunnite, schémas originaux et résumés pédagogiques multilingues. Les illustrations ne représentent aucune personnalité religieuse et ne prétendent pas enseigner chaque détail. La qualification des gestes obligatoires/recommandés et les variantes des écoles restent à faire relire. Les formules courtes sont des repères, pas une récitation intégrale. Le guide de rattrapage porte d’abord sur l’oubli, pas une règle universelle pour les abandons volontaires.
+
+Sources principales consultées : https://quran.com/5/6 ; https://sunnah.com/bukhari:164 ; https://sunnah.com/bukhari:757 ; https://sunnah.com/bukhari:812 ; https://sunnah.com/bukhari:831 ; https://sunnah.com/muslim:498 ; https://sunnah.com/muslim:684a ; https://sunnah.com/bukhari:1117 ; https://sunnah.com/bukhari:1 ; https://sunnah.com/bukhari:756 . Pour les formules de l’inclinaison et de la prosternation : https://sunnah.com/muslim:772 et https://sunnah.com/abudawud:869 ; vérifier les autres formules avant publication. Aucun audio ajouté.
