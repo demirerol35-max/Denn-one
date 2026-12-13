@@ -3,7 +3,7 @@ package com.deenone.prayers
 /** Stable on-device style keys. Existing theme/opacity values remain compatible. */
 data class WidgetStyle(val theme: Int = 0, val opacity: Int = 100, val pattern: Int = 0, val textScale: Int = 1) {
     fun normalized() = copy(theme = theme.coerceIn(0, 3), opacity = opacity.coerceIn(0, 100),
-        pattern = pattern.coerceIn(0, 2), textScale = textScale.coerceIn(0, 2))
+        pattern = pattern.coerceIn(0, 5), textScale = textScale.coerceIn(0, 2))
     fun alpha() = normalized().opacity * 255 / 100
     fun font(base: Float): Float = base * when (normalized().textScale) { 0 -> 0.90f; 2 -> 1.10f; else -> 1f }
     companion object {
@@ -30,6 +30,14 @@ data class WidgetPalette(val top: Int, val bottom: Int, val foreground: Int, val
             else -> WidgetPalette(0xFF175849.toInt(),0xFF082D29.toInt(),0xFFFFF1D2.toInt(),0xFFF6D488.toInt(),0xFFD0E4D9.toInt())
         }
     }
+}
+
+/** Curated combinations, using the same stable theme/pattern keys as manual settings. */
+data class WidgetPreset(val theme:Int,val pattern:Int)
+object WidgetGallery {
+    val presets=listOf(WidgetPreset(0,0),WidgetPreset(0,1),WidgetPreset(0,3),
+        WidgetPreset(1,2),WidgetPreset(1,4),WidgetPreset(2,3),
+        WidgetPreset(2,5),WidgetPreset(3,1),WidgetPreset(3,5))
 }
 
 /** Fixed bounded memory; no downloaded pictures or per-second rendering. */
@@ -85,6 +93,37 @@ object WidgetArtwork {
                     c.drawPath(star,paint); x += spacing
                 }
                 y += spacing
+            }
+        } else if (s.pattern == 3) {
+            // Interlocking diagonal lattice, drawn beneath text.
+            val step=minOf(w,h)*.22f
+            var x=-h.toFloat()
+            while(x<w+h){
+                c.drawLine(x,0f,x+h,h.toFloat(),paint)
+                c.drawLine(x,h.toFloat(),x+h,0f,paint)
+                x+=step
+            }
+        } else if (s.pattern == 4) {
+            // Crescent and faint orbital rings; no religious text in the artwork.
+            val cx=w*.79f;val cy=h*.28f;val radius=minOf(w,h)*.20f
+            val moon=android.graphics.Path().apply {
+                addCircle(cx,cy,radius,android.graphics.Path.Direction.CW)
+                op(android.graphics.Path().apply { addCircle(cx+radius*.42f,cy-radius*.24f,radius*.92f,android.graphics.Path.Direction.CW) },android.graphics.Path.Op.DIFFERENCE)
+            }
+            paint.style=android.graphics.Paint.Style.FILL
+            c.drawPath(moon,paint)
+            paint.style=android.graphics.Paint.Style.STROKE
+            c.drawCircle(cx,cy,radius*1.35f,paint)
+            c.drawCircle(cx,cy,radius*1.65f,paint)
+        } else if (s.pattern == 5) {
+            // Quiet layered horizon lines.
+            for(i in 0..3){
+                val y=h*(.62f+i*.095f)
+                val wave=android.graphics.Path().apply {
+                    moveTo(0f,y)
+                    cubicTo(w*.25f,y-h*.20f,w*.72f,y+h*.12f,w.toFloat(),y-h*.10f)
+                }
+                c.drawPath(wave,paint)
             }
         }
         c.restore()

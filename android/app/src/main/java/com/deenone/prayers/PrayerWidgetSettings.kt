@@ -27,6 +27,13 @@ class PrayerWidgetSettings : Activity() {
             "de" -> listOf("Widget anpassen","Smaragd und Gold","Nacht","Elfenbein","Rot und Gold","Hintergrund","Verlauf","Bögen","Sterne","Deckkraft","Textgröße","Kompakt","Standard","Groß","Vorschau","Speichern","Abbrechen")
             else -> listOf("Customize widget","Emerald and gold","Night","Ivory","Red and gold","Background","Gradient","Arches","Stars","Opacity","Text size","Compact","Standard","Large","Preview","Save","Cancel")
         }
+        val galleryLabels=when(language){
+            "fr" -> listOf("Galerie de fonds","Mosaïque","Croissant","Horizon","Émeraude classique","Arches dorées","Mosaïque émeraude","Nuit étoilée","Croissant nocturne","Mosaïque ivoire","Horizon ivoire","Arches rubis","Horizon rubis","Choisir un fond ne change ni l’opacité ni la taille du texte.")
+            "tr" -> listOf("Arka plan galerisi","Mozaik","Hilal","Ufuk","Klasik zümrüt","Altın kemerler","Zümrüt mozaik","Yıldızlı gece","Gece hilali","Fildişi mozaik","Fildişi ufuk","Yakut kemerler","Yakut ufuk","Arka plan seçimi opaklığı veya yazı boyutunu değiştirmez.")
+            "de" -> listOf("Hintergrundgalerie","Mosaik","Mondsichel","Horizont","Klassischer Smaragd","Goldene Bögen","Smaragdmosaik","Sternennacht","Nachtsichel","Elfenbeinmosaik","Elfenbeinhorizont","Rubinbögen","Rubinhorizont","Die Hintergrundwahl ändert weder Deckkraft noch Textgröße.")
+            "ar" -> listOf("معرض الخلفيات","زخرفة هندسية","هلال","أفق","زمردي كلاسيكي","أقواس ذهبية","زخرفة زمردية","ليلة مرصعة بالنجوم","هلال ليلي","زخرفة عاجية","أفق عاجي","أقواس ياقوتية","أفق ياقوتي","اختيار الخلفية لا يغير العتامة أو حجم النص.")
+            else -> listOf("Background gallery","Lattice","Crescent","Horizon","Classic emerald","Golden arches","Emerald lattice","Starry night","Night crescent","Ivory lattice","Ivory horizon","Ruby arches","Ruby horizon","Choosing a background does not change opacity or text size.")
+        }
         fun heading(text: String) = TextView(this).apply { this.text=text; textSize=16f; setPadding(0,dp(14),0,dp(4));setTypeface(null,android.graphics.Typeface.BOLD) }
         panel.addView(TextView(this).apply { text=labels[0]; textSize=24f;setTypeface(null,android.graphics.Typeface.BOLD) })
         fun choices(values: List<String>, start: Int, selected: Int): RadioGroup = RadioGroup(this).apply {
@@ -35,7 +42,7 @@ class PrayerWidgetSettings : Activity() {
             check(start+selected)
         }
         val themes=choices(labels.subList(1,5),100,original.theme)
-        val patterns=choices(labels.subList(6,9),200,original.pattern)
+        val patterns=choices(labels.subList(6,9)+galleryLabels.subList(1,4),200,original.pattern)
         val sizes=choices(labels.subList(11,14),300,original.textScale)
         val opacityLabel=heading("")
         val opacity=SeekBar(this).apply {max=100;progress=original.opacity}
@@ -49,10 +56,55 @@ class PrayerWidgetSettings : Activity() {
         val previewHeight=dp(h.coerceIn(85,400))
         val preview=FrameLayout(this)
         panel.addView(preview,LinearLayout.LayoutParams(previewWidth,previewHeight).apply{gravity=android.view.Gravity.CENTER_HORIZONTAL})
+        panel.addView(heading(galleryLabels[0]))
+        val galleryHint=TextView(this).apply{text=galleryLabels[13];textSize=13f}
+        panel.addView(galleryHint)
+        val gallery=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        val tiles=mutableListOf<LinearLayout>()
+        WidgetGallery.presets.chunked(3).forEachIndexed{rowIndex,presets->
+            val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+            presets.forEachIndexed{colIndex,preset->
+                val index=rowIndex*3+colIndex
+                val name=galleryLabels[4+index]
+                val tile=LinearLayout(this).apply{
+                    orientation=LinearLayout.VERTICAL
+                    gravity=android.view.Gravity.CENTER
+                    isClickable=true;isFocusable=true
+                    contentDescription=name
+                    setPadding(dp(3),dp(5),dp(3),dp(5))
+                }
+                val img=ImageView(this).apply{
+                    scaleType=ImageView.ScaleType.FIT_XY
+                    setImageBitmap(WidgetArtwork.background(160,94,WidgetStyle(preset.theme,100,preset.pattern)))
+                    importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                tile.addView(img,LinearLayout.LayoutParams(-1,dp(64)))
+                tile.addView(TextView(this).apply{
+                    text=name;textSize=12f;gravity=android.view.Gravity.CENTER
+                    minHeight=dp(42);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },LinearLayout.LayoutParams(-1,-2))
+                tile.setOnClickListener{themes.check(100+preset.theme);patterns.check(200+preset.pattern)}
+                tiles.add(tile)
+                row.addView(tile,LinearLayout.LayoutParams(0,-2,1f))
+            }
+            gallery.addView(row,LinearLayout.LayoutParams(-1,-2))
+        }
+        panel.addView(gallery)
         panel.addView(themes);panel.addView(heading(labels[5]));panel.addView(patterns);panel.addView(opacityLabel);panel.addView(opacity);panel.addView(heading(labels[10]));panel.addView(sizes)
         fun current()=WidgetStyle(themes.checkedRadioButtonId-100,opacity.progress,patterns.checkedRadioButtonId-200,sizes.checkedRadioButtonId-300).normalized()
         fun render(){
             opacityLabel.text=labels[9]+" : "+opacity.progress+"%"
+            val selected=current()
+            tiles.forEachIndexed{i,tile->
+                val preset=WidgetGallery.presets[i]
+                val active=selected.theme==preset.theme&&selected.pattern==preset.pattern
+                tile.isSelected=active
+                tile.background=android.graphics.drawable.GradientDrawable().apply{
+                    cornerRadius=dp(10).toFloat()
+                    setColor(android.graphics.Color.TRANSPARENT)
+                    setStroke(dp(if(active)2 else 1),if(active)0xFFB89A56.toInt() else 0x33888888)
+                }
+            }
             preview.removeAllViews()
             val views=PrayerWidget.buildViews(this,id,info.initialLayout,w,h,current(),interactive=false)
             preview.addView(views.apply(this,preview),FrameLayout.LayoutParams(-1,-1))

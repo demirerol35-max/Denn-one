@@ -27,3 +27,11 @@ test('three daily widgets retain their own providers and use shared refresh and 
  for(const language of data.languages)assert.ok(read('res/values'+(language==='fr'?'':'-'+language)+'/widget_daily_strings.xml').includes('widget_daily_hijri_note'));
  assert.ok(renderer.includes('deviceMidnight'));assert.ok(renderer.includes('if (dailyActive) deviceMidnight'));
 });
+
+
+test('only non-personal daily content opts in to optional keyguard hosting',()=>{
+ const base=new URL('../android/app/src/main/',import.meta.url),read=p=>fs.readFileSync(new URL(p,base),'utf8');
+ for(const name of ['reflection','verse','hijri']){const provider=read('res/xml/widget_daily_'+name+'.xml');assert.ok(provider.includes('widgetCategory="home_screen|keyguard"'));assert.ok(provider.includes('initialKeyguardLayout="@layout/widget_daily_'+name+'"'));}
+ for(const name of ['prayer_widget','prayer_widget_horizontal','prayer_widget_next','prayer_widget_royal'])assert.ok(read('res/xml/'+name+'.xml').includes('widgetCategory="home_screen"'));
+ const manifest=read('AndroidManifest.xml');assert.ok(!manifest.includes('showWhenLocked'));assert.ok(!manifest.includes('SYSTEM_ALERT_WINDOW'));assert.ok(!manifest.includes('DISABLE_KEYGUARD'));
+});
