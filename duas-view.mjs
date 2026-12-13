@@ -3,7 +3,7 @@
 import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './duas-preferences.mjs';
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl,dailyDuaSourceLabel} from './duas-daily.mjs';
 import {QURAN_DUAS} from './duas-quran.mjs';
-import {mountDuaAudio} from './duas-audio.mjs';
+import {mountDuaAudio,matchedRecording,savedDuaAudio} from './duas-audio.mjs';
 const texts={
  fr:{search:'Rechercher une invocation',category:'Thème',all:'Toutes',knowledge:'Connaissance',wellbeing:'Bien ici-bas et dans l’au-delà',forgiveness:'Pardon',patience:'Patience',family:'Famille',count:'Invocations affichées',empty:'Aucune invocation correspondante.',clear:'Effacer'},
  en:{search:'Search supplications',category:'Topic',all:'All',knowledge:'Knowledge',wellbeing:'Good in this life and the next',forgiveness:'Forgiveness',patience:'Patience',family:'Family',count:'Supplications displayed',empty:'No matching supplications.',clear:'Clear'},
@@ -3137,23 +3137,180 @@ function lessonDrawing(doc,pose,label){
  const heads={stand:[60,22],takbir:[60,22],bow:[91,48],prostrate:[32,83],sit:[58,32]};if(heads[pose])add('circle',{cx:heads[pose][0],cy:heads[pose][1],r:8,fill:'none',stroke:'currentColor','stroke-width':3});
  return svg;
 }
+
+const PRAYER_SHORT_FORMULAS=[
+ {
+  "id": "takbir",
+  "arabic": "اللَّهُ أَكْبَرُ",
+  "latin": "Allāhu akbar",
+  "ref": "bukhari:789",
+  "audioRef": "bukhari:6218-takbir",
+  "meaning": {
+   "fr": "Allah est plus grand que tout.",
+   "en": "Allah is greater than everything.",
+   "tr": "Allah her şeyden büyüktür.",
+   "de": "Allah ist größer als alles.",
+   "ar": "الله أكبر من كل شيء."
+  }
+ },
+ {
+  "id": "ruku",
+  "arabic": "سُبْحَانَ رَبِّيَ الْعَظِيمِ",
+  "latin": "Subḥāna rabbiya l-ʿaẓīm",
+  "ref": "muslim:772",
+  "audioRef": null,
+  "meaning": {
+   "fr": "Glorifier mon Seigneur, le Très-Grand.",
+   "en": "Glorify my Lord, the Magnificent.",
+   "tr": "Yüce Rabbimi tesbih ederim.",
+   "de": "Meinen Herrn, den Gewaltigen, preisen.",
+   "ar": "تنزيه ربي العظيم."
+  }
+ },
+ {
+  "id": "rise",
+  "arabic": "سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ",
+  "latin": "Samiʿa llāhu liman ḥamidah",
+  "ref": "bukhari:789",
+  "audioRef": null,
+  "meaning": {
+   "fr": "Allah entend celui qui Le loue.",
+   "en": "Allah hears the one who praises Him.",
+   "tr": "Allah kendisine hamd edeni işitir.",
+   "de": "Allah hört denjenigen, der Ihn lobt.",
+   "ar": "يسمع الله من حمده."
+  }
+ },
+ {
+  "id": "praise",
+  "arabic": "رَبَّنَا وَلَكَ الْحَمْدُ",
+  "latin": "Rabbanā wa laka l-ḥamd",
+  "ref": "bukhari:789",
+  "audioRef": null,
+  "meaning": {
+   "fr": "Notre Seigneur, à Toi la louange.",
+   "en": "Our Lord, all praise is Yours.",
+   "tr": "Rabbimiz, hamd sanadır.",
+   "de": "Unser Herr, Dir gebührt das Lob.",
+   "ar": "ربنا لك الحمد."
+  }
+ },
+ {
+  "id": "sujud",
+  "arabic": "سُبْحَانَ رَبِّيَ الْأَعْلَى",
+  "latin": "Subḥāna rabbiya l-aʿlā",
+  "ref": "muslim:772",
+  "audioRef": null,
+  "meaning": {
+   "fr": "Glorifier mon Seigneur, le Très-Haut.",
+   "en": "Glorify my Lord, the Most High.",
+   "tr": "En yüce Rabbimi tesbih ederim.",
+   "de": "Meinen Herrn, den Allerhöchsten, preisen.",
+   "ar": "تنزيه ربي الأعلى."
+  }
+ },
+ {
+  "id": "salam",
+  "arabic": "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ",
+  "latin": "As-salāmu ʿalaykum wa raḥmatu llāh",
+  "ref": "nasai:1324",
+  "audioRef": null,
+  "meaning": {
+   "fr": "Que la paix et la miséricorde d’Allah soient sur vous.",
+   "en": "May Allah’s peace and mercy be upon you.",
+   "tr": "Allah’ın selamı ve rahmeti üzerinize olsun.",
+   "de": "Allahs Frieden und Barmherzigkeit seien mit euch.",
+   "ar": "الدعاء بالسلام ورحمة الله."
+  }
+ },
+ {
+  "id": "fatiha",
+  "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ\nالرَّحْمَٰنِ الرَّحِيمِ\nمَالِكِ يَوْمِ الدِّينِ\nإِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ\nاهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ\nصِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ",
+  "latin": "Bismi llāhi r-raḥmāni r-raḥīm\nAl-ḥamdu lillāhi rabbi l-ʿālamīn\nAr-raḥmāni r-raḥīm\nMāliki yawmi d-dīn\nIyyāka naʿbudu wa iyyāka nastaʿīn\nIhdinā ṣ-ṣirāṭa l-mustaqīm\nṢirāṭa lladhīna anʿamta ʿalayhim ghayri l-maghḍūbi ʿalayhim wa lā ḍ-ḍāllīn",
+  "ref": "1:1",
+  "audioRef": null,
+  "meaning": {
+   "fr": "Louange au Seigneur des mondes, affirmation de l’adoration exclusive et demande de guidance sur le droit chemin. Texte de la sourate 1, lecture Hafs.",
+   "en": "Praise of the Lord of the worlds, affirmation of exclusive worship and a request for guidance on the straight path. Surah 1, Hafs reading.",
+   "tr": "Âlemlerin Rabbine hamd, yalnız O’na ibadet ve doğru yol için hidayet dileği. 1. sure, Hafs okuyuşu.",
+   "de": "Lob des Herrn der Welten, Bekenntnis ausschließlicher Anbetung und Bitte um Rechtleitung. Sure 1, Hafs-Lesung.",
+   "ar": "حمد رب العالمين وإفراده بالعبادة والاستعانة وطلب الهداية إلى الصراط المستقيم. سورة الفاتحة برواية حفص."
+  }
+ },
+ {
+  "id": "ikhlas",
+  "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ\nاللَّهُ الصَّمَدُ\nلَمْ يَلِدْ وَلَمْ يُولَدْ\nوَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ",
+  "latin": "Bismi llāhi r-raḥmāni r-raḥīm\nQul huwa llāhu aḥad\nAllāhu ṣ-ṣamad\nLam yalid wa lam yūlad\nWa lam yakun lahu kufuwan aḥad",
+  "ref": "112:1",
+  "audioRef": null,
+  "meaning": {
+   "fr": "Exemple facultatif de sourate après Al-Fatiha : Allah est unique, indépendant de tout, sans descendance, origine ni égal. Lecture Hafs.",
+   "en": "Optional example after Al-Fatiha: Allah is One, self-sufficient, with no offspring, parentage or equal. Hafs reading.",
+   "tr": "Fâtiha sonrası isteğe bağlı sure örneği: Allah tektir, hiçbir şeye muhtaç değildir; doğurmamış, doğmamış ve dengi yoktur. Hafs okuyuşu.",
+   "de": "Freiwilliges Surenbeispiel nach der Fatiha: Allah ist einzig, unabhängig, ohne Nachkommen, Abstammung oder Ebenbürtigen. Hafs-Lesung.",
+   "ar": "مثال لسورة بعد الفاتحة: توحيد الله وصمديته وتنزيهه عن الولد والوالد والمثيل. برواية حفص."
+  }
+ }
+];
+const PRAYER_REUSED_FORMULAS=Object.freeze({between:'abudawud:874-between',tashahhud:'muslim:402a-tashahhud',salawat:'bukhari:3370-ibrahim',refuge:'muslim:588a-refuge',opening:'abudawud:775-opening'});
+export function prayerFormula(id){
+ const short=PRAYER_SHORT_FORMULAS.find(x=>x.id===id);if(short)return short;
+ const ref=PRAYER_REUSED_FORMULAS[id];if(!ref)return null;
+ const item=DAILY_DUAS.find(x=>x.ref===ref);if(!item)throw Error('Missing prayer formula '+id);
+ return {id,arabic:item.arabic,latin:item.latin,ref:item.source,audioRef:item.ref,meaning:item.meaning};
+}
+export function prayerFormulaPlan(id,rakat,total){
+ if(id==='takbir')return ['takbir','opening'];
+ if(id==='recite')return rakat<=2?['fatiha','ikhlas']:['fatiha'];
+ if(id==='ruku')return ['takbir','ruku'];
+ if(id==='rise')return ['rise','praise'];
+ if(id==='sujud')return ['takbir','sujud'];
+ if(id==='sit')return ['takbir','between'];
+ if(id==='tashahhud')return rakat===total?['takbir','tashahhud','salawat','refuge']:['takbir','tashahhud'];
+ if(id==='salam')return ['salam'];
+ return [];
+}
+const prayerFormulaWords={
+ heading:tr('À réciter — exemples attestés','Recitation — transmitted examples','Okunacaklar — rivayet örnekleri','Rezitation — überlieferte Beispiele','أذكار القراءة — أمثلة مأثورة'),
+ meaning:tr('Sens résumé','Summary of meaning','Anlam özeti','Sinngemäße Bedeutung','خلاصة المعنى'),
+ latin:tr('Phonétique indicative','Approximate transliteration','Yaklaşık okunuş','Ungefähre Umschrift','كتابة صوتية تقريبية'),
+ audio:tr('Écouter la formule','Listen to wording','İfadeyi dinle','Formel anhören','استمع إلى الذكر'),
+ unavailable:tr('Audio non vérifié pour cette formulation.','No verified recording for this wording.','Bu lafız için doğrulanmış ses yok.','Keine geprüfte Aufnahme dieser Fassung.','لا تسجيل متحقق لهذه الصيغة.'),
+ network:tr('Audio en ligne (hors connexion si déjà téléchargé dans Invocations).','Online audio (offline if previously downloaded in Supplications).','Çevrimiçi ses (Dualar bölümünde önceden indirilmişse çevrimdışı).','Online-Audio (offline, falls in Bittgebeten heruntergeladen).','صوت عبر الإنترنت، ويعمل دون اتصال إذا سبق تنزيله في الأدعية.'),
+ error:tr('Lecture indisponible. Vérifie la connexion.','Playback unavailable. Check your connection.','Oynatma kullanılamıyor. Bağlantıyı kontrol et.','Wiedergabe nicht verfügbar. Verbindung prüfen.','التشغيل غير متاح؛ تحقق من الاتصال.'),
+ stop:tr('Arrêter l’écoute','Stop listening','Dinlemeyi durdur','Wiedergabe beenden','أوقف الاستماع'),
+ opening:tr('Invocation d’ouverture facultative','Optional opening supplication','İsteğe bağlı açılış duası','Freiwilliges Eröffnungsgebet','دعاء الاستفتاح المستحب'),
+ ikhlas:tr('Exemple de sourate supplémentaire','Example additional surah','Ek sure örneği','Beispiel einer zusätzlichen Sure','مثال لسورة إضافية'),
+ refuge:tr('Invocation avant le salut final','Supplication before final greeting','Selam öncesi dua','Bittgebet vor dem Abschlussgruß','دعاء قبل التسليم'),
+ transition:tr('Le takbir accompagne les changements de position, sauf le redressement du rukūʿ. Après la deuxième prosternation, se relever pour la rakat suivante avec le takbir ; les détails des écoles varient.','Takbir accompanies posture changes except rising from ruku. After the second prostration, rise for the next unit with takbir; school details vary.','Rükûdan doğrulma dışında geçişlerde tekbir getirilir. İkinci secdeden sonraki rekâta tekbirle kalkılır; mezhep ayrıntıları değişir.','Takbir begleitet die Haltungswechsel außer dem Aufrichten aus der Verbeugung. Nach der zweiten Niederwerfung mit Takbir zur nächsten Einheit aufstehen; Rechtsdetails variieren.','يكبر في الانتقالات إلا الرفع من الركوع، ويكبر عند القيام للركعة التالية بعد السجدة الثانية؛ وتختلف التفاصيل بين المذاهب.')
+};
+
 export function mountPrayerLearning(doc){
  const section=doc.getElementById('prayer');if(!section||doc.getElementById('deen-prayer-learning'))return;
  const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  const panel=el('details','deen-allah-names deen-prayer-learning'),heading=el('summary'),note=el('p','note'),modeLabel=el('label'),modeText=el('span'),mode=el('select'),prayerLabel=el('label'),prayerText=el('span'),prayer=el('select'),progress=el('p','note'),bar=el('progress'),card=el('article','deen-lesson-card'),footer=el('p','note'),nav=el('div','deen-lesson-nav'),prev=el('button','outline'),next=el('button','outline'),reset=el('button','outline');
  panel.id='deen-prayer-learning';mode.id='deen-lesson-mode';prayer.id='deen-lesson-prayer';modeLabel.htmlFor=mode.id;prayerLabel.htmlFor=prayer.id;modeLabel.append(modeText,mode);prayerLabel.append(prayerText,prayer);progress.setAttribute('role','status');bar.max=1;bar.value=0;for(const b of [prev,next,reset])b.type='button';prev.id='deen-lesson-prev';next.id='deen-lesson-next';reset.id='deen-lesson-reset';nav.append(prev,next,reset);panel.append(heading,note,modeLabel,prayerLabel,progress,bar,card,nav,footer);section.querySelector('h2')?.after(panel);
  const lang=()=>doc.documentElement.lang.split('-')[0],word=k=>lessonWords[k][lang()]||lessonWords[k].fr,loc=o=>o[lang()]||o.fr;
- let index=0,kind='wudu',selected='Fajr';
+ let index=0,kind='wudu',selected='Fajr',activeAudio=null;
+ const stopAudio=()=>{if(!activeAudio)return;const old=activeAudio;activeAudio=null;old.audio.pause();old.audio.removeAttribute('src');old.audio.load();old.audio.remove();if(old.url)URL.revokeObjectURL(old.url);old.button.textContent=loc(prayerFormulaWords.audio);};
+ doc.addEventListener('play',e=>{if(activeAudio&&e.target!==activeAudio.audio)stopAudio()},true);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopAudio()});new MutationObserver(()=>{if(section.hidden)stopAudio()}).observe(section,{attributes:true,attributeFilter:['hidden']});panel.addEventListener('toggle',()=>{if(!panel.open)stopAudio()});
  function render(){
- heading.textContent=word('title');note.textContent=word('note');modeText.textContent=word('choose');prayerText.textContent=word('select');
+ stopAudio();heading.textContent=word('title');note.textContent=word('note');modeText.textContent=word('choose');prayerText.textContent=word('select');
  mode.replaceChildren(...['wudu','prayer','tips'].map(k=>{const o=el('option');o.value=k;o.textContent=word(k);return o}));mode.value=kind;
  prayer.replaceChildren(...Object.entries(PRAYER_RAKATS).map(([k,n])=>{const o=el('option');o.value=k;o.textContent=loc(lessonPrayerNames[k])+' · '+n;return o}));prayer.value=selected;prayerLabel.hidden=kind!=='prayer';
  const plan=prayerLessonPlan(kind,selected),at=plan[index],item=PRAYER_LESSONS.find(x=>x.id===at.id);progress.textContent=word('step')+' '+(index+1)+' / '+plan.length+(at.rakat?' · '+word('rakat')+' '+at.rakat+' / '+PRAYER_RAKATS[selected]:'');bar.value=(index+1)/plan.length;
  card.dataset.lessonId=item.id;card.dataset.rakat=String(at.rakat);card.replaceChildren();const title=el('h3'),body=el('p'),source=el('a');title.textContent=loc(item.title);body.textContent=loc(item.body);source.href=prayerLessonSource(item.ref);source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('source')+' · '+item.ref;card.append(title,lessonDrawing(doc,item.pose,word('diagram')+' — '+loc(item.title)),body);
- const formulas={takbir:'اللَّهُ أَكْبَرُ',ruku:'سُبْحَانَ رَبِّيَ الْعَظِيمِ',rise:'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ · رَبَّنَا وَلَكَ الْحَمْدُ',sujud:'سُبْحَانَ رَبِّيَ الْأَعْلَى',sit:'رَبِّ اغْفِرْ لِي',salam:'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ'};
- if(formulas[item.id]){const ar=el('p','deen-lesson-formula');ar.lang='ar';ar.dir='rtl';ar.textContent=formulas[item.id];card.append(ar);}
+ const ids=prayerFormulaPlan(item.id,at.rakat,PRAYER_RAKATS[selected]);
+ if(ids.length){const formulas=el('div','deen-prayer-formulas'),label=el('h4');label.textContent=loc(prayerFormulaWords.heading);formulas.append(label);
+ for(const id of ids){const f=prayerFormula(id),block=el('div','deen-prayer-formula'),ar=el('p','deen-lesson-formula'),latin=el('p','deen-prayer-latin'),meaning=el('p'),refLink=el('a');block.dataset.formulaId=id;ar.lang='ar';ar.dir='rtl';ar.textContent=f.arabic;latin.dir='ltr';latin.textContent=f.latin;meaning.textContent=loc(prayerFormulaWords.meaning)+' : '+loc(f.meaning);refLink.href=/^\d+:\d+$/.test(f.ref)?'https://quran.com/'+f.ref.replace(':','/'):'https://sunnah.com/'+f.ref;refLink.target='_blank';refLink.rel='noopener noreferrer';refLink.textContent=word('source')+' · '+f.ref;
+ if(['opening','ikhlas','refuge'].includes(id)){const hint=el('small');hint.textContent=loc(prayerFormulaWords[id]);block.append(hint);}
+ block.append(ar,latin,meaning,refLink);
+ const recording=f.audioRef&&matchedRecording(f.audioRef,f.arabic);if(recording){const button=el('button','outline deen-prayer-audio'),status=el('p','note'),credit=el('small'),license=el('a');button.type='button';button.textContent=loc(prayerFormulaWords.audio);status.setAttribute('role','status');license.href=recording.license;license.target='_blank';license.rel='noopener noreferrer';license.textContent='CC BY 4.0';credit.append(doc.createTextNode(recording.credit+' · '),license);button.onclick=async()=>{if(activeAudio?.button===button){stopAudio();return}stopAudio();const audio=el('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',loc(prayerFormulaWords.audio));const active={audio,button,url:null};activeAudio=active;button.textContent=loc(prayerFormulaWords.stop);status.textContent=loc(prayerFormulaWords.network);button.after(audio);audio.addEventListener('error',()=>{if(activeAudio===active)status.textContent=loc(prayerFormulaWords.error)});const blob=await savedDuaAudio(f.audioRef);if(activeAudio!==active)return;if(blob){active.url=URL.createObjectURL(blob);audio.src=active.url}else audio.src=recording.url;};block.append(button,status,credit);}
+ else if(!['fatiha','ikhlas'].includes(id)){const n=el('small','note');n.textContent=loc(prayerFormulaWords.unavailable);block.append(n);}
+ formulas.append(block);}
+ card.append(formulas);}
  if(item.id==='recite'){const b=el('button','outline');b.type='button';b.textContent=word('fatiha');b.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]');if(!input||!submit||submit.disabled)return;doc.querySelector('[data-tab="quran"]')?.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value='1:1';form.requestSubmit(submit)};card.append(b);}
- card.append(source);prev.textContent=word('prev');next.textContent=word('next');reset.textContent=word('restart');prev.disabled=index===0;next.disabled=index===plan.length-1;footer.textContent=kind==='wudu'?word('wuduNote'):kind==='prayer'?word('transition'):'';
+ card.append(source);prev.textContent=word('prev');next.textContent=word('next');reset.textContent=word('restart');prev.disabled=index===0;next.disabled=index===plan.length-1;footer.textContent=kind==='wudu'?word('wuduNote'):kind==='prayer'?loc(prayerFormulaWords.transition):'';
  }
  mode.onchange=()=>{kind=mode.value;index=0;render()};prayer.onchange=()=>{selected=prayer.value;index=0;render()};prev.onclick=()=>{if(index>0){index--;render()}};next.onclick=()=>{if(index<prayerLessonPlan(kind,selected).length-1){index++;render()}};reset.onclick=()=>{index=0;render()};
  const learning=doc.getElementById('arabic'),shortcut=el('button','outline deen-lesson-shortcut');shortcut.type='button';shortcut.id='deen-prayer-learning-shortcut';shortcut.onclick=()=>{doc.querySelector('[data-tab="prayer"]')?.click();panel.open=true;panel.scrollIntoView({block:'start'});heading.focus()};learning?.querySelector('h2')?.after(shortcut);
