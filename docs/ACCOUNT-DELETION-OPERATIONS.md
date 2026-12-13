@@ -1,0 +1,12 @@
+# Noor Al-Imene — traitement des demandes de suppression (brouillon opérateur)
+
+Le parcours V164 permet de préparer une demande par e-mail. Il ne supprime rien. Aucune clé de service, procédure SQL destructive ni secret dans le code client.
+
+1. Confirmer l'accessibilité du lien public depuis un navigateur sans compte et des liens dans les paramètres et le compte Android. Tester l'ouverture du composeur, le secours par adresse visible et la réception d'un message d'essai volontaire.
+2. Enregistrer la réception dans un registre d'accès restreint, avec un identifiant interne, date, statut et échéance applicable. Vérifier l'identité proportionnellement, via l'adresse associée ou une méthode alternative appropriée ; ne pas demander de mot de passe, code de connexion ou sauvegarde.
+3. Avant traitement réel, inventorier les tables et dépendances déployées, les règles RLS, les objets Storage, les intégrations et sauvegardes. Le code account.js référence `profiles`, `user_progress`, `mosque_suggestions` et Supabase Auth ; cette liste n'est pas une preuve d'exhaustivité. Vérifier les contraintes et la cascade réelle côté serveur, les données associées et les durées de rétention. Ne pas supposer que la suppression Auth efface tout.
+4. Mettre en place et tester une procédure administrateur autorisée, avec un compte fictif et un second compte témoin. Vérifier l'absence des données associées du compte fictif après traitement et l'intégrité de l'autre compte. Vérifier la révocation des sessions, l'impossibilité d'accès aux données supprimées et les obligations de conservation. Ne jamais utiliser un compte réel pour la recette sans demande vérifiée.
+5. Après demande réelle et vérifiée, traiter selon cette procédure validée, informer la personne des données effacées et des éventuelles conservations justifiées ; expliquer les fichiers et données locales à effacer séparément. Ne pas envoyer de confirmation de suppression avant contrôle effectif.
+6. Avant Play, vérifier la politique publique, les délais réellement mis en oeuvre, l'URL externe fonctionnelle et les réponses Data safety. Les obligations Play exigent la suppression des données associées, pas seulement la désactivation du compte. Référence : https://support.google.com/googleplay/android-developer/answer/13327111?hl=en.
+
+État : accès au backend administrateur non vérifié, aucune suppression effectuée, aucun test de réception ou de suppression réelle. Ce document est une procédure à valider avant publication.

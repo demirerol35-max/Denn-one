@@ -186,6 +186,17 @@ class MainActivity : Activity() {
                         uri.host == "demirerol35-max.github.io" &&
                         (uri.path == "/Denn-one" || uri.path?.startsWith("/Denn-one/") == true)
                     if (internal) return false
+                    // Permit only the explicit public deletion-request email, from its own page,
+                    // following a real user gesture. Never pass arbitrary mailto recipients or data.
+                    if (request.isForMainFrame && request.hasGesture() &&
+                        uri.toString() == "mailto:demir.erol35@gmail.com?subject=Noor%20Al-Imene%20-%20Account%20deletion") {
+                        val source = runCatching { Uri.parse(view.url ?: "") }.getOrNull()
+                        if (source?.scheme == "https" && source.host == "demirerol35-max.github.io" &&
+                            source.path == "/Denn-one/delete-account.html" && source.port == -1 && source.userInfo == null) {
+                            runCatching { startActivity(Intent(Intent.ACTION_SENDTO, uri)) }
+                            return true
+                        }
+                    }
                     if (LiveVideoPolicy.allows(uri.toString(), request.isForMainFrame, isTrustedPrayerPage())) return false
                     if (request.isForMainFrame) {
                         // Only hand known safe web links to external apps.

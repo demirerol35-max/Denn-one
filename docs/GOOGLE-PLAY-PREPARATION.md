@@ -31,3 +31,7 @@ Description longue : Retrouvez le Coran et ses récitations, les horaires de pri
 - Signature de test permanente et clé de publication distincte à configurer ; accès aux secrets et Play Console non disponible ici.
 - Relecture religieuse, droits audio, données et suppression réelle, tests et fiches Play.
 - Aucun dépôt public ni promesse de date. Adam seul avant publication ; autres livres et YouTube/TikTok après.
+
+
+## V164 — parcours de suppression
+- Accès direct dans compte et paramètres, page `delete-account.html` traduite en cinq langues, adresse de contact visible, pas d'authentification obligatoire. Demande par e-mail explicite, sans envoi automatique. La politique Play autorise une ressource web avec adresse de support (https://support.google.com/googleplay/android-developer/answer/13327111?hl=en) mais le traitement effectif, la suppression associée et l'accessibilité de l'URL publiée doivent être vérifiés. Procédure opérateur : ACCOUNT-DELETION-OPERATIONS.md. Ne pas cocher conformité ou déclarer suppression automatique avant la recette.
