@@ -4,8 +4,8 @@
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
-- État : 284 fiches, 117 associations audio conservées ; V132 complète les 99 noms d'Allah selon la sélection d'Ibn Uthaymin (81 Coran, 18 Sunna), cinq langues et sources. V133 ajoute les 40 fiches Qudsi avec résumés originaux en cinq langues, références et liens vers les textes intégraux. Les textes intégraux hors ligne et la relecture restent à finaliser.
-- Contrôles de base : V148 4474e03 : 8/8 workflows push réussis ; V149 370cbfd : 7/8 workflows push réussis ; Home 49133063468 échoue uniquement sur une assertion temporelle du compte à rebours Iftar. V150 corrige le test ; CI à confirmer.
+- État : 284 fiches, 117 associations audio conservées ; V132 complète les 99 noms d'Allah selon la sélection d'Ibn Uthaymin (81 Coran, 18 Sunna), cinq langues et sources. V133 ajoute les 40 fiches Qudsi avec résumés originaux en cinq langues, références et liens vers les textes intégraux. V151 porte à 22/40 les textes arabes locaux concordants ; 18 restent en résumés avec liens. Relecture indépendante et traductions intégrales restent à finaliser.
+- Contrôles de base : V148 4474e03 : 8/8 workflows push réussis ; V149 370cbfd : 7/8 workflows push réussis ; Home 49133063468 échoue uniquement sur une assertion temporelle du compte à rebours Iftar. V150 a05534c : 3/3 workflows push déclenchés réussis (Home, régression, récitation) ; aucun changement applicatif. V151 : CI à confirmer.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -1002,3 +1002,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 13 décembre — V150, stabilisation du test Iftar
 - V149 370cbfd : sept workflows réussis ; Home 49133063468 échoue dans le test navigateur du compte à rebours (06:00:xx attendu, 05:59:55 obtenu). Le test Qudsi arabe et le test Qibla passent.
 - Fige la date simulée après le démarrage du navigateur, tout en conservant les timers actifs ; contrôle exactement 06:00:00 puis 05:59:58 deux secondes plus tard, et conserve les assertions d'invalidation de l'horaire. Le test de transition Fajr reste inchangé. Aucun test désactivé, aucun changement de code applicatif, de CSP ou de cache. CI à confirmer ; aucune fusion.
+
+
+### 13 décembre — V151, deuxième lot arabe Qudsi
+- V150 a05534c : Home 49153191547, régression 49153191605 et récitation 49153191534 réussis ; trois workflows déclenchés pour cette modification de test/documentation.
+- Sept nouveaux textes classiques (6, 16, 17, 24, 29, 35, 40), comparaison des deux mêmes blobs après conversion des balises de saut de ligne en texte simple, sans notes numérotées ni changement du contenu arabe. 22/40 disponibles localement, 18 en attente ; 40 résumés multilingues conservés. Provenance documentée ; relecture religieuse indépendante requise. Tests unitaires et navigateur étendus, cache V151, aucun script inline ni CSP modifié. CI à confirmer ; aucune fusion.
