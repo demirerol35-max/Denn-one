@@ -19,7 +19,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
 
     override fun onDeleted(context: Context, ids: IntArray) {
         val editor = context.getSharedPreferences("widget_style", Context.MODE_PRIVATE).edit()
-        ids.forEach { editor.remove("theme_$it").remove("opacity_$it") }
+        ids.forEach { editor.remove("theme_$it").remove("opacity_$it").remove("pattern_$it").remove("scale_$it") }
         editor.apply()
     }
 
@@ -79,6 +79,15 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
         }
 
         private fun render(context: Context, manager: AppWidgetManager, id: Int, layout: Int) {
+            val options = manager.getAppWidgetOptions(id)
+            manager.updateAppWidget(id, buildViews(context, id, layout,
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0),
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0), WidgetStyle.read(context,id)))
+        }
+
+        /** Shared preview and widget rendering; no scheduling or data changes here. */
+        fun buildViews(context: Context, id: Int, layout: Int, width: Int, height: Int,
+                       style: WidgetStyle, interactive: Boolean = true): RemoteViews {
             val localized = PrayerAlarms.localizedContext(context)
             val language = localized.resources.configuration.locales[0].language
             val views = RemoteViews(context.packageName, layout)
@@ -94,9 +103,13 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 Triple("Maghrib", R.string.prayer_maghrib, R.id.widget_maghrib),
                 Triple("Isha", R.string.prayer_isha, R.id.widget_isha)
             )
-            val options = manager.getAppWidgetOptions(id)
-            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+            val palette = WidgetPalette.forTheme(style.normalized().theme)
+            val compactHeight = height in 1..140
+            val designWidth = if (width > 0) width else if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget) 160 else 300
+            val designHeight = if (height > 0) height else when (layout) { R.layout.prayer_widget_horizontal -> 100; R.layout.prayer_widget_next -> 130; R.layout.prayer_widget_royal -> 220; else -> 180 }
+            views.setImageViewBitmap(R.id.widget_background, WidgetArtwork.background(designWidth, designHeight, style))
+            views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (compactHeight) 12f else 15f))
+            views.setTextViewTextSize(R.id.widget_date, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (compactHeight) 10f else 11f))
             val narrow = width in 1..220
             val dateStyle = if (narrow) java.time.format.FormatStyle.SHORT else java.time.format.FormatStyle.MEDIUM
             val dateLabel = localDate.format(java.time.format.DateTimeFormatter.ofLocalizedDate(dateStyle).withLocale(localized.resources.configuration.locales[0]))
@@ -104,12 +117,12 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
             views.setTextViewText(R.id.widget_date, listOfNotNull(city, dateLabel).joinToString(" · "))
             if (layout == R.layout.prayer_widget_next) {
                 val small = height in 1..140 || width in 1..140
-                views.setTextViewTextSize(R.id.widget_next, android.util.TypedValue.COMPLEX_UNIT_SP, if (small) 16f else 22f)
-                views.setTextViewTextSize(R.id.widget_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, if (small) 21f else 30f)
+                views.setTextViewTextSize(R.id.widget_next, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (small) 15f else 21f))
+                views.setTextViewTextSize(R.id.widget_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (small) 23f else 34f))
             }
             if (layout == R.layout.prayer_widget) {
                 rows.forEach { (_, _, view) ->
-                    views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, if (height in 1..190) 12f else 16f)
+                    views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (height in 1..190) 12f else 16f))
                 }
             }
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) {
@@ -124,18 +137,19 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 }
             }
             if (layout != R.layout.prayer_widget_next) rows.forEach { (key, label, view) ->
-                views.setTextViewText(view, localized.getString(label) + (if ((layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal)) "\n" else "  ") + (day?.timings?.get(key) ?: "—"))
+                val name = localized.getString(label)
+                val time = day?.timings?.get(key) ?: "—"
+                val stacked = layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal
+                val value = android.text.SpannableString(name + (if (stacked) "\n" else "  ") + time)
+                value.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),value.length-time.length,value.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (stacked) value.setSpan(android.text.style.RelativeSizeSpan(1.12f),value.length-time.length,value.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                views.setTextViewText(view,value)
             }
-            views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
+            if (interactive) views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
                 context, 700, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             ))
-            val prefs = context.getSharedPreferences("widget_style", Context.MODE_PRIVATE)
-            val theme = prefs.getInt("theme_$id", 0)
-            val opacity = prefs.getInt("opacity_$id", 100).coerceIn(0, 100)
-            val bg = when (theme) { 1 -> 0x181B22; 2 -> 0xF2F0E8; 3 -> 0x781F2C; else -> 0x073E35 }
-            val fg = when (theme) { 1 -> 0xFFFFFFFF.toInt(); 2 -> 0xFF174437.toInt(); 3 -> 0xFFFFE0AE.toInt(); else -> 0xFFF4E3AF.toInt() }
-            views.setInt(R.id.widget_root, "setBackgroundColor", bg or ((opacity * 255 / 100) shl 24))
+            val fg = palette.foreground
             val textIds = mutableListOf(R.id.widget_title, R.id.widget_date, R.id.widget_settings)
             if (layout != R.layout.prayer_widget_next) textIds.addAll(rows.map { it.third })
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) textIds.addAll(listOf(R.id.widget_next, R.id.widget_countdown))
@@ -154,24 +168,32 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 views.setImageViewBitmap(R.id.widget_compass, compass(location?.qibla, fg))
             }
             textIds.forEach { views.setTextColor(it, fg) }
+            views.setTextColor(R.id.widget_title, palette.accent)
+            views.setTextColor(R.id.widget_date, palette.muted)
+            views.setTextColor(R.id.widget_settings, palette.accent)
             val compact = width in 1..279
             if (layout == R.layout.prayer_widget_horizontal || layout == R.layout.prayer_widget_royal) {
-                rows.forEach { (_, _, view) -> views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, if (compact) 10f else 14f) }
+                rows.forEach { (_, _, view) -> views.setTextViewTextSize(view, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (compact) 10f else 13f)) }
             }
             val nowForHighlight = now
             val upcoming = day?.let { d -> rows.mapNotNull { (key, _, view) ->
                 d.timings[key]?.let { time -> view to PrayerInstant.epochMillis(d.date, time, d.timezone) }
             }.filter { it.second > nowForHighlight }.minByOrNull { it.second } }
-            val accent = when (theme) { 1 -> 0xFF8CDEC0.toInt(); 2 -> 0xFF126047.toInt(); 3 -> 0xFFFFD16B.toInt(); else -> 0xFFFFD16B.toInt() }
+            val accent = palette.accent
             if (layout != R.layout.prayer_widget_next) rows.forEach { (_, _, view) ->
                 views.setInt(view, "setBackgroundColor", if (view == upcoming?.first) (accent and 0x00FFFFFF) or 0x26000000 else 0)
                 if (view == upcoming?.first) views.setTextColor(view, accent)
             }
             if (layout == R.layout.prayer_widget_next || layout == R.layout.prayer_widget_royal) views.setTextColor(R.id.widget_next, accent)
-            views.setOnClickPendingIntent(R.id.widget_settings, PendingIntent.getActivity(context, id,
+            if (interactive) views.setOnClickPendingIntent(R.id.widget_settings, PendingIntent.getActivity(context, id,
                 Intent(context, PrayerWidgetSettings::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            manager.updateAppWidget(id, views)
+            if (layout == R.layout.prayer_widget_royal) {
+                views.setTextViewTextSize(R.id.widget_clock, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (height in 1..220) 26f else 32f))
+                views.setTextViewTextSize(R.id.widget_next, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(16f))
+                views.setTextViewTextSize(R.id.widget_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, style.font(if (height in 1..220) 22f else 28f))
+            }
+            return views
         }
     }
 }
