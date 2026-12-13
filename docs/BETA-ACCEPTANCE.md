@@ -8,7 +8,7 @@
 
 ## Avant de distribuer une bêta
 1. Configurer la clé persistante selon android-test-signing.md, hors du dépôt, sur un poste administrateur de confiance. Comparer les empreintes des deux prochains APK, les codes version, effectuer une vraie mise à jour sans perte. La clé de développement antérieure ne peut pas être récupérée depuis son APK.
-2. Exporter une sauvegarde privée chiffrée, vérifier le mot de passe et la restauration dans un environnement de test séparé. Les sauvegardes V161 couvrent les clés explicitement autorisées (Coran, favoris de duas, récitation et page/taille du livre). Ne pas promettre la récupération du carnet, des téléchargements, des comptes, des réglages système ou de toutes les préférences.
+2. Exporter une sauvegarde privée chiffrée. À partir de V162, utiliser « Vérifier sans restaurer » sur le fichier réellement enregistré ; le contrôle déchiffre et valide les entrées sans écriture. Vérifier aussi la restauration dans un environnement de test séparé, car cette vérification n'en garantit pas le succès. Les sauvegardes V161 couvrent les clés explicitement autorisées (Coran, favoris de duas, récitation et page/taille du livre). Ne pas promettre la récupération du carnet, des téléchargements, des comptes, des réglages système ou de toutes les préférences.
 3. Ne pas distribuer comme version de production un APK debug, même validé sur émulateur.
 
 ## Recette sur appareils physiques — à réaliser

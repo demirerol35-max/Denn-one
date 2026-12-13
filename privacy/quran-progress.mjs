@@ -27,9 +27,8 @@ export function collectQuranProgress(storage){
  return {reading};
 }
 
- // Restore only explicitly permitted keys; absent entries leave existing progress intact.
-export function restoreQuranProgress(storage,progress){
- if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before restore');
+ // Validate a decrypted backup without reading or writing device storage.
+export function validateQuranProgress(progress){
  const reading=progress?.reading;
  if(!reading||typeof reading!=='object'||Array.isArray(reading))throw new Error('Invalid Quran progress');
  let entries=Object.entries(reading);
@@ -39,7 +38,12 @@ export function restoreQuranProgress(storage,progress){
   if(!allowed.has(key)||typeof value!=='string'||value.length>500000)throw new Error('Invalid Quran progress entry');
  }
  // Validate and canonicalize all incoming recitation data before any write.
- entries=entries.map(([key,value])=>[key,sanitizeProgressEntry(key,value)]);
+ return entries.map(([key,value])=>[key,sanitizeProgressEntry(key,value)]);
+}
+// Restore only explicitly permitted keys; absent entries leave existing progress intact.
+export function restoreQuranProgress(storage,progress){
+ if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before restore');
+ const entries=validateQuranProgress(progress);
  const previous=entries.map(([key])=>[key,storage.getItem(key)]);
  try{for(const [key,value] of entries)storage.setItem(key,value)}
  catch(error){
