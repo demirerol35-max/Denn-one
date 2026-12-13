@@ -798,13 +798,17 @@ test('open prayer journal advances the current day at local midnight without car
 
 test('fasting timetable uses the actual local prayer schedule and clears it on invalidation',async({page})=>{
  await openHome(page,{now:'2026-12-13T10:00:00Z'});
+ // Freeze Date while keeping browser timers running: CI speed must not change the expected countdown.
+ await page.clock.setFixedTime(new Date('2026-12-13T10:00:00Z'));
  await page.locator('#deen-bottom-nav button').nth(1).click();
  const card=page.locator('#deen-fasting-times');
  await expect(card).toBeVisible();await expect(card).toHaveAttribute('data-available','true');
  await expect(card.locator('#deen-fasting-fajr')).toHaveText('06:00');
  await expect(card.locator('#deen-fasting-maghrib')).toHaveText('17:00');
  await expect(card.locator('#deen-fasting-next')).toContainText('Iftar');
- await expect(card.locator('#deen-fasting-countdown')).toHaveText(/^06:00:\d{2}$/);
+ await expect(card.locator('#deen-fasting-countdown')).toHaveText('06:00:00');
+ await page.clock.setFixedTime(new Date('2026-12-13T10:00:02Z'));
+ await expect(card.locator('#deen-fasting-countdown')).toHaveText('05:59:58');
  await page.evaluate(()=>window.dispatchEvent(new Event('deen-prayer-schedule-cleared')));
  await expect(card).toHaveAttribute('data-available','false');
  await expect(card.locator('#deen-fasting-fajr')).toHaveText('—');
