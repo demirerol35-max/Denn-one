@@ -66,6 +66,25 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
           test -d "$ANDROID_SDK_ROOT/platforms/android-35"
           test -d "$ANDROID_SDK_ROOT/build-tools/35.0.0"
+      - name: Restore persistent test signing key (trusted branch only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'
+        env:
+          NOOR_TEST_KEYSTORE_B64: ${{ secrets.NOOR_TEST_KEYSTORE_B64 }}
+          NOOR_TEST_CERT_SHA256: ${{ vars.NOOR_TEST_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NOOR_TEST_KEYSTORE_B64" ] && [ -z "$NOOR_TEST_CERT_SHA256" ]; then
+            echo "Test signing not configured: this APK is not guaranteed to update existing installations."
+            exit 0
+          fi
+          test -n "$NOOR_TEST_KEYSTORE_B64" && test -n "$NOOR_TEST_CERT_SHA256"
+          umask 077
+          mkdir -p "$HOME/.android"
+          printf '%s' "$NOOR_TEST_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          actual="$(keytool -exportcert -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android | sha256sum | cut -d' ' -f1)"
+          test "$actual" = "$NOOR_TEST_CERT_SHA256"
+          echo "NOOR_SIGNING_MODE=persistent-test" >> "$GITHUB_ENV"
+          printf 'Expected signing certificate SHA-256: %s\n' "$actual" >> build-info.txt
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -79,6 +98,18 @@ jobs:
         run: gradle --no-daemon --console=plain :app:lintDebug
       - name: Build debug APK
         run: gradle --no-daemon --console=plain :app:assembleDebug
+      - name: Verify APK certificate and record update compatibility
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "$apk" > apk-signature.txt
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' apk-signature.txt)"
+          [[ "$actual" =~ ^[0-9a-f]{64}$ ]]
+          if [ "${NOOR_SIGNING_MODE:-ephemeral-debug}" = persistent-test ]; then
+            expected="$(sed -n 's/^Expected signing certificate SHA-256: //p' build-info.txt)"
+            test "$actual" = "$expected"
+          fi
+          printf 'Signing mode: %s\nSigning certificate SHA-256: %s\n' "${NOOR_SIGNING_MODE:-ephemeral-debug}" "$actual" >> build-info.txt
       - name: Upload Android unit-test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,7 +150,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: deen-one-build-info
-          path: android/build-info.txt
+          path: |
+            android/build-info.txt
+            android/apk-signature.txt
           if-no-files-found: error
 
   media-device:
@@ -194,6 +227,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           from pathlib import Path
+          info = dict(line.split(': ', 1) for line in Path('build-info.txt').read_text().splitlines() if ': ' in line)
           manifest = {
               'commit': os.environ['DEEN_SOURCE_SHA'],
               'branch': os.environ['DEEN_SOURCE_BRANCH'],
@@ -202,7 +236,10 @@ jobs:
               'versionName': '0.2.0-v3.' + os.environ['GITHUB_RUN_NUMBER'],
               'checks': ['Android unit tests', 'Android lint', 'Android API 35 instrumentation'],
               'remaining': ['Separate web workflow results', 'Physical device acceptance', 'Independent religious review'],
-              'distribution': 'Debug test build; not a store release'
+              'distribution': 'Debug test build; not a store release',
+              'signingMode': info.get('Signing mode', 'unknown'),
+              'signingCertificateSha256': info.get('Signing certificate SHA-256'),
+              'updateCompatibility': 'Same certificate and non-decreasing versionCode required; existing ephemeral-key installations may require migration'
           }
           Path('validation.json').write_text(json.dumps(manifest, indent=2) + '\n')
           PY
