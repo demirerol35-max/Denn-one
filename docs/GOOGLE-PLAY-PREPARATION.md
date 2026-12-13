@@ -46,3 +46,8 @@ Description longue : Retrouvez le Coran et ses récitations, les horaires de pri
 
 ## V166 — confidentialité et permissions
 - Voir PRIVACY-DATA-AUDIT.md pour les constats de code, incertitudes et contrôles physiques à réaliser. Le mode classique de reconnaissance vocale peut traiter des données à distance ; ne pas déclarer tout le microphone local. Le point d'accès Google Places est actuellement vide dans mosques.js ; ne pas déclarer ce service actif sans preuve. La politique reste un brouillon ; compléter l'audit des composants, des flux réels et de la suppression côté serveur avant le formulaire Data safety.
+
+
+## V167 — fiches localisées
+- Brouillons complets dans `release/play-listing.json` : français France, anglais États-Unis, turc, allemand, arabe. Nom commun ; descriptions sans promesse de diagnostic vocal, disponibilité totale hors ligne ni futurs épisodes. Vérification automatique des limites 30/80/4000 et des cinq langues via `npm run check:play-listing`. Révision linguistique et correspondance à la version réellement distribuée nécessaires. Les textes restent des brouillons, aucun envoi à Play.
+- Règles vérifiées le 14 décembre : https://support.google.com/googleplay/android-developer/answer/9859152 et https://support.google.com/googleplay/android-developer/answer/9866151. Programme d'assets : PLAY-ASSETS-CHECKLIST.md. Captures réelles et visuel promotionnel restent à produire/valider. Contact dédié et Play Console à créer selon décision utilisateur.

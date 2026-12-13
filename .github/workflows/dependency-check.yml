@@ -10,6 +10,9 @@ on:
       - 'service-worker.js'
       - 'scripts/audit-dua-audio.mjs'
       - 'scripts/support-contact.json'
+      - 'release/play-listing.json'
+      - 'scripts/check-play-listing.mjs'
+      - 'tests/play-listing.test.mjs'
       - 'scripts/check-support-contact.mjs'
       - 'tests/support-contact.test.mjs'
       - 'privacy-policy.html'
@@ -33,6 +36,10 @@ jobs:
         run: |
           node scripts/check-support-contact.mjs --check
           node --test tests/support-contact.test.mjs
+      - name: Validate five localized store listing drafts
+        run: |
+          node scripts/check-play-listing.mjs
+          node --test tests/play-listing.test.mjs
       - name: Verify pinned packages exist in npm
         run: |
           npm view @supabase/supabase-js@2.119.2 version

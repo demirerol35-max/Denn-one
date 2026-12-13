@@ -1,0 +1,31 @@
+{
+  "status": "draft",
+  "defaultLocale": "fr-FR",
+  "locales": {
+    "fr-FR": {
+      "name": "Noor Al-Imene",
+      "short": "Coran, prières, Qibla, invocations et apprentissage islamique.",
+      "full": "Noor Al-Imene accompagne votre quotidien avec des outils de lecture, de prière et d’apprentissage islamique.\n\nCORAN ET RÉCITATION\nLisez le Coran, écoutez les récitations, retrouvez vos favoris et votre progression. Explorez les outils de mémorisation et de pratique vocale selon la compatibilité de votre appareil.\n\nPRIÈRES ET QIBLA\nConsultez les horaires de prière en sélectionnant votre ville ou en utilisant la localisation. Configurez vos rappels, retrouvez la direction de la Qibla et consultez le calendrier hégirien.\n\nINVOCATIONS ET APPRENTISSAGE\nDécouvrez les invocations et leurs références, les leçons illustrées sur les ablutions et la prière, ainsi que le livre d’Adam : six chapitres illustrés, des réflexions en famille et un quiz.\n\nPERSONNALISATION\nChoisissez votre langue, votre thème et vos widgets sur les appareils compatibles. Conservez une copie chiffrée des données de progression prises en charge.\n\nCertaines fonctions nécessitent une connexion Internet, le téléchargement préalable des ressources ou des autorisations de l’appareil. Les horaires peuvent varier selon la méthode de calcul et les usages locaux. Les outils de récitation ne remplacent pas un enseignement qualifié."
+    },
+    "en-US": {
+      "name": "Noor Al-Imene",
+      "short": "Quran, prayer times, Qibla, supplications and Islamic learning.",
+      "full": "Noor Al-Imene brings together tools for Quran reading, prayer and Islamic learning in your daily life.\n\nQURAN AND RECITATION\nRead the Quran, listen to recitations, and return to your favorites and reading progress. Explore memorization and voice practice tools on compatible devices.\n\nPRAYERS AND QIBLA\nView prayer times by selecting a city or using your location. Configure reminders, find the Qibla direction and consult the Hijri calendar.\n\nSUPPLICATIONS AND LEARNING\nDiscover supplications with references, illustrated lessons about ablution and prayer, and the book of Adam: six illustrated chapters, family reflections and a quiz.\n\nPERSONALIZATION\nChoose your language, theme and widgets on compatible devices. Keep an encrypted copy of supported progress data.\n\nSome features require an internet connection, prior resource downloads or device permissions. Prayer times may vary by calculation method and local practice. Recitation tools do not replace qualified instruction."
+    },
+    "tr-TR": {
+      "name": "Noor Al-Imene",
+      "short": "Kur’an, namaz vakitleri, kıble, dualar ve İslami öğrenme.",
+      "full": "Noor Al-Imene, günlük hayatınızda Kur’an okuma, ibadet ve İslami öğrenme araçlarını bir araya getirir.\n\nKUR’AN VE TİLAVET\nKur’an okuyun, tilavetleri dinleyin, favorilerinize ve okuma ilerlemenize dönün. Uyumlu cihazlarda ezber ve sesli okuma alıştırmalarını keşfedin.\n\nNAMAZ VAKİTLERİ VE KIBLE\nŞehir seçerek veya konumunuzu kullanarak namaz vakitlerini görüntüleyin. Hatırlatıcıları ayarlayın, kıble yönünü bulun ve hicri takvimi inceleyin.\n\nDUALAR VE ÖĞRENME\nKaynaklarıyla birlikte duaları, abdest ve namazla ilgili resimli dersleri ve altı resimli bölüm, ailece düşünme etkinlikleri ve kısa bir test içeren Âdem kitabını keşfedin.\n\nKİŞİSELLEŞTİRME\nUyumlu cihazlarda dilinizi, temanızı ve ana ekran araçlarınızı seçin. Desteklenen ilerleme verilerinizin şifreli bir kopyasını saklayın.\n\nBazı özellikler internet bağlantısı, kaynakların önceden indirilmesi veya cihaz izinleri gerektirir. Namaz vakitleri hesaplama yöntemine ve yerel uygulamalara göre değişebilir. Tilavet araçları nitelikli eğitimin yerini tutmaz."
+    },
+    "de-DE": {
+      "name": "Noor Al-Imene",
+      "short": "Koran, Gebetszeiten, Qibla, Bittgebete und islamisches Lernen.",
+      "full": "Noor Al-Imene vereint Werkzeuge für Koranlektüre, Gebet und islamisches Lernen im Alltag.\n\nKORAN UND REZITATION\nLesen Sie den Koran, hören Sie Rezitationen und greifen Sie auf Ihre Favoriten und Ihren Lesefortschritt zu. Entdecken Sie Lern- und Sprechübungen auf kompatiblen Geräten.\n\nGEBETSZEITEN UND QIBLA\nWählen Sie eine Stadt oder verwenden Sie Ihren Standort, um Gebetszeiten anzuzeigen. Richten Sie Erinnerungen ein, finden Sie die Gebetsrichtung und nutzen Sie den islamischen Kalender.\n\nBITTGEBETE UND LERNEN\nEntdecken Sie Bittgebete mit Quellenangaben, illustrierte Lektionen zur Gebetswaschung und zum Gebet sowie das Buch über Adam mit sechs illustrierten Kapiteln, Anregungen für die Familie und einem Quiz.\n\nPERSONALISIERUNG\nWählen Sie Sprache, Design und Widgets auf kompatiblen Geräten. Bewahren Sie eine verschlüsselte Kopie der unterstützten Fortschrittsdaten auf.\n\nEinige Funktionen erfordern eine Internetverbindung, vorherige Downloads oder Geräteberechtigungen. Gebetszeiten können je nach Berechnungsmethode und örtlicher Praxis variieren. Rezitationswerkzeuge ersetzen keinen qualifizierten Unterricht."
+    },
+    "ar": {
+      "name": "Noor Al-Imene",
+      "short": "القرآن الكريم، مواقيت الصلاة، القبلة، الأدعية والتعلم الإسلامي.",
+      "full": "يجمع تطبيق Noor Al-Imene أدوات قراءة القرآن والصلاة والتعلم الإسلامي في حياتك اليومية.\n\nالقرآن والتلاوة\nاقرأ القرآن واستمع إلى التلاوات وعد إلى المفضلة وتقدم القراءة. استكشف أدوات الحفظ والتدريب الصوتي على الأجهزة المتوافقة.\n\nالصلاة والقبلة\nاطلع على مواقيت الصلاة باختيار المدينة أو استخدام موقعك. اضبط التذكيرات وتعرف على اتجاه القبلة واطلع على التقويم الهجري.\n\nالأدعية والتعلم\nاكتشف الأدعية مع مراجعها والدروس المصورة عن الوضوء والصلاة وكتاب آدم الذي يتضمن ستة فصول مصورة وتأملات عائلية واختبارا قصيرا.\n\nالتخصيص\nاختر اللغة والمظهر وأدوات الشاشة الرئيسية على الأجهزة المتوافقة. احتفظ بنسخة مشفرة من بيانات التقدم المدعومة.\n\nتتطلب بعض الميزات الاتصال بالإنترنت أو تنزيل الموارد مسبقا أو أذونات الجهاز. قد تختلف مواقيت الصلاة حسب طريقة الحساب والممارسات المحلية. أدوات التلاوة لا تغني عن التعليم على يد أهل الاختصاص."
+    }
+  }
+}

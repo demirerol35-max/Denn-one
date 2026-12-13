@@ -45,3 +45,7 @@ Pour chaque essai, noter version, appareil, OS, étapes, résultat observé, cap
 
 ## Contact de lancement V165
 - Préparer les comptes dédiés à la fin du développement selon GOOGLE-PLAY-PREPARATION.md. Avant distribution publique, migrer le contact, vérifier la réception et les liens réellement déployés, puis exécuter `npm run check:support-release`. Tant que le statut est provisoire, ce contrôle échoue intentionnellement. Aucun compte n'a été créé et aucune adresse n'a été changée.
+
+
+## Fiches Google Play V167
+- Cinq brouillons localisés versionnés et contrôle `npm run check:play-listing`. Vérifier les traductions et fonctions réellement disponibles avant diffusion. Captures authentiques et autres visuels : PLAY-ASSETS-CHECKLIST.md. Pas de soumission effectuée.
