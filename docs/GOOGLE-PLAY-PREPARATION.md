@@ -1,0 +1,33 @@
+# Noor Al-Imene — préparation Google Play (14 décembre 2026)
+
+Ce dossier est un plan de publication, non un certificat de conformité. Aucun compte Play Console ni dépôt public vérifié.
+
+## Exigences vérifiées
+- [API cible Google Play](https://support.google.com/googleplay/android-developer/answer/11926878?hl=fr) : nouvelles applications mobiles, API 36 depuis le 31 août 2026. V162 cible 35 ; V163 migre vers 36. [Comportements Android 16](https://developer.android.com/about/versions/16/behavior-changes-16) : edge-to-edge obligatoire ; retours prédictifs à migrer. [AGP 8.10](https://developer.android.com/build/releases/agp-8-10-0-release-notes), [compatibilité Kotlin](https://kotlinlang.org/docs/gradle-configure-project.html). Retester sur OS actuel, Android 15/16 et appareils plus anciens.
+- [Distribution](https://support.google.com/googleplay/android-developer/answer/9859348?hl=fr) : AAB signé de production et Play App Signing. La V163 produit un AAB non signé uniquement pour vérifier l'empaquetage. Préparer une clé d'envoi distincte et sécurisée ; ne pas réutiliser la clé debug. Valider aussi les exigences 16 Ko si applicables aux bibliothèques natives embarquées.
+- [Tests des nouveaux comptes personnels](https://support.google.com/googleplay/android-developer/answer/14151465?hl=fr) : si compte personnel créé après le 13 novembre 2023, au moins 12 testeurs inscrits sans interruption pendant 14 jours, puis demande d'accès à la production. Vérifier le statut réel du compte. Prévoir des testeurs volontaires et des retours authentiques.
+- [Données utilisateur](https://support.google.com/googleplay/android-developer/answer/10144311?hl=fr) et [suppression de compte](https://support.google.com/googleplay/android-developer/answer/13327111?hl=fr) : politique exacte, formulaire Data safety cohérent, possibilité de demander la suppression dans et hors application et traitement des données associées. Page de procédure existante, suppression manuelle à vérifier de bout en bout ; aucune conformité affirmée.
+- Revoir ces exigences lors du dépôt effectif.
+
+## Fiche Play — brouillon français à valider
+Nom : Noor Al-Imene
+Description courte : Coran, prières, Qibla, invocations et apprentissage islamique.
+Description longue : Retrouvez le Coran et ses récitations, les horaires de prière selon votre localisation ou votre ville, la Qibla, des invocations, des outils de mémorisation et des leçons illustrées. Découvrez le livre d'Adam, ses chapitres et ses références coraniques. Personnalisez votre accueil et vos widgets sur les appareils compatibles. L'application est conçue pour être gratuite et sans publicité intégrée. Certaines fonctions nécessitent une connexion ou des autorisations, et les ressources hors ligne doivent parfois être téléchargées au préalable.
+À adapter aux fonctionnalités réellement validées. Préparer les cinq langues, icône et captures d'écrans réels ; ne pas annoncer iOS, les vidéos ou les fonctions non terminées.
+
+## Inventaire initial des données (pas le formulaire final)
+| Flux | Constat source | Vérification nécessaire |
+|---|---|---|
+| Compte | account.js : Supabase Auth, Google facultatif, profil | Suppression vérifiée, RLS, durée de conservation, consentement et accès |
+| Localisation | AndroidManifest : GPS approximatif/précis ; politique existante : prières/mosquées | Décrire exactement les requêtes vers fournisseurs et renouvellement |
+| Microphone | AndroidManifest RECORD_AUDIO, Tilawa | Inspecter traitement, stockage et transmission réels ; ne pas déclarer « uniquement local » sans preuve |
+| Sauvegarde | privacy/progress-backup.mjs : chiffrement AES-GCM, liste de clés explicite | Vérifier export/restauration physique et limites ; pas de clé privée dans le dépôt |
+| Audio, textes et services | politique existante, APIs externes | Inventaire exhaustif des fournisseurs et finalités, données transmises et licences |
+| Notifications | permission notification, alarmes exactes, service média | Déclarer les usages réels selon exigences Play ; tester refus et révocation |
+| Familles | livre d'Adam et quiz | Choisir le public cible réel, examiner politique Families et données enfants avant distribution |
+
+## Blocages encore ouverts
+- Résultats CI V163, recette physique, vérification de mise à jour par certificat stable.
+- Signature de test permanente et clé de publication distincte à configurer ; accès aux secrets et Play Console non disponible ici.
+- Relecture religieuse, droits audio, données et suppression réelle, tests et fiches Play.
+- Aucun dépôt public ni promesse de date. Adam seul avant publication ; autres livres et YouTube/TikTok après.

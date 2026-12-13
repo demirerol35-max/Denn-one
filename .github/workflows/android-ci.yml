@@ -63,8 +63,8 @@ jobs:
       - name: Install Android SDK platform
         run: |
           sdkmanager --version
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          test -d "$ANDROID_SDK_ROOT/platforms/android-35"
+          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          test -d "$ANDROID_SDK_ROOT/platforms/android-36"
           test -d "$ANDROID_SDK_ROOT/build-tools/35.0.0"
       - name: Restore persistent test signing key (trusted branch only)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'
@@ -88,7 +88,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Prepare Android dependencies with bounded throttling retries
         run: bash ../scripts/android-prepare-device-tests.sh
@@ -98,6 +98,8 @@ jobs:
         run: gradle --no-daemon --console=plain :app:lintDebug
       - name: Build debug APK
         run: gradle --no-daemon --console=plain :app:assembleDebug
+      - name: Build unsigned release bundle (packaging check only)
+        run: gradle --no-daemon --console=plain :app:bundleRelease
       - name: Verify APK certificate and record update compatibility
         run: |
           set -euo pipefail
@@ -145,6 +147,13 @@ jobs:
           name: deen-one-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Upload unsigned bundle for inspection only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-al-imene-unsigned-release-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - name: Upload source identification
         if: success()
         uses: actions/upload-artifact@v4
@@ -156,10 +165,14 @@ jobs:
           if-no-files-found: error
 
   media-device:
-    # Let the successful build save this branch’s dependency cache first.
+    # Keep Android 15 coverage and add Android 16 target behavior.
     needs: android
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
@@ -171,8 +184,10 @@ jobs:
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Install Android 36 compile platform
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
       - name: Compile device tests with bounded dependency-throttling retries
         working-directory: android
         run: bash ../scripts/android-prepare-device-tests.sh
@@ -184,7 +199,7 @@ jobs:
       - name: Verify native notification, locked-screen queue and external transport
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -195,7 +210,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: deen-one-native-media-device-tests
+          name: deen-one-native-media-device-tests-api-${{ matrix.api }}
           path: |
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
@@ -234,8 +249,9 @@ jobs:
               'workflow': os.environ['DEEN_RUN_URL'],
               'versionCode': 1000000 + int(os.environ['GITHUB_RUN_NUMBER']),
               'versionName': '0.2.0-v3.' + os.environ['GITHUB_RUN_NUMBER'],
-              'checks': ['Android unit tests', 'Android lint', 'Android API 35 instrumentation'],
+              'checks': ['Android unit tests', 'Android lint', 'Android API 35 and 36 instrumentation'],
               'remaining': ['Separate web workflow results', 'Physical device acceptance', 'Independent religious review'],
+              'targetSdk': 36,
               'distribution': 'Debug test build; not a store release',
               'signingMode': info.get('Signing mode', 'unknown'),
               'signingCertificateSha256': info.get('Signing certificate SHA-256'),

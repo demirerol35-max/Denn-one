@@ -216,7 +216,9 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         root.addView(offlineNotice, FrameLayout.LayoutParams(-1, -1))
+        installSafeWindowInsets(this, root)
         setContentView(root)
+        androidx.core.view.ViewCompat.requestApplyInsets(root)
         // Only the trusted Noor Al-Imene HTTPS origin can send native schedule messages.
         // This avoids exposing a broad JavascriptInterface to arbitrary pages.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {

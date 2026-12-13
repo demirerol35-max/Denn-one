@@ -37,3 +37,7 @@ Pour chaque essai, noter version, appareil, OS, étapes, résultat observé, cap
 - Validation visuelle réelle et accessibilité des écrans et illustrations. Vérifier la politique de confidentialité et les déclarations de collecte sur la base de l'implémentation réelle.
 - Publication : vérifier nom et droits, signer la version de production séparément, produire bundle Android, vérifier les exigences de la plateforme au moment de déposer. iOS est un chantier distinct. Gratuité et absence de publicité intégrée.
 - Aucun passage en production tant que les blocages pertinents restent ouverts.
+
+
+## Migration SDK V163
+- Cible Android 16 (API 36), CI instrumentation API 35 et 36 ; statut en attente. Tester A01–A12 de nouveau, en particulier barres système, encoche, clavier, orientation, retour et paramètres widgets. Le bundle release non signé est un contrôle de compilation, pas un artefact publiable. Voir GOOGLE-PLAY-PREPARATION.md.

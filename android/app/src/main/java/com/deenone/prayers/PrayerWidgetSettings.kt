@@ -117,7 +117,10 @@ class PrayerWidgetSettings : Activity() {
         })
         panel.addView(Button(this).apply{text=labels[15];setOnClickListener{WidgetStyle.write(this@PrayerWidgetSettings,id,current());PrayerWidget.refresh(this@PrayerWidgetSettings);finish()}})
         panel.addView(Button(this).apply{text=labels[16];setOnClickListener{finish()}})
-        setContentView(ScrollView(this).apply{addView(panel)})
+        val scroll = ScrollView(this).apply { addView(panel) }
+        installSafeWindowInsets(this, scroll)
+        setContentView(scroll)
+        androidx.core.view.ViewCompat.requestApplyInsets(scroll)
         render()
     }
 }
