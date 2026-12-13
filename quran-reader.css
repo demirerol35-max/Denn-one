@@ -70,3 +70,25 @@ html[data-theme="dark"] #quran .quran-mini-surah label,html[data-theme="dark"] #
 body:has(#deen-bottom-nav):not(.deen-drawer-open) #deen-page-toolbar [data-go="home"] { display:none!important; }
 
 #quran .quran-mini-controls .quran-status-accessible { position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap; }
+
+
+/* V147: in-app focus reading, no Fullscreen API required; keep verified page pixels and audio controls. */
+#mushaf-focus-toggle{min-height:44px}
+#mushaf-focus-nav{flex:1 0 100%;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;direction:rtl}
+#mushaf-focus-counter{text-align:center;direction:initial;overflow-wrap:anywhere;font-weight:600}
+#mushaf-focus-nav[hidden]{display:none!important}
+body.mushaf-focus-reading:has(#quran:not([hidden])) > header,
+body.mushaf-focus-reading:has(#quran:not([hidden])) #deen-tabs-shell,
+body.mushaf-focus-reading #quran > .section-title,
+body.mushaf-focus-reading #quran .quran-reader-card > :not(#quran-tools):not(.quran-mini-controls),
+body.mushaf-focus-reading #quran-tools > :not(#mushaf-reader-shell),
+body.mushaf-focus-reading #quran-mushaf-options > :not(#mushaf-reader):not(#mushaf-reader-message){display:none!important}
+body.mushaf-focus-reading #quran .quran-reader-card,
+body.mushaf-focus-reading #mushaf-reader-shell{padding:4px!important;margin-block:0!important;border:0;box-shadow:none;background:transparent}
+body.mushaf-focus-reading #quran-tools{margin:0}
+body.mushaf-focus-reading #mushaf-page-surface{padding:2px;max-width:100%;margin-block:8px}
+body.mushaf-focus-reading #mushaf-page-surface[data-layout="single"]{max-width:760px}
+body.mushaf-focus-reading #mushaf-page-surface[data-layout="double"]{max-width:1400px}
+body.mushaf-focus-reading #mushaf-reader .mushaf-focus-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#103e33;color:#f8eed5;padding:6px;border-radius:8px;border:1px solid #b89a56}
+body.mushaf-focus-reading #mushaf-reader .mushaf-focus-header button{background:#204e40!important;color:#f8eed5!important;border:1px solid #b89a56}
+body.mushaf-focus-reading #mushaf-reader .mushaf-focus-header button:disabled{opacity:.45}

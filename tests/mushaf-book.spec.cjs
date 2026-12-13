@@ -225,3 +225,42 @@ test('Hijri adjustment synchronizes home and calendar and persists after reload'
  await page.locator('#prev').click();
  expect(await firstDay()).toBe(before);
 });
+
+
+test('Mushaf focus reading works without native fullscreen and preserves verified page navigation and audio controls',async({page})=>{
+ await openReader(page);
+ await page.setViewportSize({width:390,height:844});
+ const reader=page.locator('#mushaf-reader'),toggle=page.locator('#mushaf-focus-toggle'),nav=page.locator('#mushaf-focus-nav');
+ await expect(reader).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('#mushaf-counter')).toHaveText('Page 1 / 604');
+ await toggle.click();
+ await expect(toggle).toHaveAttribute('aria-pressed','true');await expect(nav).toBeVisible();
+ await expect(page.locator('#quran .quran-mini-surah')).toBeHidden();
+ await expect(page.locator('#quran .quran-mini-controls')).toBeVisible();
+ await expect(page.locator('#mushaf-focus-prev')).toBeDisabled();
+ await page.locator('#mushaf-focus-next').click();
+ await expect(reader).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('#mushaf-focus-counter')).toHaveText('Page 2 / 604');
+ await expect(page.locator('#mushaf-page-image')).toHaveAttribute('data-page','2');
+ expect(await page.evaluate(()=>document.fullscreenElement)).toBeNull();
+ await page.keyboard.press('Escape');
+ await expect(toggle).toHaveAttribute('aria-pressed','false');await expect(nav).toBeHidden();
+ await expect(toggle).toBeFocused();await expect(page.locator('#quran .quran-mini-surah')).toBeVisible();
+ await expect(page.locator('#mushaf-counter')).toHaveText('Page 2 / 604');
+ await toggle.click();
+ await page.locator('#deen-bottom-nav button').nth(0).click();
+ await expect(page.locator('body')).not.toHaveClass(/mushaf-focus-reading/);
+ await expect(page.locator('#home')).toBeVisible();
+});
+
+test('Mushaf focus mode cannot bypass failed page verification',async({page})=>{
+ await openReader(page,{tamper:true});
+ await expect(page.locator('#mushaf-retry')).toBeVisible();
+ await page.locator('#mushaf-focus-toggle').click();
+ await expect(page.locator('#mushaf-focus-next')).toBeDisabled();
+ await expect(page.locator('#mushaf-focus-prev')).toBeDisabled();
+ await expect(page.locator('#mushaf-page-image')).not.toHaveAttribute('src',/./);
+ await expect(page.locator('#mushaf-reader-message')).toBeVisible();
+ await page.locator('#mushaf-close').click();
+ await expect(page.locator('body')).not.toHaveClass(/mushaf-focus-reading/);
+});
