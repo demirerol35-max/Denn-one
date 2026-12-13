@@ -11,3 +11,7 @@ Sources supplémentaires consultées : https://sunnah.com/bukhari:789 (takbir et
 
 ## V136 — repères comparatifs et quiz
 Comparaison limitée à quatre sujets, d'après https://dorar.net/en/feqhia/32 (intention), https://dorar.net/en/feqhia/33 (ablutions) et https://dorar.net/en/feqhia/76 (gestes). Les avis de référence sont résumés, non exhaustifs ; il existe des divergences internes. Relecture indépendante en attente. Quiz familial basé sur les fiches V134/V135 et le nombre usuel de rakats obligatoires ; aucun jugement sur les personnes, aucune donnée enregistrée. Les questions de nombre renvoient à la leçon générale et non à un hadith prétendant donner les cinq nombres à lui seul.
+
+
+## V137
+Schémas articulés originaux pour cinq positions, démonstrations de transition indicatives et non normatives, sans animation automatique ni représentation d'une personnalité religieuse. Relecture pédagogique et religieuse indépendante avant publication. Aucun nouvel enregistrement : le cache et le contrôle de correspondance textuelle des pistes existantes sont réutilisés ; téléchargement et suppression désormais accessibles dans le guide. Les liens Al-Fatiha et Al-Ikhlas ouvrent le lecteur de Coran existant, sans télécharger ni démarrer automatiquement une récitation.

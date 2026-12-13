@@ -3,7 +3,7 @@
 import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './duas-preferences.mjs';
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl,dailyDuaSourceLabel} from './duas-daily.mjs';
 import {QURAN_DUAS} from './duas-quran.mjs';
-import {mountDuaAudio,matchedRecording,savedDuaAudio} from './duas-audio.mjs';
+import {mountDuaAudio,matchedRecording,savedDuaAudio,downloadDuaAudio,removeDuaAudio} from './duas-audio.mjs';
 const texts={
  fr:{search:'Rechercher une invocation',category:'Thème',all:'Toutes',knowledge:'Connaissance',wellbeing:'Bien ici-bas et dans l’au-delà',forgiveness:'Pardon',patience:'Patience',family:'Famille',count:'Invocations affichées',empty:'Aucune invocation correspondante.',clear:'Effacer'},
  en:{search:'Search supplications',category:'Topic',all:'All',knowledge:'Knowledge',wellbeing:'Good in this life and the next',forgiveness:'Forgiveness',patience:'Patience',family:'Family',count:'Supplications displayed',empty:'No matching supplications.',clear:'Clear'},
@@ -3129,6 +3129,57 @@ const lessonShapes={
  head:['M31 58Q28 15 60 12Q92 15 89 58','M37 33Q60 16 83 33','M37 23L46 19M74 19L83 23'],
  feet:['M35 17V65L23 80Q17 96 36 96H82Q100 96 90 83L62 69V17','M35 65H62','M81 34L75 44M91 48L85 58']
 };
+
+/* Consistent side-view joint coordinates, in the order head, neck, hip,
+   knee, ankle, toe, elbow, hand. Original educational schematic. */
+const LESSON_POSES=Object.freeze({
+ stand:[[106,26],[101,43],[98,88],[97,109],[97,131],[114,135],[119,62],[104,65]],
+ takbir:[[106,26],[101,43],[98,88],[97,109],[97,131],[114,135],[122,62],[129,27]],
+ bow:[[143,60],[126,58],[76,60],[78,101],[78,131],[95,135],[116,81],[80,100]],
+ prostrate:[[141,120],[124,105],[78,77],[96,130],[58,128],[72,135],[118,116],[143,135]],
+ sit:[[92,46],[86,63],[82,108],[109,130],[61,130],[75,135],[104,88],[110,119]]
+});
+export function prayerPoseFrame(from,to,fraction=1){
+ const start=LESSON_POSES[from],end=LESSON_POSES[to];
+ if(!start||!end||!Number.isFinite(fraction))throw Error('Unknown prayer pose');
+ const t=Math.max(0,Math.min(1,fraction));
+ return start.map((p,i)=>p.map((n,j)=>n+(end[i][j]-n)*t));
+}
+function articulatedPrayerDrawing(doc,pose,label){
+ const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 180 150');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);svg.classList.add('deen-lesson-diagram','deen-articulated-pose');svg.dataset.pose=pose;
+ function add(tag,attrs){const n=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n}
+ add('rect',{x:4,y:4,width:172,height:142,rx:14,fill:'#b89a5610',stroke:'#b89a56'});
+ add('path',{d:'M24 139H159L151 143H32Z',fill:'#b89a5655',stroke:'#b89a56'});
+ const farLeg=add('path',{fill:'none',stroke:'#75958a','stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const farArm=add('path',{fill:'none',stroke:'#75958a','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const torso=add('path',{fill:'none',stroke:'#216b55','stroke-width':23,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const leg=add('path',{fill:'none',stroke:'#216b55','stroke-width':12,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const arm=add('path',{fill:'none',stroke:'#b89a56','stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const head=add('circle',{r:12,fill:'#b89a56',stroke:'#216b55','stroke-width':1.5});
+ const hand=add('circle',{r:4.5,fill:'#b89a56'});
+ const outline=add('path',{fill:'none',stroke:'#e8c976','stroke-width':1.7,'stroke-linecap':'round'});
+ const line=pts=>'M'+pts.map(p=>p.join(' ')).join('L');
+ const shift=(p,x,y)=>[p[0]+x,p[1]+y];
+ function paint(points){const [h,n,hip,k,a,t,e,w]=points;
+ farLeg.setAttribute('d',line([shift(hip,-5,-2),shift(k,-5,-2),shift(a,-5,-2),shift(t,-5,-2)]));
+ farArm.setAttribute('d',line([shift(n,-4,1),shift(e,-6,-2),shift(w,-6,-2)]));
+ torso.setAttribute('d',line([n,hip]));leg.setAttribute('d',line([hip,k,a,t]));arm.setAttribute('d',line([n,e,w]));
+ head.setAttribute('cx',h[0]);head.setAttribute('cy',h[1]);hand.setAttribute('cx',w[0]);hand.setAttribute('cy',w[1]);outline.setAttribute('d',line([shift(n,-6,3),shift(hip,-6,0)]));}
+ paint(prayerPoseFrame(pose,pose));return {svg,paint};
+}
+const movementWords={
+ replay:tr('Voir le mouvement','Show the movement','Hareketi göster','Bewegung zeigen','شاهد الحركة'),
+ note:tr('Démonstration schématique, sans cadence imposée.','Schematic demonstration, without prescribing a pace.','Temsili gösterim; zorunlu hız yoktur.','Schematische Demonstration ohne vorgegebenes Tempo.','عرض توضيحي دون تحديد سرعة لازمة.'),
+ offline:tr('Télécharger pour écouter hors connexion','Download for offline listening','Çevrimdışı dinlemek için indir','Zum Offline-Hören herunterladen','تنزيل للاستماع دون اتصال'),
+ remove:tr('Supprimer le téléchargement','Remove download','İndirmeyi sil','Download löschen','حذف التنزيل'),
+ saved:tr('Disponible hors connexion sur cet appareil.','Available offline on this device.','Bu cihazda çevrimdışı kullanılabilir.','Auf diesem Gerät offline verfügbar.','متاح دون اتصال على هذا الجهاز.'),
+ downloading:tr('Téléchargement en cours…','Downloading…','İndiriliyor…','Wird heruntergeladen…','جارٍ التنزيل…'),
+ failed:tr('Téléchargement ou stockage indisponible.','Download or storage unavailable.','İndirme veya depolama kullanılamıyor.','Download oder Speicher nicht verfügbar.','التنزيل أو التخزين غير متاح.'),
+ source:tr('Enregistrement source','Source recording','Kaynak kayıt','Originalaufnahme','التسجيل الأصلي'),
+ ikhlas:tr('Ouvrir Al-Ikhlas dans le Coran','Open Al-Ikhlas in the Quran','Kur’an’da İhlâs’ı aç','Al-Ikhlas im Koran öffnen','افتح الإخلاص في القرآن')
+};
+
 function lessonDrawing(doc,pose,label){
  const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 120 112');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);svg.classList.add('deen-lesson-diagram');
  const add=(tag,attrs)=>{const n=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n};
@@ -3291,25 +3342,50 @@ export function mountPrayerLearning(doc){
  const panel=el('details','deen-allah-names deen-prayer-learning'),heading=el('summary'),note=el('p','note'),modeLabel=el('label'),modeText=el('span'),mode=el('select'),prayerLabel=el('label'),prayerText=el('span'),prayer=el('select'),progress=el('p','note'),bar=el('progress'),card=el('article','deen-lesson-card'),footer=el('p','note'),nav=el('div','deen-lesson-nav'),prev=el('button','outline'),next=el('button','outline'),reset=el('button','outline');
  panel.id='deen-prayer-learning';mode.id='deen-lesson-mode';prayer.id='deen-lesson-prayer';modeLabel.htmlFor=mode.id;prayerLabel.htmlFor=prayer.id;modeLabel.append(modeText,mode);prayerLabel.append(prayerText,prayer);progress.setAttribute('role','status');bar.max=1;bar.value=0;for(const b of [prev,next,reset])b.type='button';prev.id='deen-lesson-prev';next.id='deen-lesson-next';reset.id='deen-lesson-reset';nav.append(prev,next,reset);panel.append(heading,note,modeLabel,prayerLabel,progress,bar,card,nav,footer);section.querySelector('h2')?.after(panel);
  const lang=()=>doc.documentElement.lang.split('-')[0],word=k=>lessonWords[k][lang()]||lessonWords[k].fr,loc=o=>o[lang()]||o.fr;
- let index=0,kind='wudu',selected='Fajr',activeAudio=null;
- const stopAudio=()=>{if(!activeAudio)return;const old=activeAudio;activeAudio=null;old.audio.pause();old.audio.removeAttribute('src');old.audio.load();old.audio.remove();if(old.url)URL.revokeObjectURL(old.url);old.button.textContent=loc(prayerFormulaWords.audio);};
- doc.addEventListener('play',e=>{if(activeAudio&&e.target!==activeAudio.audio)stopAudio()},true);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopAudio()});new MutationObserver(()=>{if(section.hidden)stopAudio()}).observe(section,{attributes:true,attributeFilter:['hidden']});panel.addEventListener('toggle',()=>{if(!panel.open)stopAudio()});
+ let index=0,kind='wudu',selected='Fajr',activeAudio=null,motion=null;
+ const win=doc.defaultView;
+ const stopMotion=()=>{if(!motion)return;win.cancelAnimationFrame(motion.frame);motion.finish();motion=null;};
+ const stopAudio=()=>{if(!activeAudio)return;const old=activeAudio;activeAudio=null;old.controller?.abort();old.download.hidden=true;old.download.disabled=true;old.audio.pause();old.audio.removeAttribute('src');old.audio.load();old.audio.remove();if(old.url)URL.revokeObjectURL(old.url);old.button.textContent=loc(prayerFormulaWords.audio);};
+ doc.addEventListener('play',e=>{if(activeAudio&&e.target!==activeAudio.audio)stopAudio()},true);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopAudio()});new MutationObserver(()=>{if(section.hidden){stopAudio();stopMotion()}}).observe(section,{attributes:true,attributeFilter:['hidden']});panel.addEventListener('toggle',()=>{if(!panel.open){stopAudio();stopMotion()}});
  function render(){
- stopAudio();heading.textContent=word('title');note.textContent=word('note');modeText.textContent=word('choose');prayerText.textContent=word('select');
+ stopAudio();stopMotion();heading.textContent=word('title');note.textContent=word('note');modeText.textContent=word('choose');prayerText.textContent=word('select');
  mode.replaceChildren(...['wudu','prayer','tips'].map(k=>{const o=el('option');o.value=k;o.textContent=word(k);return o}));mode.value=kind;
  prayer.replaceChildren(...Object.entries(PRAYER_RAKATS).map(([k,n])=>{const o=el('option');o.value=k;o.textContent=loc(lessonPrayerNames[k])+' · '+n;return o}));prayer.value=selected;prayerLabel.hidden=kind!=='prayer';
  const plan=prayerLessonPlan(kind,selected),at=plan[index],item=PRAYER_LESSONS.find(x=>x.id===at.id);progress.textContent=word('step')+' '+(index+1)+' / '+plan.length+(at.rakat?' · '+word('rakat')+' '+at.rakat+' / '+PRAYER_RAKATS[selected]:'');bar.value=(index+1)/plan.length;
- card.dataset.lessonId=item.id;card.dataset.rakat=String(at.rakat);card.replaceChildren();const title=el('h3'),body=el('p'),source=el('a');title.textContent=loc(item.title);body.textContent=loc(item.body);source.href=prayerLessonSource(item.ref);source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('source')+' · '+item.ref;card.append(title,lessonDrawing(doc,item.pose,word('diagram')+' — '+loc(item.title)),body);
+ card.dataset.lessonId=item.id;card.dataset.rakat=String(at.rakat);card.replaceChildren();const title=el('h3'),body=el('p'),source=el('a');title.textContent=loc(item.title);body.textContent=loc(item.body);source.href=prayerLessonSource(item.ref);source.target='_blank';source.rel='noopener noreferrer';source.textContent=word('source')+' · '+item.ref;card.append(title);
+ const labelText=word('diagram')+' — '+loc(item.title);
+ if(Object.hasOwn(LESSON_POSES,item.pose)){
+  const drawing=articulatedPrayerDrawing(doc,item.pose,labelText);card.append(drawing.svg);
+  const previous=plan[index-1],prevPose=previous?PRAYER_LESSONS.find(x=>x.id===previous.id)?.pose:null;
+  const from=Object.hasOwn(LESSON_POSES,prevPose)?prevPose:'stand';
+  if(kind==='prayer'&&from!==item.pose){
+   const replay=el('button','outline deen-lesson-motion'),hint=el('small','note');replay.type='button';replay.textContent=loc(movementWords.replay);hint.textContent=loc(movementWords.note);drawing.svg.dataset.motion='idle';
+   replay.onclick=()=>{stopMotion();const finish=()=>{drawing.paint(prayerPoseFrame(item.pose,item.pose));drawing.svg.dataset.motion='idle';};
+    if(!win?.requestAnimationFrame||win.matchMedia?.('(prefers-reduced-motion: reduce)').matches){finish();return}
+    const start=win.performance.now();drawing.svg.dataset.motion='playing';drawing.paint(prayerPoseFrame(from,item.pose,0));
+    const state={frame:0,finish};motion=state;const tick=now=>{if(motion!==state)return;const t=Math.min(1,Math.max(0,(now-start)/1000)),ease=t*t*(3-2*t);drawing.paint(prayerPoseFrame(from,item.pose,ease));if(t<1)state.frame=win.requestAnimationFrame(tick);else{finish();motion=null;}};state.frame=win.requestAnimationFrame(tick);
+   };card.append(replay,hint);
+  }
+ }else card.append(lessonDrawing(doc,item.pose,labelText));
+ card.append(body);
  const ids=prayerFormulaPlan(item.id,at.rakat,PRAYER_RAKATS[selected]);
  if(ids.length){const formulas=el('div','deen-prayer-formulas'),label=el('h4');label.textContent=loc(prayerFormulaWords.heading);formulas.append(label);
  for(const id of ids){const f=prayerFormula(id),block=el('div','deen-prayer-formula'),ar=el('p','deen-lesson-formula'),latin=el('p','deen-prayer-latin'),meaning=el('p'),refLink=el('a');block.dataset.formulaId=id;ar.lang='ar';ar.dir='rtl';ar.textContent=f.arabic;latin.dir='ltr';latin.textContent=f.latin;meaning.textContent=loc(prayerFormulaWords.meaning)+' : '+loc(f.meaning);refLink.href=/^\d+:\d+$/.test(f.ref)?'https://quran.com/'+f.ref.replace(':','/'):'https://sunnah.com/'+f.ref;refLink.target='_blank';refLink.rel='noopener noreferrer';refLink.textContent=word('source')+' · '+f.ref;
  if(['opening','ikhlas','refuge'].includes(id)){const hint=el('small');hint.textContent=loc(prayerFormulaWords[id]);block.append(hint);}
  block.append(ar,latin,meaning,refLink);
- const recording=f.audioRef&&matchedRecording(f.audioRef,f.arabic);if(recording){const button=el('button','outline deen-prayer-audio'),status=el('p','note'),credit=el('small'),license=el('a');button.type='button';button.textContent=loc(prayerFormulaWords.audio);status.setAttribute('role','status');license.href=recording.license;license.target='_blank';license.rel='noopener noreferrer';license.textContent='CC BY 4.0';credit.append(doc.createTextNode(recording.credit+' · '),license);button.onclick=async()=>{if(activeAudio?.button===button){stopAudio();return}stopAudio();const audio=el('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',loc(prayerFormulaWords.audio));const active={audio,button,url:null};activeAudio=active;button.textContent=loc(prayerFormulaWords.stop);status.textContent=loc(prayerFormulaWords.network);button.after(audio);audio.addEventListener('error',()=>{if(activeAudio===active)status.textContent=loc(prayerFormulaWords.error)});const blob=await savedDuaAudio(f.audioRef);if(activeAudio!==active)return;if(blob){active.url=URL.createObjectURL(blob);audio.src=active.url}else audio.src=recording.url;};block.append(button,status,credit);}
+ const recording=f.audioRef&&matchedRecording(f.audioRef,f.arabic);if(recording){
+ const button=el('button','outline deen-prayer-audio'),download=el('button','outline deen-prayer-download'),status=el('p','note'),credit=el('small'),license=el('a'),original=el('a');
+ button.type=download.type='button';download.hidden=true;download.disabled=true;button.textContent=loc(prayerFormulaWords.audio);status.setAttribute('role','status');
+ license.href=recording.license;original.href=recording.source;for(const link of [license,original]){link.target='_blank';link.rel='noopener noreferrer'}license.textContent='CC BY 4.0';original.textContent=loc(movementWords.source);credit.append(doc.createTextNode(recording.credit+' · '),license,doc.createTextNode(' · '),original);
+ function setSource(active,blob){if(activeAudio!==active)return;active.audio.pause();active.audio.removeAttribute('src');active.audio.load();if(active.url)URL.revokeObjectURL(active.url);active.url=blob?URL.createObjectURL(blob):null;active.audio.src=active.url||recording.url;active.saved=!!blob;download.hidden=false;download.disabled=false;download.textContent=loc(blob?movementWords.remove:movementWords.offline);status.textContent=loc(blob?movementWords.saved:prayerFormulaWords.network);}
+ button.onclick=async()=>{if(activeAudio?.button===button){stopAudio();return}stopAudio();const audio=el('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',loc(prayerFormulaWords.audio));const active={audio,button,download,url:null,saved:false,controller:null};activeAudio=active;button.textContent=loc(prayerFormulaWords.stop);status.textContent=loc(prayerFormulaWords.network);button.after(audio);audio.addEventListener('error',()=>{if(activeAudio===active)status.textContent=loc(prayerFormulaWords.error)});const blob=await savedDuaAudio(f.audioRef);if(activeAudio===active)setSource(active,blob);};
+ download.onclick=async()=>{const active=activeAudio;if(!active||active.button!==button||download.disabled)return;download.disabled=true;const controller=new AbortController();active.controller=controller;const timer=win.setTimeout(()=>controller.abort(),25000);try{if(active.saved){await removeDuaAudio(f.audioRef);if(activeAudio===active)setSource(active,null);}else{status.textContent=loc(movementWords.downloading);const blob=await downloadDuaAudio(f.audioRef,{signal:controller.signal});if(activeAudio===active)setSource(active,blob);}}catch{if(activeAudio===active)status.textContent=loc(movementWords.failed)}finally{win.clearTimeout(timer);if(activeAudio===active){active.controller=null;download.disabled=false;}}};
+ block.append(button,download,status,credit);}
+
  else if(!['fatiha','ikhlas'].includes(id)){const n=el('small','note');n.textContent=loc(prayerFormulaWords.unavailable);block.append(n);}
  formulas.append(block);}
  card.append(formulas);}
- if(item.id==='recite'){const b=el('button','outline');b.type='button';b.textContent=word('fatiha');b.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]');if(!input||!submit||submit.disabled)return;doc.querySelector('[data-tab="quran"]')?.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value='1:1';form.requestSubmit(submit)};card.append(b);}
+ if(item.id==='recite'){for(const [ref,key] of (at.rakat<=2?[['1:1','fatiha'],['112:1','ikhlas']]:[['1:1','fatiha']])){const b=el('button','outline deen-lesson-quran');b.type='button';b.dataset.quranRef=ref;b.textContent=key==='fatiha'?word('fatiha'):loc(movementWords.ikhlas);b.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]');if(!input||!submit||submit.disabled)return;doc.querySelector('[data-tab="quran"]')?.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=ref;form.requestSubmit(submit)};card.append(b);}}
  card.append(source);prev.textContent=word('prev');next.textContent=word('next');reset.textContent=word('restart');prev.disabled=index===0;next.disabled=index===plan.length-1;footer.textContent=kind==='wudu'?word('wuduNote'):kind==='prayer'?loc(prayerFormulaWords.transition):'';
  }
  mode.onchange=()=>{kind=mode.value;index=0;render()};prayer.onchange=()=>{selected=prayer.value;index=0;render()};prev.onclick=()=>{if(index>0){index--;render()}};next.onclick=()=>{if(index<prayerLessonPlan(kind,selected).length-1){index++;render()}};reset.onclick=()=>{index=0;render()};
