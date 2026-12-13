@@ -871,3 +871,25 @@ test('Qudsi Arabic text opens locally, separate from summaries, with unverified 
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
  await expect(first.locator('.deen-qudsi-arabic-toggle')).toHaveText('قراءة النص العربي');
 });
+
+test('optional audio practice settings and direct prayer step navigation remain temporary',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const card=page.locator('#duas [data-dua-ref="bukhari:6325-wake"]');
+ await card.locator('.deen-dua-listen').click();await expect(card.locator('audio')).toHaveAttribute('src',/OD-001\.mp3$/);
+ await expect(card.locator('.deen-audio-speed')).toHaveValue('1');await expect(card.locator('.deen-audio-repeat')).not.toBeChecked();
+ await card.locator('.deen-audio-speed').selectOption('0.75');await card.locator('.deen-audio-repeat').check();
+ expect(await card.locator('audio').evaluate(a=>[a.playbackRate,a.loop,a.autoplay])).toEqual([0.75,true,false]);
+ await card.locator('.deen-dua-listen').click();await expect(card.locator('.deen-audio-practice')).toHaveCount(0);
+ await card.locator('.deen-dua-listen').click();await expect(card.locator('.deen-audio-speed')).toHaveValue('1');await expect(card.locator('.deen-audio-repeat')).not.toBeChecked();
+ await page.evaluate(()=>document.querySelector('[data-tab="prayer"]').click());
+ await expect(card.locator('audio')).toHaveCount(0);
+ const panel=page.locator('#deen-prayer-learning');await panel.locator('summary').click();await panel.locator('#deen-lesson-mode').selectOption('prayer');
+ const plan=require('../duas-view.mjs').prayerLessonPlan('prayer','Fajr'),step=panel.locator('#deen-lesson-step');
+ await expect(step.locator('option')).toHaveCount(plan.length);await step.selectOption('1');await expect(panel.locator('.deen-lesson-card')).toHaveAttribute('data-lesson-id',plan[1].id);
+ const takbir=panel.locator('[data-formula-id="takbir"]');await takbir.locator('.deen-prayer-audio').click();await expect(takbir.locator('audio')).toHaveAttribute('src',/OD-241\.mp3$/);
+ await takbir.locator('.deen-audio-speed').selectOption('1.25');await takbir.locator('.deen-audio-repeat').check();
+ expect(await takbir.locator('audio').evaluate(a=>[a.playbackRate,a.loop])).toEqual([1.25,true]);
+ await step.selectOption(String(plan.length-1));await expect(panel.locator('audio')).toHaveCount(0);await expect(panel.locator('.deen-audio-practice')).toHaveCount(0);
+ await expect(panel.locator('#deen-lesson-next')).toBeDisabled();await panel.locator('#deen-lesson-prev').click();await expect(step).toHaveValue(String(plan.length-2));
+ await panel.locator('#deen-lesson-prayer').selectOption('Maghrib');await expect(step).toHaveValue('0');await expect(step.locator('option')).toHaveCount(require('../duas-view.mjs').prayerLessonPlan('prayer','Maghrib').length);
+});

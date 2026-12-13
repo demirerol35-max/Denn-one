@@ -176,13 +176,32 @@ const offlineWords={
  de:['Zum Offline-Hören herunterladen','Download löschen','Auf diesem Gerät offline verfügbar.','Wird heruntergeladen…','Download gespeichert.','Download gelöscht.','Download oder Speicher nicht verfügbar. Online erneut versuchen.'],
  ar:['تنزيل للاستماع دون اتصال','حذف التنزيل','متاح دون اتصال على هذا الجهاز.','جارٍ التنزيل…','تم حفظ التنزيل.','تم حذف التنزيل.','التنزيل أو التخزين غير متاح. حاول مجددًا عبر الإنترنت.']
 };
+
+const practiceWords={
+ fr:['Vitesse d’écoute','Répéter l’enregistrement','Entraînement uniquement : aucune répétition religieuse imposée.'],
+ en:['Playback speed','Repeat recording','Practice only: no prescribed religious repetition.'],
+ tr:['Dinleme hızı','Kaydı tekrarla','Yalnızca alıştırma içindir; dinî tekrar sayısı belirlemez.'],
+ de:['Wiedergabegeschwindigkeit','Aufnahme wiederholen','Nur zum Üben, keine religiöse Wiederholungszahl vorgeschrieben.'],
+ ar:['سرعة الاستماع','تكرار التسجيل','للتدريب فقط، دون تحديد عدد تعبدي للتكرار.']
+};
+// Local, temporary controls, intentionally reset when the recording is closed.
+export function audioPracticeControls(audio){
+ const doc=audio.ownerDocument,lang=doc.documentElement.lang.split('-')[0],labels=practiceWords[lang]||practiceWords.fr;
+ const group=doc.createElement('div'),speedLabel=doc.createElement('label'),speed=doc.createElement('select'),repeatLabel=doc.createElement('label'),repeat=doc.createElement('input'),note=doc.createElement('small');
+ group.className='deen-audio-practice';speed.className='deen-audio-speed';repeat.className='deen-audio-repeat';note.className='note';repeat.type='checkbox';
+ for(const rate of [0.75,1,1.25]){const opt=doc.createElement('option');opt.value=String(rate);opt.textContent=String(rate)+'×';speed.append(opt)}speed.value='1';repeat.checked=false;
+ const apply=()=>{const rate=Number(speed.value);audio.defaultPlaybackRate=rate;audio.playbackRate=rate;audio.loop=repeat.checked;};
+ speed.onchange=repeat.onchange=apply;audio.addEventListener('loadedmetadata',apply);
+ speedLabel.append(doc.createTextNode(labels[0]),speed);repeatLabel.append(repeat,doc.createTextNode(labels[1]));note.textContent=labels[2];group.append(speedLabel,repeatLabel,note);apply();return group;
+}
+
 export function mountDuaAudio(section){
  const doc=section.ownerDocument;let active=null;const panels=[];
  const el=(tag,cls)=>{const node=doc.createElement(tag);if(cls)node.className=cls;return node};
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const labels=()=>words[lang()]||words.fr,offline=()=>offlineWords[lang()]||offlineWords.fr;
  function detachSource(record){record.audio.pause();record.audio.removeAttribute('src');record.audio.load();if(record.objectUrl){URL.revokeObjectURL(record.objectUrl);record.objectUrl=null}}
- function stop(){if(!active)return;const record=active;active=null;record.controller?.abort();detachSource(record);record.audio.remove();record.panel.hidden=true;record.button.setAttribute('aria-expanded','false');record.button.textContent=labels()[0]}
+ function stop(){if(!active)return;const record=active;active=null;record.controller?.abort();detachSource(record);record.audio.remove();record.practice.remove();record.panel.hidden=true;record.button.setAttribute('aria-expanded','false');record.button.textContent=labels()[0]}
  function setSource(record,blob){
   if(active!==record)return;
   detachSource(record);record.saved=!!blob;
@@ -201,9 +220,9 @@ export function mountDuaAudio(section){
   button.onclick=async()=>{
    if(active?.panel===panel){stop();return}stop();const audio=el('audio','deen-dua-audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',card.querySelector('h3')?.textContent||labels()[0]);
    status.textContent='';notice.textContent=labels()[2];download.textContent=offline()[0];download.disabled=true;
-   const record={audio,panel,button,card,recording,download,notice,objectUrl:null,controller:null,saved:false};active=record;
+   const practice=audioPracticeControls(audio);const record={audio,practice,panel,button,card,recording,download,notice,objectUrl:null,controller:null,saved:false};active=record;
    audio.addEventListener('error',()=>{if(active===record)status.textContent=labels()[3]});
-   panel.prepend(audio);panel.hidden=false;button.setAttribute('aria-expanded','true');button.textContent=labels()[1];
+   panel.prepend(audio,practice);panel.hidden=false;button.setAttribute('aria-expanded','true');button.textContent=labels()[1];
    const blob=await savedDuaAudio(ref);if(active===record)setSource(record,blob);
   };
   download.onclick=async()=>{

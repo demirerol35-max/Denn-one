@@ -57,3 +57,6 @@
 
 /* V149: separate source text from editorial summaries. */
 .deen-qudsi-arabic-toggle{min-height:44px;width:100%;margin-block:8px}.deen-qudsi-arabic{border-inline-start:3px solid #b89a56;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1!important;font-size:clamp(19px,5vw,25px);text-align:start}.deen-qudsi-arabic[hidden]{display:none!important}.deen-qudsi-pending{font-size:.85rem}
+
+/* Optional study controls: local and independent of ritual repetition counts. */
+.deen-audio-practice{display:grid;gap:8px;margin-block:8px;text-align:start}.deen-audio-practice label,.deen-lesson-step-label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:44px}.deen-audio-practice select,.deen-lesson-step-label select{min-height:44px;max-width:100%;min-width:0}.deen-audio-practice label:has(input){justify-content:flex-start}.deen-audio-practice input{width:20px;height:20px;flex:none}.deen-lesson-step-label{margin-block:8px}.deen-lesson-step-label select{flex:1;min-width:0;width:100%}.deen-audio-practice small{line-height:1.5;overflow-wrap:anywhere}
