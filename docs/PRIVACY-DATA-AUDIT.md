@@ -1,0 +1,24 @@
+# Noor Al-Imene — audit initial des flux et autorisations, V166
+
+Périmètre : lecture ciblée du code de la branche review/duas-audio-v86, base V165 486e4ef. Aucun trafic d'un téléphone réel capturé, aucune vérification administrateur de Supabase, aucune attestation de conformité. Les domaines cités peuvent être de simples liens ou des requêtes conditionnelles ; distinguer ces cas.
+
+| Fonction | Constat vérifié dans le code | Vérification restante |
+|---|---|---|
+| Permissions Android | Manifest : INTERNET, RECORD_AUDIO, ACCESS_NETWORK_STATE, ACCESS_FINE_LOCATION/COARSE, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE/MEDIA_PLAYBACK, WAKE_LOCK. Pas de permission ACCESS_BACKGROUND_LOCATION déclarée. | Refus/révocation, choix localisation approximative, notifications et alarmes réelles. |
+| WebView | MainActivity : accès fichier/contenu désactivé, mixed content interdit, cookies tiers refusés, micro autorisé seulement à l'origine HTTPS attendue et sur vision.html, exclusivement AUDIO_CAPTURE. GPS demande fine/coarse, autorisation non mémorisée par WebView. Annulation des callbacks à la navigation ; V166 réserve le dialogue OS jusqu'à sa réponse. | Test sur appareils, origine/path et iframe, rotation, demande annulée, permissions simultanées. Vérifier également les protections du serveur web. |
+| GPS horaires | vision.html : sélection ville manuelle ou coordonnées GPS, requêtes AlAdhan avec ville/pays ou latitude/longitude, résolution BigDataCloud avec latitude/longitude, recherche villes GeoDB/Open-Meteo. GPS accueil conditionné par mode auto. | Paramètres exacts, durée/stockage des coordonnées, trafic mode manuel vs auto, renouvellement natif après fermeture. |
+| Mosquées | mosques.js : Nominatim, Overpass (kumi.systems, overpass-api.de, overpass.private.coffee), liens OpenStreetMap/Google Maps. GOOGLE_PLACES_ENDPOINT vide, donc branche Google Places non activée à cette base. Suggestions peuvent être envoyées volontairement à Supabase. | Vérifier trafic réel, fallback, contribution et suppression associée. |
+| Récitation intelligente | vision.html : clic start, sonde getUserMedia audio, tracks de sonde arrêtées dans finally, chargement de vendor/tilawa/tilawa.mjs, createTilawa WASM, engine.listen, arrêt sur visibilitychange/pagehide. | Inspecter bibliothèque et modèles, éventuels appels réseau/télémétrie, gestion du micro après interruption ; ne pas affirmer l'absence de transmission sans preuve. |
+| Récitation classique | vision.html : window.SpeechRecognition ou webkitSpeechRecognition. Traitement selon navigateur/OS ; l'application ne démontre pas qu'il est entièrement local. | Tester appareil et fournisseur, vérifier documentation et afficher information appropriée avant utilisation. |
+| Compte | account.js : Supabase Auth, Google OAuth facultatif, profil, user_progress, mosque_suggestions. | RLS déployées, séparation des comptes, stockage, suppression, sécurité de session ; éviter d'affirmer que toute progression reste locale. |
+| Sauvegarde privée | privacy/progress-backup.mjs et quran-progress.mjs : chiffrement AES-GCM/PBKDF2, clés autorisées, export local. V162 vérification sans écriture. | Recette physique, limites de récupération, mot de passe incorrect. |
+| Médias et contenu | duas-audio.mjs : audio.opendua.org ; discover-live.mjs : youtube-nocookie ; discover-photos.mjs : Wikimedia Commons et Cleveland Art ; discover-content.mjs contient des liens de source. | Distinguer affichage interne, téléchargement, lien externe, IP et éventuel suivi ; examiner licences et politique Families. |
+
+## Protocole avant dépôt
+- Sur un appareil de recette, utiliser des données fictives et des permissions contrôlées. Observer uniquement le trafic de test autorisé, sans publier coordonnées, audio, jetons ou identifiants.
+- Comparer lancement sans compte, mode avion, ville manuelle, GPS, recherche mosquées, lecture, Tilawa, reconnaissance classique, sauvegarde et compte de test.
+- Pour chaque appel, relever domaine, fonction, catégories de données, nécessité, rétention documentée, sécurité du transport et possibilité de refus. Inspecter le code des SDK et les services déployés.
+- Mettre à jour la politique et le formulaire Google Play uniquement à partir des flux vérifiés. Ne pas assimiler absence de publicité intégrée à absence de traitement par un service externe.
+- Ne pas déclarer une suppression de compte opérationnelle sans preuve de traitement et contrôle des données associées.
+
+État : audit initial statique, non exhaustif. V166 ne change pas les données collectées ni les services utilisés.

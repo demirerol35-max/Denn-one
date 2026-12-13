@@ -41,8 +41,8 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var offlineNotice: View
     private var mainPageFailed = false
-    private var pendingLocation: Pair<String, GeolocationPermissions.Callback>? = null
-    private var pendingMicrophone: PermissionRequest? = null
+    private val locationSlot = PermissionRequestSlot<Pair<String, GeolocationPermissions.Callback>>()
+    private val microphoneSlot = PermissionRequestSlot<PermissionRequest>()
     private val microphoneRequestCode = 1403
     private val locationRequestCode = 1401
     private val notificationRequestCode = 1402
@@ -106,7 +106,7 @@ class MainActivity : Activity() {
                     }.getOrElse { fileSelection = null; callback.onReceiveValue(null); true }
                 }
                 override fun onPermissionRequest(request: PermissionRequest) {
-                    if (!isTrustedMicrophoneRequest(request) || pendingMicrophone != null) {
+                    if (!isTrustedMicrophoneRequest(request) || microphoneSlot.inFlight || locationSlot.inFlight) {
                         request.deny()
                         return
                     }
@@ -114,13 +114,17 @@ class MainActivity : Activity() {
                     if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                         request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
                     } else {
-                        pendingMicrophone = request
-                        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), microphoneRequestCode)
+                        if (!microphoneSlot.begin(request)) { request.deny(); return }
+                        try {
+                            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), microphoneRequestCode)
+                        } catch (_: Exception) {
+                            microphoneSlot.complete()?.deny()
+                        }
                     }
                 }
 
                 override fun onPermissionRequestCanceled(request: PermissionRequest) {
-                    if (pendingMicrophone === request) pendingMicrophone = null
+                    microphoneSlot.cancelIfSame(request)
                 }
 
                 override fun onGeolocationPermissionsShowPrompt(
@@ -128,26 +132,31 @@ class MainActivity : Activity() {
                 ) {
                     val uri = runCatching { Uri.parse(origin) }.getOrNull()
                     if (uri?.scheme != "https" || uri.host != "demirerol35-max.github.io" ||
-                        uri.port != -1 || uri.userInfo != null || !isTrustedPrayerPage()) {
+                        uri.port != -1 || uri.userInfo != null || !isTrustedPrayerPage() ||
+                        locationSlot.inFlight || microphoneSlot.inFlight) {
                         callback.invoke(origin, false, false)
                         return
                     }
                     if (hasLocationPermission()) {
                         callback.invoke(origin, true, false)
                     } else {
-                        pendingLocation?.let { (previousOrigin, previousCallback) ->
-                            previousCallback.invoke(previousOrigin, false, false)
+                        if (!locationSlot.begin(origin to callback)) {
+                            callback.invoke(origin, false, false)
+                            return
                         }
-                        pendingLocation = origin to callback
                         // Android 12+ lets users choose approximate location.
                         // Request both permissions so that choice works correctly.
-                        requestPermissions(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            ),
-                            locationRequestCode
-                        )
+                        try {
+                            requestPermissions(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                ),
+                                locationRequestCode
+                            )
+                        } catch (_: Exception) {
+                            locationSlot.complete()?.let { (o, cb) -> cb.invoke(o, false, false) }
+                        }
                     }
                 }
             }
@@ -155,14 +164,12 @@ class MainActivity : Activity() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? = bundledWeb.intercept(request)
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     mainPageFailed = false
-                    pendingMicrophone?.deny()
-                    pendingMicrophone = null
-                    // Revoke any outstanding geolocation prompt when navigation
-                    // begins; its callback belongs to the previous document.
-                    pendingLocation?.let { (origin, callback) ->
+                    microphoneSlot.cancel()?.deny()
+                    // Revoke callbacks belonging to the previous document. Keep
+                    // OS-dialog slots reserved until their actual results arrive.
+                    locationSlot.cancel()?.let { (origin, callback) ->
                         callback.invoke(origin, false, false)
                     }
-                    pendingLocation = null
                 }
                 override fun onReceivedError(
                     view: WebView, request: WebResourceRequest, error: WebResourceError
@@ -792,8 +799,7 @@ class MainActivity : Activity() {
         if (requestCode == DhikrReminderBridge.REQUEST) { dhikrReminderBridge?.permissionResult(); return }
         if (requestCode == EventReminderBridge.REQUEST) { eventReminderBridge?.permissionResult(); return }
         if (requestCode == microphoneRequestCode) {
-            val request = pendingMicrophone
-            pendingMicrophone = null
+            val request = microphoneSlot.complete()
             if (request != null) {
                 if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED &&
                     checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
@@ -822,7 +828,7 @@ class MainActivity : Activity() {
             return
         }
         if (requestCode != locationRequestCode) return
-        pendingLocation?.let { (origin, callback) ->
+        locationSlot.complete()?.let { (origin, callback) ->
             // The user may have navigated away while Android displayed the
             // permission prompt. Never grant location to a different page.
             callback.invoke(
@@ -831,7 +837,6 @@ class MainActivity : Activity() {
                 false
             )
         }
-        pendingLocation = null
     }
 
     override fun onResume() {
@@ -861,10 +866,8 @@ class MainActivity : Activity() {
         privateFileBridge?.close()
         eventReminderBridge?.close()
         dhikrReminderBridge?.close()
-        pendingMicrophone?.deny()
-        pendingMicrophone = null
-        pendingLocation?.let { (origin, callback) -> callback.invoke(origin, false, false) }
-        pendingLocation = null
+        microphoneSlot.cancel()?.deny()
+        locationSlot.cancel()?.let { (origin, callback) -> callback.invoke(origin, false, false) }
         quranMediaBridge?.close()
         webView.destroy()
         super.onDestroy()

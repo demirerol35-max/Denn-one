@@ -170,6 +170,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Reduce simultaneous dependency downloads after Maven Central throttling.
+      max-parallel: 1
       matrix:
         api: [35, 36]
     timeout-minutes: 40
