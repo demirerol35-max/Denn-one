@@ -794,3 +794,29 @@ test('open prayer journal advances the current day at local midnight without car
  await journal.locator('#deen-journal-date').fill('2026-12-13');
  await expect(journal.locator('[data-prayer="isha"]')).toBeChecked();
 });
+
+
+test('fasting timetable uses the actual local prayer schedule and clears it on invalidation',async({page})=>{
+ await openHome(page,{now:'2026-12-13T10:00:00Z'});
+ await page.locator('#deen-bottom-nav button').nth(1).click();
+ const card=page.locator('#deen-fasting-times');
+ await expect(card).toBeVisible();await expect(card).toHaveAttribute('data-available','true');
+ await expect(card.locator('#deen-fasting-fajr')).toHaveText('06:00');
+ await expect(card.locator('#deen-fasting-maghrib')).toHaveText('17:00');
+ await expect(card.locator('#deen-fasting-next')).toContainText('Iftar');
+ await expect(card.locator('#deen-fasting-countdown')).toHaveText(/^06:00:\d{2}$/);
+ await page.evaluate(()=>window.dispatchEvent(new Event('deen-prayer-schedule-cleared')));
+ await expect(card).toHaveAttribute('data-available','false');
+ await expect(card.locator('#deen-fasting-fajr')).toHaveText('—');
+ await expect(card.locator('#deen-fasting-countdown')).toBeEmpty();
+});
+
+test('fasting timetable respects local timezone and switches from Suhoor to Iftar at Fajr',async({page})=>{
+ await openHome(page,{now:'2026-12-13T04:59:58Z'});
+ await page.locator('#deen-bottom-nav button').nth(1).click();
+ const card=page.locator('#deen-fasting-times');
+ await expect(card.locator('#deen-fasting-next')).toContainText('Suhoor');
+ await page.clock.runFor(3000);await expect(card.locator('#deen-fasting-next')).toContainText('Iftar');
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(card.locator('#deen-fasting-title')).toHaveText('مواقيت الصيام');
+});
