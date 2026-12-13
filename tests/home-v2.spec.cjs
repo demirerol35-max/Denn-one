@@ -914,3 +914,17 @@ test('invocation source and audio filters combine with favorites and local downl
  await section.locator('#deen-duas-tools button').click();await expect(source).toHaveValue('all');await expect(media).toHaveValue('all');
  await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(require('../duas-preferences.mjs').DUA_REFS.length);
 });
+
+test('optional prayer wordings reuse exact recordings without changing required lesson navigation',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prayer"]').click());
+ const panel=page.locator('#deen-prayer-learning');await panel.locator(':scope > summary').click();const step=panel.locator('#deen-lesson-step');
+ const {prayerLessonPlan,prayerOptionalFormulas,prayerFormula}=require('../duas-view.mjs');const {matchedRecording}=require('../duas-audio.mjs');
+ for(const id of ['rise','wuduTestimony','bowPardon','bowHoliness','risePraise','prostrationPardon','prostrationSubmission']){const f=prayerFormula(id);expect(matchedRecording(f.audioRef,f.arabic)).toBeTruthy()}
+ await step.selectOption('7');const optional=panel.locator('.deen-prayer-optional');await expect(optional).toBeVisible();await expect(optional.locator('[data-formula-id="wuduTestimony"]')).toBeHidden();
+ await optional.locator('summary').click();const testimony=optional.locator('[data-formula-id="wuduTestimony"]');await testimony.locator('.deen-prayer-audio').click();await expect(testimony.locator('audio')).toHaveAttribute('src',/OD-013\.mp3$/);
+ await optional.locator('summary').click();await expect(panel.locator('audio')).toHaveCount(0);
+ await panel.locator('#deen-lesson-mode').selectOption('prayer');const plan=prayerLessonPlan('prayer','Fajr');
+ for(const lesson of ['ruku','rise','sujud']){await step.selectOption(String(plan.findIndex(x=>x.id===lesson)));await expect(optional).toBeVisible();await optional.locator('summary').click();await expect(optional.locator('.deen-prayer-formula')).toHaveCount(prayerOptionalFormulas('prayer',lesson).length);await expect(optional.locator('.deen-prayer-audio')).toHaveCount(prayerOptionalFormulas('prayer',lesson).length);}
+ await step.selectOption(String(plan.findIndex(x=>x.id==='rise')));const rise=panel.locator('[data-formula-id="rise"]');await rise.locator('.deen-prayer-audio').click();await expect(rise.locator('audio')).toHaveAttribute('src',/OD-038\.mp3$/);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(panel.locator('audio')).toHaveCount(0);await expect(optional.locator('summary')).toHaveText('أذكار أخرى مستحبة');
+});
