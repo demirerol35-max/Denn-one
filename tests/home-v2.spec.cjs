@@ -719,3 +719,25 @@ test('four school comparison and family quiz work in five-language prayer area w
 
 
 test('prayer diagrams replay on demand and existing audio downloads share the invocation cache',async({page})=>{await openHome(page);await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>document.querySelector('[data-tab="prayer"]').click());const panel=page.locator('#deen-prayer-learning');await panel.locator('summary').click();await panel.locator('#deen-lesson-mode').selectOption('prayer');await panel.locator('#deen-lesson-next').click();const pose=panel.locator('.deen-articulated-pose');await expect(pose).toHaveAttribute('data-pose','takbir');await expect(pose).toHaveAttribute('data-motion','idle');await panel.locator('.deen-lesson-motion').click();await expect(pose).toHaveAttribute('data-motion','idle');await page.emulateMedia({reducedMotion:'no-preference'});await panel.locator('.deen-lesson-motion').click();await expect(pose).toHaveAttribute('data-motion','playing');await page.clock.runFor(1200);await expect(pose).toHaveAttribute('data-motion','idle');const formula=panel.locator('[data-formula-id="takbir"]');const url='https://audio.opendua.org/hisn/v0.0.3/OD-241.mp3';await page.route(url,r=>r.fulfill({status:200,contentType:'audio/mpeg',headers:{'access-control-allow-origin':'*'},body:Buffer.from([73,68,51,3,0,0,0,0,0,0])}));await formula.locator('.deen-prayer-audio').click();const download=formula.locator('.deen-prayer-download');await expect(download).toBeEnabled();await download.click();await expect(download).toHaveText('Supprimer le téléchargement');await expect(formula.locator('audio')).toHaveAttribute('src',/^blob:/);await panel.locator('#deen-lesson-next').click();await expect(panel.locator('audio')).toHaveCount(0);await expect(panel.locator('[data-quran-ref="1:1"]')).toBeVisible();await expect(panel.locator('[data-quran-ref="112:1"]')).toBeVisible();await panel.locator('#deen-lesson-prev').click();await formula.locator('.deen-prayer-audio').click();await expect(download).toHaveText('Supprimer le téléchargement');await download.click();await expect(download).toHaveText('Télécharger pour écouter hors connexion');await expect(formula.locator('audio')).toHaveAttribute('src',url);});
+
+
+test('visual theme and home background gallery preserves the approved layout and saves only committed backgrounds',async({page})=>{
+ await openHome(page);
+ const gallery=page.locator('#deen-background-gallery');
+ // Settings may be reachable through the drawer or profile; reveal its containing section for a focused control test.
+ await gallery.evaluate(el=>{const section=el.closest('section');if(section)section.hidden=false;el.open=true});
+ await expect(gallery.locator('[data-theme-choice]')).toHaveCount(5);
+ await expect(gallery.locator('[data-background-choice]')).toHaveCount(10);
+ const choose=async mode=>gallery.locator('[data-background-choice="'+mode+'"]').click({force:true});
+ const home=page.locator('#home');
+ await expect(home).toHaveAttribute('data-background-mode','theme');
+ await choose('arches');await expect(gallery.locator('[data-background-choice="arches"]')).toHaveAttribute('aria-pressed','true');
+ await expect(home).toHaveAttribute('data-background-mode','theme');
+ await gallery.locator('#deen-background-save').click({force:true});await expect(home).toHaveAttribute('data-background-mode','arches');
+ await choose('ruby');await gallery.locator('#deen-background-cancel').click({force:true});await expect(gallery.locator('[data-background-choice="arches"]')).toHaveAttribute('aria-pressed','true');
+ await gallery.locator('[data-theme-choice="dark"]').click({force:true});await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await expect(home).toHaveAttribute('data-background-mode','arches');
+ await page.reload();await expect(home).toHaveAttribute('data-background-mode','arches');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await expect(page.locator('#home-prayer-times .prayer-item')).toHaveCount(5);
+});
