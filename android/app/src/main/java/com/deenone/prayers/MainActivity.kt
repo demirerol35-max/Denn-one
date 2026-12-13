@@ -245,6 +245,13 @@ class MainActivity : Activity() {
                             true
                         }
                     }
+                    "widgetHijriOffset" -> {
+                        val offset = WidgetHijri.validOffset(request.opt("offset"))
+                        if (offset == null) false else {
+                            if (WidgetHijri.storeOffset(this, offset)) PrayerWidget.refresh(this)
+                            true
+                        }
+                    }
                     "schedule" -> {
                         val payload = request.optJSONObject("payload")?.toString()
                         payload != null && PrayerScheduleCoordinator.update(this, payload)

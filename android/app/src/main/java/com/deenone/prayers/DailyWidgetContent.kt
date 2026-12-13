@@ -97,9 +97,10 @@ object DailyWidgetViews {
             }
             else->{
                 title=R.string.widget_daily_hijri
-                body=runCatching { WidgetHijri.format(date,lang) }.getOrDefault("—")
+                val offset=WidgetHijri.offset(context)
+                body=runCatching { WidgetHijri.format(date,lang,offset) }.getOrDefault("—")
                 subtitle=dateLabel
-                detail=localized.getString(R.string.widget_daily_hijri_note)
+                detail=localized.getString(R.string.widget_daily_hijri_note)+(if(offset==0) "" else " · "+(if(offset>0) "+" else "−")+kotlin.math.abs(offset))
                 size=if(w<180||h<125)18f else 23f
             }
         }

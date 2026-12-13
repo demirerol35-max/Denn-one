@@ -186,3 +186,19 @@ test('blocked native permission is shown as blocked and sound testing is disable
   await expect(page.locator('#deen-android-reminders-test')).toBeDisabled();
   await expect(page.locator('#deen-android-reminders-sound')).toBeEnabled();
 });
+
+
+test('Android widgets receive the existing Hijri offset on startup, changes and resume', async ({page}) => {
+  await setup(page);
+  await page.addInitScript(()=>localStorage.setItem('deen-hijri-offset','-2'));
+  await page.goto(url);
+  const offsets=()=>page.evaluate(()=>window.nativeMessages.filter(m=>m.type==='widgetHijriOffset').map(m=>m.offset));
+  await expect.poll(async()=>(await offsets()).at(-1)).toBe(-2);
+  await page.evaluate(()=>{const s=document.getElementById('deen-hijri-offset');s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}));});
+  await expect.poll(async()=>(await offsets()).at(-1)).toBe(2);
+  await page.evaluate(()=>{localStorage.setItem('deen-hijri-offset','1');window.dispatchEvent(new Event('pageshow'));});
+  await expect.poll(async()=>(await offsets()).at(-1)).toBe(1);
+  await page.evaluate(()=>{localStorage.setItem('deen-hijri-offset','99');window.dispatchEvent(new Event('deen-hijri-offset-changed'));});
+  await expect.poll(async()=>(await offsets()).at(-1)).toBe(0);
+  expect((await offsets()).every(x=>Number.isInteger(x)&&Math.abs(x)<=2)).toBe(true);
+});

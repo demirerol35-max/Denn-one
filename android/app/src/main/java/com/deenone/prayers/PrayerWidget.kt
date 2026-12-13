@@ -168,7 +168,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 views.setTextViewText(R.id.widget_qibla, location?.qibla?.let { qibla + " · " + kotlin.math.round(it).toInt().mod(360) + "°" } ?: "$qibla · —")
                 val hijri = runCatching {
                     val zone = location?.timezone?.let { java.time.ZoneId.of(it) } ?: java.time.ZoneId.systemDefault()
-                    WidgetHijri.format(java.time.LocalDate.now(zone), language)
+                    WidgetHijri.format(java.time.LocalDate.now(zone), language, WidgetHijri.offset(context))
                 }.getOrNull()
                 views.setTextViewText(R.id.widget_hijri, hijri ?: "—")
                 views.setString(R.id.widget_clock, "setTimeZone", location?.timezone ?: java.time.ZoneId.systemDefault().id)

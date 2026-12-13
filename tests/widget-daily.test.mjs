@@ -35,3 +35,19 @@ test('only non-personal daily content opts in to optional keyguard hosting',()=>
  for(const name of ['prayer_widget','prayer_widget_horizontal','prayer_widget_next','prayer_widget_royal'])assert.ok(read('res/xml/'+name+'.xml').includes('widgetCategory="home_screen"'));
  const manifest=read('AndroidManifest.xml');assert.ok(!manifest.includes('showWhenLocked'));assert.ok(!manifest.includes('SYSTEM_ALERT_WINDOW'));assert.ok(!manifest.includes('DISABLE_KEYGUARD'));
 });
+
+
+test('Hijri offset stays inside trusted native bridge and only affects the calendar renderers',()=>{
+ const base=new URL('../android/app/src/main/java/com/deenone/prayers/',import.meta.url),read=p=>fs.readFileSync(new URL(p,base),'utf8');
+ const activity=read('MainActivity.kt'),hijri=read('WidgetHijri.kt'),prayer=read('PrayerWidget.kt'),daily=read('DailyWidgetContent.kt');
+ const start=activity.indexOf('"widgetHijriOffset" ->'),end=activity.indexOf('"schedule" ->',start);
+ assert.ok(start>activity.indexOf('if (!isTrustedPrayerPage()) return@addWebMessageListener'));
+ const handler=activity.slice(start,end);
+ assert.ok(handler.includes('WidgetHijri.validOffset(request.opt("offset"))'));
+ assert.ok(handler.includes('if (WidgetHijri.storeOffset(this, offset)) PrayerWidget.refresh(this)'));
+ assert.doesNotMatch(handler,/PrayerScheduleCoordinator|PrayerAlarms|requestPermissions/);
+ assert.ok(hijri.includes('value as? Int'));assert.ok(hijri.includes('it in -2..2'));
+ assert.ok(prayer.includes('WidgetHijri.format(java.time.LocalDate.now(zone), language, WidgetHijri.offset(context))'));
+ assert.ok(daily.includes('WidgetHijri.format(date,lang,offset)'));
+ assert.ok(daily.includes('val date=LocalDate.now()'));
+});

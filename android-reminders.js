@@ -43,8 +43,14 @@
  const words=()=>soundWords[lang()]||soundWords.fr;
  const send=type=>bridge.postMessage(JSON.stringify({type}));
  const syncLanguage=()=>bridge.postMessage(JSON.stringify({type:'notificationLanguage',language:lang()}));
+ // The web calendar is the source of truth; do not overwrite native settings if storage is unavailable.
+ const syncHijriOffset=()=>{
+  let offset;
+  try{const value=Number(localStorage.getItem('deen-hijri-offset')||0);offset=Number.isInteger(value)&&Math.abs(value)<=2?value:0}catch{return}
+  try{bridge.postMessage(JSON.stringify({type:'widgetHijriOffset',offset}))}catch{}
+ };
  const refresh=()=>send('status');
- syncLanguage();
+ syncLanguage();syncHijriOffset();
  const toggles=[toggle],views=[];
  function addControls(container,suffix){
   const note=document.createElement('p'),sound=document.createElement('p'),result=document.createElement('p');
@@ -125,8 +131,10 @@
  document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(()=>{syncLanguage();render()}));
  window.addEventListener('deen-language-changed',syncLanguage);
  window.addEventListener('deen-adhan-preferences-saved',()=>{render();refresh()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
- window.addEventListener('focus',refresh);
- window.addEventListener('pageshow',refresh);
+ window.addEventListener('deen-hijri-offset-changed',syncHijriOffset);
+ const refreshOnReturn=()=>{syncHijriOffset();refresh()};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshOnReturn()});
+ window.addEventListener('focus',refreshOnReturn);
+ window.addEventListener('pageshow',refreshOnReturn);
  render();refresh();
 })();
