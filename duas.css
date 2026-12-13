@@ -39,3 +39,7 @@
 .deen-allah-names-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .deen-allah-name{border:1px solid #b89a56;border-radius:12px;padding:12px;min-width:0;text-align:center;overflow-wrap:anywhere;background:linear-gradient(140deg,#28745812,#b89a5612)}
 .deen-allah-name h3{font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.6;margin:4px 0;color:inherit}.deen-allah-name-latin{font-weight:700}.deen-allah-name a,.deen-allah-names>a{display:inline-block;padding-block:10px;color:inherit;text-decoration:underline}
+
+/* Qudsi study cards: separate from Quran, duas and dhikr counts. */
+.deen-qudsi-hadiths select{min-height:44px;width:100%;border:1px solid #b89a56;border-radius:9px;padding:8px;font:inherit;color:inherit;background:var(--deen-dialog-bg)}
+.deen-qudsi-grid{display:grid;gap:12px}.deen-qudsi-card{min-width:0;border:1px solid #b89a56;border-inline-start:4px solid #287458;border-radius:12px;padding:14px;overflow-wrap:anywhere;background:linear-gradient(140deg,#28745812,#b89a5612)}.deen-qudsi-card h3{margin-block:8px;font-size:1.13rem}.deen-qudsi-card p{line-height:1.65}.deen-qudsi-card a{display:inline-block;padding-block:12px;color:inherit;text-decoration:underline}

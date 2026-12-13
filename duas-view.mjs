@@ -1699,6 +1699,930 @@ export function mountAllahNames(section){
  input.addEventListener('input',render);new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
 }
 
+
+// Original study summaries of the traditional collection; never presented as verbatim divine speech.
+export const QUDSI_HADITHS=Object.freeze([
+ {
+  "id": 1,
+  "topic": "mercy",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; al-Bukhari; an-Nasa’i; Ibn Majah",
+  "title": {
+   "fr": "La miséricorde divine",
+   "en": "Divine mercy",
+   "tr": "İlahi rahmet",
+   "de": "Göttliche Barmherzigkeit",
+   "ar": "الرحمة الإلهية"
+  },
+  "summary": {
+   "fr": "Dès la création, Allah a établi la primauté de Sa miséricorde sur Sa colère.",
+   "en": "At creation, Allah established the precedence of His mercy over His wrath.",
+   "tr": "Allah yaratılışta rahmetinin gazabına üstün geldiğini bildirmiştir.",
+   "de": "Bei der Schöpfung bestimmte Allah den Vorrang Seiner Barmherzigkeit vor Seinem Zorn.",
+   "ar": "بيّن الحديث سبق رحمة الله وغلبتها على غضبه منذ الخلق."
+  },
+  "ref": "qudsi40:1",
+  "format": "summary"
+ },
+ {
+  "id": 2,
+  "topic": "faith",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; an-Nasa’i",
+  "title": {
+   "fr": "La résurrection et l’unicité",
+   "en": "Resurrection and oneness",
+   "tr": "Diriliş ve tevhid",
+   "de": "Auferstehung und Einzigkeit",
+   "ar": "البعث والتوحيد"
+  },
+  "summary": {
+   "fr": "Nier la résurrection ou attribuer une descendance à Allah contredit Sa puissance et Son unicité absolues.",
+   "en": "Denying resurrection or attributing offspring to Allah contradicts His absolute power and oneness.",
+   "tr": "Dirilişi inkâr etmek veya Allah’a çocuk isnat etmek O’nun mutlak kudretine ve birliğine aykırıdır.",
+   "de": "Die Auferstehung zu leugnen oder Allah Nachkommen zuzuschreiben widerspricht Seiner absoluten Macht und Einzigkeit.",
+   "ar": "إنكار البعث ونسبة الولد إلى الله يناقضان كمال قدرته وتوحيده."
+  },
+  "ref": "qudsi40:2",
+  "format": "summary"
+ },
+ {
+  "id": 3,
+  "topic": "faith",
+  "narrator": "Zayd ibn Khalid al-Juhani",
+  "collections": "Al-Bukhari; Malik; an-Nasa’i",
+  "title": {
+   "fr": "Reconnaissance pour la pluie",
+   "en": "Gratitude for rain",
+   "tr": "Yağmur nimetine şükür",
+   "de": "Dankbarkeit für den Regen",
+   "ar": "شكر نعمة المطر"
+  },
+  "summary": {
+   "fr": "Après la pluie, le croyant reconnaît la grâce d’Allah plutôt que d’attribuer aux astres un pouvoir divin.",
+   "en": "After rainfall, believers acknowledge Allah’s grace rather than attributing divine power to stars.",
+   "tr": "Mümin yağmurdan sonra nimeti Allah’tan bilir, yıldızlara ilahi güç atfetmez.",
+   "de": "Nach dem Regen erkennt der Gläubige Allahs Gnade an, statt den Sternen göttliche Macht zuzuschreiben.",
+   "ar": "ينسب المؤمن نعمة المطر إلى فضل الله ولا يجعل للكواكب تصرفا إلهيا."
+  },
+  "ref": "qudsi40:3",
+  "format": "summary"
+ },
+ {
+  "id": 4,
+  "topic": "faith",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; Muslim",
+  "title": {
+   "fr": "Ne pas maudire le temps",
+   "en": "Do not curse time",
+   "tr": "Zamana sövmemek",
+   "de": "Die Zeit nicht verfluchen",
+   "ar": "النهي عن سب الدهر"
+  },
+  "summary": {
+   "fr": "Les jours et les nuits sont soumis à Allah ; maudire le temps à cause des malheurs revient à méconnaître Celui qui gouverne les événements.",
+   "en": "Days and nights are subject to Allah; cursing time over misfortune overlooks the One who governs events.",
+   "tr": "Gece ve gündüz Allah’ın yönetimindedir; musibetlerden dolayı zamana sövmek olayları yöneteni göz ardı eder.",
+   "de": "Tag und Nacht unterstehen Allah; die Zeit wegen Unglücks zu verfluchen verkennt den Lenker der Ereignisse.",
+   "ar": "الليل والنهار تحت تدبير الله، فلا يسب الدهر بسبب المصائب."
+  },
+  "ref": "qudsi40:4",
+  "format": "summary"
+ },
+ {
+  "id": 5,
+  "topic": "sincerity",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; Ibn Majah",
+  "title": {
+   "fr": "La sincérité exclusive",
+   "en": "Exclusive sincerity",
+   "tr": "İhlâs",
+   "de": "Aufrichtige Hingabe",
+   "ar": "الإخلاص"
+  },
+  "summary": {
+   "fr": "L’adoration ne doit pas rechercher un associé à Allah dans son intention ; une œuvre faite ainsi est rejetée.",
+   "en": "Worship must not direct its intention to a partner alongside Allah; such a deed is rejected.",
+   "tr": "İbadetin niyetinde Allah’a ortak koşulmamalıdır; böyle yapılan amel reddedilir.",
+   "de": "Anbetung darf in ihrer Absicht keinen Teilhaber neben Allah suchen; ein solches Werk wird verworfen.",
+   "ar": "لا يجعل العابد مع الله شريكا في قصده، فالعمل المشوب بالشرك مردود."
+  },
+  "ref": "qudsi40:5",
+  "format": "summary"
+ },
+ {
+  "id": 6,
+  "topic": "sincerity",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; at-Tirmidhi; an-Nasa’i",
+  "title": {
+   "fr": "Les intentions mises à nu",
+   "en": "Intentions exposed",
+   "tr": "Niyetlerin ortaya çıkması",
+   "de": "Offengelegte Absichten",
+   "ar": "انكشاف النيات"
+  },
+  "summary": {
+   "fr": "Le récit de trois personnes jugées rappelle que le savoir, la générosité et le courage perdent leur valeur spirituelle lorsqu’ils visent la réputation.",
+   "en": "The account of three people judged warns that knowledge, generosity and courage lose spiritual worth when pursued for reputation.",
+   "tr": "Yargılanan üç kişinin kıssası, ilim, cömertlik ve cesaretin şöhret amacıyla manevi değerini yitirdiğini hatırlatır.",
+   "de": "Der Bericht über drei Gerichtete warnt vor Wissen, Großzügigkeit und Mut um des Ansehens willen.",
+   "ar": "تذكر قصة الثلاثة بأن العلم والإنفاق والشجاعة تفقد ثمرتها الأخروية إذا قصد بها السمعة."
+  },
+  "ref": "qudsi40:6",
+  "format": "summary"
+ },
+ {
+  "id": 7,
+  "topic": "worship",
+  "narrator": "Uqba ibn Amir",
+  "collections": "An-Nasa’i",
+  "title": {
+   "fr": "La prière loin des regards",
+   "en": "Prayer away from others",
+   "tr": "Gözlerden uzak namaz",
+   "de": "Gebet fern von Blicken",
+   "ar": "الصلاة بعيدا عن الأنظار"
+  },
+  "summary": {
+   "fr": "Un berger prie et lance l’appel à la prière en solitude, par crainte révérencielle d’Allah ; le récit souligne la valeur de cette sincérité.",
+   "en": "A shepherd calls to prayer and prays in solitude out of reverence for Allah; the account emphasizes sincere worship.",
+   "tr": "Bir çoban yalnızken Allah korkusuyla ezan okuyup namaz kılar; kıssa samimi ibadetin değerini gösterir.",
+   "de": "Ein Hirte ruft allein zum Gebet und betet aus Ehrfurcht vor Allah; der Bericht betont Aufrichtigkeit.",
+   "ar": "راع يؤذن ويصلي وحده خشية لله، وفي الحديث بيان فضل الإخلاص."
+  },
+  "ref": "qudsi40:7",
+  "format": "summary"
+ },
+ {
+  "id": 8,
+  "topic": "worship",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; Malik; at-Tirmidhi; Abu Dawud; an-Nasa’i; Ibn Majah",
+  "title": {
+   "fr": "Le dialogue de la Fatiha",
+   "en": "The dialogue of Al-Fatiha",
+   "tr": "Fâtiha’nın anlamı",
+   "de": "Der Dialog der Fatiha",
+   "ar": "مناجاة الفاتحة"
+  },
+  "summary": {
+   "fr": "Le hadith présente la Fatiha comme un échange entre le Seigneur et Son serviteur, de la louange à la demande de guidance.",
+   "en": "The hadith presents Al-Fatiha as an exchange between the Lord and His servant, from praise to seeking guidance.",
+   "tr": "Hadis Fâtiha’yı hamdden hidayet isteğine uzanan Rab ile kul arasındaki münacat olarak anlatır.",
+   "de": "Der Hadith beschreibt die Fatiha als Zwiesprache zwischen Herrn und Diener, vom Lob bis zur Bitte um Rechtleitung.",
+   "ar": "يبيّن الحديث ما في الفاتحة من مناجاة بين العبد وربه من الثناء إلى طلب الهداية."
+  },
+  "ref": "qudsi40:8",
+  "format": "summary"
+ },
+ {
+  "id": 9,
+  "topic": "worship",
+  "narrator": "Abu Hurayra",
+  "collections": "At-Tirmidhi; Abu Dawud; an-Nasa’i; Ibn Majah; Ahmad",
+  "title": {
+   "fr": "Le compte de la prière",
+   "en": "Accountability for prayer",
+   "tr": "Namazın hesabı",
+   "de": "Rechenschaft über das Gebet",
+   "ar": "حساب الصلاة"
+  },
+  "summary": {
+   "fr": "La prière occupe la première place dans le bilan des actes ; les prières volontaires peuvent compléter les manques des obligations.",
+   "en": "Prayer comes first in the reckoning of deeds; voluntary prayers may make up deficiencies in obligatory worship.",
+   "tr": "Amellerin hesabında namaz ilk sıradadır; nafile namazlar farzlardaki eksikleri tamamlayabilir.",
+   "de": "Das Gebet steht zuerst bei der Abrechnung; freiwillige Gebete können Mängel der Pflichtgebete ergänzen.",
+   "ar": "الصلاة أول ما يحاسب عليه العبد من عمله، وتكمل النوافل ما نقص من الفريضة."
+  },
+  "ref": "qudsi40:9",
+  "format": "summary"
+ },
+ {
+  "id": 10,
+  "topic": "worship",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; Muslim; Malik; at-Tirmidhi; an-Nasa’i; Ibn Majah",
+  "title": {
+   "fr": "La récompense du jeûne",
+   "en": "The reward of fasting",
+   "tr": "Orucun mükâfatı",
+   "de": "Der Lohn des Fastens",
+   "ar": "جزاء الصيام"
+  },
+  "summary": {
+   "fr": "Le jeûne pratiqué pour Allah reçoit une récompense particulière ; il protège et procure une joie ici-bas et dans l’au-delà.",
+   "en": "Fasting for Allah carries a special reward; it protects and brings joy in this life and the next.",
+   "tr": "Allah için tutulan orucun özel mükâfatı vardır; korur, dünyada ve ahirette sevinç verir.",
+   "de": "Fasten für Allah hat besonderen Lohn; es schützt und schenkt Freude im Diesseits und Jenseits.",
+   "ar": "للصيام لله جزاء خاص، وهو وقاية وسبب فرح في الدنيا والآخرة."
+  },
+  "ref": "qudsi40:10",
+  "format": "summary"
+ },
+ {
+  "id": 11,
+  "topic": "charity",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; Muslim",
+  "title": {
+   "fr": "Donner avec confiance",
+   "en": "Giving with trust",
+   "tr": "Güvenle infak",
+   "de": "Vertrauensvoll geben",
+   "ar": "الإنفاق مع التوكل"
+  },
+  "summary": {
+   "fr": "Le hadith encourage à donner en plaçant sa confiance dans la générosité d’Allah, sans transformer cette promesse en calcul financier.",
+   "en": "The hadith encourages giving with trust in Allah’s generosity, not treating the promise as a financial calculation.",
+   "tr": "Hadis Allah’ın cömertliğine güvenerek infakı teşvik eder; vaat mali bir hesap değildir.",
+   "de": "Der Hadith ermutigt zum Geben im Vertrauen auf Allahs Großzügigkeit, nicht als finanzielle Rechnung.",
+   "ar": "يحث الحديث على الإنفاق ثقة بكرم الله دون تحويل الوعد إلى حساب مالي."
+  },
+  "ref": "qudsi40:11",
+  "format": "summary"
+ },
+ {
+  "id": 12,
+  "topic": "charity",
+  "narrator": "Abu Masud al-Ansari",
+  "collections": "Muslim; al-Bukhari; an-Nasa’i",
+  "title": {
+   "fr": "La clémence envers le débiteur",
+   "en": "Leniency towards debtors",
+   "tr": "Borçluya kolaylık",
+   "de": "Nachsicht gegenüber Schuldnern",
+   "ar": "التجاوز عن المعسر"
+  },
+  "summary": {
+   "fr": "Un homme habitué à faciliter les dettes des personnes en difficulté bénéficie lui-même de la clémence d’Allah.",
+   "en": "A man who regularly eased the burden of struggling debtors receives Allah’s leniency himself.",
+   "tr": "Zor durumdaki borçlulara kolaylık gösteren kişi Allah’ın bağışlamasına mazhar olur.",
+   "de": "Ein Mann, der bedrängten Schuldnern entgegenkam, erfährt selbst Allahs Nachsicht.",
+   "ar": "رجل كان يتجاوز عن المعسرين فجازاه الله بالتجاوز عنه."
+  },
+  "ref": "qudsi40:12",
+  "format": "summary"
+ },
+ {
+  "id": 13,
+  "topic": "charity",
+  "narrator": "Adi ibn Hatim",
+  "collections": "Al-Bukhari",
+  "title": {
+   "fr": "Même un petit bien",
+   "en": "Even a small good deed",
+   "tr": "Küçük iyiliğin değeri",
+   "de": "Auch eine kleine gute Tat",
+   "ar": "فضل اليسير من الخير"
+  },
+  "summary": {
+   "fr": "La responsabilité personnelle devant Allah donne son importance à toute aumône et même à une parole bienveillante.",
+   "en": "Personal accountability before Allah gives value to every act of charity and even a kind word.",
+   "tr": "Allah huzurundaki kişisel sorumluluk, her sadakaya ve güzel söze değer kazandırır.",
+   "de": "Persönliche Verantwortung vor Allah verleiht jeder Spende und auch einem freundlichen Wort Bedeutung.",
+   "ar": "المحاسبة أمام الله تبين قيمة الصدقة ولو يسيرة والكلمة الطيبة."
+  },
+  "ref": "qudsi40:13",
+  "format": "summary"
+ },
+ {
+  "id": 14,
+  "topic": "worship",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; al-Bukhari; at-Tirmidhi; an-Nasa’i",
+  "title": {
+   "fr": "Les assemblées de rappel",
+   "en": "Gatherings of remembrance",
+   "tr": "Zikir meclisleri",
+   "de": "Versammlungen des Gedenkens",
+   "ar": "مجالس الذكر"
+  },
+  "summary": {
+   "fr": "Les anges recherchent les assemblées consacrées au rappel d’Allah ; le récit met en avant la miséricorde accordée à leurs participants.",
+   "en": "Angels seek gatherings devoted to remembering Allah; the account highlights the mercy granted to participants.",
+   "tr": "Melekler Allah’ın zikredildiği meclisleri arar; hadis katılanlara verilen rahmeti anlatır.",
+   "de": "Engel suchen Versammlungen des Allah-Gedenkens; der Bericht hebt die Barmherzigkeit für Teilnehmende hervor.",
+   "ar": "تلتمس الملائكة مجالس ذكر الله، ويبين الحديث فضل الرحمة بأهلها."
+  },
+  "ref": "qudsi40:14",
+  "format": "summary"
+ },
+ {
+  "id": 15,
+  "topic": "mercy",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; Muslim; at-Tirmidhi; Ibn Majah",
+  "title": {
+   "fr": "Espérer en Allah",
+   "en": "Hope in Allah",
+   "tr": "Allah’a hüsnüzan",
+   "de": "Hoffnung auf Allah",
+   "ar": "حسن الظن بالله"
+  },
+  "summary": {
+   "fr": "Le rappel d’Allah et les efforts pour se rapprocher de Lui s’accompagnent de l’espérance en Sa miséricorde.",
+   "en": "Remembering Allah and striving to draw near to Him go together with hope in His mercy.",
+   "tr": "Allah’ı zikretmek ve O’na yaklaşmak için çabalamak rahmetini ummakla birleşir.",
+   "de": "Allahs Gedenken und das Streben nach Seiner Nähe gehen mit Hoffnung auf Seine Barmherzigkeit einher.",
+   "ar": "يجمع الحديث بين حسن الظن بالله وذكره والسعي إلى التقرب إليه."
+  },
+  "ref": "qudsi40:15",
+  "format": "summary"
+ },
+ {
+  "id": 16,
+  "topic": "sincerity",
+  "narrator": "Ibn Abbas",
+  "collections": "Al-Bukhari; Muslim",
+  "title": {
+   "fr": "Le poids des intentions",
+   "en": "The weight of intentions",
+   "tr": "Niyetlerin değeri",
+   "de": "Das Gewicht der Absichten",
+   "ar": "ميزان النيات"
+  },
+  "summary": {
+   "fr": "Allah multiplie la récompense du bien et ne multiplie pas de la même façon les fautes ; le récit distingue intentions et actes.",
+   "en": "Allah multiplies the reward of good without multiplying wrongdoing in the same way; the account distinguishes intentions and actions.",
+   "tr": "Allah iyiliğin sevabını katlar, kötülüğü aynı şekilde katlamaz; hadis niyetle ameli ayırır.",
+   "de": "Allah vervielfacht den Lohn des Guten, nicht aber Verfehlungen in gleicher Weise; Absicht und Tat werden unterschieden.",
+   "ar": "يضاعف الله الحسنات ولا يضاعف السيئات على النحو نفسه، ويفرق الحديث بين الهم والعمل."
+  },
+  "ref": "qudsi40:16",
+  "format": "summary"
+ },
+ {
+  "id": 17,
+  "topic": "justice",
+  "narrator": "Abu Dharr al-Ghifari",
+  "collections": "Muslim; at-Tirmidhi; Ibn Majah",
+  "title": {
+   "fr": "L’interdiction de l’injustice",
+   "en": "The prohibition of oppression",
+   "tr": "Zulmün yasaklanması",
+   "de": "Das Verbot von Unrecht",
+   "ar": "تحريم الظلم"
+  },
+  "summary": {
+   "fr": "Allah interdit l’injustice entre les personnes, invite à Lui demander guidance et pardon, et rappelle que chacun répond de ses actes.",
+   "en": "Allah forbids oppression between people, invites them to seek guidance and forgiveness, and reminds them of accountability.",
+   "tr": "Allah insanlar arasında zulmü yasaklar, hidayet ve af istemeye çağırır, herkesin amelinden sorumlu olduğunu bildirir.",
+   "de": "Allah verbietet Unrecht unter Menschen, lädt zur Bitte um Rechtleitung und Vergebung ein und erinnert an Verantwortung.",
+   "ar": "يحرم الله الظلم بين العباد ويدعوهم إلى طلب الهداية والمغفرة ويذكرهم بالجزاء على أعمالهم."
+  },
+  "ref": "qudsi40:17",
+  "format": "summary"
+ },
+ {
+  "id": 18,
+  "topic": "charity",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim",
+  "title": {
+   "fr": "Visiter et aider les personnes vulnérables",
+   "en": "Visiting and helping vulnerable people",
+   "tr": "Muhtaçları ziyaret ve yardım",
+   "de": "Bedürftige besuchen und helfen",
+   "ar": "عيادة المريض وإغاثة المحتاج"
+  },
+  "summary": {
+   "fr": "Visiter le malade, nourrir l’affamé et donner à boire à l’assoiffé sont des œuvres dont la récompense est auprès d’Allah.",
+   "en": "Visiting the sick, feeding the hungry and giving drink to the thirsty are deeds whose reward is with Allah.",
+   "tr": "Hastayı ziyaret etmek, aç olanı doyurmak ve susayana su vermek Allah katında karşılığı olan amellerdir.",
+   "de": "Kranke besuchen, Hungrige speisen und Durstigen zu trinken geben sind Taten, deren Lohn bei Allah liegt.",
+   "ar": "عيادة المريض وإطعام الجائع وسقي العطشان أعمال يجد العبد أجرها عند الله."
+  },
+  "ref": "qudsi40:18",
+  "format": "summary"
+ },
+ {
+  "id": 19,
+  "topic": "justice",
+  "narrator": "Abu Hurayra",
+  "collections": "Abu Dawud; Ibn Majah; Ahmad; variant in Muslim",
+  "title": {
+   "fr": "Se préserver de l’orgueil",
+   "en": "Guarding against arrogance",
+   "tr": "Kibirden korunmak",
+   "de": "Sich vor Hochmut schützen",
+   "ar": "التحذير من الكبر"
+  },
+  "summary": {
+   "fr": "La grandeur absolue appartient à Allah ; le récit met en garde contre l’arrogance humaine.",
+   "en": "Absolute greatness belongs to Allah; the account warns against human arrogance.",
+   "tr": "Mutlak büyüklük Allah’a aittir; hadis insanın kibirlenmesine karşı uyarır.",
+   "de": "Absolute Größe gebührt Allah; der Bericht warnt vor menschlichem Hochmut.",
+   "ar": "الكبرياء والعظمة المطلقة لله، وفي الحديث تحذير من كبر الإنسان."
+  },
+  "ref": "qudsi40:19",
+  "format": "summary"
+ },
+ {
+  "id": 20,
+  "topic": "justice",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; Malik; Abu Dawud",
+  "title": {
+   "fr": "La réconciliation",
+   "en": "Reconciliation",
+   "tr": "Barışmak",
+   "de": "Versöhnung",
+   "ar": "الإصلاح بين المتخاصمين"
+  },
+  "summary": {
+   "fr": "Le récit du pardon accordé le lundi et le jeudi avertit que l’hostilité entre personnes peut en retarder le bénéfice jusqu’à leur réconciliation.",
+   "en": "The account of forgiveness on Mondays and Thursdays warns that hostility can delay its benefit until reconciliation.",
+   "tr": "Pazartesi ve perşembe bağışlanmasına dair hadis, düşmanlığın barışıncaya kadar bundan yararlanmayı geciktirebileceğini bildirir.",
+   "de": "Der Bericht über Vergebung am Montag und Donnerstag warnt, dass Feindschaft den Nutzen bis zur Versöhnung verzögern kann.",
+   "ar": "يذكر الحديث المغفرة يومي الاثنين والخميس ويحذر من الشحناء التي تؤخرها حتى الإصلاح."
+  },
+  "ref": "qudsi40:20",
+  "format": "summary"
+ },
+ {
+  "id": 21,
+  "topic": "justice",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; Ibn Majah; Ahmad",
+  "title": {
+   "fr": "Les droits des personnes",
+   "en": "People’s rights",
+   "tr": "Kul hakları",
+   "de": "Die Rechte der Menschen",
+   "ar": "حقوق العباد"
+  },
+  "summary": {
+   "fr": "Trahir sa parole, asservir une personne libre et priver un travailleur de son salaire sont de graves injustices.",
+   "en": "Breaking a pledged word, enslaving a free person and withholding a worker’s wages are grave wrongs.",
+   "tr": "Verilen sözü bozmak, özgür insanı köleleştirmek ve işçinin ücretini vermemek ağır zulümlerdir.",
+   "de": "Wortbruch, Versklavung eines freien Menschen und Vorenthalten des Arbeitslohns sind schweres Unrecht.",
+   "ar": "الغدر بالعهد واسترقاق الحر ومنع الأجير أجره من عظائم الظلم."
+  },
+  "ref": "qudsi40:21",
+  "format": "summary"
+ },
+ {
+  "id": 22,
+  "topic": "justice",
+  "narrator": "Abu Said al-Khudri",
+  "collections": "Ibn Majah",
+  "title": {
+   "fr": "Le courage moral",
+   "en": "Moral courage",
+   "tr": "Ahlaki cesaret",
+   "de": "Moralischer Mut",
+   "ar": "الشجاعة في قول الحق"
+  },
+  "summary": {
+   "fr": "Le récit avertit contre le silence motivé par la seule peur du regard des autres lorsqu’une parole juste est requise.",
+   "en": "The account warns against remaining silent solely out of fear of others when a truthful word is called for.",
+   "tr": "Hadis, doğru söz gerektiğinde yalnız insanların korkusuyla susmaya karşı uyarır.",
+   "de": "Der Bericht warnt davor, allein aus Menschenfurcht zu schweigen, wenn ein wahres Wort gefordert ist.",
+   "ar": "يحذر الحديث من ترك القول الواجب خوفا من الناس."
+  },
+  "ref": "qudsi40:22",
+  "format": "summary"
+ },
+ {
+  "id": 23,
+  "topic": "mercy",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim 2566 (primary reference)",
+  "title": {
+   "fr": "S’aimer pour Allah",
+   "en": "Loving one another for Allah",
+   "tr": "Allah için sevmek",
+   "de": "Einander um Allahs willen lieben",
+   "ar": "المحبة في الله"
+  },
+  "summary": {
+   "fr": "Le hadith évoque la protection accordée au Jour dernier à ceux dont l’affection mutuelle est motivée par Allah.",
+   "en": "The hadith describes protection on the Last Day for those whose mutual affection is for Allah.",
+   "tr": "Hadis, Allah için birbirini sevenlere ahirette verilecek himayeyi anlatır.",
+   "de": "Der Hadith beschreibt Schutz am Jüngsten Tag für Menschen, die einander um Allahs willen lieben.",
+   "ar": "يبين الحديث فضل المتحابين في الله وما لهم من الظل يوم القيامة."
+  },
+  "ref": "qudsi40:23",
+  "format": "summary"
+ },
+ {
+  "id": 24,
+  "topic": "mercy",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; al-Bukhari; Malik; at-Tirmidhi",
+  "title": {
+   "fr": "L’amour d’Allah",
+   "en": "Allah’s love",
+   "tr": "Allah’ın sevgisi",
+   "de": "Allahs Liebe",
+   "ar": "محبة الله"
+  },
+  "summary": {
+   "fr": "Le récit rapporte que l’amour d’Allah pour un serviteur est annoncé à Jibril et aux habitants du ciel, puis qu’une acceptation lui est accordée sur terre.",
+   "en": "The account describes Allah’s love for a servant being announced to Gabriel and the inhabitants of heaven, followed by acceptance on earth.",
+   "tr": "Allah’ın bir kulunu sevmesinin Cebrail’e ve gök ehline bildirildiği, ardından yeryüzünde kabul nasip olduğu anlatılır.",
+   "de": "Allahs Liebe zu einem Diener wird Gabriel und den Himmelsbewohnern bekanntgegeben; danach wird ihm Annahme auf Erden gewährt.",
+   "ar": "يذكر الحديث إخبار جبريل وأهل السماء بمحبة الله لعبد ثم وضع القبول له في الأرض."
+  },
+  "ref": "qudsi40:24",
+  "format": "summary"
+ },
+ {
+  "id": 25,
+  "topic": "worship",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari",
+  "title": {
+   "fr": "Les obligations puis les œuvres volontaires",
+   "en": "Duties then voluntary deeds",
+   "tr": "Farzlar ve nafileler",
+   "de": "Pflichten und freiwillige Werke",
+   "ar": "الفرائض ثم النوافل"
+  },
+  "summary": {
+   "fr": "Le rapprochement d’Allah commence par les obligations, puis se poursuit par les œuvres volontaires ; le récit évoque l’amour et la protection divins.",
+   "en": "Drawing near to Allah begins with duties and continues through voluntary deeds; the account describes divine love and protection.",
+   "tr": "Allah’a yakınlaşma farzlarla başlar, nafilelerle sürer; hadis ilahi sevgi ve himayeyi anlatır.",
+   "de": "Die Annäherung an Allah beginnt mit Pflichten und setzt sich mit freiwilligen Werken fort; der Bericht nennt göttliche Liebe und Schutz.",
+   "ar": "يبدأ التقرب إلى الله بالفرائض ثم النوافل، ويبين الحديث فضل المحبة والحفظ."
+  },
+  "ref": "qudsi40:25",
+  "format": "summary"
+ },
+ {
+  "id": 26,
+  "topic": "sincerity",
+  "narrator": "Abu Umama",
+  "collections": "At-Tirmidhi; Ahmad; Ibn Majah",
+  "title": {
+   "fr": "La foi dans la discrétion",
+   "en": "Faith in modest circumstances",
+   "tr": "Gösterişsiz iman",
+   "de": "Glaube in Bescheidenheit",
+   "ar": "الإيمان في الخفاء"
+  },
+  "summary": {
+   "fr": "Le récit valorise la prière, la sincérité loin des regards et la patience lorsque les moyens de subsistance sont modestes.",
+   "en": "The account values prayer, sincerity away from public attention and patience with modest means.",
+   "tr": "Hadis namazı, gizli ihlâsı ve sınırlı rızka sabretmeyi över.",
+   "de": "Der Bericht würdigt Gebet, Aufrichtigkeit fern der Öffentlichkeit und Geduld bei bescheidenen Mitteln.",
+   "ar": "يبرز الحديث فضل الصلاة والإخلاص في السر والصبر على الكفاف."
+  },
+  "ref": "qudsi40:26",
+  "format": "summary"
+ },
+ {
+  "id": 27,
+  "topic": "hereafter",
+  "narrator": "Masruq / Abdullah ibn Masud",
+  "collections": "Muslim; at-Tirmidhi; an-Nasa’i; Ibn Majah",
+  "title": {
+   "fr": "La vie après la mort",
+   "en": "Life after death",
+   "tr": "Ölümden sonraki hayat",
+   "de": "Das Leben nach dem Tod",
+   "ar": "حياة الشهداء في البرزخ"
+  },
+  "summary": {
+   "fr": "En commentant le verset 3:169, le récit décrit la récompense des martyrs dans l’au-delà. Il ne prescrit aucune action violente.",
+   "en": "Explaining verse 3:169, the account describes the reward of martyrs in the hereafter. It does not prescribe violence.",
+   "tr": "3:169 ayetini açıklayan hadis şehitlerin ahiretteki nimetini anlatır; şiddet emri vermez.",
+   "de": "Zur Erklärung von Vers 3:169 beschreibt der Bericht den Lohn der Märtyrer im Jenseits; er schreibt keine Gewalt vor.",
+   "ar": "يفسر الحديث الآية 3:169 بذكر نعيم الشهداء بعد الموت، وليس فيه أمر بفعل العنف."
+  },
+  "ref": "qudsi40:27",
+  "format": "summary"
+ },
+ {
+  "id": 28,
+  "topic": "hereafter",
+  "narrator": "Jundub ibn Abdullah",
+  "collections": "Al-Bukhari",
+  "title": {
+   "fr": "Préserver la vie",
+   "en": "Preserving life",
+   "tr": "Hayatı korumak",
+   "de": "Das Leben bewahren",
+   "ar": "حفظ النفس"
+  },
+  "summary": {
+   "fr": "Le récit d’un homme accablé par sa souffrance rappelle la gravité de l’atteinte à sa propre vie. Il ne permet pas de juger le destin d’une personne particulière.",
+   "en": "The account of a man overwhelmed by suffering warns of the gravity of taking one’s own life. It does not authorize judgment of any individual’s fate.",
+   "tr": "Acısına dayanamayan bir kişinin kıssası cana kıymanın ağırlığını hatırlatır; herhangi bir kişinin sonu hakkında hüküm verdirmez.",
+   "de": "Der Bericht über einen von Leid überwältigten Mann erinnert an die Schwere der Selbsttötung; er erlaubt kein Urteil über das Schicksal einzelner Menschen.",
+   "ar": "تذكر القصة بحرمة الاعتداء على النفس، ولا تسوغ الحكم على مصير شخص بعينه."
+  },
+  "ref": "qudsi40:28",
+  "format": "summary"
+ },
+ {
+  "id": 29,
+  "topic": "mercy",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari",
+  "title": {
+   "fr": "La patience dans le deuil",
+   "en": "Patience in bereavement",
+   "tr": "Kayıp karşısında sabır",
+   "de": "Geduld in der Trauer",
+   "ar": "الصبر عند الفقد"
+  },
+  "summary": {
+   "fr": "Le récit promet une immense récompense au croyant qui endure la perte d’un être cher en espérant la récompense d’Allah.",
+   "en": "The account promises great reward to a believer who endures the loss of a loved one while hoping for Allah’s reward.",
+   "tr": "Hadis sevdiğini kaybedip Allah’tan ecir umarak sabreden mümine büyük mükâfat bildirir.",
+   "de": "Der Bericht verheißt großen Lohn für gläubige Menschen, die den Verlust eines geliebten Menschen im Vertrauen auf Allahs Lohn ertragen.",
+   "ar": "يبشر الحديث المؤمن الصابر المحتسب عند فقد حبيبه بعظيم الأجر."
+  },
+  "ref": "qudsi40:29",
+  "format": "summary"
+ },
+ {
+  "id": 30,
+  "topic": "hereafter",
+  "narrator": "Abu Hurayra / Aisha",
+  "collections": "Al-Bukhari; Malik",
+  "title": {
+   "fr": "La rencontre avec Allah",
+   "en": "Meeting Allah",
+   "tr": "Allah’a kavuşmak",
+   "de": "Die Begegnung mit Allah",
+   "ar": "لقاء الله"
+  },
+  "summary": {
+   "fr": "Le Prophète distingue la crainte naturelle de mourir de la disposition du croyant lorsqu’il reçoit l’annonce de la miséricorde divine.",
+   "en": "The Prophet distinguishes natural fear of death from the believer’s disposition on receiving glad tidings of divine mercy.",
+   "tr": "Peygamber ölümün doğal korkusuyla mümine rahmet müjdelendiğinde oluşan hali ayırır.",
+   "de": "Der Prophet unterscheidet natürliche Todesfurcht von der Haltung des Gläubigen bei der frohen Botschaft göttlicher Barmherzigkeit.",
+   "ar": "يفرق النبي بين كراهية الموت الطبيعية وحال المؤمن حين يبشر برحمة الله."
+  },
+  "ref": "qudsi40:30",
+  "format": "summary"
+ },
+ {
+  "id": 31,
+  "topic": "mercy",
+  "narrator": "Jundub",
+  "collections": "Muslim",
+  "title": {
+   "fr": "Ne pas désespérer autrui",
+   "en": "Do not deny others hope",
+   "tr": "Başkalarını ümitsizliğe düşürmemek",
+   "de": "Anderen Hoffnung nicht absprechen",
+   "ar": "عدم التألي على الله"
+  },
+  "summary": {
+   "fr": "Un homme prétend qu’Allah ne pardonnera jamais à un autre ; le récit montre le danger de s’arroger le jugement divin.",
+   "en": "A man claims Allah will never forgive another; the account shows the danger of presuming to pronounce divine judgment.",
+   "tr": "Bir kişi Allah’ın başkasını asla bağışlamayacağını söyler; hadis ilahi hükme kalkışmanın tehlikesini gösterir.",
+   "de": "Ein Mann behauptet, Allah werde einem anderen niemals vergeben; der Bericht warnt vor der Anmaßung göttlichen Urteils.",
+   "ar": "يزعم رجل أن الله لن يغفر لآخر، وفي الحديث تحذير من التألي على الله."
+  },
+  "ref": "qudsi40:31",
+  "format": "summary"
+ },
+ {
+  "id": 32,
+  "topic": "mercy",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; al-Bukhari; an-Nasa’i; Ibn Majah",
+  "title": {
+   "fr": "La grandeur du pardon",
+   "en": "The vastness of forgiveness",
+   "tr": "Bağışlamanın enginliği",
+   "de": "Die Weite der Vergebung",
+   "ar": "سعة المغفرة"
+  },
+  "summary": {
+   "fr": "Le récit d’un homme qui craignait le jugement d’Allah malgré ses graves fautes illustre l’étendue du pardon divin.",
+   "en": "The account of a man who feared Allah’s judgment despite grave wrongdoing illustrates the vastness of divine forgiveness.",
+   "tr": "Ağır hatalarına rağmen Allah’ın hesabından korkan kişinin kıssası ilahi affın enginliğini gösterir.",
+   "de": "Der Bericht über einen Mann, der trotz schwerer Verfehlungen Allahs Gericht fürchtete, zeigt die Weite göttlicher Vergebung.",
+   "ar": "قصة رجل خشي حساب الله مع كثرة ذنوبه تبين سعة المغفرة."
+  },
+  "ref": "qudsi40:32",
+  "format": "summary"
+ },
+ {
+  "id": 33,
+  "topic": "mercy",
+  "narrator": "Abu Hurayra",
+  "collections": "Muslim; al-Bukhari",
+  "title": {
+   "fr": "Revenir après une faute",
+   "en": "Returning after a sin",
+   "tr": "Günahtan sonra dönmek",
+   "de": "Umkehr nach einer Sünde",
+   "ar": "تجديد التوبة"
+  },
+  "summary": {
+   "fr": "Le récit répète l’accueil du repentir lorsque le serviteur reconnaît sa faute et revient à Allah ; ce n’est pas une permission de pécher volontairement.",
+   "en": "The account repeats the acceptance of repentance when a servant acknowledges wrongdoing and turns back to Allah; it is not permission to sin deliberately.",
+   "tr": "Kul hatasını kabul edip Allah’a döndüğünde tövbenin kabulü anlatılır; bu, bilerek günah işleme izni değildir.",
+   "de": "Der Bericht wiederholt die Annahme der Reue, wenn der Diener seine Schuld erkennt und umkehrt; er erlaubt kein absichtliches Sündigen.",
+   "ar": "يكرر الحديث قبول التوبة عند اعتراف العبد بذنبه ورجوعه إلى الله، وليس إذنا بتعمد المعصية."
+  },
+  "ref": "qudsi40:33",
+  "format": "summary"
+ },
+ {
+  "id": 34,
+  "topic": "mercy",
+  "narrator": "Anas ibn Malik",
+  "collections": "At-Tirmidhi; Ahmad",
+  "title": {
+   "fr": "L’espoir du pardon",
+   "en": "Hope for forgiveness",
+   "tr": "Af ümidi",
+   "de": "Hoffnung auf Vergebung",
+   "ar": "رجاء المغفرة"
+  },
+  "summary": {
+   "fr": "L’invocation, l’espérance, la demande de pardon et l’unicité d’Allah sont au cœur de ce récit sur l’immensité de Sa miséricorde.",
+   "en": "Supplication, hope, seeking forgiveness and Allah’s oneness are central to this account of His vast mercy.",
+   "tr": "Dua, ümit, istiğfar ve tevhid Allah’ın engin rahmetini anlatan bu hadisin merkezindedir.",
+   "de": "Bittgebet, Hoffnung, Vergebungsbitte und Allahs Einzigkeit stehen im Mittelpunkt dieses Berichts über Seine Barmherzigkeit.",
+   "ar": "الدعاء والرجاء والاستغفار والتوحيد من معاني هذا الحديث في سعة رحمة الله."
+  },
+  "ref": "qudsi40:34",
+  "format": "summary"
+ },
+ {
+  "id": 35,
+  "topic": "worship",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; Muslim; Malik; at-Tirmidhi; Abu Dawud",
+  "title": {
+   "fr": "Le dernier tiers de la nuit",
+   "en": "The final third of the night",
+   "tr": "Gecenin son üçte biri",
+   "de": "Das letzte Drittel der Nacht",
+   "ar": "الثلث الأخير من الليل"
+  },
+  "summary": {
+   "fr": "Le hadith invite à profiter du dernier tiers de la nuit pour invoquer Allah, Lui présenter ses besoins et demander pardon.",
+   "en": "The hadith encourages using the final third of the night to call upon Allah, present one’s needs and seek forgiveness.",
+   "tr": "Hadis gecenin son üçte birinde Allah’a dua etmeyi, ihtiyaçlarını arz etmeyi ve af dilemeyi teşvik eder.",
+   "de": "Der Hadith ermutigt dazu, im letzten Nachtdrittel Allah anzurufen, Bedürfnisse vorzutragen und um Vergebung zu bitten.",
+   "ar": "يرغب الحديث في الدعاء والسؤال والاستغفار في الثلث الأخير من الليل."
+  },
+  "ref": "qudsi40:35",
+  "format": "summary"
+ },
+ {
+  "id": 36,
+  "topic": "hereafter",
+  "narrator": "Anas ibn Malik",
+  "collections": "Al-Bukhari; Muslim; at-Tirmidhi; Ibn Majah",
+  "title": {
+   "fr": "L’intercession au Jour dernier",
+   "en": "Intercession on the Last Day",
+   "tr": "Ahirette şefaat",
+   "de": "Fürsprache am Jüngsten Tag",
+   "ar": "الشفاعة يوم القيامة"
+  },
+  "summary": {
+   "fr": "Le long récit de l’intercession souligne que celle-ci dépend de la permission d’Allah et rapporte le rôle du Prophète au Jour dernier.",
+   "en": "The long account of intercession emphasizes that it depends on Allah’s permission and describes the Prophet’s role on the Last Day.",
+   "tr": "Uzun şefaat hadisi şefaatin Allah’ın iznine bağlı olduğunu ve Peygamberin ahiretteki rolünü anlatır.",
+   "de": "Der lange Bericht betont, dass Fürsprache von Allahs Erlaubnis abhängt, und schildert die Rolle des Propheten am Jüngsten Tag.",
+   "ar": "يبين الحديث الطويل أن الشفاعة بإذن الله ويذكر مقام النبي يوم القيامة."
+  },
+  "ref": "qudsi40:36",
+  "format": "summary"
+ },
+ {
+  "id": 37,
+  "topic": "hereafter",
+  "narrator": "Abu Hurayra",
+  "collections": "Al-Bukhari; Muslim; at-Tirmidhi; Ibn Majah",
+  "title": {
+   "fr": "Les bienfaits du Paradis",
+   "en": "The blessings of Paradise",
+   "tr": "Cennetin nimetleri",
+   "de": "Die Gaben des Paradieses",
+   "ar": "نعيم الجنة"
+  },
+  "summary": {
+   "fr": "Les récompenses préparées pour les serviteurs pieux dépassent l’expérience et l’imagination humaines ; le récit renvoie aussi à Coran 32:17.",
+   "en": "The rewards prepared for righteous servants surpass human experience and imagination; the account also points to Quran 32:17.",
+   "tr": "Salih kullara hazırlanan nimetler insan deneyimi ve hayalini aşar; hadis 32:17 ayetine de işaret eder.",
+   "de": "Die für rechtschaffene Diener bereiteten Gaben übersteigen menschliche Erfahrung und Vorstellung; der Bericht verweist auch auf Koran 32:17.",
+   "ar": "ما أعد للصالحين من النعيم يفوق إدراك البشر، ويشير الحديث إلى الآية 32:17."
+  },
+  "ref": "qudsi40:37",
+  "format": "summary"
+ },
+ {
+  "id": 38,
+  "topic": "hereafter",
+  "narrator": "Abu Hurayra",
+  "collections": "At-Tirmidhi; Abu Dawud; an-Nasa’i",
+  "title": {
+   "fr": "L’effort et la maîtrise des désirs",
+   "en": "Effort and self-restraint",
+   "tr": "Çaba ve nefsin terbiyesi",
+   "de": "Anstrengung und Selbstbeherrschung",
+   "ar": "المجاهدة وضبط الشهوات"
+  },
+  "summary": {
+   "fr": "Le récit de Jibril illustre que la voie du Paradis comporte des efforts, tandis que des désirs trompeurs peuvent conduire au mal.",
+   "en": "The account of Gabriel illustrates that the path to Paradise involves effort, while deceptive desires can lead to wrongdoing.",
+   "tr": "Cebrail kıssası cennet yolunda çaba gerektiğini, aldatıcı arzuların kötülüğe götürebileceğini gösterir.",
+   "de": "Der Bericht über Gabriel zeigt, dass der Weg zum Paradies Anstrengung erfordert und trügerische Begierden zum Übel führen können.",
+   "ar": "يبين خبر جبريل أن طريق الجنة يحتاج مجاهدة وأن الشهوات قد تجر إلى الشر."
+  },
+  "ref": "qudsi40:38",
+  "format": "summary"
+ },
+ {
+  "id": 39,
+  "topic": "hereafter",
+  "narrator": "Abu Said al-Khudri",
+  "collections": "Muslim; al-Bukhari; at-Tirmidhi",
+  "title": {
+   "fr": "Miséricorde et justice dans l’au-delà",
+   "en": "Mercy and justice in the hereafter",
+   "tr": "Ahirette rahmet ve adalet",
+   "de": "Barmherzigkeit und Gerechtigkeit im Jenseits",
+   "ar": "الرحمة والعدل في الآخرة"
+  },
+  "summary": {
+   "fr": "Le récit du débat entre le Paradis et l’Enfer rappelle que la puissance, l’orgueil ou la faiblesse sociale ne déterminent pas seuls la valeur d’une personne devant Allah.",
+   "en": "The account of Paradise and Hell reminds readers that power, arrogance or social weakness alone do not determine a person’s worth before Allah.",
+   "tr": "Cennet ve cehennemin konuşması güç, kibir veya toplumsal zayıflığın Allah katındaki değeri tek başına belirlemediğini hatırlatır.",
+   "de": "Der Bericht über Paradies und Hölle erinnert daran, dass Macht, Hochmut oder soziale Schwäche allein den Wert vor Allah nicht bestimmen.",
+   "ar": "يذكر خبر احتجاج الجنة والنار بأن المكانة الدنيوية ليست وحدها ميزان العبد عند الله."
+  },
+  "ref": "qudsi40:39",
+  "format": "summary"
+ },
+ {
+  "id": 40,
+  "topic": "hereafter",
+  "narrator": "Abu Said al-Khudri",
+  "collections": "Al-Bukhari; Muslim; at-Tirmidhi",
+  "title": {
+   "fr": "L’agrément d’Allah",
+   "en": "Allah’s pleasure",
+   "tr": "Allah’ın rızası",
+   "de": "Allahs Wohlgefallen",
+   "ar": "رضوان الله"
+  },
+  "summary": {
+   "fr": "Au-delà des bienfaits du Paradis, le récit présente l’agrément durable d’Allah comme une récompense encore plus grande.",
+   "en": "Beyond the blessings of Paradise, the account presents Allah’s lasting pleasure as an even greater reward.",
+   "tr": "Cennet nimetlerinin ötesinde Allah’ın kalıcı rızası daha büyük bir mükâfat olarak anlatılır.",
+   "de": "Über die Gaben des Paradieses hinaus erscheint Allahs bleibendes Wohlgefallen als noch größerer Lohn.",
+   "ar": "يبيّن الحديث أن رضوان الله الدائم أعظم من سائر نعيم الجنة."
+  },
+  "ref": "qudsi40:40",
+  "format": "summary"
+ }
+]);
+const qudsiWords={
+ title:tr('40 hadiths Qudsi','40 Hadith Qudsi','40 kudsî hadis','40 Qudsi-Hadithe','الأحاديث القدسية الأربعون'),
+ note:tr('Un hadith Qudsi rapporte un enseignement attribué à Allah par le Prophète. Il ne fait pas partie du Coran. Ces fiches proposent des résumés originaux, pas des citations ni des traductions intégrales ; chaque numéro renvoie au texte complet du recueil. Les qualifications des récits peuvent différer selon les spécialistes.','A Hadith Qudsi reports a teaching attributed to Allah by the Prophet. It is not part of the Quran. These cards offer original summaries, not quotations or complete translations; each number links to the full collection text. Hadith grading may differ among specialists.','Kudsî hadis Peygamberin Allah’a nispet ederek aktardığı bir öğretidir, Kur’an’dan değildir. Bu kartlar özgün özetlerdir, alıntı veya tam çeviri değildir; her numara derlemedeki tam metne bağlanır. Sıhhat değerlendirmeleri farklı olabilir.','Ein Qudsi-Hadith überliefert eine vom Propheten Allah zugeschriebene Lehre und ist kein Teil des Korans. Diese Karten sind eigene Zusammenfassungen, keine Zitate oder vollständigen Übersetzungen; jede Nummer führt zum Volltext der Sammlung. Einstufungen können sich unterscheiden.','الحديث القدسي ما يرويه النبي عن ربه وليس من القرآن. هذه البطاقات خلاصات بالمعنى وليست نصوص الحديث ولا ترجمات كاملة، ولكل رقم رابط إلى النص الكامل في المجموعة. قد تختلف أحكام المحدثين على الروايات.'),
+ search:tr('Rechercher un hadith','Search a hadith','Hadis ara','Hadith suchen','ابحث عن حديث'),
+ all:tr('Tous les thèmes','All topics','Tüm konular','Alle Themen','كل الموضوعات'),
+ mercy:tr('Miséricorde et pardon','Mercy and forgiveness','Rahmet ve mağfiret','Barmherzigkeit und Vergebung','الرحمة والمغفرة'),
+ faith:tr('Foi et unicité','Faith and oneness','İman ve tevhid','Glaube und Einzigkeit','الإيمان والتوحيد'),
+ sincerity:tr('Sincérité','Sincerity','İhlâs','Aufrichtigkeit','الإخلاص'),
+ worship:tr('Adoration','Worship','İbadet','Anbetung','العبادة'),
+ charity:tr('Générosité et entraide','Generosity and help','Cömertlik ve yardımlaşma','Großzügigkeit und Hilfe','الكرم والتعاون'),
+ justice:tr('Justice et comportement','Justice and conduct','Adalet ve ahlak','Gerechtigkeit und Verhalten','العدل والأخلاق'),
+ hereafter:tr('Au-delà','Hereafter','Ahiret','Jenseits','الآخرة'),
+ count:tr('Hadiths affichés','Hadiths displayed','Gösterilen hadisler','Angezeigte Hadithe','الأحاديث المعروضة'),
+ summary:tr('Résumé du sens','Summary of meaning','Anlam özeti','Sinngemäße Zusammenfassung','خلاصة المعنى'),
+ narrator:tr('Rapporteur','Narrator','Ravi','Überlieferer','الراوي'),
+ source:tr('Lire le texte intégral et ses références','Read the full text and its references','Tam metni ve kaynakları oku','Volltext und Quellen lesen','قراءة النص الكامل ومراجعه'),
+ empty:tr('Aucun hadith correspondant.','No matching hadith.','Eşleşen hadis yok.','Kein passender Hadith.','لا يوجد حديث مطابق.')
+};
+export function qudsiSource(item){
+ if(!Number.isInteger(item?.id)||item.id<1||item.id>40||item.ref!=='qudsi40:'+item.id)throw Error('Invalid Qudsi reference');
+ return 'https://sunnah.com/'+item.ref;
+}
+export function findQudsiHadiths(query='',topic='all',lang='fr'){
+ return QUDSI_HADITHS.filter(item=>(topic==='all'||item.topic===topic)&&normalizeDua(query,lang).split(' ').every(word=>normalizeDua([item.id,item.title[lang]||item.title.fr,item.summary[lang]||item.summary.fr,item.title.ar,item.narrator,item.collections].join(' '),lang).includes(word)));
+}
+export function mountQudsiHadiths(section){
+ if(section.querySelector('#deen-qudsi-hadiths'))return;
+ const doc=section.ownerDocument,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
+ const panel=el('details','deen-allah-names deen-qudsi-hadiths'),heading=el('summary'),note=el('p','note'),label=el('label'),searchText=el('span'),input=el('input'),topicLabel=el('label'),topicText=el('span'),select=el('select'),status=el('p','note'),grid=el('div','deen-qudsi-grid');
+ panel.id='deen-qudsi-hadiths';input.id='deen-qudsi-search';input.type='search';input.maxLength=120;label.htmlFor=input.id;label.append(searchText,input);select.id='deen-qudsi-topic';topicLabel.htmlFor=select.id;topicLabel.append(topicText,select);status.setAttribute('role','status');
+ panel.append(heading,note,label,topicLabel,status,grid);section.querySelector('#deen-allah-names')?.after(panel);
+ const lang=()=>doc.documentElement.lang.split('-')[0];
+ const word=k=>qudsiWords[k][lang()]||qudsiWords[k].fr;
+ function render(){const previous=select.value||'all';heading.textContent=word('title');note.textContent=word('note');searchText.textContent=word('search');topicText.textContent=word('all');select.replaceChildren(...['all',...new Set(QUDSI_HADITHS.map(x=>x.topic))].map(k=>{const o=el('option');o.value=k;o.textContent=word(k);return o}));select.value=previous;
+ const found=findQudsiHadiths(input.value,select.value,lang());status.textContent=found.length?word('count')+' : '+found.length+' / '+QUDSI_HADITHS.length:word('empty');grid.replaceChildren();
+ for(const item of found){const card=el('article','deen-qudsi-card'),title=el('h3'),badge=el('small'),summary=el('p'),provenance=el('p','note'),link=el('a');card.dataset.qudsiId=String(item.id);badge.textContent=word(item.topic)+' · '+word('summary');title.textContent=item.id+' · '+(item.title[lang()]||item.title.fr);summary.textContent=item.summary[lang()]||item.summary.fr;provenance.textContent=word('narrator')+' : '+item.narrator+' · '+item.collections;link.href=qudsiSource(item);link.target='_blank';link.rel='noopener noreferrer';link.textContent=word('source');card.append(badge,title,summary,provenance,link);grid.append(card);}
+ }
+ input.addEventListener('input',render);select.addEventListener('change',render);new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
+}
+
 export function mountDuas(section){
  if(!section||section.querySelector('#deen-duas-tools'))return;
  const doc=section.ownerDocument,rows=[...section.querySelectorAll(':scope > .card')].map(card=>({card,topic:DUA_TOPICS[card.querySelector('h3')?.dataset.i18n]})).filter(x=>x.topic);
@@ -1765,6 +2689,7 @@ export function mountDuas(section){
  queueMicrotask(apply);
  translate();
  mountAllahNames(section);
+ mountQudsiHadiths(section);
  mountDuaAudio(section);
  mountDhikrCounters(section,storage);
  mountTasbih(section,storage);
