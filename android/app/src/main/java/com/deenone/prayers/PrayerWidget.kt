@@ -28,23 +28,31 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
     companion object {
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            var active = false
-            listOf(PrayerWidget::class.java to R.layout.prayer_widget, PrayerHorizontalWidget::class.java to R.layout.prayer_widget_horizontal, PrayerNextWidget::class.java to R.layout.prayer_widget_next, PrayerRoyalWidget::class.java to R.layout.prayer_widget_royal).forEach { (provider, layout) ->
-                manager.getAppWidgetIds(ComponentName(context, provider)).forEach { active = true; render(context, manager, it, layout) }
+            var prayerActive = false
+            var dailyActive = false
+            listOf(PrayerWidget::class.java to R.layout.prayer_widget, PrayerHorizontalWidget::class.java to R.layout.prayer_widget_horizontal, PrayerNextWidget::class.java to R.layout.prayer_widget_next, PrayerRoyalWidget::class.java to R.layout.prayer_widget_royal,
+                DailyReflectionWidget::class.java to R.layout.widget_daily_reflection, DailyVerseWidget::class.java to R.layout.widget_daily_verse, DailyHijriWidget::class.java to R.layout.widget_daily_hijri).forEach { (provider, layout) ->
+                manager.getAppWidgetIds(ComponentName(context, provider)).forEach {
+                    if (DailyWidgetViews.isDaily(layout)) dailyActive = true else prayerActive = true
+                    render(context, manager, it, layout)
+                }
             }
             val alarms = context.getSystemService(android.app.AlarmManager::class.java)
             val pending = PendingIntent.getBroadcast(context, 701,
                 Intent(context, PrayerWidgetRefreshReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             alarms.cancel(pending)
-            if (!active) return
+            if (!prayerActive && !dailyActive) return
             val now = System.currentTimeMillis()
             val days = PrayerScheduleCoordinator.widgetDays(context)
             val next = days.flatMap { d -> d.timings.values.map { PrayerInstant.epochMillis(d.date, it, d.timezone) } }
                 .filter { it > now }.minOrNull()
             val zone = (days.firstOrNull() ?: PrayerScheduleCoordinator.widgetLocation(context))?.let { java.time.ZoneId.of(it.timezone) } ?: java.time.ZoneId.systemDefault()
             val midnight = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            val at = minOf(next ?: midnight, midnight)
+            val localZone = java.time.ZoneId.systemDefault()
+            val deviceMidnight = java.time.Instant.ofEpochMilli(now).atZone(localZone).toLocalDate().plusDays(1).atStartOfDay(localZone).toInstant().toEpochMilli()
+            val at = minOf(if (prayerActive) minOf(next ?: midnight, midnight) else Long.MAX_VALUE,
+                if (dailyActive) deviceMidnight else Long.MAX_VALUE)
             try {
                 if (PrayerAlarms.exactAlarmsAllowed(context)) alarms.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pending)
                 else alarms.setAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pending)
@@ -88,6 +96,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
         /** Shared preview and widget rendering; no scheduling or data changes here. */
         fun buildViews(context: Context, id: Int, layout: Int, width: Int, height: Int,
                        style: WidgetStyle, interactive: Boolean = true): RemoteViews {
+            if (DailyWidgetViews.isDaily(layout)) return DailyWidgetViews.build(context,id,layout,width,height,style,interactive)
             val localized = PrayerAlarms.localizedContext(context)
             val language = localized.resources.configuration.locales[0].language
             val views = RemoteViews(context.packageName, layout)

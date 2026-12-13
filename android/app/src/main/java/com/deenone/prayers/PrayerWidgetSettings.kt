@@ -12,7 +12,7 @@ class PrayerWidgetSettings : Activity() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val manager = AppWidgetManager.getInstance(this)
         val info = if (id == AppWidgetManager.INVALID_APPWIDGET_ID) null else manager.getAppWidgetInfo(id)
-        val layouts = setOf(R.layout.prayer_widget,R.layout.prayer_widget_horizontal,R.layout.prayer_widget_next,R.layout.prayer_widget_royal)
+        val layouts = setOf(R.layout.prayer_widget,R.layout.prayer_widget_horizontal,R.layout.prayer_widget_next,R.layout.prayer_widget_royal,R.layout.widget_daily_reflection,R.layout.widget_daily_verse,R.layout.widget_daily_hijri)
         if (info == null || info.provider.packageName != packageName || info.initialLayout !in layouts) { finish(); return }
         val original = WidgetStyle.read(this,id)
         fun dp(n: Int) = (n * resources.displayMetrics.density + .5f).toInt()
@@ -41,8 +41,8 @@ class PrayerWidgetSettings : Activity() {
         val opacity=SeekBar(this).apply {max=100;progress=original.opacity}
         panel.addView(heading(labels[14]))
         val opts=manager.getAppWidgetOptions(id)
-        val defaultWidth=when(info.initialLayout){R.layout.prayer_widget_next->130;R.layout.prayer_widget->160;else->300}
-        val defaultHeight=when(info.initialLayout){R.layout.prayer_widget_next->130;R.layout.prayer_widget_horizontal->100;R.layout.prayer_widget_royal->230;else->180}
+        val defaultWidth=when(info.initialLayout){R.layout.prayer_widget_next->130;R.layout.prayer_widget,R.layout.widget_daily_hijri->160;else->300}
+        val defaultHeight=when(info.initialLayout){R.layout.prayer_widget_next->130;R.layout.prayer_widget_horizontal->100;R.layout.prayer_widget_royal->230;R.layout.widget_daily_reflection,R.layout.widget_daily_hijri->130;else->180}
         val w=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,defaultWidth).takeIf{it>0}?:defaultWidth
         val h=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,defaultHeight).takeIf{it>0}?:defaultHeight
         val previewWidth=minOf(dp(w.coerceIn(110,480)), (resources.displayMetrics.widthPixels-dp(40)).coerceAtLeast(dp(110)))

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_daily_reflection">تأمل اليوم</string>
+    <string name="widget_daily_verse">مقتطف من القرآن</string>
+    <string name="widget_daily_hijri">التقويم الهجري</string>
+    <string name="widget_daily_unavailable">المحتوى غير متاح</string>
+    <string name="widget_daily_original">تأمل أصلي · Deen One</string>
+    <string name="widget_daily_quran">القرآن · %1$s</string>
+    <string name="widget_daily_hijri_note">تاريخ تقريبي · أم القرى</string>
+    <string name="widget_daily_settings">إعدادات الأداة</string>
+</resources>

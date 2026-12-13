@@ -1,11 +1,11 @@
 # Deen One — suivi de développement
 
-## Point de reprise actif — 12 décembre 2026
+## Point de reprise actif — 13 décembre 2026
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
 - État : 284 fiches, 117 associations audio conservées ; V132 complète les 99 noms d'Allah selon la sélection d'Ibn Uthaymin (81 Coran, 18 Sunna), cinq langues et sources. V133 ajoute les 40 fiches Qudsi avec résumés originaux en cinq langues, références et liens vers les textes intégraux. Les textes intégraux hors ligne et la relecture restent à finaliser.
-- Contrôles de base : V137 ee6b3df : 8/8 workflows verts ; V138 à valider.
+- Contrôles de base : V138 d4fde20 : 8/8 workflows verts ; V139 à valider.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -941,3 +941,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V137 ee6b3df : huit workflows push réussis, notamment Android 49100811447 et Home 49100811487. Toutes les fonctions d'apprentissage et le catalogue existant conservés.
 - Quatre widgets natifs existants conservés, mêmes providers, IDs de données et préférences theme/opacity. Fond dégradé arrondi avec contour, motifs arches/étoiles locaux facultatifs, quatre palettes, taille de texte compacte/standard/grande, horaires en gras, accent prochaine prière, date secondaire. Images de fond calculées localement avec taille max 320x320 ; pas de réseau ni rafraîchissement supplémentaire. Réglages par instance, aperçu construit avec le même RemoteViews sans actions, annulation et enregistrement explicites. Horloge, compte à rebours, Qibla, date hijri et planification existants préservés. 
 - Tests unitaires de bornes/compatibilité, compilation CI et validation réelle sur Samsung/launcher restent à confirmer. Les widgets pensée/verset et galerie de fonds personnalisés seront des ajouts distincts. Aucune fusion ; Adhan Al-Qatami en attente des droits. Cache V138 pour repère de version. Documentation Android : https://developer.android.com/develop/ui/views/appwidgets et https://developer.android.com/reference/android/widget/RemoteViews.
+
+
+### 13 décembre — V139, trois widgets quotidiens natifs
+- V138 d4fde20 : huit workflows push réussis, notamment Android 49102331846 et Home 49102331755. Quatre widgets de prière conservés, sans changement des providers ou préférences existants.
+- Ajout des widgets Pensée du jour, Extrait du Coran et Calendrier islamique (sept widgets au total). Les 365 pensées et les 21 extraits coraniques courts sont repris sans réécriture depuis home-reflections.mjs et duas-quran.mjs ; data/widget-daily.json vérifié par tests de parité, cinq langues, sélection par jour local et même modulo 365 que l'accueil. Les extraits sont explicitement nommés comme tels, titre de sens et référence, pas de fausse traduction ni de texte tronqué volontairement. Calendrier Umm al-Qura indicatif via WidgetHijri, date locale du téléphone ; l'ajustement web ±2 jours n'est pas encore synchronisé avec le widget. Paramètres et aperçu partagés avec V138 ; ouverture de l'application au toucher, pas de nouvelle permission ni réseau. Actualisation par l'alarme commune avec minuit local pour les widgets quotidiens ; périodicité Android existante conservée. Tests JS de parité, structure et tests Kotlin de sélection/validation ajoutés. CI et recette sur téléphone à confirmer ; aucune fusion. Adhan Al-Qatami en attente des droits. Cache V139.

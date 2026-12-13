@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_daily_reflection">Pensée du jour</string>
+    <string name="widget_daily_verse">Extrait du Coran</string>
+    <string name="widget_daily_hijri">Calendrier islamique</string>
+    <string name="widget_daily_unavailable">Contenu indisponible</string>
+    <string name="widget_daily_original">Pensée originale · Deen One</string>
+    <string name="widget_daily_quran">Coran · %1$s</string>
+    <string name="widget_daily_hijri_note">Date indicative · Umm al-Qura</string>
+    <string name="widget_daily_settings">Réglages du widget</string>
+</resources>
