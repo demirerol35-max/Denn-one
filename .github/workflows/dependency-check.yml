@@ -9,6 +9,13 @@ on:
       - 'vision.html'
       - 'service-worker.js'
       - 'scripts/audit-dua-audio.mjs'
+      - 'scripts/support-contact.json'
+      - 'scripts/check-support-contact.mjs'
+      - 'tests/support-contact.test.mjs'
+      - 'privacy-policy.html'
+      - 'terms-of-use.html'
+      - 'delete-account.html'
+      - 'tests/home-v2.spec.cjs'
       - 'tests/duas-audio-audit.test.mjs'
       - '.github/workflows/dependency-check.yml'
 permissions:
@@ -22,6 +29,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check support contact consistency and release guard tests
+        run: |
+          node scripts/check-support-contact.mjs --check
+          node --test tests/support-contact.test.mjs
       - name: Verify pinned packages exist in npm
         run: |
           npm view @supabase/supabase-js@2.119.2 version
