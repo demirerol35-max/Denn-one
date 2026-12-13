@@ -387,7 +387,7 @@ test('invocation source excerpts and clipboard feedback are localized',async({pa
  const section=page.locator('#duas'),card=section.locator('[data-dua-ref="21:87"]');
  await expect(card).toBeVisible();
  await expect(card.locator('h3')).toHaveText('Yunus peygamberin duası');
- await expect(card.locator('.deen-dua-source')).toHaveCount(0);await expect(card.locator('.deen-dua-open-verse')).toHaveText('Deen One’da oku');
+ await expect(card.locator('.deen-dua-source')).toHaveCount(0);await expect(card.locator('.deen-dua-open-verse')).toHaveText('Noor Al-Imene’da oku');
  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__duaCopied=text}}})});
  await card.locator('.deen-dua-copy').click();
  await expect(card.locator('.deen-dua-copy')).toHaveText('✓ Kopyalandı');
@@ -452,7 +452,7 @@ test('Quranic duas navigate to the existing reference reader without starting au
  await expect(section.locator('[data-dua-type="hadith"] .deen-dua-open-verse, [data-dua-type="compilation"] .deen-dua-open-verse')).toHaveCount(0);
  await expect(section.locator('[data-dua-type="quran"] a[href*="quran.com"]')).toHaveCount(0);
  await expect(section.locator('[data-dua-type="quran"] .deen-dua-source')).toHaveCount(0);
- await expect(card.locator('.deen-dua-open-verse')).toHaveText('Lire dans Deen One');
+ await expect(card.locator('.deen-dua-open-verse')).toHaveText('Lire dans Noor Al-Imene');
  await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__duaReference=form.querySelector('input').value},{capture:true,once:true});});
  await card.locator('.deen-dua-open-verse').click();
  await expect(page.locator('#quran')).toBeVisible();
@@ -724,18 +724,18 @@ test('prayer diagrams replay on demand and existing audio downloads share the in
 test('visual theme and home background gallery preserves the approved layout and saves only committed backgrounds',async({page})=>{
  await openHome(page);
  const gallery=page.locator('#deen-background-gallery');
- // Settings may be reachable through the drawer or profile; reveal its containing section for a focused control test.
- await gallery.evaluate(el=>{const section=el.closest('section');if(section)section.hidden=false;el.open=true});
+ await page.evaluate(()=>document.querySelector('[data-tab="settings"]').click());
+ await expect(page.locator('#settings')).toBeVisible();await gallery.locator('summary').click();
  await expect(gallery.locator('[data-theme-choice]')).toHaveCount(5);
  await expect(gallery.locator('[data-background-choice]')).toHaveCount(10);
- const choose=async mode=>gallery.locator('[data-background-choice="'+mode+'"]').click({force:true});
+ const choose=async mode=>gallery.locator('[data-background-choice="'+mode+'"]').click();
  const home=page.locator('#home');
  await expect(home).toHaveAttribute('data-background-mode','theme');
  await choose('arches');await expect(gallery.locator('[data-background-choice="arches"]')).toHaveAttribute('aria-pressed','true');
  await expect(home).toHaveAttribute('data-background-mode','theme');
- await gallery.locator('#deen-background-save').click({force:true});await expect(home).toHaveAttribute('data-background-mode','arches');
- await choose('ruby');await gallery.locator('#deen-background-cancel').click({force:true});await expect(gallery.locator('[data-background-choice="arches"]')).toHaveAttribute('aria-pressed','true');
- await gallery.locator('[data-theme-choice="dark"]').click({force:true});await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await gallery.locator('#deen-background-save').click();await expect(home).toHaveAttribute('data-background-mode','arches');
+ await choose('ruby');await gallery.locator('#deen-background-cancel').click();await expect(gallery.locator('[data-background-choice="arches"]')).toHaveAttribute('aria-pressed','true');
+ await gallery.locator('[data-theme-choice="dark"]').click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await expect(home).toHaveAttribute('data-background-mode','arches');
  await page.reload();await expect(home).toHaveAttribute('data-background-mode','arches');
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');

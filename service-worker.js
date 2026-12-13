@@ -1,12 +1,12 @@
-// Deen One: cache only the static application shell, never user/API data.
-const CACHE = 'deen-one-shell-v142';
+// Noor Al-Imene: cache only the static application shell, never user/API data.
+const CACHE = 'deen-one-shell-v143';
 const SHELL = ['./duas-audio.mjs', './duas-quran.mjs', './duas-daily.mjs', './duas-preferences.mjs', './duas-view.mjs', './duas.css', './discover-live.mjs', './discover-photos.mjs', './discover-art.mjs', './discover-news.mjs', './discover-content.mjs', './discover-view.mjs', './discover.css', './events-view.mjs', './events-calendar.mjs', './events-content.mjs', './events.css', './private-files.mjs', './privacy/progress-backup.mjs', './privacy/quran-progress.mjs', './privacy/quran-backup-ui.mjs', './quran-player-ui.mjs', './quran-search.mjs', './data/quran-divisions.json', './quran-reader.css', './quran-reader.mjs', './quran-audio.mjs', './quran-reader-i18n.mjs', './home-visual.css', './home-reflections.mjs', './home-reflection-view.mjs', './home-prayer.mjs', './home-daily.mjs', './prayer-offline-bridge.mjs','./prayer-response-cache.mjs', './prayer-cache.mjs', './prayer-calendar.mjs', './prayer-offline.mjs', './vendor/supabase/supabase.mjs', './recitation-core.mjs', './recitation-i18n.mjs', './remote-exams-ui.mjs', './remote-exams-crypto.mjs', './', './index.html', './vision.html', './privacy-policy.html', './terms-of-use.html', './delete-account.html', './manifest.webmanifest', './deen-one-icon.svg', './mosques.js', './android-reminders.js', './android-reminders.js?v=20261129', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122', "./mosques.js?v=20261122-drafts2", "./welcome.js?v=20261122-auth-only9", "./account.js?v=20261122-syntax-fix13", "./home-customization.js?v=3", "./home-background.js?v=1", "./home-density.js?v=1", "./home-shortcuts.js?v=1", "./home-clock-style.js?v=1", "./home-opacity.js?v=1"];
 const SHELL_URLS = new Set(SHELL.map(path => { const url = new URL(path, self.registration.scope); return url.pathname + url.search; }));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
     // A single missing optional asset must not prevent the app shell from installing.
     await Promise.all(SHELL.map(async path => {
-      try { await cache.add(path); } catch (error) { console.warn('Deen One: offline asset unavailable', path, error); }
+      try { await cache.add(path); } catch (error) { console.warn('Noor Al-Imene: offline asset unavailable', path, error); }
     }));
     // Do not activate a new shell if its main page or the discovery module graph is incomplete.
     // Keep the previous worker/cache intact when a deployment is incomplete.
@@ -14,7 +14,7 @@ self.addEventListener('install', event => {
     const missing = (await Promise.all(required.map(async path => (await cache.match(path)) ? null : path))).filter(Boolean);
     if (missing.length) {
       await caches.delete(CACHE);
-      throw new Error('Deen One: incomplete offline shell: ' + missing.join(', '));
+      throw new Error('Noor Al-Imene: incomplete offline shell: ' + missing.join(', '));
     }
   }).then(() => self.skipWaiting()));
 });
@@ -72,7 +72,7 @@ self.addEventListener('push', event => {
       de: 'Es ist Zeit für das Gebet.'
     };
     const lang = Object.prototype.hasOwnProperty.call(messages, data.lang) ? data.lang : 'fr';
-    const title = 'Deen One · ' + prayerNames[lang][data.prayer];
+    const title = 'Noor Al-Imene · ' + prayerNames[lang][data.prayer];
     const options = {
       body: messages[lang],
       icon: './deen-one-icon.svg',
@@ -90,7 +90,7 @@ self.addEventListener('push', event => {
       const existing = await self.registration.getNotifications({ tag: options.tag });
       if (existing.length) return;
     } catch (error) {
-      console.warn('Deen One: notification deduplication unavailable', error);
+      console.warn('Noor Al-Imene: notification deduplication unavailable', error);
     }
     await self.registration.showNotification(title, options);
   })());

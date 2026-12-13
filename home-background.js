@@ -45,12 +45,12 @@ function render(){
  for(const [i,t] of themes.entries()){
   const b=button('','outline deen-theme-tile');b.dataset.themeChoice=t;
   const sample=make('span','deen-theme-sample'),accent=make('span','deen-theme-accent'),label=make('span');const [bg,card,fg]=themeSamples[t];
-  sample.style.background=t==='system'?'linear-gradient(110deg,'+bg+' 50%,'+card+' 50%)':bg;accent.style.background=card;accent.style.borderColor=fg;accent.style.color=fg;accent.textContent='Deen One';sample.append(accent);label.textContent=w[2+i];b.append(sample,label);
-  b.onclick=()=>{const previous=anchor.value;try{anchor.value=t;anchor.dispatchEvent(new Event('change',{bubbles:true}));paintThemes();paintPreview();}catch{anchor.value=previous;status.textContent=w[20]}};
+  sample.style.background=t==='system'?'linear-gradient(110deg,'+bg+' 50%,'+card+' 50%)':bg;accent.style.background=card;accent.style.borderColor=fg;accent.style.color=fg;accent.textContent='Noor Al-Imene';sample.append(accent);label.textContent=w[2+i];b.append(sample,label);
+  b.onclick=()=>{const previous=anchor.value;try{anchor.value=t;if(typeof anchor.onchange==='function')anchor.onchange.call(anchor);else anchor.dispatchEvent(new Event('change',{bubbles:true}));paintThemes();paintPreview();}catch{anchor.value=previous;status.textContent=w[20]}};
   themeGrid.append(b);
  }
  const title=make('h4');title.textContent=w[1];panel.append(title);
- const preview=make('div','deen-background-preview');preview.setAttribute('aria-label',w[22]);const previewCard=make('span');previewCard.textContent='Deen One';preview.append(previewCard);panel.append(preview);
+ const preview=make('div','deen-background-preview');preview.setAttribute('aria-label',w[22]);const previewCard=make('span');previewCard.textContent='Noor Al-Imene';preview.append(previewCard);panel.append(preview);
  const grid=make('div','deen-theme-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label',w[1]);panel.append(grid);
  const order=['theme','geometry','photo','emerald','arches','stars','ivory','ruby','horizon','crescent'];
  const file=make('input');file.id='deen-background-photo';file.type='file';file.accept='image/jpeg,image/png,image/webp';file.setAttribute('aria-label',w[9]);

@@ -15,7 +15,7 @@ test('offline app shell survives a network outage after installation', async ({ 
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page).toHaveTitle(/Deen One/);
+  await expect(page).toHaveTitle(/Noor Al-Imene/);
   await expect(page.locator('body')).toBeVisible();
 });
 
@@ -30,5 +30,5 @@ test('optional asset failure does not prevent offline shell installation', async
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page).toHaveTitle(/Deen One/);
+  await expect(page).toHaveTitle(/Noor Al-Imene/);
 });

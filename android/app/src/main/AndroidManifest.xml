@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
-        android:label="Deen One"
+        android:label="Noor Al-Imene"
         android:icon="@drawable/deen_one_launcher"
         android:roundIcon="@drawable/deen_one_launcher"
         android:allowBackup="false"
@@ -54,15 +54,15 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget" />
         </receiver>
-        <receiver android:name="com.deenone.prayers.PrayerHorizontalWidget" android:exported="false" android:label="Deen One · Horizontal">
+        <receiver android:name="com.deenone.prayers.PrayerHorizontalWidget" android:exported="false" android:label="Noor Al-Imene · Horizontal">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_horizontal" />
         </receiver>
-        <receiver android:name="com.deenone.prayers.PrayerNextWidget" android:exported="false" android:label="Deen One · Next prayer">
+        <receiver android:name="com.deenone.prayers.PrayerNextWidget" android:exported="false" android:label="Noor Al-Imene · Next prayer">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_next" />
         </receiver>
-        <receiver android:name="com.deenone.prayers.PrayerRoyalWidget" android:exported="false" android:label="Deen One · Royal">
+        <receiver android:name="com.deenone.prayers.PrayerRoyalWidget" android:exported="false" android:label="Noor Al-Imene · Royal">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_royal" />
         </receiver>

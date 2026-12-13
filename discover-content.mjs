@@ -39,7 +39,7 @@ export const LABELS=Object.freeze({
  archivedNews:tr('Archives','Archive','Arşiv','Archiv','الأرشيف'),
  noMatches:tr('Aucun article correspondant.','No matching articles.','Eşleşen haber yok.','Keine passenden Artikel.','لا توجد مقالات مطابقة.'),
  featured:tr('À la une','Featured','Manşet','Im Fokus','أبرز الأخبار'),
- readArticle:tr('Lire dans Deen One','Read in Deen One','Deen One’da oku','In Deen One lesen','اقرأ في Deen One'),
+ readArticle:tr('Lire dans Noor Al-Imene','Read in Noor Al-Imene','Noor Al-Imene’da oku','In Noor Al-Imene lesen','اقرأ في Noor Al-Imene'),
  closeArticle:tr('Fermer la lecture','Close article','Okumayı kapat','Artikel schließen','إغلاق المقال'),
  editorialSummary:tr('Résumé rédactionnel','Editorial summary','Editoryal özet','Redaktionelle Zusammenfassung','ملخص تحريري'),
  illustration:tr('Illustration thématique','Thematic illustration','Tematik çizim','Thematische Illustration','رسم توضيحي للموضوع'),

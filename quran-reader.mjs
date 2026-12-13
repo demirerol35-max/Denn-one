@@ -82,7 +82,7 @@ export function initQuranReader(context) {
   $('recite-state').textContent=state.title+' · '+word('verse')+' '+(state.index+1)+' / '+state.total+' · '+word(reason)+' · '+(RECITERS[state.reciter]||'');
   $('recite-play').disabled=!!state.playing;$('recite-pause').disabled=!state.playing;
   $('quran-listen-resume').hidden=false;
-  if(!native&&navigator.mediaSession){try{navigator.mediaSession.metadata=new MediaMetadata({title:state.title+' · '+word('verse')+' '+(state.index+1),artist:RECITERS[state.reciter],album:'Deen One'});navigator.mediaSession.playbackState=state.playing?'playing':'paused'}catch{}}
+  if(!native&&navigator.mediaSession){try{navigator.mediaSession.metadata=new MediaMetadata({title:state.title+' · '+word('verse')+' '+(state.index+1),artist:RECITERS[state.reciter],album:'Noor Al-Imene'});navigator.mediaSession.playbackState=state.playing?'playing':'paused'}catch{}}
  }
  function receive(value){
   if(!value?.surah)return;state=value;context.onIndex?.(state.index,state.surah);

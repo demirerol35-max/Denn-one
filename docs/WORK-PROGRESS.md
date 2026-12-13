@@ -1,11 +1,11 @@
-# Deen One — suivi de développement
+# Noor Al-Imene (anciennement Deen One) — suivi de développement
 
 ## Point de reprise actif — 13 décembre 2026
 - Branche : `review/duas-audio-v86`. Base confirmée : `2b2922a32f517879bfcb64215ec40d353fd66957`.
 - Dernier commit : utiliser `git log -1` sur cette branche ; chaque entrée ci-dessous décrit son commit porteur et le dernier candidat validé, sans SHA autoréférentielle.
 - Priorités et décisions : `docs/ROADMAP-2026-12-10.md`. Gratuité, cinq langues, émeraude/or, lecture interne, fonctionnalités existantes à conserver.
 - État : 284 fiches, 117 associations audio conservées ; V132 complète les 99 noms d'Allah selon la sélection d'Ibn Uthaymin (81 Coran, 18 Sunna), cinq langues et sources. V133 ajoute les 40 fiches Qudsi avec résumés originaux en cinq langues, références et liens vers les textes intégraux. Les textes intégraux hors ligne et la relecture restent à finaliser.
-- Contrôles de base : V141 50508dc : 8/8 workflows verts ; V142 à valider.
+- Contrôles de base : V142 b7d09e6 : 7/8 workflows verts ; échec navigateur sur la galerie ; V143 à valider.
 - GitHub base : régression 48642684180, récitation 48642684330 et accueil 48642684549 réussis. Ancien Android 48642617440 : compilation/lint/APK réussis ; émulateur bloqué avant tests par Maven Central HTTP 429 sur kotlin-bom 1.8.0. Ce n'est pas une panne Media3 démontrée.
 - Correction : déclencher Android pour tous les fichiers réellement embarqués par `bundleWebShell`, notamment les catalogues `*.mjs`. Déclencher aussi Accueil sur les modules/styles Duas. Ubuntu 24.04 Chromium conservé, aucun test supprimé.
 - Suite immédiate : contrôler la nouvelle CI, enrichir par lots sourcés et traduits, vérifier les fichiers audio réels, documenter le candidat APK. Aucune fusion avant validation ; recette physique distincte.
@@ -962,3 +962,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### 13 décembre — V142, galerie visuelle de thèmes et fonds de l’accueil
 - V141 50508dc : huit workflows push réussis, notamment Android 49106048743 et Home 49106048772. Calendrier hégirien partagé validé en CI.
 - Galerie dans les paramètres : aperçu des cinq modes existants (système, clair, sombre, Royal, rouge et or), 10 choix de fonds dont 7 nouveaux motifs originaux CSS, sélection avec état visible, aperçu distinct, sauvegarde/annulation/réinitialisation. Fond d’accueil uniquement, aucune réorganisation de Home V3 ni modification du lecteur Coran. Compatibilité de la clé deen-home-background-v1 et des trois modes historiques ; photo personnelle conservée localement, validation MIME et JPEG borné, annulation d'une lecture en cours, aucun upload. Suppression photo confirmée par sauvegarde. Cinq langues. Aucun changement de script inline/CSP. Tests de structure et navigateur, cache V142 ; CI et recette sur téléphone à confirmer. Les modes globaux existants ne sont pas multipliés ; animations et nouveaux thèmes globaux restent des chantiers séparés. Aucune fusion. Adhan Al-Qatami en attente des droits.
+
+
+### 13 décembre — V143, changement du nom public en Noor Al-Imene
+- Décision Erol : remplacer le nom public Deen One par Noor Al-Imene. Accueil, titre, écran d’ouverture, cinq langues, paramètres, pied de page, lecteur audio web, pages de confidentialité/conditions/suppression, rappels web et aperçu montre ; nom dérivé Noor Royal. Logo graphique conservé. Manifest PWA et label Android actualisés ; instructions iOS de CFBundleDisplayName, projet Xcode non encore créé. Les identifiants package com.deenone.prayers, dépôt Denn-one, URLs, OAuth, fichiers, caches et clés de stockage historiques, formats de sauvegarde application:'Deen One' restent compatibles. Aucun changement de compte, ni migration de données. Le projet Supabase/Google OAuth et les fiches stores externes ne sont pas modifiés. Textes natifs périphériques à harmoniser. Recherche de disponibilité juridique du nom à effectuer avant publication.
+- V142 : sept workflows réussis, Home V2 navigateur 98 tests réussis, un échec changement de thème (expected dark, received light). Correction du test pour passer par la navigation Settings au lieu d'afficher artificiellement deux sections et de forcer les clics ; branchement de la galerie sur le handler existant du select. Attentes de noms visibles mises à jour, pas de test désactivé. CSP recalculée et vérifiée contre l'ancienne politique avant remplacement. Cache V143, CI et recette sur téléphone à confirmer. Aucune fusion.
