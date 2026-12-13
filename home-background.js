@@ -11,8 +11,16 @@ const words={
  ar:['معرض السمات','خلفية الرئيسية','حسب الجهاز','فاتح','داكن','ملكي','أحمر وذهبي','خلفية السمة','نمط هندسي','صورة شخصية','زمردي','أقواس ذهبية','ليلة مرصعة بالنجوم','عاجي','ياقوتي','أفق','هلال','حفظ الخلفية','إلغاء','حذف الصورة','تعذر تحميل الصورة أو حفظها','تم حفظ الخلفية','معاينة','تغير السمات مظهر التطبيق، وتخص الخلفيات الصفحة الرئيسية فقط. تبقى الصور على هذا الجهاز.','إعادة ضبط الخلفية']
 };
 const lang=()=>words[document.documentElement.lang.split('-')[0]]||words.fr;
+const motionWords={
+ fr:['Animer le fond','Animation lente et facultative. Le réglage de réduction des animations de votre appareil est respecté.'],
+ en:['Animate background','Optional slow animation. Your device’s reduced-motion preference is respected.'],
+ tr:['Arka planı hareketlendir','İsteğe bağlı yavaş animasyon. Cihazınızın hareketi azaltma ayarına uyulur.'],
+ de:['Hintergrund animieren','Optionale langsame Animation. Die Einstellung für reduzierte Bewegung wird berücksichtigt.'],
+ ar:['تحريك الخلفية','حركة بطيئة اختيارية تحترم إعداد تقليل الحركة في جهازك.']
+};
+const canAnimate=mode=>modes.includes(mode)&&mode!=='theme'&&mode!=='photo';
 const safePhoto=value=>typeof value==='string'&&value.length<=4000000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:'';
-function normalize(x){const mode=modes.includes(x?.mode)?x.mode:'theme',photo=safePhoto(x?.photo);return {mode:mode==='photo'&&!photo?'theme':mode,photo}}
+function normalize(x){const mode=modes.includes(x?.mode)?x.mode:'theme',photo=safePhoto(x?.photo);return {mode:mode==='photo'&&!photo?'theme':mode,photo,...(canAnimate(mode)&&x?.animated===true?{animated:true}:{})}}
 let saved=normalize(null);
 try{saved=normalize(JSON.parse(localStorage.getItem(key)||'null'))}catch{}
 let draft={...saved},generation=0;
@@ -32,8 +40,11 @@ function paint(el,s){
  const p=patterns[s.mode];
  el.style.backgroundImage=p?p[0]:s.mode==='photo'&&safePhoto(s.photo)?'linear-gradient(#0005,#0005),url("'+s.photo+'")':'';
  el.style.backgroundSize=p?p[1]:'cover';el.style.backgroundPosition='center';el.style.borderRadius='16px';
+ el.dataset.backgroundMotion=String(canAnimate(s.mode)&&s.animated===true);
 }
 function apply(){paint(home,saved);home.dataset.backgroundMode=saved.mode;}
+function syncVisibility(){document.documentElement.dataset.deenBackgroundHidden=String(document.hidden)}
+syncVisibility();document.addEventListener('visibilitychange',syncVisibility);
 function make(tag,cls){const node=document.createElement(tag);if(cls)node.className=cls;return node}
 function button(label,cls='outline'){const b=make('button',cls);b.type='button';b.textContent=label;return b}
 function render(){
@@ -55,18 +66,23 @@ function render(){
  const order=['theme','geometry','photo','emerald','arches','stars','ivory','ruby','horizon','crescent'];
  const file=make('input');file.id='deen-background-photo';file.type='file';file.accept='image/jpeg,image/png,image/webp';file.setAttribute('aria-label',w[9]);
  const status=make('p','note');status.setAttribute('role','status');
+ const mw=motionWords[document.documentElement.lang.split('-')[0]]||motionWords.fr;
+ const motion=make('input');motion.type='checkbox';motion.id='deen-background-motion';
+ const motionLabel=make('label','deen-background-motion-label');motionLabel.htmlFor=motion.id;motionLabel.append(motion,document.createTextNode(mw[0]));
+ const motionNote=make('p','note');motionNote.id='deen-background-motion-note';motionNote.textContent=mw[1];motion.setAttribute('aria-describedby',motionNote.id);
+ motion.onchange=()=>{draft.animated=canAnimate(draft.mode)&&motion.checked;paintPreview()};
  function paintPreview(){
   const p=themeSamples[anchor.value]||themeSamples.system;preview.style.backgroundColor=p[0];previewCard.style.background=p[1];previewCard.style.color=p[2];paint(preview,draft);
   for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.backgroundChoice===draft.mode));
-  file.hidden=draft.mode!=='photo';
+  file.hidden=draft.mode!=='photo';motion.disabled=!canAnimate(draft.mode);motion.checked=!motion.disabled&&draft.animated===true;
  }
  order.forEach((mode,i)=>{
   const b=button('','outline deen-theme-tile');b.dataset.backgroundChoice=mode;const sample=make('span','deen-background-sample'),label=make('span');
   sample.style.backgroundColor=({emerald:'#175849',arches:'#174437',stars:'#29313e',ivory:'#e7e0ce',ruby:'#792a40',horizon:'#174437',crescent:'#29313e',geometry:'#174437'})[mode]||'#e4e9e3';paint(sample,{mode,photo:draft.photo});if(mode==='photo'&&!draft.photo)sample.textContent='＋';label.textContent=w[7+i];b.append(sample,label);
-  b.onclick=()=>{generation++;draft.mode=mode;status.textContent='';paintPreview();if(mode==='photo'&&!draft.photo)file.focus()};
+  b.onclick=()=>{generation++;draft.mode=mode;if(!canAnimate(mode))delete draft.animated;status.textContent='';paintPreview();if(mode==='photo'&&!draft.photo)file.focus()};
   grid.append(b);
  });
- panel.append(file,status);
+ panel.append(file,motionLabel,motionNote,status);
  file.onchange=async()=>{
   const f=file.files?.[0];if(!f)return;const ticket=++generation;let url;
   try{

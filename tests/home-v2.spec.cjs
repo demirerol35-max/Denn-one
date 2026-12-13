@@ -741,3 +741,23 @@ test('visual theme and home background gallery preserves the approved layout and
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await expect(page.locator('#home-prayer-times .prayer-item')).toHaveCount(5);
 });
+
+
+test('optional home background motion is previewed, saved, reduced and reset without changing the layout',async({page})=>{
+ await page.emulateMedia({reducedMotion:'no-preference'});await openHome(page);
+ const home=page.locator('#home'),gallery=page.locator('#deen-background-gallery');
+ await page.evaluate(()=>document.querySelector('[data-tab="settings"]').click());
+ await expect(page.locator('#settings')).toBeVisible();await gallery.locator('summary').click();
+ const motion=gallery.locator('#deen-background-motion'),preview=gallery.locator('.deen-background-preview');
+ await expect(motion).toBeDisabled();await gallery.locator('[data-background-choice="stars"]').click();
+ await expect(motion).not.toBeChecked();await motion.check();
+ await expect(preview).toHaveAttribute('data-background-motion','true');await expect(home).toHaveAttribute('data-background-motion','false');
+ await gallery.locator('#deen-background-cancel').click();await expect(motion).toBeDisabled();
+ await gallery.locator('[data-background-choice="stars"]').click();await motion.check();await gallery.locator('#deen-background-save').click();
+ await expect(home).toHaveAttribute('data-background-mode','stars');await expect(home).toHaveAttribute('data-background-motion','true');
+ await page.locator('#deen-bottom-nav button').nth(0).click();await expect(home).toBeVisible();await expect(home).toHaveCSS('animation-name','deen-background-drift');
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(home).toHaveCSS('animation-name','none');
+ await page.reload();await expect(home).toHaveAttribute('data-background-motion','true');await expect(home).toHaveCSS('animation-name','none');
+ await page.evaluate(()=>document.querySelector('[data-tab="settings"]').click());await expect(page.locator('#settings')).toBeVisible();await gallery.locator('summary').click();
+ await gallery.locator('#deen-background-reset').click();await gallery.locator('#deen-background-save').click();await expect(home).toHaveAttribute('data-background-mode','theme');await expect(home).toHaveAttribute('data-background-motion','false');
+});
