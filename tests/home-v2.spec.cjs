@@ -893,3 +893,24 @@ test('optional audio practice settings and direct prayer step navigation remain 
  await expect(panel.locator('#deen-lesson-next')).toBeDisabled();await panel.locator('#deen-lesson-prev').click();await expect(step).toHaveValue(String(plan.length-2));
  await panel.locator('#deen-lesson-prayer').selectOption('Maghrib');await expect(step).toHaveValue('0');await expect(step.locator('option')).toHaveCount(require('../duas-view.mjs').prayerLessonPlan('prayer','Maghrib').length);
 });
+
+test('invocation source and audio filters combine with favorites and local download state',async({page})=>{
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ const section=page.locator('#duas'),source=section.locator('#deen-duas-source-filter'),media=section.locator('#deen-duas-audio-filter');
+ await source.selectOption('quran');await expect(section.locator('.deen-dua-entry:visible:not([data-dua-type="quran"])')).toHaveCount(0);
+ await media.selectOption('audio');await expect(section.locator('[data-dua-ref="2:201"]')).toBeVisible();
+ await expect(section.locator('.deen-dua-entry:visible:not(:has(.deen-dua-listen))')).toHaveCount(0);
+ await media.selectOption('text');await expect(section.locator('.deen-dua-entry:visible:has(.deen-dua-listen)')).toHaveCount(0);
+ await source.selectOption('all');await media.selectOption('all');
+ const card=section.locator('[data-dua-ref="bukhari:6325-wake"]'),url='https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3';
+ await page.route(url,r=>r.fulfill({status:200,contentType:'audio/mpeg',headers:{'access-control-allow-origin':'*'},body:Buffer.from([73,68,51,3,0,0,0,0,0,0])}));
+ await media.selectOption('downloaded');await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
+ await media.selectOption('audio');await card.locator('.deen-dua-listen').click();await card.locator('.deen-dua-download').click();await expect(card.locator('.deen-dua-download')).toHaveText('Supprimer le téléchargement');
+ await media.selectOption('downloaded');await expect(card).toBeVisible();await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(1);
+ await card.locator('.deen-dua-favorite').click();await section.locator('#deen-duas-favorites').check();await expect(card).toBeVisible();
+ await page.evaluate(()=>{document.documentElement.lang='tr';document.documentElement.dir='ltr'});await expect(media).toHaveValue('downloaded');await expect(source).toHaveValue('all');await expect(card).toBeVisible();
+ await card.locator('.deen-dua-listen').click();await expect(card.locator('.deen-dua-download')).toHaveText('İndirmeyi sil');
+ await card.locator('.deen-dua-download').click();await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(0);
+ await section.locator('#deen-duas-tools button').click();await expect(source).toHaveValue('all');await expect(media).toHaveValue('all');
+ await expect(section.locator('.deen-dua-entry:visible')).toHaveCount(require('../duas-preferences.mjs').DUA_REFS.length);
+});

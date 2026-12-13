@@ -145,6 +145,14 @@ async function checkedAudio(response,signal){
  if(!mp3Header(new Uint8Array(await blob.slice(0,3).arrayBuffer())))throw Error('Invalid MP3 header');
  return blob;
 }
+// Inspect only the dedicated public recording cache, without fetching or opening audio.
+export async function cachedDuaRecordingUrls(cacheStorage=globalThis.caches){
+ if(!cacheStorage)throw Error('Storage unavailable');
+ if(!(await cacheStorage.has(DUA_AUDIO_CACHE)))return new Set();
+ const cache=await cacheStorage.open(DUA_AUDIO_CACHE),allowed=new Set(Object.values(DUA_RECORDINGS).map(item=>item.url));
+ return new Set((await cache.keys()).map(request=>request.url).filter(url=>allowed.has(url)));
+}
+function notifyDuaCache(){globalThis.dispatchEvent?.(new Event('deen-dua-audio-cache-changed'));}
 export async function savedDuaAudio(ref,cacheStorage=globalThis.caches){
  const recording=requireRecording(ref);
  try{const cache=await cacheStorage?.open(DUA_AUDIO_CACHE),response=await cache?.match(recording.url);return response?await checkedAudio(response):null}catch{return null}
@@ -156,11 +164,11 @@ export async function downloadDuaAudio(ref,{cacheStorage=globalThis.caches,fetch
  const response=await fetcher(recording.url,{mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
  const blob=await checkedAudio(response,signal);abortIfNeeded(signal);
  await cache.put(recording.url,new Response(blob,{headers:{'content-type':'audio/mpeg','content-length':String(blob.size)}}));
- return blob;
+ notifyDuaCache();return blob;
 }
 export async function removeDuaAudio(ref,cacheStorage=globalThis.caches){
  const recording=requireRecording(ref);if(!cacheStorage)throw Error('Storage unavailable');
- const cache=await cacheStorage.open(DUA_AUDIO_CACHE);return cache.delete(recording.url);
+ const cache=await cacheStorage.open(DUA_AUDIO_CACHE);const removed=await cache.delete(recording.url);notifyDuaCache();return removed;
 }
 const words={
  fr:['Écouter l’invocation','Fermer l’audio','Lecture en ligne : connexion au fournisseur OpenDua.','Audio indisponible. Réessayez en ligne.','Licence CC BY 4.0','Enregistrement source'],

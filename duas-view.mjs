@@ -4,7 +4,7 @@ import {DUA_LATIN,LEGACY_DUA_REFS,readDuaFavorites,toggleDuaFavorite} from './du
 import {DAILY_DUAS,DAILY_DUA_TOPICS,dailyDuaUrl,dailyDuaSourceLabel} from './duas-daily.mjs';
 import {QURAN_DUAS} from './duas-quran.mjs';
 import {qudsiArabic} from './qudsi-arabic.mjs';
-import {mountDuaAudio,matchedRecording,savedDuaAudio,downloadDuaAudio,removeDuaAudio,audioPracticeControls} from './duas-audio.mjs';
+import {mountDuaAudio,matchedRecording,savedDuaAudio,downloadDuaAudio,removeDuaAudio,audioPracticeControls,cachedDuaRecordingUrls} from './duas-audio.mjs';
 const texts={
  fr:{search:'Rechercher une invocation',category:'Thème',all:'Toutes',knowledge:'Connaissance',wellbeing:'Bien ici-bas et dans l’au-delà',forgiveness:'Pardon',patience:'Patience',family:'Famille',count:'Invocations affichées',empty:'Aucune invocation correspondante.',clear:'Effacer'},
  en:{search:'Search supplications',category:'Topic',all:'All',knowledge:'Knowledge',wellbeing:'Good in this life and the next',forgiveness:'Forgiveness',patience:'Patience',family:'Family',count:'Supplications displayed',empty:'No matching supplications.',clear:'Clear'},
@@ -2630,6 +2630,13 @@ export function mountQudsiHadiths(section){
  input.addEventListener('input',render);select.addEventListener('change',render);new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
 }
 
+const duaFilterWords={
+ fr:['Type de source','Tous les types','Coran','Hadith','Recueil d’invocations','Audio','Tous les audios ou textes','Avec audio','Téléchargés sur cet appareil','Sans audio','Lecture des téléchargements…','Stockage local indisponible.'],
+ en:['Source type','All types','Quran','Hadith','Supplication collection','Audio','All audio or text entries','With audio','Downloaded on this device','Without audio','Checking downloads…','Local storage unavailable.'],
+ tr:['Kaynak türü','Tüm türler','Kur’an','Hadis','Dua derlemesi','Ses','Tüm sesli veya yazılı dualar','Sesli','Bu cihaza indirilenler','Sessiz metinler','İndirilenler kontrol ediliyor…','Yerel depolama kullanılamıyor.'],
+ de:['Quellentyp','Alle Typen','Koran','Hadith','Bittgebetssammlung','Audio','Alle Audio- oder Texteinträge','Mit Audio','Auf diesem Gerät heruntergeladen','Ohne Audio','Downloads werden geprüft…','Lokaler Speicher nicht verfügbar.'],
+ ar:['نوع المصدر','جميع الأنواع','القرآن','الحديث','مجموعة أدعية','الصوت','جميع المواد الصوتية والنصية','مع تسجيل صوتي','تم تنزيلها على هذا الجهاز','بدون تسجيل صوتي','جارٍ فحص التنزيلات…','التخزين المحلي غير متاح.']
+};
 export function mountDuas(section){
  if(!section||section.querySelector('#deen-duas-tools'))return;
  const doc=section.ownerDocument,rows=[...section.querySelectorAll(':scope > .card')].map(card=>({card,topic:DUA_TOPICS[card.querySelector('h3')?.dataset.i18n]})).filter(x=>x.topic);
@@ -2643,13 +2650,24 @@ export function mountDuas(section){
  const tools=el('div','deen-duas-tools');tools.id='deen-duas-tools';
  const searchLabel=el('label'),searchText=el('span'),search=el('input');search.type='search';search.maxLength=120;search.id='deen-duas-search';searchLabel.htmlFor=search.id;searchLabel.append(searchText,search);
  const categoryLabel=el('label'),categoryText=el('span'),category=el('select');category.id='deen-duas-category';categoryLabel.htmlFor=category.id;categoryLabel.append(categoryText,category);
+ const sourceLabel=el('label'),sourceText=el('span'),sourceFilter=el('select');sourceFilter.id='deen-duas-source-filter';sourceLabel.htmlFor=sourceFilter.id;sourceLabel.append(sourceText,sourceFilter);
+ const audioLabel=el('label'),audioText=el('span'),audioFilter=el('select');audioFilter.id='deen-duas-audio-filter';audioLabel.htmlFor=audioFilter.id;audioLabel.append(audioText,audioFilter);
+ let cachedUrls=new Set(),cacheState='idle',cacheRequest=0;
  const clear=el('button','outline');clear.type='button';
  const latinLabel=el('label','deen-dua-toggle'),latin=el('input'),latinText=el('span');latin.type='checkbox';latin.id='deen-duas-latin';latinLabel.append(latin,latinText);
  const favoriteLabel=el('label','deen-dua-toggle'),favoriteOnly=el('input'),favoriteText=el('span');favoriteOnly.type='checkbox';favoriteOnly.id='deen-duas-favorites';favoriteLabel.append(favoriteOnly,favoriteText);
  const latinNote=el('p','note deen-dua-latin-note');latinNote.hidden=true;let storage;try{storage=globalThis.localStorage}catch{}
  const status=el('p','note');status.setAttribute('role','status');
- tools.append(searchLabel,categoryLabel,clear,latinLabel,favoriteLabel,latinNote,status);section.querySelector('h2')?.after(tools);
+ tools.append(searchLabel,categoryLabel,sourceLabel,audioLabel,clear,latinLabel,favoriteLabel,latinNote,status);section.querySelector('h2')?.after(tools);
  for(const {card,topic} of rows){card.dataset.duaTopic=topic;card.classList.add('deen-dua-entry');card.dataset.duaRef=card.dataset.duaRef||LEGACY_DUA_REFS[card.querySelector('h3')?.dataset.i18n];card.dataset.duaType=card.dataset.duaType||'quran';const badge=el('small','deen-dua-topic');card.prepend(badge);const phonetic=el('div','deen-dua-phonetic');phonetic.dir='ltr';phonetic.lang='und-Latn';phonetic.textContent=DUA_LATIN[card.dataset.duaRef]||'';phonetic.hidden=true;card.querySelector('.arabic')?.after(phonetic);const favorite=el('button','outline deen-dua-favorite');favorite.type='button';favorite.onclick=()=>{try{toggleDuaFavorite(storage,card.dataset.duaRef);apply()}catch{copyStatus.textContent=localExtra('saveError')}};card.append(favorite);if(card.dataset.duaType==='quran'){const open=el('button','outline deen-dua-open-verse'),note=el('small','deen-dua-verse-note');open.type='button';open.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab||!/^\d{1,3}:\d{1,3}$/.test(card.dataset.duaRef)){copyStatus.textContent=localExtra('verseUnavailable');return}tab.click();for(let parent=form.parentElement;parent;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true}input.value=card.dataset.duaRef;form.requestSubmit(submit)};card.append(open,note)}}
+ const matchedUrls=new Map(rows.map(({card})=>[card,matchedRecording(card.dataset.duaRef,card.querySelector('.arabic')?.textContent)?.url||null]));
+ async function refreshDownloads(){
+  const request=++cacheRequest;cacheState='loading';cachedUrls=new Set();apply();
+  try{const urls=await cachedDuaRecordingUrls();if(request!==cacheRequest)return;cachedUrls=urls;cacheState='ready'}
+  catch{if(request!==cacheRequest)return;cacheState='error'}
+  apply();
+ }
+ const filterLabels=()=>duaFilterWords[lang()]||duaFilterWords.fr;
  const copyLabels={
  fr:['Copier l’invocation','✓ Copié','Copie indisponible'],
  en:['Copy supplication','✓ Copied','Copy unavailable'],
@@ -2681,16 +2699,27 @@ export function mountDuas(section){
   for(const {card,topic} of rows){
    card.querySelector('.deen-dua-topic').textContent=t[topic];const saved=favorites.includes(card.dataset.duaRef),button=card.querySelector('.deen-dua-favorite');button.setAttribute('aria-pressed',String(saved));button.textContent=(saved?'★ ':'☆ ')+localExtra(saved?'remove':'add');card.querySelector('.deen-dua-phonetic').hidden=!latin.checked;
    const content=[card.querySelector('h3')?.textContent,card.querySelector('.arabic')?.textContent,card.querySelector('p:not(.note)')?.textContent,card.querySelector('.note')?.textContent,t[topic],DUA_LATIN[card.dataset.duaRef]].join(' ');
-   card.hidden=(favoriteOnly.checked&&!saved)||!matchesDua(content,topic,search.value,category.value,lang());if(!card.hidden)count++;
+   const url=matchedUrls.get(card),media=audioFilter.value,source=sourceFilter.value;
+   const sourceMatch=!source||source==='all'||source===card.dataset.duaType;
+   const mediaMatch=!media||media==='all'||(media==='audio'&&!!url)||(media==='text'&&!url)||(media==='downloaded'&&cacheState==='ready'&&cachedUrls.has(url));
+   card.hidden=!sourceMatch||!mediaMatch||(favoriteOnly.checked&&!saved)||!matchesDua(content,topic,search.value,category.value,lang());if(!card.hidden)count++;
   }
-  status.textContent=count?t.count+' : '+count+' / '+rows.length:t.empty;
+  status.textContent=audioFilter.value==='downloaded'&&cacheState==='loading'?filterLabels()[10]:audioFilter.value==='downloaded'&&cacheState==='error'?filterLabels()[11]:count?t.count+' : '+count+' / '+rows.length:t.empty;
  }
  function translate(){
   const t=labels(),current=category.value||'all';for(const {card,item} of rows){if(!item)continue;const l=Object.hasOwn(texts,lang())?lang():'fr';card.querySelector('h3').textContent=item.title[l];card.querySelector('p:not(.note)').textContent=item.meaning[l];if(item.source){card.querySelector('.note').textContent=dailyDuaSourceLabel(item,l)+' — '+localExtra(item.compilation?'compilation':item.instruction?'instruction':'hadith');card.querySelector('.deen-dua-source').textContent=localExtra(item.compilation?'compilationSource':'hadithSource');}else{card.querySelector('.note').textContent=extraLabels.ref[l]+' '+item.ref+' — '+extraLabels.note[l];}}latinText.textContent=localExtra('latin');favoriteText.textContent=localExtra('favorites');latinNote.textContent=localExtra('latinNote');searchText.textContent=t.search;categoryText.textContent=t.category;clear.textContent=t.clear;copyStatus.textContent='';for(const {card} of rows){const button=card.querySelector('.deen-dua-copy');if(button){clearTimeout(copyTimers.get(button));button.textContent=currentCopyLabels()[0];}const verse=card.querySelector('.deen-dua-open-verse');if(verse){verse.textContent=localExtra('openVerse');card.querySelector('.deen-dua-verse-note').textContent=localExtra('openVerseNote');}}
   category.replaceChildren(...['all',...new Set(rows.map(x=>x.topic))].map(key=>{const option=el('option');option.value=key;option.textContent=t[key];return option}));
-  category.value=current;apply();
+  category.value=current;
+  const f=filterLabels(),oldSource=sourceFilter.value||'all',oldAudio=audioFilter.value||'all';
+  sourceText.textContent=f[0];audioText.textContent=f[5];
+  const options=(select,keys,words,previous)=>{select.replaceChildren(...keys.map((key,i)=>{const option=el('option');option.value=key;option.textContent=words[i];return option}));select.value=previous};
+  options(sourceFilter,['all','quran','hadith','compilation'],f.slice(1,5),oldSource);options(audioFilter,['all','audio','downloaded','text'],f.slice(6,10),oldAudio);apply();
  }
- search.addEventListener('input',apply);category.addEventListener('change',apply);clear.addEventListener('click',()=>{search.value='';category.value='all';favoriteOnly.checked=false;apply();search.focus()});latin.addEventListener('change',apply);favoriteOnly.addEventListener('change',apply);new MutationObserver(()=>{if(!section.hidden)apply()}).observe(section,{attributes:true,attributeFilter:['hidden']});globalThis.addEventListener?.('storage',apply);
+ search.addEventListener('input',apply);category.addEventListener('change',apply);sourceFilter.addEventListener('change',apply);
+ audioFilter.addEventListener('change',()=>{if(audioFilter.value==='downloaded')refreshDownloads();else apply()});
+ clear.addEventListener('click',()=>{search.value='';category.value='all';sourceFilter.value='all';audioFilter.value='all';favoriteOnly.checked=false;apply();search.focus()});latin.addEventListener('change',apply);favoriteOnly.addEventListener('change',apply);
+ new MutationObserver(()=>{if(!section.hidden){if(audioFilter.value==='downloaded')refreshDownloads();else apply()}}).observe(section,{attributes:true,attributeFilter:['hidden']});globalThis.addEventListener?.('storage',apply);
+ globalThis.addEventListener?.('deen-dua-audio-cache-changed',()=>{if(audioFilter.value==='downloaded')refreshDownloads()});
  new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
  // Existing language code may update text after changing lang.
  queueMicrotask(apply);
