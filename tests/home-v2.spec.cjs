@@ -820,3 +820,26 @@ test('fasting timetable respects local timezone and switches from Suhoor to Ifta
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
  await expect(card.locator('#deen-fasting-title')).toHaveText('مواقيت الصيام');
 });
+
+
+test('Qibla distinguishes geographic reference from fresh sensor readings and stops on leaving Prayer',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(window,'DeviceOrientationEvent',{value:class extends Event{},configurable:true});
+  Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(ok,fail)=>fail({code:1})},configurable:true});
+ });
+ await openHome(page);
+ await page.locator('#deen-bottom-nav button').nth(1).click();
+ const card=page.locator('.qibla-card');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-qibla-city',{detail:{angle:120,city:'Test'}})));
+ await expect(card).toHaveAttribute('data-qibla-mode','north');
+ await page.locator('#qibla-orient').click();
+ await page.evaluate(()=>window.dispatchEvent(Object.assign(new Event('deviceorientation'),{absolute:false,alpha:270})));
+ await expect(card).toHaveAttribute('data-qibla-mode','north');
+ const send=()=>page.evaluate(()=>window.dispatchEvent(Object.assign(new Event('deviceorientationabsolute'),{absolute:true,alpha:270})));
+ await send();await expect(card).toHaveAttribute('data-qibla-mode','sensor');
+ await expect(page.locator('#qibla-needle')).toHaveAttribute('style',/rotate\(30deg\)/);
+ await page.clock.runFor(8500);await expect(card).toHaveAttribute('data-qibla-mode','north');
+ await send();await expect(card).toHaveAttribute('data-qibla-mode','sensor');
+ await page.locator('#deen-bottom-nav button').nth(0).click();await expect(card).toHaveAttribute('data-qibla-mode','north');
+ await send();await expect(card).toHaveAttribute('data-qibla-mode','north');
+});

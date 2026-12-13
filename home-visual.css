@@ -62,3 +62,6 @@ body:not(.deen-inside-page)>main{margin-top:18px;padding-bottom:24px}
 
 /* V146 — fasting timetable, no separate prayer calculation. */
 .deen-fasting-card{border:1px solid #b89a56;margin-block:12px}.deen-fasting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:12px}.deen-fasting-grid>div{display:grid;gap:6px;border:1px solid #b89a5666;border-radius:12px;padding:12px;min-width:0}.deen-fasting-grid strong{font-size:clamp(20px,5vw,28px);font-variant-numeric:tabular-nums;direction:ltr}.deen-fasting-grid span{overflow-wrap:anywhere}.deen-fasting-countdown{font-size:clamp(22px,6vw,32px);font-variant-numeric:tabular-nums;font-weight:700;direction:ltr;text-align:center}.deen-fasting-countdown:empty{display:none}
+
+/* V148 — Qibla reference mode and unavailable state. */
+.deen-qibla-mode{width:fit-content;max-width:100%;margin:12px auto 8px;padding:8px 12px;border:1px solid #b89a56;border-radius:20px;text-align:center;font-size:.85rem;font-weight:600;overflow-wrap:anywhere}.qibla-card[data-qibla-mode="unavailable"] .qibla-needle{visibility:hidden}.qibla-card[data-qibla-mode="sensor"] .deen-qibla-mode{border-width:2px}.qibla-card[data-qibla-mode="unavailable"] .qibla-dial{opacity:.7}
