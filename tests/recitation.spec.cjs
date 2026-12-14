@@ -378,3 +378,50 @@ test('V187 microphone denial and range label follow language changes without a n
   }
   expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
 });
+
+test('V188 a late catalogue cannot stop native playback, explicit Stop still works',async({page})=>{
+  let release;
+  const delayed=new Promise(resolve=>{release=resolve});
+  const references=Array.from({length:114},(_,i)=>({number:i+1,name:'سورة '+(i+1),englishName:'Surah '+(i+1)}));
+  await page.addInitScript(()=>{
+    sessionStorage.setItem('deen-opening-shown','1');
+    localStorage.setItem('deen-app-language','fr');
+    localStorage.setItem('deen-quran-selected-surah','1');
+    window.mediaCommands=[];
+    window.DeenOneMedia={
+      postMessage(raw){
+        const {id,type}=JSON.parse(raw);
+        window.mediaCommands.push(type);
+        queueMicrotask(()=>this.onmessage({data:JSON.stringify({id,ok:true,state:window.nativeState||{}})}));
+      }
+    };
+  });
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==='127.0.0.1')return route.continue();
+    if(url.hostname==='api.alquran.cloud'&&url.pathname==='/v1/meta'){
+      await delayed;
+      return route.fulfill({json:{code:200,data:{surahs:{references}}}});
+    }
+    return route.abort();
+  });
+  try{
+    await page.goto('/vision.html');
+    await expect.poll(()=>page.evaluate(()=>window.mediaCommands)).toContain('status');
+    await page.evaluate(()=>{
+      window.nativeState={surah:112,title:'Al-Ikhlas',index:2,total:4,position:1200,duration:6000,playing:true,reason:'playing',reciter:'ar.alafasy'};
+      window.DeenOneMedia.onmessage({data:JSON.stringify({event:'state',state:window.nativeState})});
+    });
+    await expect(page.locator('#quran-player-title')).toHaveText('Al-Ikhlas');
+  }finally{release()}
+  await expect(page.locator('#surah option')).toHaveCount(114);
+  await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');
+  await expect(page.locator('#surah')).toHaveValue('112');
+  await expect(page.locator('#quran-player-subtitle')).toContainText('3 / 4');
+  const stops=()=>page.evaluate(()=>window.mediaCommands.filter(x=>x==='stop'||x==='pause'));
+  expect(await stops()).toEqual([]);
+  await page.locator('#recite-stop').evaluate(button=>button.click());
+  expect(await stops()).toEqual(['stop']);
+  await page.locator('#surah').evaluate(select=>{select.value='1';select.dispatchEvent(new Event('change'))});
+  expect(await stops()).toEqual(['stop','stop']);
+});
