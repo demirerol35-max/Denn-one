@@ -34,3 +34,21 @@ test('pending Khatm recovery cannot overwrite a restored backup or export incons
  assert.throws(()=>restoreQuranProgress(s,{reading:{'deen-quran-plan-pages':'[2]'}}));
  assert.equal(s.getItem('deen-quran-plan-pages'),'[1]');
 });
+
+test('persistent quota failure never deletes the unwritten original or later entries',()=>{
+ const original={'deen-quran-favorites':'[1]','deen-quran-last':'112','deen-quran-font':'30'};
+ const map=new Map(Object.entries(original));const removed=[];
+ const s={getItem:k=>map.get(k)??null,removeItem:k=>{removed.push(k);map.delete(k)},setItem(k,v){if(k==='deen-quran-last')throw Error('quota');map.set(k,v)}};
+ assert.throws(()=>restoreQuranProgress(s,{reading:{'deen-quran-favorites':'[2]','deen-quran-last':'1','deen-quran-font':'40'}}),/quota/);
+ assert.deepEqual(Object.fromEntries(map),original);
+ assert.deepEqual(removed,['deen-quran-favorites']);
+});
+test('identical entries need no write and a first-write failure leaves all originals untouched',()=>{
+ const map=new Map([['deen-quran-last','112'],['deen-quran-font','30']]);const removed=[];let writes=0;
+ const s={getItem:k=>map.get(k)??null,removeItem:k=>{removed.push(k);map.delete(k)},setItem(){writes++;throw Error('quota')}};
+ assert.equal(restoreQuranProgress(s,{reading:{'deen-quran-last':'112'}}),1);
+ assert.equal(writes,0);
+ assert.throws(()=>restoreQuranProgress(s,{reading:{'deen-quran-last':'1','deen-quran-font':'40'}}));
+ assert.deepEqual([...map],[['deen-quran-last','112'],['deen-quran-font','30']]);
+ assert.deepEqual(removed,[]);
+});

@@ -17,7 +17,7 @@ export function validateDivisionIndex(entries,count,verseCounts){
 export function initQuranReader(context) {
  const $=id=>document.getElementById(id),section=$('quran'),tools=$('quran-tools');
  const native=globalThis.DeenOneMedia?new NativeMedia(globalThis.DeenOneMedia):null,web=native?null:new WebQuranPlayer();
- let pendingSleep=0,state={},lastSaved=0,lastSavedState=null,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=!!native,nativeStatusPending=false,playRequest=0;
+ let pendingSleep=0,state={},lastSaved=0,lastSavedState=null,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=!!native,nativeStatusPending=false,playRequest=0,restoreCommitted=false;
  const language=()=>$('app-language')?.value||localStorage.getItem('deen-app-language')||'fr';
  const word=key=>(READER_WORDS[language()]||READER_WORDS.fr)[key]||key;
  const playerUI=initCompactPlayer({root:section.querySelector('.quran-mini-controls'),word,onToggle:()=>$(state.playing?'recite-pause':'recite-play').click(),onSeek:position=>void command('seek',{position}).catch(error)});
@@ -56,7 +56,7 @@ export function initQuranReader(context) {
  function syncAutoResume(){autoResume.textContent=autoLabels[language()]||autoLabels.fr;autoResume.disabled=!readAutoPosition()}
  let positionTimer,restoringPosition=false;
  function recordVisibleVerse(){
-  if(restoringPosition||section.hidden||document.hidden||$('verses').getAttribute('aria-busy')!=='false'||state.playing)return;
+  if(restoreCommitted||restoringPosition||section.hidden||document.hidden||$('verses').getAttribute('aria-busy')!=='false'||state.playing)return;
   const surah=context.currentSurah(),center=innerHeight/2;
   const visible=[...$('verses').querySelectorAll('.quran-ayah')].filter(el=>el.getBoundingClientRect().top<innerHeight&&el.getBoundingClientRect().bottom>0).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-center)-Math.abs(b.getBoundingClientRect().top-center));
   const match=visible[0]?.id.match(/^ayah-(\d+)-(\d+)$/);if(!match||Number(match[1])!==surah)return;
@@ -85,7 +85,7 @@ export function initQuranReader(context) {
   if(!native&&navigator.mediaSession){try{navigator.mediaSession.metadata=new MediaMetadata({title:state.title+' · '+word('verse')+' '+(state.index+1),artist:RECITERS[state.reciter],album:'Noor Al-Imene'});navigator.mediaSession.playbackState=state.playing?'playing':'paused'}catch{}}
  }
  function receive(value){
-  if(!value?.surah)return;state=value;context.onIndex?.(state.index,state.surah);
+  if(restoreCommitted||!value?.surah)return;state=value;context.onIndex?.(state.index,state.surah);
   const key=state.surah+':'+state.index;
   if(key!==lastVerse){document.querySelectorAll('#verses .is-listening').forEach(el=>el.classList.remove('is-listening'));$('ayah-'+state.surah+'-'+(state.index+1))?.classList.add('is-listening');if(state.playing)seekCurrent();lastVerse=key}
   if(shouldSaveListening(state,lastSavedState,Date.now()-lastSaved)){saveListening(state);lastSaved=Date.now();lastSavedState={...state};renderHistory()}
@@ -241,15 +241,20 @@ export function initQuranReader(context) {
  $('quran-audio-download').onclick=async()=>{if(downloading)return;downloading=true;downloadUI();message('saving');try{const q=await queue();await context.saveText();const meta=await caches.open('deen-quran-audio-queues-v1');await meta.put('./quran-audio-queue/'+q.surah+'-'+q.reciter+'.json',new Response(JSON.stringify(q),{headers:{'content-type':'application/json'}}));if(native){await command('download',q)}else{downloadAbort=new AbortController();await downloadAudio(q,{signal:downloadAbort.signal,onprogress:p=>message('saving',p.done+' / '+p.total)});message('saved')}}catch{message(downloadAbort?.signal.aborted?'cancelled':'storageError');downloading=false;downloadUI()}finally{if(!native){downloading=false;downloadUI()}downloadAbort=null}};
  $('quran-audio-cancel').onclick=()=>{if(native)void command('cancelDownload').catch(error);else downloadAbort?.abort()};
  $('quran-audio-delete').onclick=async()=>{try{await command('stop');if(native)await command('clearDownloads');else await caches.delete(AUDIO_CACHE);message('deleted')}catch{message('storageError')}};
- async function nativeStatus(){if(!native||nativeStatusPending)return;nativeStatusPending=true;try{const r=await native.request('status');downloading=!!r.downloading;downloadUI();if(r.download?.status)message(r.download.status,r.download.total?r.download.done+' / '+r.download.total:'');if(initialNative){initialNative=false;if(r.state?.surah){restoreActive=true;try{$('quran-reciter').value=r.state.reciter;await context.openSurah(r.state.surah);receive(r.state)}finally{restoreActive=false}}}else receive(r.state)}catch{error()}finally{nativeStatusPending=false}}
+ async function nativeStatus(){if(!native||nativeStatusPending||restoreCommitted)return;nativeStatusPending=true;try{const r=await native.request('status');downloading=!!r.downloading;downloadUI();if(r.download?.status)message(r.download.status,r.download.total?r.download.done+' / '+r.download.total:'');if(initialNative){initialNative=false;if(r.state?.surah){restoreActive=true;try{$('quran-reciter').value=r.state.reciter;await context.openSurah(r.state.surah);receive(r.state)}finally{restoreActive=false}}}else receive(r.state)}catch{error()}finally{nativeStatusPending=false}}
  if(native){void nativeStatus();setInterval(()=>{if(!document.hidden)void nativeStatus()},2000)}else{web.configure(settings());if(navigator.mediaSession)for(const [action,type]of [['play','play'],['pause','pause'],['stop','stop'],['previoustrack','previous'],['nexttrack','next']])try{navigator.mediaSession.setActionHandler(action,()=>void command(type).catch(error))}catch{}}
  // Pause before a microphone capture or another local audio source starts.
  document.addEventListener('play',e=>{if(e.target instanceof HTMLMediaElement&&e.target!==web?.audio)void command('pause').catch(error)},true);
  for(const id of ['adhan-play','adhan-test-sound','self-play','practice-start','tilawa-try'])$(id)?.addEventListener('click',event=>{stopVoice();if(reciteController){stopReciteSearch();if(['self-play','practice-start','tilawa-try'].includes(id)){event.preventDefault();event.stopImmediatePropagation();return}}void command('pause').catch(error)},true);
  document.querySelectorAll('[data-tab="self-training"],[data-go="self-training"]').forEach(el=>el.addEventListener('click',()=>void command('pause').catch(error),true));
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(native)void nativeStatus();else if(web.sleepAt&&Date.now()>=web.sleepAt){web.setSleep(0);web.pause('sleep')}seekCurrent()}else if(state.surah)saveListening(state)});
+ document.addEventListener('visibilitychange',()=>{if(restoreCommitted)return;if(!document.hidden){if(native)void nativeStatus();else if(web.sleepAt&&Date.now()>=web.sleepAt){web.setSleep(0);web.pause('sleep')}seekCurrent()}else if(state.surah)saveListening(state)});
  $('app-language').addEventListener('change',()=>queueMicrotask(()=>{translate();queueMicrotask(()=>playerUI.translate())}));
  window.addEventListener('deen-language-changed',translate);
+ // A successful restore must not be overwritten by the old document during
+ // pagehide, a pending scroll callback or a final native media status.
+ window.addEventListener('deen-private-restore-committed',()=>{
+  restoreCommitted=true;clearTimeout(positionTimer);section.hidden=true;
+ });
  const controls=section.querySelector('.quran-mini-controls');new ResizeObserver(()=>section.style.setProperty('--quran-player-height',controls.getBoundingClientRect().height+'px')).observe(controls);
  translate();
  return {play,pause:()=>command('pause').catch(error),stop:()=>{if(!restoreActive&&!initialNative)void command('stop').catch(error)},get restoring(){return restoreActive},refresh:()=>{lastVerse='';renderHistory()},get state(){return state}};

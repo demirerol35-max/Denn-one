@@ -44,12 +44,20 @@ export function validateQuranProgress(progress){
 export function restoreQuranProgress(storage,progress){
  if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before restore');
  const entries=validateQuranProgress(progress);
- const previous=entries.map(([key])=>[key,storage.getItem(key)]);
- try{for(const [key,value] of entries)storage.setItem(key,value)}
- catch(error){
-  // Remove newly written values first to release quota before restoring originals.
-  for(const [key] of previous)storage.removeItem(key);
-  for(const [key,value] of previous)if(value!==null)storage.setItem(key,value);
+ const previous=new Map(entries.map(([key])=>[key,storage.getItem(key)]));
+ const written=[];
+ try{
+  for(const [key,value] of entries){
+   if(previous.get(key)===value)continue;
+   storage.setItem(key,value);written.push(key);
+  }
+ }catch(error){
+  // A failed Storage.setItem is atomic. Never remove untouched entries, even
+  // if the first write failed. Free quota only for successful writes.
+  const rollbackErrors=[];
+  for(const key of written)try{storage.removeItem(key)}catch(e){rollbackErrors.push(e)}
+  for(const key of written)if(previous.get(key)!==null)try{storage.setItem(key,previous.get(key))}catch(e){rollbackErrors.push(e)}
+  if(rollbackErrors.length)throw new AggregateError([error,...rollbackErrors],'Backup restore rollback incomplete');
   throw error;
  }
  return entries.length;
