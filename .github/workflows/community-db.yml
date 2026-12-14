@@ -42,7 +42,7 @@ jobs:
           create schema auth;
           create table auth.users (id uuid primary key);
           -- Test-only stand-in for the trusted Supabase JWT identity function.
-          create function auth.uid() returns uuid language sql stable as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+          create function auth.uid() returns uuid language sql stable return nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
           SQL
       - name: Apply proposed closed schema in disposable database only
         env:
