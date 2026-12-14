@@ -1,0 +1,128 @@
+name: Android update verification
+on:
+  push:
+    branches: ['review/duas-audio-v86']
+    paths:
+      - '.github/workflows/android-upgrade.yml'
+      - 'scripts/verify-android-update.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  settings:
+    if: github.ref == 'refs/heads/review/duas-audio-v86' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check placement by name only
+        env:
+          HAS_KEY: ${{ secrets.NOOR_TEST_KEYSTORE_B64 != '' }}
+          HAS_PIN: ${{ vars.NOOR_TEST_CERT_SHA256 != '' }}
+          MISPLACED: ${{ vars.NOOR_TEST_KEYSTORE_B64 != '' }}
+        run: |
+          if [[ "$MISPLACED" == true ]]; then
+            echo "::error::Private key name found in repository variables. Check exposure before signing."
+            exit 1
+          fi
+          if [[ "$HAS_KEY" != true || "$HAS_PIN" != true ]]; then
+            echo "::warning::Both signing settings must be present for owner-signed updates."
+          fi
+  update:
+    if: github.ref == 'refs/heads/review/duas-audio-v86' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select two trusted Android builds from this branch
+        id: builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Push checks on this workflow can exercise two internal builds before activation.
+          # An explicit verification must use the real signed files, never a substitute.
+          mode=persistent-test
+          name=deen-one-android-tested
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            mode=rehearsal
+            name=noor-android-ci-only
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=100" > "$RUNNER_TEMP/candidates.json"
+          rows=()
+          for id in $(jq -r --arg branch "$GITHUB_REF_NAME" --arg name "$name" '
+            [.artifacts[] | select(.name==$name and .expired==false and .workflow_run.head_branch==$branch and
+             .workflow_run.repository_id==.workflow_run.head_repository_id) | .workflow_run.id] | unique | reverse | .[:12][]' "$RUNNER_TEMP/candidates.json"); do
+            [[ "$id" =~ ^[0-9]+$ ]]
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")"
+            row="$(jq -r --arg branch "$GITHUB_REF_NAME" --arg repo "$GITHUB_REPOSITORY" --arg mode "$mode" '
+              select(.head_branch==$branch and .head_repository.full_name==$repo and .path==".github/workflows/android-ci.yml" and
+                (.event=="push" or .event=="workflow_dispatch") and
+                ($mode=="rehearsal" or (.run_number>=711 and .conclusion=="success"))) |
+              [.id, (.run_number+1000000), .head_sha] | @tsv' <<< "$run")"
+            if [[ -n "$row" ]]; then rows+=("$row"); fi
+            if (( ${#rows[@]} == 2 )); then break; fi
+          done
+          (( ${#rows[@]} == 2 )) || { echo "::error::Two qualifying Android builds are required."; exit 1; }
+          for label in NEW OLD; do
+            if [[ "$label" == NEW ]]; then row="${rows[0]}"; else row="${rows[1]}"; fi
+            read -r run code sha <<< "$row"
+            [[ "$run" =~ ^[0-9]+$ && "$code" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "${label,,}"
+            echo "$label $run $code $sha"
+            printf '%s_CODE=%s\n%s_SHA=%s\n' "$label" "$code" "$label" "$sha" >> "$GITHUB_ENV"
+          done
+          echo "CHECK_MODE=$mode" >> "$GITHUB_ENV"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android build tools and emulator
+        run: |
+          if [[ ! -x "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Rehearse locally with a disposable identity and no artifact upload
+        if: steps.builds.outputs.mode == 'rehearsal'
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          signer="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
+          keytool -genkeypair -alias androiddebugkey -keystore "$dir/demo.jks" -storetype JKS -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable upgrade rehearsal" -storepass android -keypass android
+          pin="$(keytool -exportcert -alias androiddebugkey -keystore "$dir/demo.jks" -storepass android | sha256sum | cut -d' ' -f1)"
+          for folder in old new; do
+            "$signer" verify "$folder/app-debug.apk"
+            "$signer" sign --ks "$dir/demo.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --v4-signing-enabled false --out "$dir/signed.apk" "$folder/app-debug.apk"
+            mv "$dir/signed.apk" "$folder/app-debug.apk"
+          done
+          echo "TEST_CERT_SHA256=$pin" >> "$GITHUB_ENV"
+          echo 'Rehearsal with a disposable identity. No owner-signed update tested.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Use the public certificate pin for unmodified signed APKs
+        if: steps.builds.outputs.mode == 'persistent-test'
+        env:
+          CERT: ${{ vars.NOOR_TEST_CERT_SHA256 }}
+        run: |
+          [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
+          echo "TEST_CERT_SHA256=$CERT" >> "$GITHUB_ENV"
+      - name: Install, write a marker, upgrade in place and verify data retention
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/verify-android-update.sh old new
