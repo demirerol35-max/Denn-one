@@ -1190,3 +1190,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - La communauté (publications, J’aime, commentaires, modération) devient un critère bloquant du lancement public. Espace de soutien volontaire demandé sur l'accueil. Vision tout-en-un, gratuité intégrale sans publicité ni avantages payants.
 - Mise à jour du cahier des charges, de la feuille de route, de la recette et de la préparation Google Play ; nouveau document support-and-donations.md. Révision du choix antérieur de reporter éventuellement la communauté après publication : ce choix est désormais caduc.
 - Documentation uniquement. Aucun paiement, prestataire, compte, rôle serveur, migration ou contenu utilisateur activé. Choix juridiques, prestataire et tests réels à valider avant collecte. Pas de fusion.
+
+
+### 14 décembre — décision produit : récitation prioritaire et accès sans connexion
+- V182 8/8 workflows verts, Android 49316359340. Le candidat logiciel reste 1ae91b9 ; commits documentaires ultérieurs sans changement du code.
+- Récite toi-même est un critère bloquant du lancement. Lecture du code et des tests : recitation-core.mjs (lecture, mémorisation, examen, enseignant, erreurs, progression, échanges), vision.html (Tilawa, micro classique), tests/recitation.spec.cjs et tests/fixtures/tilawa.cjs (événements simulés, aucune mesure acoustique), modèles ONNX présents dans le dépôt. La présence des modèles ne démontre ni leur disponibilité hors ligne effective ni leur compatibilité physique. Audit micro/traitement et licences restant.
+- Nouveau protocole recitation-launch-acceptance.md ; séparer absence de compte et absence d'Internet, conserver la gratuité, indiquer clairement les limitations. Vérifier la reconnaissance réelle, la confidentialité et les ressources hors ligne. Aucune modification du moteur, aucune donnée/audio collecté, aucun test physique prétendu, aucune fusion.

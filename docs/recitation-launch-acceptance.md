@@ -1,0 +1,36 @@
+# Noor Al-Imene — recette de lancement Récite toi-même
+
+## Décision du propriétaire (14 décembre 2026)
+Récite toi-même est une fonctionnalité phare. La publication publique exige un parcours fonctionnel complet dans le périmètre annoncé, sans abonnement ni paiement. Toute anomalie bloquante empêche la publication. Le module communautaire reste également obligatoire avant lancement. La bêta privée reste autorisée pour effectuer la recette.
+
+## État constaté dans le dépôt
+- Candidat logiciel V182 1ae91b97bdb103cc69a22a9818e86191a925259f : 8/8 workflows verts, dont Intelligent recitation regression 49316359382 et Android 49316359340.
+- recitation-core.mjs : lecture, mémorisation, examen et enseignant ; classes wrong_word, omitted_word, skipped_passage, added_word ; validation de positions, historique, bilan, progression, échanges d'examen et protection optionnelle par clé.
+- vision.html : interface Tilawa, suivi des mots, révélation progressive, panneau des erreurs, sélection de sourate et verset, microphone classique en alternative. Modèles ONNX et ressources Tilawa versionnés ; tests de runtime local et d'intégrité présents. Le fait qu'ils soient dans le dépôt ne prouve pas qu'ils sont disponibles hors connexion sur le téléphone.
+- tests/fixtures/tilawa.cjs rejoue des événements simulés et précise explicitement ne pas mesurer la précision de la reconnaissance vocale. Les tests navigateur vérifient l'intégration et l'affichage, pas l'analyse acoustique réelle. Aucun résultat physique acquis ici.
+- Hafs et Warsh sont distincts dans le lecteur Coran ; vérifier explicitement les éditions et variantes prises en charge par le moteur de récitation. Ne pas annoncer une reconnaissance Warsh sans validation séparée et ne pas comparer une récitation Warsh au texte Hafs par défaut.
+
+## Accès et connectivité
+- Sans compte : fonctions de récitation locale, apprentissage et historique local accessibles gratuitement ; aucune obligation de connexion Google pour un exercice personnel. Connexion authentifiée réservée aux fonctionnalités distantes qui la nécessitent, notamment communauté et synchronisation. Les échanges d'examen chiffrés par fichier peuvent rester locaux selon leur fonctionnement existant ; ne pas exiger de compte inutilement.
+- Sans Internet : ressources déjà accessibles localement, Coran téléchargé, historique, entraînements compatibles. Prévoir une préparation explicite du modèle vocal et des textes nécessaires avec espace disponible, progression, annulation et reprise si techniquement réalisables. Ne pas afficher « prêt hors ligne » avant un contrôle réel des ressources. Si le moteur ne fonctionne pas, message traduit et alternative honnête. Ne pas envoyer l'audio vers un service distant sans information et choix explicite. Le micro classique dépend du navigateur/OS et n'est pas garanti local.
+
+## Recette bloquante
+| ID | Essai | Résultat attendu | État |
+|---|---|---|---|
+| R01 | Ouvrir sans compte, choisir une sourate courte puis longue | Rubrique accessible, texte et plage corrects ; vérifier catalogue des 114 sourates et éditions prises en charge | À faire |
+| R02 | Premier chargement du modèle ; réseau interrompu, manque d'espace, reprise | Etat clair, pas de blocage permanent ni fausse disponibilité | À faire |
+| R03 | Micro réel autorisé, refusé, révoqué ; interruption | Démarrage uniquement volontaire, arrêt effectif et nouvelle tentative possible | À faire |
+| R04 | Plusieurs lecteurs volontaires, voix et rythmes différents, silence et bruit | Suivi indicatif des mots ; pas de progression fictive ; noter les limites et faux positifs | À faire |
+| R05 | Mot erroné, mot omis, ajout, saut et autocorrection | Signaler uniquement les différences confirmées, distinguer incertitude et erreur, ne pas inventer d'évaluation | À faire |
+| R06 | Lecture guidée et suivi sur plusieurs pages | Correspondance mot/verset, défilement stable, navigation manuelle et reprise cohérentes | À faire |
+| R07 | Mémorisation, révélation progressive et passage choisi | Ne révéler que les mots reconnus, conserver plage, masquer correctement ; ne pas compter les indices comme récités | À faire |
+| R08 | Examen commence/continue/aléatoire | Consigne correcte, plage bornée, pas de révélation ou score artificiel, bilan exploitable | À faire |
+| R09 | Bilan et historique | Mots/versets à revoir, aucune note maximale sur silence ou passage incomplet ; sauvegarde unique et reprise locale | À faire |
+| R10 | Rotation, arrière-plan, appel, retour, autre rubrique, relance | Arrêt du micro hors exercice, aucune session concurrente, état explicite ; pas d'écoute involontaire | À faire |
+| R11 | Après préparation, mode avion et redémarrage | Tester moteur réel et textes, distinguer ressources manquantes de panne micro ; ne pas promettre fonctionnement non constaté | À faire |
+| R12 | Cinq langues, RTL, gros caractères, portrait/paysage | Boutons, erreurs, aide, contraste et versets lisibles ; aucun mélange de langues non intentionnel | À faire |
+| R13 | Échange d'examen et sauvegarde privée, deux appareils | Résultat correspondant à la consigne, mauvaise clé refusée, clé non sauvegardée ; pas de promesse anti-triche | À faire |
+| R14 | Audit réseau et confidentialité ; comparaison Hafs/Warsh | Vérifier les flux audio/texte réels, droits des modèles, exactitude des variantes et notices ; pas de certification tajwid | À faire |
+
+## Validation
+Utiliser des appareils et comptes de test, notamment Samsung Galaxy S25 Ultra et iPhone selon capacité réellement disponible. Échantillons vocaux de volontaires consentants, ne pas stocker ni publier les enregistrements sans autorisation. Documenter version, appareil, langue, édition, sourate/plage, résultat attendu et observé. Fixer un corpus de passages et critères mesurables avec le propriétaire et un relecteur compétent ; publier les limites constatées, pas de pourcentage de précision inventé. Aucune note automatique ne remplace un enseignant qualifié. Les tests de régression existants restent obligatoires ; ajouter des tests ciblés pour chaque correction. Pas de suppression de tests ni de publication avant clôture des défauts bloquants.
