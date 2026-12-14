@@ -1242,3 +1242,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V188 d1077c1 validée, huit workflows réussis. APK debug contrôlé dans 49346052361, certificat éphémère différent de la V186.
 - Réserver la signature persistante au job final de la branche de confiance, après les contrôles Android 15 et 16. Vérifier la provenance, le paquet, le code de version et l’empreinte de deux signatures. Aucune clé injectée dans Gradle. Fichiers internes de CI identifiés séparément.
 - Lorsque la clé et son empreinte manquent, exécuter la vérification avec une clé temporaire sans livrer d’archive de mise à jour. Bloquer les configurations partielles ou incohérentes. Activation privée du propriétaire et mise à jour réelle de deux builds à vérifier. Aucune modification du paquet installé ni de la signature de publication.
+
+### Signature Android — sécuriser la première configuration
+- Sur le commit 8eb6d25, 369 tests de régression, 19 scénarios de récitation, 8 d’événements et 81 tests unitaires Android réussis. Vérification finale sur les deux API dans le workflow 49350869256.
+- Script propriétaire limité au dépôt du projet. Contrôle de la clé locale et des deux réglages GitHub, création de l’empreinte avant le secret, reprise après interruption, refus de remplacer une identité existante. Test hors ligne réussi avec GitHub simulé et une clé jetable. Aucune clé privée enregistrée dans le dépôt.
+- La clé persistante doit être activée dans les paramètres privés du dépôt. Vérifier ensuite deux compilations distinctes et un essai d’installation par-dessus la première sur un appareil de test avant toute migration.

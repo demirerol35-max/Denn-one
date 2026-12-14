@@ -6,7 +6,9 @@ La V186 et la V188 utilisent des certificats temporaires différents. Leurs empr
 
 Utiliser une clé de test réservée au projet. Si une identité stable existe déjà, restaurer cette clé avant toute génération. Ne jamais déposer le fichier, le mot de passe ou la valeur Base64 dans un commit, une issue, une capture ou une conversation. Les clés de diffusion Google Play suivent une procédure distincte.
 
-Sur un ordinateur de confiance disposant du JDK et de GitHub CLI authentifié avec les droits du propriétaire, exécuter `bash scripts/setup-android-test-signing.sh`. Le script utilise le fichier local privé `~/.noor-al-imene-signing/debug.keystore`. Conserver une copie chiffrée hors du dépôt. Le format Android de test utilise le mot de passe conventionnel android, qui ne protège pas ce fichier contre une copie.
+Sur un ordinateur de confiance équipé de Bash, du JDK, d’OpenSSL et de GitHub CLI connecté à github.com avec les droits du propriétaire, exécuter `bash scripts/setup-android-test-signing.sh`. Le script utilise le fichier local privé `~/.noor-al-imene-signing/debug.keystore`. Conserver une copie chiffrée hors du dépôt. Le format Android de test utilise le mot de passe conventionnel android, qui ne protège pas ce fichier contre une copie.
+
+Le script lit les deux réglages avant toute génération. Si GitHub est inaccessible, si un secret est déjà présent sans empreinte ou si la clé locale ne correspond pas, il s’arrête. L’empreinte publique est créée puis relue avant l’envoi de la clé. Après une interruption, relancer depuis le même ordinateur avec la clé d’origine. Un secret déjà présent reste intact. Seule la compilation permet de confirmer sa correspondance. Pour tester ces cas hors ligne avec un faux client GitHub et une clé jetable, exécuter `bash tests/android-test-signing.sh`.
 
 Une configuration manuelle équivalente est possible dans Settings → Secrets and variables → Actions du dépôt. Ne jamais écraser une identité déjà configurée sans avoir vérifié son origine.
 
