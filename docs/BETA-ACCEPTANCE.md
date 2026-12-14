@@ -53,3 +53,7 @@ Pour chaque essai, noter version, appareil, OS, étapes, résultat observé, cap
 
 ## Contact V178
 - Boîte dédiée créée et confirmée par le propriétaire : alimenenoor@gmail.com. Migration des liens dans le code ; vérifier réception, réponse et composeur réel avant de passer le contrôle de publication au statut verified-dedicated.
+
+
+## Communauté — contrôle de lancement distinct
+La demande du 14 décembre ajoute publications de membres, réactions et commentaires au périmètre planifié (community-roadmap.md). Ne pas activer ce module avant vérification des autorisations serveur entre comptes, modération et signalement, blocage, suppression, règles et protection des mineurs, cinq langues, réseau et confidentialité. Pilote fermé adulte proposé ; module désactivé si non prêt au lancement général. Aucun résultat de test communautaire présumé.
