@@ -21,11 +21,11 @@ export function createVideoMountController({container,enabled=false,authorize,re
  function close(){clear();return publish({phase:'closed'});}
  function setPost(post){close();selected=metadata(post);return {...state};}
  async function open({consent=false,online=false,title}={}){
+  clear();
   if(enabled!==true||!container||!selected||typeof authorize!=='function')return publish({phase:'disabled'});
   if(consent!==true)return publish({phase:'consent-required'});
   if(online!==true)return publish({phase:'offline'});
   if(typeof title!=='string'||!title.trim())return publish({phase:'unavailable'});
-  clear();
   const ticket=generation,expected={...selected},abort=new AbortController();active=abort;
   const current=()=>ticket===generation&&!abort.signal.aborted;
   publish({phase:'checking',provider:expected.provider});
