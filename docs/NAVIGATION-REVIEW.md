@@ -20,3 +20,12 @@ Ouvrir Prières : vérifier horaires sans défilement excessif, Qibla accessible
 
 ## V169 — retour cohérent
 - Fermer d'abord les dialogues et menus visibles, sortir des modes de lecture plein écran/épurée, puis revenir à la rubrique précédente. Sur lien direct sans historique, retour Accueil. Sur Accueil sans panneau, comportement système Android normal. Flèche et libellé Retour en cinq langues dans le bandeau existant ; pas de doublon avec l'onglet Accueil du bas. Tester bouton et geste retour, clavier, menus, lecteur et historique sur Samsung. Aucune recette physique prétendue.
+
+
+## V170 — regroupement du menu
+- L’essentiel : Accueil, Prières, Coran, Apprendre.
+- Récitation et mémorisation : Récite toi-même, Mémorisation, Verset suivant.
+- Spiritualité au quotidien : Invocations, Dhikr, Ma routine.
+- Calendrier et communauté : Calendrier, Événements, Mosquées proches, Solidarité.
+- Mon espace : Mon compte, Paramètres.
+- Même classement depuis l'accueil et les rubriques, sans supprimer les raccourcis principaux. Cinq langues. Test de retour depuis Paramètres, fermeture du menu et route active. Validation sur téléphone encore requise.

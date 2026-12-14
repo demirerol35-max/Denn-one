@@ -987,3 +987,20 @@ test('back action closes overlays before page history and returns to Home from a
  await page.evaluate(()=>history.replaceState(null,'','#arabic'));
  expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#home')).toBeVisible();await expect(page).toHaveURL(/#home$/);
 });
+
+test('categorized menus expose every route once from Home and inner pages and preserve Back',async({page})=>{
+ await openHome(page);await expect(page.locator('#deen-main-tabs')).toHaveAttribute('data-grouped-menu','true');
+ const routes=['home','prayer','quran','arabic','self-training','quiz','verse-training','duas','dhikr','routine','calendar','events','mosques','solidarity','account','settings'];
+ const menu=page.locator('#deen-bottom-nav button').nth(4);
+ await menu.click();const dialog=page.locator('dialog.deen-grouped-home-menu[open]');await expect(dialog).toHaveCount(1);await expect(dialog.locator('[data-menu-group]')).toHaveCount(5);
+ expect(await dialog.locator('[data-menu-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.menuRoute))).toEqual(routes);
+ await dialog.locator('[data-menu-route="duas"]').click();await expect(page.locator('#duas')).toBeVisible();await expect(dialog).toHaveCount(0);
+ await menu.click();const drawer=page.locator('#deen-drawer-groups');await expect(drawer).toBeVisible();
+ expect(await drawer.locator('[data-menu-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.menuRoute))).toEqual(routes);
+ await expect(drawer.locator('[data-menu-route="duas"]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('#deen-main-tabs > [data-tab]:visible')).toHaveCount(0);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(drawer.locator('[data-menu-group="essentials"] h3')).toHaveText('الأساسيات');await expect(drawer.locator('[data-menu-route="arabic"]')).toHaveText('التعلم');
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(drawer).toBeHidden();await expect(page.locator('#duas')).toBeVisible();
+ await menu.click();await drawer.locator('[data-menu-route="settings"]').click();await expect(page.locator('#settings')).toBeVisible();await expect(drawer).toBeHidden();
+ await page.locator('#deen-page-back').click();await expect(page.locator('#duas')).toBeVisible();
+});
