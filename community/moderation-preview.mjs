@@ -1,10 +1,12 @@
 import {languages,moderationCopy} from './moderation-preview-copy.mjs';
 const root=document.querySelector('#moderation-preview');
-const scopes=Object.freeze({postRole:['posts'],communityRole:['comments','reports'],founder:['posts','comments','reports']});
+const scopes=Object.freeze({postRole:['posts','videos'],communityRole:['comments','reports'],founder:['posts','videos','comments','reports']});
 const cases=Object.freeze([
  {id:'p1',type:'posts',queue:'priority'},{id:'p2',type:'posts',queue:'manual'},{id:'p3',type:'posts',queue:'standard'},
  {id:'c1',type:'comments',queue:'priority'},{id:'c2',type:'comments',queue:'manual'},{id:'c3',type:'comments',queue:'standard'},
- {id:'r1',type:'reports',queue:'priority'},{id:'r2',type:'reports',queue:'standard'}
+ {id:'r1',type:'reports',queue:'priority'},{id:'r2',type:'reports',queue:'standard'},
+ {id:'v1',type:'videos',queue:'priority',provider:'TikTok',revision:1},{id:'v2',type:'videos',queue:'manual',provider:'YouTube',revision:1},
+ {id:'v3',type:'videos',queue:'manual',provider:'Facebook',revision:1},{id:'v4',type:'videos',queue:'manual',provider:'Instagram',revision:1}
 ].map(Object.freeze));
 let lang=languages.includes(navigator.language?.split('-')[0])?navigator.language.split('-')[0]:'fr';
 let role='postRole',tab='posts',filter='all',history=false;
@@ -34,7 +36,7 @@ function render(){
  if(history){
    const list=[...decisions.values()].filter(d=>scopes[role].includes(d.type));
    if(!list.length)panel.append(el('p',t.empty,'empty'));
-   for(const d of list){const card=el('article',undefined,'post');card.append(el('strong',t[d.type]),el('p',t[d.outcome]),el('p',d.reason));panel.append(card);}
+   for(const d of list){const card=el('article',undefined,'post');card.append(el('strong',t[d.type]),el('p',t[d.outcome]),el('p',d.reason));if(d.videoReviewed)card.append(el('p',t.videoConfirmed,'muted'));panel.append(card);}
    return;
  }
  const filters=el('div',undefined,'filters');
@@ -47,14 +49,24 @@ function render(){
  if(!list.length)panel.append(el('p',t.empty,'empty'));
  for(const item of list){
    const card=el('article',undefined,'post');card.dataset.case=item.id;
-   card.append(el('span',t[item.queue],'tag'),el('p',t[item.type==='posts'?'samplePost':item.type==='comments'?'sampleComment':'sampleReport']));
+   card.append(el('span',t[item.queue],'tag'),el('p',t[item.type==='videos'?'sampleVideo':item.type==='posts'?'samplePost':item.type==='comments'?'sampleComment':'sampleReport']));
    const label=el('label',t.reason,'field'),reason=el('textarea');reason.maxLength=1000;reason.required=true;label.append(reason);card.append(label);
+   let confirmation=null;
+   if(item.type==='videos'){
+     const preview=el('div',undefined,'video-preview');
+     preview.append(el('strong',item.provider),el('p',t.videoDemo,'muted'));
+     const checkLabel=el('label',undefined,'scope-option');
+     confirmation=el('input');confirmation.type='checkbox';
+     checkLabel.append(confirmation,document.createTextNode(t.confirmVideo));
+     preview.append(checkLabel);card.append(preview);
+   }
    const actions=el('div',undefined,'actions');
    for(const outcome of item.type==='reports'?['dismiss','resolved']:['approve','reject']){
      const b=btn(t[outcome],()=>{
        if(!scopes[role].includes(item.type)||decisions.has(item.id))return;
        const text=reason.value.trim();if(!text||[...text].length>1000){status.textContent=t.invalid;reason.focus();return;}
-       decisions.set(item.id,{type:item.type,outcome,reason:text});render();
+       if(item.type==='videos'&&outcome==='approve'&&!confirmation?.checked){status.textContent=t.videoRequired;confirmation?.focus();return;}
+       decisions.set(item.id,{type:item.type,outcome,reason:text,videoReviewed:item.type==='videos'&&confirmation?.checked===true});render();
        const updated=root.querySelector('[role=status]');if(updated)updated.textContent=t.saved;
      });if(outcome==='approve'||outcome==='resolved')b.className='primary';actions.append(b);
    }
