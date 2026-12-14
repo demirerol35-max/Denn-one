@@ -188,7 +188,7 @@ export function tasbihVibration(mode,before,after,enabled){
  return completed?[30,65,50]:transitioned?[20,45,20]:12;
 }
 export function mountTasbih(section,storage){
- if(section.querySelector('#deen-tasbih'))return;
+ if(!section||section.querySelector('#deen-tasbih'))return;
  const doc=section.ownerDocument,win=doc.defaultView,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  let memory=normalizeTasbih(null),sessionOnly=!storage,haptic=false;try{haptic=storage?.getItem(TASBIH_HAPTIC_KEY)==='1'}catch{}
  const lang=()=>doc.documentElement.lang.split('-')[0];
@@ -204,7 +204,7 @@ export function mountTasbih(section,storage){
  count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
  add.type=undo.type=reset.type='button';source.target='_blank';source.rel='noopener noreferrer';
  actions.append(undo,reset);body.append(toolbar,modeLabel,stepText,arabic,latin,count,total,progress,add,actions,notice,source,local);panel.append(summary,body);
- section.querySelector('#deen-duas-tools')?.after(panel);section.append(dialog);
+ section.append(panel,dialog);panel.open=true;
  const canVibrate=typeof win?.navigator?.vibrate==='function';
  hapticInput.disabled=!canVibrate;expand.disabled=typeof dialog.showModal!=='function';
  hapticInput.onchange=()=>{haptic=hapticInput.checked;try{storage?.setItem(TASBIH_HAPTIC_KEY,haptic?'1':'0')}catch{};hapticStatus.textContent=''};
@@ -282,7 +282,7 @@ const routineWords={
  storage:tr('Sélection conservée sur cet appareil ; les coches sont remises à zéro chaque jour.','Selection kept on this device; checkmarks reset each day.','Seçim cihazda saklanır; işaretler her gün sıfırlanır.','Auswahl bleibt auf diesem Gerät; Häkchen werden täglich zurückgesetzt.','تحفظ الاختيارات على هذا الجهاز وتصفّر العلامات كل يوم.')
 };
 export function mountDhikrRoutines(section,storage){
- if(section.querySelector('#deen-dhikr-routines'))return;
+ if(!section||section.querySelector('#deen-dhikr-routines'))return;
  const doc=section.ownerDocument,win=doc.defaultView,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  let memory=normalizeRoutine(null,dhikrLocalDay()),sessionOnly=!storage;
  const lang=()=>doc.documentElement.lang.split('-')[0];
@@ -309,7 +309,7 @@ export function mountDhikrRoutines(section,storage){
   }
   group.append(title,status,progress,empty,items,settings);panel.append(group);groups.push({period,title,status,progress,empty,settingsTitle,rows});
  }
- panel.append(storageNote);section.querySelector('#deen-tasbih')?.after(panel);
+ panel.append(storageNote);section.append(panel);panel.open=true;
  function render(){
   const state=read(),format=new Intl.NumberFormat(lang()||'fr');
   summary.textContent=label('title');note.textContent=label('optional');storageNote.textContent=sessionOnly?(dhikrWords.session[lang()]||dhikrWords.session.fr):label('storage');
@@ -342,9 +342,10 @@ const reminderWords={
  note:tr('Heures locales du téléphone, à choisir librement. Aucun lien avec les horaires de prière.','Choose local phone times freely. Independent of prayer times.','Telefonun yerel saatlerini serbestçe seçin. Namaz vakitlerinden bağımsızdır.','Lokale Gerätezeiten frei wählen. Unabhängig von Gebetszeiten.','اختر أوقات الهاتف المحلية بحرية، مستقلة عن مواقيت الصلاة.')
 };
 export function mountDhikrReminders(section){
+ if(!section||section.querySelector('#deen-dhikr-reminders'))return;
  const doc=section.ownerDocument,win=doc.defaultView,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  const bridge=win?.DeenOneDhikr,available=typeof bridge?.postMessage==='function',panel=el('details','deen-dhikr-reminders'),summary=el('summary'),note=el('small'),form=el('div','deen-dhikr-reminder-controls'),status=el('small'),save=el('button','outline');
- panel.id='deen-dhikr-reminders';status.setAttribute('role','status');save.type='button';form.hidden=!available;panel.append(summary,note,form,status);section.querySelector('#deen-dhikr-routines')?.after(panel);
+ panel.id='deen-dhikr-reminders';status.setAttribute('role','status');save.type='button';form.hidden=!available;panel.append(summary,note,form,status);section.append(panel);
  const rows={},periods=['morning','evening'];let busy=false,id=0,timer,statusKey=available?'pending':'unsupported',ready=false;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const label=(key,words=reminderWords)=>words[key][lang()]||words[key].fr;
@@ -370,9 +371,12 @@ export function mountDhikrReminders(section){
    statusKey=!periods.some(p=>rows[p].check.checked)?'off':!r.allowed?'blocked':!r.scheduled?'failed':!r.exact?'delayed':'active';render();
   };
   save.onclick=()=>{const payload={language:['fr','en','tr','de','ar'].includes(lang())?lang():'fr'};for(const period of periods){const r=rows[period];if(!r.time.validity.valid)return;payload[period]={enabled:r.check.checked,time:r.time.value}}request('save',payload)};
-  panel.addEventListener('toggle',()=>{if(panel.open&&!busy&&!ready)request('get')});
+  panel.addEventListener('toggle',()=>{if(!section.hidden&&panel.open&&!busy&&!ready)request('get')});
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();
+ // Open only on entry: no native bridge request on the Home screen.
+ const syncPage=()=>{panel.open=!section.hidden};
+ new MutationObserver(syncPage).observe(section,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();syncPage();
 }
 
 
@@ -2730,9 +2734,9 @@ export function mountDuas(section){
  mountQudsiHadiths(doc.getElementById('qudsi'));
  mountDuaAudio(section);
  mountDhikrCounters(section,storage);
- mountTasbih(section,storage);
- mountDhikrRoutines(section,storage);
- mountDhikrReminders(section);
+ mountTasbih(doc.getElementById('tasbih'),storage);
+ mountDhikrRoutines(doc.getElementById('dhikr-routines'),storage);
+ mountDhikrReminders(doc.getElementById('dhikr-reminders'));
 }
 
 export const PRAYER_LESSONS=Object.freeze([

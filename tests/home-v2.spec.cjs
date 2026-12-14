@@ -586,13 +586,13 @@ test('V80 manual dhikr counter persists, caps, undoes and resets independently',
 
 
 test('V81 Tasbih series switch independently and persist after reload',async({page})=>{
- await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="tasbih"]').click());
  const panel=page.locator('#deen-tasbih'),count=panel.locator('output'),mode=panel.locator('select');
- await panel.locator('summary').click();await expect(count).toHaveText('0 / 33');
+ await expect(panel).toHaveAttribute('open','');await expect(count).toHaveText('0 / 33');
  await panel.locator('.deen-tasbih-add').click();await expect(count).toHaveText('1 / 33');
  await mode.selectOption('prayer99');await expect(count).toHaveText('0 / 33');await expect(panel.locator('a')).toHaveAttribute('href','https://sunnah.com/muslim:597a');
  await mode.selectOption('free');await panel.locator('.deen-tasbih-add').click();await expect(count).toHaveText('1');await expect(panel.locator('progress')).toBeHidden();
- await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());await panel.locator('summary').click();
+ await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="tasbih"]').click());await expect(panel).toHaveAttribute('open','');
  await expect(mode).toHaveValue('free');await expect(count).toHaveText('1');await mode.selectOption('prayer34');await expect(count).toHaveText('1 / 33');
  await panel.locator('.deen-tasbih-undo').click();await expect(count).toHaveText('0 / 33');await mode.selectOption('free');await expect(count).toHaveText('1');
 });
@@ -600,25 +600,25 @@ test('V81 Tasbih series switch independently and persist after reload',async({pa
 
 test('V82 Tasbih immersive dialog shares the same counter, closes with Escape and keeps local optional haptics',async({page})=>{
  await page.addInitScript(()=>{window.__tasbihVibrations=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:pattern=>{window.__tasbihVibrations.push(pattern);return true}})});
- await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="tasbih"]').click());
  const panel=page.locator('#deen-tasbih'),dialog=page.locator('#deen-tasbih-dialog');
- await panel.locator('summary').click();await panel.locator('.deen-tasbih-add').click();expect(await page.evaluate(()=>window.__tasbihVibrations)).toEqual([]);
+ await expect(panel).toHaveAttribute('open','');await panel.locator('.deen-tasbih-add').click();expect(await page.evaluate(()=>window.__tasbihVibrations)).toEqual([]);
  await panel.locator('.deen-tasbih-haptic input').check();await panel.locator('.deen-tasbih-expand').click();
  await expect(dialog).toBeVisible();await expect(dialog.locator('output')).toHaveText('1 / 33');await dialog.locator('.deen-tasbih-add').click();
  await expect(dialog.locator('output')).toHaveText('2 / 33');expect(await page.evaluate(()=>window.__tasbihVibrations)).toEqual([12]);
  await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(panel.locator('output')).toHaveText('2 / 33');await expect(panel.locator('.deen-tasbih-expand')).toBeFocused();
- await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());await panel.locator('summary').click();await expect(panel.locator('.deen-tasbih-haptic input')).toBeChecked();
+ await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="tasbih"]').click());await expect(panel).toHaveAttribute('open','');await expect(panel.locator('.deen-tasbih-haptic input')).toBeChecked();
  await expect(panel.locator('output')).toHaveText('2 / 33');await panel.locator('.deen-tasbih-expand').click();await dialog.locator('.deen-tasbih-close').click();await expect(panel.locator('output')).toBeVisible();
 });
 
 
 test('V83 optional morning and evening lists persist choices and clear only daily checks',async({page})=>{
- await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="dhikr-routines"]').click());
  const panel=page.locator('#deen-dhikr-routines'),morning=panel.locator('[data-routine-period="morning"]'),evening=panel.locator('[data-routine-period="evening"]'),ref='muslim:2691-praise';
- await panel.locator(':scope > summary').click();await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 0 / 2');await expect(evening.locator('output')).toHaveText('Lu aujourd’hui : 0 / 1');
+ await expect(panel).toHaveAttribute('open','');await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 0 / 2');await expect(evening.locator('output')).toHaveText('Lu aujourd’hui : 0 / 1');
  await morning.locator('.deen-routine-settings summary').click();await morning.locator('.deen-routine-choices input[data-routine-ref="'+ref+'"]').check();
  await morning.locator('.deen-routine-items input[data-routine-ref="'+ref+'"]').check();await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 1 / 3');await expect(evening.locator('output')).toHaveText('Lu aujourd’hui : 0 / 1');
- await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());await panel.locator(':scope > summary').click();await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 1 / 3');
+ await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="dhikr-routines"]').click());await expect(panel).toHaveAttribute('open','');await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 1 / 3');
  await page.clock.setSystemTime(new Date('2026-12-05T12:00:00Z'));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await expect(morning.locator('output')).toHaveText('Lu aujourd’hui : 0 / 3');await expect(morning.locator('.deen-routine-items input[data-routine-ref="'+ref+'"]')).not.toBeChecked();
  await expect(page.locator('#duas .deen-dua-entry')).toHaveCount((require('../duas-preferences.mjs')).DUA_REFS.length);
@@ -626,13 +626,13 @@ test('V83 optional morning and evening lists persist choices and clear only dail
 
 
 test('V84 Dhikr reminders are explicitly unsupported in a normal browser',async({page})=>{
- await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const panel=page.locator('#deen-dhikr-reminders');
- await panel.locator('summary').click();await expect(panel.locator('[role="status"]')).toContainText('application Android');await expect(panel.locator('.deen-dhikr-reminder-controls')).toBeHidden();
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="dhikr-reminders"]').click());const panel=page.locator('#deen-dhikr-reminders');
+ await expect(panel).toHaveAttribute('open','');await expect(panel.locator('[role="status"]')).toContainText('application Android');await expect(panel.locator('.deen-dhikr-reminder-controls')).toBeHidden();
 });
 test('V84 native reminder controls save independent local times and show permission status',async({page})=>{
  await page.addInitScript(()=>{window.__dhikrRequests=[];const plan={language:'fr',morning:{enabled:false,time:'07:00'},evening:{enabled:false,time:'19:00'}};window.DeenOneDhikr={postMessage(raw){const r=JSON.parse(raw);window.__dhikrRequests.push(r);if(r.type==='save')Object.assign(plan,r.payload);queueMicrotask(()=>this.onmessage({data:JSON.stringify({id:r.id,ok:true,allowed:false,exact:true,scheduled:true,plan})}))}}});
- await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="duas"]').click());const panel=page.locator('#deen-dhikr-reminders');
- await panel.locator('summary').click();await expect(panel.locator('[role="status"]')).toHaveText('Rappels désactivés');
+ await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="dhikr-reminders"]').click());const panel=page.locator('#deen-dhikr-reminders');
+ await expect(panel).toHaveAttribute('open','');await expect(panel.locator('[role="status"]')).toHaveText('Rappels désactivés');
  const row=panel.locator('.deen-dhikr-reminder-row').first();await row.locator('input[type=checkbox]').check();await row.locator('input[type=time]').fill('06:30');await panel.locator('button').click();
  await expect(panel.locator('[role="status"]')).toContainText('Notifications bloquées');
  expect(await page.evaluate(()=>window.__dhikrRequests.at(-1).payload)).toEqual({language:'fr',morning:{enabled:true,time:'06:30'},evening:{enabled:false,time:'19:00'}});
@@ -996,7 +996,7 @@ test('back action closes overlays before page history and returns to Home from a
 
 test('categorized menus expose every route once from Home and inner pages and preserve Back',async({page})=>{
  await openHome(page);await expect(page.locator('#deen-main-tabs')).toHaveAttribute('data-grouped-menu','true');
- const routes=['home','prayer','qibla','quran','arabic','prayer-learning','self-training','quiz','verse-training','duas','allah-names','qudsi','dhikr','routine','calendar','events','mosques','solidarity','prophets','account','settings'];
+ const routes=['home','prayer','qibla','quran','arabic','prayer-learning','self-training','quiz','verse-training','duas','allah-names','qudsi','dhikr','tasbih','dhikr-routines','dhikr-reminders','routine','calendar','events','mosques','solidarity','prophets','account','settings'];
  const menu=page.locator('#deen-bottom-nav button').nth(4);
  await menu.click();const dialog=page.locator('dialog.deen-grouped-home-menu[open]');await expect(dialog).toHaveCount(1);await expect(dialog.locator('[data-menu-group]')).toHaveCount(5);
  expect(await dialog.locator('[data-menu-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.menuRoute))).toEqual(routes);
@@ -1058,7 +1058,7 @@ test('V172 closing the inner drawer restores focus to the visible menu',async({p
 for(const [group,routes] of [
  ['essential',['home','prayer','qibla','quran','arabic','prayer-learning']],
  ['study',['self-training','quiz','verse-training']],
- ['daily',['duas','allah-names','qudsi','dhikr','routine']],
+ ['daily',['duas','allah-names','qudsi','dhikr','tasbih','dhikr-routines','dhikr-reminders','routine']],
  ['discover',['calendar','events','mosques','solidarity','prophets']],
  ['personal',['account','settings']]
 ])test('V172 landscape route audit: '+group,async({page})=>{
@@ -1206,7 +1206,7 @@ test('V182 direct menu exposes all shortcuts and independent Qibla navigation',a
  const dialog=page.locator('dialog.deen-grouped-home-menu[open]');
  await expect(dialog.locator('[data-menu-route="prayer"]')).toHaveText('Horaires de prière');
  await expect(dialog.locator('[data-menu-route="qibla"]')).toHaveText('Qibla');
- await expect(dialog.locator('[data-menu-shortcut]')).toHaveCount(8);
+ await expect(dialog.locator('[data-menu-shortcut]')).toHaveCount(5);
  await dialog.locator('[data-menu-route="qibla"]').click();await expect(page.locator('#qibla')).toBeVisible();await expect(page.locator('#prayer')).toBeHidden();
  await menu.click();const drawer=page.locator('#deen-drawer-groups');
  await drawer.locator('[data-menu-route="allah-names"]').click();await expect(page.locator('#deen-allah-names')).toBeVisible();await expect(page.locator('#deen-allah-names')).toHaveAttribute('open','');
@@ -1240,4 +1240,21 @@ test('V184 names and Qudsi are independent searchable pages and preserve invocat
  await expect(page.locator('#duas #deen-allah-names,#duas #deen-qudsi-hadiths')).toHaveCount(0);
  await page.locator('#deen-page-back').click();await expect(page.locator('#allah-names')).toBeVisible();
  await page.goto('/vision.html#qudsi');await expect(page.locator('#qudsi')).toBeVisible();await expect(page.locator('#deen-qudsi-hadiths')).toHaveAttribute('open','');
+});
+
+
+test('V186 independent Dhikr routes preserve counter state and defer native reminders until entry',async({page})=>{
+ await page.addInitScript(()=>{window.__reminderRequests=[];window.DeenOneDhikr={postMessage(raw){const r=JSON.parse(raw);window.__reminderRequests.push(r);queueMicrotask(()=>this.onmessage({data:JSON.stringify({id:r.id,ok:true,allowed:true,exact:true,scheduled:true,plan:{language:'fr',morning:{enabled:false,time:'07:00'},evening:{enabled:false,time:'19:00'}}})}))}}});
+ await openHome(page);expect(await page.evaluate(()=>window.__reminderRequests)).toEqual([]);
+ const menu=page.locator('#deen-bottom-nav button').last();await menu.click();
+ await page.locator('dialog.deen-grouped-home-menu [data-menu-route="tasbih"]').click();
+ await expect(page.locator('#tasbih')).toBeVisible();const panel=page.locator('#deen-tasbih');await panel.locator('.deen-tasbih-add').click();await expect(panel.locator('output')).toHaveText('1 / 33');
+ await menu.click();await page.locator('#deen-drawer-groups [data-menu-route="dhikr-routines"]').click();await expect(page.locator('#dhikr-routines')).toBeVisible();
+ expect(await page.evaluate(()=>window.__reminderRequests)).toEqual([]);
+ await menu.click();await page.locator('#deen-drawer-groups [data-menu-route="dhikr-reminders"]').click();await expect(page.locator('#dhikr-reminders')).toBeVisible();
+ await expect(page.locator('#deen-dhikr-reminders [role=status]')).toHaveText('Rappels désactivés');
+ expect((await page.evaluate(()=>window.__reminderRequests)).map(x=>x.type)).toEqual(['get']);
+ await expect(page.locator('#duas #deen-tasbih,#duas #deen-dhikr-routines,#duas #deen-dhikr-reminders')).toHaveCount(0);
+ await page.locator('#deen-page-back').click();await expect(page.locator('#dhikr-routines')).toBeVisible();
+ await page.locator('#deen-page-back').click();await expect(page.locator('#tasbih')).toBeVisible();await expect(panel.locator('output')).toHaveText('1 / 33');
 });

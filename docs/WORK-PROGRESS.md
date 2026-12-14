@@ -1215,3 +1215,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V183 7/8 verts : Home 49321839917, 133 tests réussis, deux échecs de sélecteurs hérités. V184 : six workflows réussis, Home 49323199433 (134 réussis, deux mêmes sélecteurs), Android 49323199422 (compilation et API 35 réussies ; API 36 échec d'installation APK, zéro test démarré, console émulateur indisponible). Relance des jobs Android V184 en échec demandée avec succès, résultat à confirmer.
 - Corriger les deux assertions de destination dans home-v2.spec.cjs : cours et quiz prière sous #prayer-learning, non #arabic. Conserver les assertions fonctionnelles et ajouter contrôle de séparation. Aucun test retiré ni ignoré. Aucun changement de code applicatif, ni du cache V184. V185 désigne ce commit de validation, pas une nouvelle version du cache.
 - CI à confirmer ; pas de fusion, pas de nouveau développement tant que les régressions identifiées ne sont pas validées.
+
+
+### V186 — trois rubriques Dhikr autonomes
+- V185 : quatre workflows déclenchés verts (Home 49334146149, Full 49334146713, Recitation 49334146689, External 49334146466). Relance Android V184 49323199422 réussie ; corrections validées, aucun test supprimé.
+- Tasbih guidé, routines et rappels de Dhikr disposent de trois pages et entrées indépendantes, 24 routes et 5 raccourcis. Les composants et clés de stockage existants sont conservés, notamment compteurs, vibration, dialogue plein écran, routines, programmation Android. Les rappels ouvrent le panneau et demandent l'état natif uniquement à l'entrée de leur page. Aucun changement de programmation, de permissions ni de données religieuses.
+- Libellés cinq langues, tests existants adaptés à leur destination et ouverture, test de navigation/retour, état du compteur et requête native différée, audit paysage étendu. Aucun changement des scripts inline. Cache V186. CI et recette physique à confirmer ; pas de fusion. 
