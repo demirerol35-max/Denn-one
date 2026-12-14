@@ -4,3 +4,5 @@
 
 /* Allow translated controls to shrink on compact screens without hiding overflow. */
 .header,.field{grid-template-columns:minmax(0,1fr);min-width:0}.header select,.field select{width:100%;max-width:100%;min-width:0}.panel,.post,.nav,.filters,.actions{min-width:0;max-width:100%;overflow-wrap:anywhere}.nav button,.filters button,.actions button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}.header h1,.header p,.field{overflow-wrap:anywhere}
+
+.scope-option{display:flex;align-items:center;gap:12px;min-height:44px;overflow-wrap:anywhere}.scope-option input{inline-size:20px;block-size:20px;flex-shrink:0;accent-color:var(--green)}
