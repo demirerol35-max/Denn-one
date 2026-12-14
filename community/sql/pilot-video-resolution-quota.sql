@@ -25,12 +25,13 @@ create policy resolution_global_internal on noor_community.video_resolution_glob
 create function noor_community_api.reserve_video_resolution()
 returns boolean language plpgsql security definer set search_path=pg_catalog as $quota$
 declare uid uuid:=noor_community_api.require_member(true);
- window_start timestamptz:=date_bin(interval '10 minutes',clock_timestamp(),timestamptz '2000-01-01 00:00:00+00');
+ window_start timestamptz;
 begin
  -- A single transaction lock serializes both quota counters. Fixed windows
  -- are deliberately conservative pilot limits, not a rolling-window guarantee.
  perform pg_advisory_xact_lock(hashtextextended('noor-community-video-resolution-global',0));
  perform noor_community_api.require_member(true);
+ window_start:=date_bin(interval '10 minutes',clock_timestamp(),timestamptz '2000-01-01 00:00:00+00');
  delete from noor_community.video_resolution_quota where bucket<window_start-interval '1 hour';
  delete from noor_community.video_resolution_global_quota where bucket<window_start-interval '1 hour';
  if exists(select from noor_community.video_resolution_quota q where q.member_id=uid and q.bucket=window_start and q.attempts>=5)
