@@ -3,6 +3,7 @@ module.exports = `
 export async function createTilawa() {
   const state = window.tilawaFixture;
   state.created++;
+  if (state.failLoad) throw Error('load');
   if (state.delayCreate) await new Promise(resolve => { state.releaseCreate = resolve; });
   return {
     startMemorization(passage) { state.passage = passage; return makeSession(); },

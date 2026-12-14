@@ -6,9 +6,18 @@ async function openPractice(page) {
     sessionStorage.setItem('deen-opening-shown', '1');
     localStorage.setItem('deen-app-language', localStorage.getItem('deen-app-language') || 'fr');
     window.tilawaFixture = { created: 0, disposed: 0, stopped: 0, ended: 0, listening: false, finalEvents: [] };
-    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => ({
-      getAudioTracks: () => [{ readyState: 'live' }], getTracks: () => [{ stop() {} }]
-    }) });
+    const state = window.tilawaFixture;
+    state.requested = state.released = 0;
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
+      state.requested++;
+      if (state.denied) throw new DOMException('denied','NotAllowedError');
+      if (state.delayPermission) await new Promise(resolve => { state.grant = resolve; });
+      const track = Object.assign(new EventTarget(), {
+        readyState: 'live', stop() { this.readyState='ended'; state.released++; }
+      });
+      state.track = track;
+      return {getAudioTracks: () => [track], getTracks: () => [track]};
+    } });
   });
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -219,4 +228,133 @@ test('encrypting a previously clear assignment creates a distinct exam without c
  expect(protectedAssignment.encrypted).toBe(true);
  expect(protectedAssignment.assignmentId).not.toBe(original.assignmentId);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-remote-assignment-v1')))).toEqual(original);
+});
+
+const historyOf = page => page.evaluate(() =>
+  JSON.parse(localStorage.getItem('deen-recitation-history-v1') || '{"sessions":[]}').sessions);
+
+test('V187 Back stops Tilawa, saves once and never resumes on return', async ({page}) => {
+  await openPractice(page);
+  await startMemory(page);
+  await emit(page, position(1,1));
+  await page.locator('#deen-page-back').click();
+  await expect(page.locator('#home')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.tilawaFixture.stopped)).toBe(1);
+  await page.evaluate(() => history.forward());
+  await expect(page.locator('#self-training')).toBeVisible();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  await expect(page.locator('#tilawa-status')).toContainText('interrompue');
+  await emit(page, position(1,2));
+  expect(await historyOf(page)).toMatchObject([{reason:'interrupted',recognized:1}]);
+  expect(await page.evaluate(() => window.tilawaFixture.listening)).toBe(false);
+});
+
+test('V187 cancellation during model loading cannot replace the next microphone', async ({page}) => {
+  await openPractice(page);
+  await page.evaluate(() => {window.tilawaFixture.delayCreate=true});
+  await page.locator('#tilawa-try').click();
+  await expect.poll(() => page.evaluate(() => !!window.tilawaFixture.releaseCreate)).toBe(true);
+  await page.evaluate(() => window.show('home',true));
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  await page.evaluate(() => {window.tilawaFixture.delayCreate=false; window.show('self-training',true)});
+  await startMemory(page);
+  await page.evaluate(() => window.tilawaFixture.releaseCreate());
+  await expect.poll(() => page.evaluate(() => window.tilawaFixture.disposed)).toBe(1);
+  await emit(page,position(1,2));
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await historyOf(page)).toMatchObject([{recognized:1}]);
+  expect(await page.evaluate(() => window.tilawaFixture.disposed)).toBe(2);
+});
+
+test('V187 end includes final words and corrections before saving one result', async ({page}) => {
+  await openPractice(page);
+  await startMemory(page);
+  await emit(page,issue('fixed','wrong_word'));
+  await page.evaluate(events => {window.tilawaFixture.finalEvents=events},[
+    position(1,1),position(1,1),issue('fixed','wrong_word','resolved'),
+    {...issue('bad','wrong_word'),location:ref(1,99)}
+  ]);
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await historyOf(page)).toMatchObject([{recognized:1,activeErrors:0,corrections:1}]);
+  await expect(page.locator('#tilawa-mistake-panel')).toBeHidden();
+});
+
+test('V187 silence leaves no grade, no history and no promise of a report', async ({page}) => {
+  await openPractice(page);
+  await startMemory(page);
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await historyOf(page)).toEqual([]);
+  await expect(page.locator('#tilawa-status')).toContainText('aucun mot');
+});
+
+test('V187 permission denied, retry, microphone loss and explicit restart', async ({page}) => {
+  await openPractice(page);
+  await page.evaluate(() => {window.tilawaFixture.denied=true});
+  await page.locator('#tilawa-try').click();
+  await expect(page.locator('#tilawa-status')).toContainText('Accès au micro refusé');
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  await page.evaluate(() => {window.tilawaFixture.denied=false});
+  await startMemory(page);
+  await page.evaluate(() => window.tilawaFixture.track.dispatchEvent(new Event('ended')));
+  await expect(page.locator('#tilawa-status')).toContainText('interrompue');
+  expect(await page.evaluate(() => window.tilawaFixture.released)).toBe(1);
+  expect(await historyOf(page)).toEqual([]);
+  await startMemory(page);
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await page.evaluate(() => window.tilawaFixture.requested)).toBe(3);
+  expect(await page.evaluate(() => window.tilawaFixture.released)).toBe(2);
+});
+
+test('V187 leaving before permission is granted releases the stream without starting', async ({page}) => {
+  await openPractice(page);
+  await page.evaluate(() => {window.tilawaFixture.delayPermission=true});
+  await page.locator('#tilawa-try').click();
+  await expect.poll(() => page.evaluate(() => !!window.tilawaFixture.grant)).toBe(true);
+  await page.evaluate(() => window.show('quran',true));
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  await page.evaluate(() => window.tilawaFixture.grant());
+  await expect.poll(() => page.evaluate(() => window.tilawaFixture.released)).toBe(1);
+  expect(await page.evaluate(() => window.tilawaFixture.listening)).toBe(false);
+  expect(await historyOf(page)).toEqual([]);
+});
+
+test('V187 Back also stops classic speech recognition exactly once', async ({page}) => {
+  await page.addInitScript(() => {
+    window.classicCalls=[];
+    window.SpeechRecognition=class {
+      start(){window.classicCalls.push('start')}
+      stop(){window.classicCalls.push('stop')}
+    };
+  });
+  await openPractice(page);
+  await page.locator('#practice-start').evaluate(b=>b.click());
+  expect(await page.evaluate(()=>window.classicCalls)).toEqual(['start']);
+  await page.locator('#deen-page-back').click();
+  await expect(page.locator('#home')).toBeVisible();
+  expect(await page.evaluate(()=>window.classicCalls)).toEqual(['start','stop']);
+});
+
+test('V187 model failure requests no audio, and failed local saving is reported', async ({page}) => {
+  await openPractice(page);
+  await page.evaluate(() => {window.tilawaFixture.failLoad=true});
+  await page.locator('#tilawa-try').click();
+  await expect(page.locator('#tilawa-status')).toContainText('Chargement de Tilawa impossible');
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+  await page.evaluate(()=>{
+    window.tilawaFixture.failLoad=false;
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='deen-recitation-history-v1')throw new DOMException('full','QuotaExceededError');
+      return set.call(this,key,value);
+    };
+  });
+  await startMemory(page);
+  await emit(page,position(1,1));
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-status')).toContainText('n’a pas pu être enregistré');
+  expect(await historyOf(page)).toEqual([]);
 });

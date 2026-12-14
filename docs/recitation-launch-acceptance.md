@@ -34,3 +34,9 @@ Récite toi-même est une fonctionnalité phare. La publication publique exige u
 
 ## Validation
 Utiliser des appareils et comptes de test, notamment Samsung Galaxy S25 Ultra et iPhone selon capacité réellement disponible. Échantillons vocaux de volontaires consentants, ne pas stocker ni publier les enregistrements sans autorisation. Documenter version, appareil, langue, édition, sourate/plage, résultat attendu et observé. Fixer un corpus de passages et critères mesurables avec le propriétaire et un relecteur compétent ; publier les limites constatées, pas de pourcentage de précision inventé. Aucune note automatique ne remplace un enseignant qualifié. Les tests de régression existants restent obligatoires ; ajouter des tests ciblés pour chaque correction. Pas de suppression de tests ni de publication avant clôture des défauts bloquants.
+
+## Couverture automatisée ajoutée en V187
+
+Les essais R02, R03, R05, R09 et R10 restent à réaliser sur appareil. Les tests de capture modélisent la réponse tardive du moteur, de la permission et de l’écoute. Les scénarios navigateur rejouent les événements du moteur et simulent les pistes audio. Ils couvrent notamment Retour, l’arrêt suivi d’une nouvelle tentative, la correction d’un mot en fin de séance, le silence et une écriture refusée. Aucun enregistrement vocal réel n’est utilisé.
+
+Pour la recette sur téléphone, quitter la rubrique pendant le chargement, puis pendant la demande d’accès et enfin pendant la récitation. Vérifier la disparition de l’indicateur micro du système et l’absence de reprise au retour. Comparer les derniers mots avec le bilan unique enregistré. Répéter avec le microphone classique lorsqu’il est disponible et contrôler le comportement après révocation de la permission.

@@ -2,6 +2,8 @@
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
 export const HISTORY_KEY = 'deen-recitation-history-v1';
+// Rounding an incomplete long passage must never imply a perfect result.
+const percentage = (n, total) => n === total ? 100 : Math.min(99, Math.round(100 * n / total));
 const keyOf = ref => `${ref.ayah}:${ref.word}`;
 const unwrap = ref => ref && typeof ref.word === 'object' ? ref.word : ref;
 export function validRef(value, surah, counts, from = 1, to = counts.length) {
@@ -77,8 +79,8 @@ export class RecitationAttempt {
     const correct = [...this.recognized].filter(key => !penalized.has(key)).length;
     const covered = new Set([...this.recognized, ...active.map(e => keyOf(e.location))]).size;
     const evidence = this.recognized.size > 0 || active.length > 0;
-    return { total: this.total, recognized: this.recognized.size, coverage: Math.round(100 * this.recognized.size / this.total),
-      score: evidence ? Math.round(100 * correct / this.total) : null, complete: covered === this.total,
+    return { total: this.total, recognized: this.recognized.size, coverage: percentage(this.recognized.size, this.total),
+      score: evidence ? percentage(correct, this.total) : null, complete: covered === this.total,
       hints: this.hints.size, errors, activeErrors: active.length,
       corrections: errors.filter(e => e.selfCorrected && e.state !== 'uncertain').length };
   }
@@ -213,7 +215,7 @@ export function importRemoteResult(raw,assignment,counts) {
       !Number.isInteger(r.from) || !matchingRange(a,r) ||
       !Number.isInteger(r.total) || !Number.isInteger(r.recognized) ||
       r.recognized<0 || r.recognized>r.total || !Number.isInteger(r.score) || r.score<0 ||
-      r.score>Math.round(100*r.recognized/r.total) || !Number.isInteger(r.hints) || r.hints<0 || r.hints>r.total ||
+      r.score>percentage(r.recognized,r.total) || !Number.isInteger(r.hints) || r.hints<0 || r.hints>r.total ||
       !Array.isArray(r.errors) || r.errors.length>2000) throw new Error('invalidRemoteResult');
   selectPassage({...a,counts,mode:'teacher',random:()=>0});
   const total=counts.slice(r.from-1,r.to).reduce((n,v)=>n+v,0);
@@ -253,7 +255,7 @@ export function sanitizeRecitationBackup(key,raw){
  const sessions=data.sessions.map(r=>{
   const result={id:r.id,surah:r.surah,from:r.from,to:r.to,mode:r.mode,cueAyah:Number.isInteger(r.cueAyah)?r.cueAyah:null,
    startedAt:r.startedAt,endedAt:r.endedAt,durationMs:r.durationMs,reason:['stopped','completed','interrupted'].includes(r.reason)?r.reason:'stopped',
-   total:r.total,recognized:r.recognized,coverage:Math.round(100*r.recognized/r.total),score:r.score,complete:r.complete===true,hints:r.hints,
+   total:r.total,recognized:r.recognized,coverage:percentage(r.recognized,r.total),score:r.score,complete:r.complete===true,hints:r.hints,
    errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true})),
    activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state!=='uncertain').length,teacher:null};
   if(r.remoteAssignment)result.remoteAssignment=assignmentFields(r.remoteAssignment);

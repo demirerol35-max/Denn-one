@@ -158,3 +158,16 @@ test('explicit local exam draft retains only assignment metadata and supports de
  m.set(REMOTE_DRAFT_KEY,'broken');assert.throws(()=>readRemoteDraft(s));
  clearRemoteDraft(s);assert.equal(readRemoteDraft(s),null);
 });
+
+test('a long passage missing one word or carrying a confirmed error cannot round up to 100',()=>{
+ const attempt=new RecitationAttempt({surah:112,counts:[250]});
+ for(let word=1;word<250;word++)attempt.position(event(word));
+ assert.equal(attempt.summary().coverage,99);
+ assert.equal(attempt.summary().score,99);
+ attempt.position(event(250));
+ attempt.checker(error());
+ assert.equal(attempt.summary().coverage,100);
+ assert.equal(attempt.summary().score,99);
+ attempt.checker(error('resolved',2));
+ assert.equal(attempt.finish().score,100);
+});
