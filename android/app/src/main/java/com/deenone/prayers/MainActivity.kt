@@ -194,16 +194,22 @@ class MainActivity : Activity() {
                         uri.host == "demirerol35-max.github.io" &&
                         (uri.path == "/Denn-one" || uri.path?.startsWith("/Denn-one/") == true)
                     if (internal) return false
-                    // Permit only the explicit public deletion-request email, from its own page,
-                    // following a real user gesture. Never pass arbitrary mailto recipients or data.
-                    if (request.isForMainFrame && request.hasGesture() &&
-                        uri.toString() == "mailto:demir.erol35@gmail.com?subject=Noor%20Al-Imene%20-%20Account%20deletion") {
+                    // Only the two official email links, from their exact trusted pages
+                    // and following a real user gesture. No arbitrary mailto recipients or data.
+                    if (request.isForMainFrame && request.hasGesture() && uri.scheme == "mailto") {
                         val source = runCatching { Uri.parse(view.url ?: "") }.getOrNull()
                         if (source?.scheme == "https" && source.host == "demirerol35-max.github.io" &&
-                            source.path == "/Denn-one/delete-account.html" && source.port == -1 && source.userInfo == null) {
-                            runCatching { startActivity(Intent(Intent.ACTION_SENDTO, uri)) }
-                            return true
+                            source.port == -1 && source.userInfo == null) {
+                            val allowed = when (uri.toString()) {
+                                "mailto:alimenenoor@gmail.com?subject=Noor%20Al-Imene%20-%20Account%20deletion" ->
+                                    source.path == "/Denn-one/delete-account.html"
+                                "mailto:alimenenoor@gmail.com?subject=Noor%20Al-Imene%20-%20Contact" ->
+                                    source.path == "/Denn-one/vision.html"
+                                else -> false
+                            }
+                            if (allowed) runCatching { startActivity(Intent(Intent.ACTION_SENDTO, uri)) }
                         }
+                        return true
                     }
                     if (LiveVideoPolicy.allows(uri.toString(), request.isForMainFrame, isTrustedPrayerPage())) return false
                     if (request.isForMainFrame) {

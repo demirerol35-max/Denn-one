@@ -1,5 +1,5 @@
 // Keep published support links and the Android mailto allowlist aligned.
-// The current address is a development contact, not a verified launch contact.
+// Mailbox creation is confirmed by the owner; live send/receive still requires verification.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -9,8 +9,9 @@ export const CONTACT_TARGETS=Object.freeze({
   "privacy-policy.html": 4,
   "terms-of-use.html": 2,
   "delete-account.html": 2,
-  "android/app/src/main/java/com/deenone/prayers/MainActivity.kt": 1,
-  "tests/home-v2.spec.cjs": 1
+  "vision.html": 1,
+  "android/app/src/main/java/com/deenone/prayers/MainActivity.kt": 2,
+  "tests/home-v2.spec.cjs": 2
 });
 export function validContact(email){
  return typeof email==='string'&&email.length<=254&&/^[a-z0-9][a-z0-9._+-]{0,63}@[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)*\.[a-z]{2,63}$/.test(email)&&!email.includes('..');

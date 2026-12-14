@@ -49,3 +49,7 @@ Pour chaque essai, noter version, appareil, OS, étapes, résultat observé, cap
 
 ## Fiches Google Play V167
 - Cinq brouillons localisés versionnés et contrôle `npm run check:play-listing`. Vérifier les traductions et fonctions réellement disponibles avant diffusion. Captures authentiques et autres visuels : PLAY-ASSETS-CHECKLIST.md. Pas de soumission effectuée.
+
+
+## Contact V178
+- Boîte dédiée créée et confirmée par le propriétaire : alimenenoor@gmail.com. Migration des liens dans le code ; vérifier réception, réponse et composeur réel avant de passer le contrôle de publication au statut verified-dedicated.

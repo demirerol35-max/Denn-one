@@ -51,3 +51,8 @@ Description longue : Retrouvez le Coran et ses récitations, les horaires de pri
 ## V167 — fiches localisées
 - Brouillons complets dans `release/play-listing.json` : français France, anglais États-Unis, turc, allemand, arabe. Nom commun ; descriptions sans promesse de diagnostic vocal, disponibilité totale hors ligne ni futurs épisodes. Vérification automatique des limites 30/80/4000 et des cinq langues via `npm run check:play-listing`. Révision linguistique et correspondance à la version réellement distribuée nécessaires. Les textes restent des brouillons, aucun envoi à Play.
 - Règles vérifiées le 14 décembre : https://support.google.com/googleplay/android-developer/answer/9859152 et https://support.google.com/googleplay/android-developer/answer/9866151. Programme d'assets : PLAY-ASSETS-CHECKLIST.md. Captures réelles et visuel promotionnel restent à produire/valider. Contact dédié et Play Console à créer selon décision utilisateur.
+
+
+## V178 — adresse dédiée confirmée
+- Adresse officielle retenue : alimenenoor@gmail.com, boîte créée selon confirmation du propriétaire. Six surfaces contrôlées (menu, pages légales, Android, tests). Le statut reste configured-unverified tant que les tests réels de réception/réponse et de composeur n'ont pas eu lieu.
+- Reporter cette adresse dans la fiche publique de Google Play lors de sa configuration ; aucune modification de compte Google Play, de clé ni de projet OAuth.

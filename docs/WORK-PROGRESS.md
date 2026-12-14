@@ -1147,3 +1147,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Session : ignorer la réponse initiale si un événement auth plus récent est reçu ; traiter une exception de vérification serveur sans effacer une nouvelle session. Requêtes de profil différées hors callback Supabase.
 - Profil : une opération par propriétaire, invalidée lors du changement de compte, ignorer réponse tardive si modification locale depuis la demande. Borner le prénom à 40 caractères, contrôler le propriétaire de la proposition de mosquée au retour. Réinitialiser le champ mot de passe et l'état récupération au changement de compte/déconnexion, rendre visible le champ de récupération.
 - Trois tests de régression ajoutés ; PKCE, politique SDK locale et périmètre des données synchronisées inchangés. Progression locale reste liée à l'appareil (pas un cloisonnement multi-utilisateurs). Test Google réel et configuration serveur/RLS déployée non vérifiés ici. Cache V177, aucune fusion.
+
+
+### V178 — contact officiel Noor Al-Imene
+- Le propriétaire confirme le 14 décembre la création et validation de la boîte dédiée alimenenoor@gmail.com. Remplacement de l'ancien contact dans le menu, les trois pages légales et le parcours de suppression ; contrôle de cohérence étendu à vision.html et aux deux liens Android.
+- Android : autoriser uniquement les deux liens mailto exacts, depuis leurs pages d'origine HTTPS autorisées, après geste utilisateur. Aucun envoi automatique. Sujet Contact renommé Noor Al-Imene, scripts inline et CSP inchangés. Tests navigateur et contrôle statique de la restriction.
+- Statut configured-unverified maintenu jusqu'au test effectif réception/réponse et ouverture du composeur sur appareil ; aucune modification d'identifiants OAuth, GitHub ou de la console Play. Anciennes versions et historique Git non effacés. Cache V178, CI à confirmer, aucune fusion.
