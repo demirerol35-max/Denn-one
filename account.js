@@ -21,7 +21,7 @@
  let recovering=false;
  const cloudConfigured=!!(SUPABASE_URL&&SUPABASE_PUBLISHABLE_KEY);
  const profileOwnerKey='deen-one-profile-owner-v1';
- let syncInFlight=false;
+ let syncInFlight=null,authRevision=0,profileRevision=0;
  let client=null,user=null;
  new MutationObserver(()=>{setIndicator(user);if(toggle)toggle.textContent=password.type==='password'?accountLabel("Afficher le mot de passe","Show password","Şifreyi göster","Passwort anzeigen","إظهار كلمة المرور"):accountLabel("Masquer le mot de passe","Hide password","Şifreyi gizle","Passwort verbergen","إخفاء كلمة المرور");if(reset&&recovering)reset.textContent=accountLabel("Confirmer le nouveau mot de passe","Confirm new password","Yeni şifreyi onayla","Neues Passwort bestätigen","تأكيد كلمة المرور الجديدة");}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const accountMessages={"Connexion en cours…":["Connexion en cours…","Signing in…","Giriş yapılıyor…","Anmeldung läuft…","جارٍ تسجيل الدخول…"],"Ouverture de la connexion Google…":["Ouverture de la connexion Google…","Opening Google sign-in…","Google girişi açılıyor…","Google-Anmeldung wird geöffnet…","جارٍ فتح تسجيل الدخول عبر Google…"],"Vérifie ton e-mail pour confirmer la création du compte.":["Vérifie ton e-mail pour confirmer la création du compte.","Check your email to confirm account creation.","Hesabını onaylamak için e-postanı kontrol et.","Prüfe deine E-Mail, um dein Konto zu bestätigen.","تحقق من بريدك لتأكيد إنشاء الحساب."],"Indique un e-mail valide et un mot de passe de 8 caractères minimum.":["Indique un e-mail valide et un mot de passe de 8 caractères minimum.","Enter a valid email and a password of at least 8 characters.","Geçerli bir e-posta ve en az 8 karakterli şifre gir.","Gib eine gültige E-Mail und ein Passwort mit mindestens 8 Zeichen ein.","أدخل بريدًا صالحًا وكلمة مرور من 8 أحرف على الأقل."],"Ton mot de passe a été modifié.":["Ton mot de passe a été modifié.","Your password has been changed.","Şifren değiştirildi.","Dein Passwort wurde geändert.","تم تغيير كلمة المرور."],"Le nouveau mot de passe doit contenir au moins 8 caractères.":["Le nouveau mot de passe doit contenir au moins 8 caractères.","The new password must contain at least 8 characters.","Yeni şifre en az 8 karakter içermeli.","Das neue Passwort muss mindestens 8 Zeichen enthalten.","يجب أن تحتوي كلمة المرور الجديدة على 8 أحرف على الأقل."],"Indique ton adresse e-mail pour recevoir un lien de réinitialisation.":["Indique ton adresse e-mail pour recevoir un lien de réinitialisation.","Enter your email to receive a reset link.","Sıfırlama bağlantısı almak için e-posta adresini gir.","Gib deine E-Mail ein, um einen Link zum Zurücksetzen zu erhalten.","أدخل بريدك لتلقي رابط إعادة التعيين."]};
@@ -38,23 +38,29 @@
    clearTimeout(pendingTimeout);
    // Register before reading the session so OAuth redirects and token refreshes are observed.
    client.auth.onAuthStateChange((event,session)=>{
-    if(event==='PASSWORD_RECOVERY'){recovering=true;password.disabled=false;password.value='';}
+    authRevision++;
     const previous=user?.id;
     user=session?.user||null;
     if(previous!==user?.id)switchProfile(previous,user?.id);
+    if(event==='PASSWORD_RECOVERY'&&user){recovering=true;password.disabled=false;password.value='';}
+    else if(!user||previous!==user?.id){recovering=false;clearPassword();resetRecoveryLabel();}
     render();
     if(event==='PASSWORD_RECOVERY')show('Choisis un nouveau mot de passe (8 caractères minimum), puis confirme.');
    });
+   const sessionRevision=authRevision;
    const {data,error}=await client.auth.getSession();
-   if(error)throw error;
-   const previous=user?.id;
-   user=data.session?.user||null;
-   if(previous!==user?.id)switchProfile(previous,user?.id);
-   render();
+   // An auth event received while reading the initial session is authoritative.
+   if(authRevision===sessionRevision){
+    if(error)throw error;
+    const previous=user?.id;
+    user=data.session?.user||null;
+    if(previous!==user?.id)switchProfile(previous,user?.id);
+    render();
+   }
    // Verify the server-side identity without blocking initial UI or OAuth callback processing.
    if(user){
     const verifyingOwner=user.id;
-    const verified=await client.auth.getUser();
+    const verified=await client.auth.getUser().catch(error=>({error}));
     if(user?.id!==verifyingOwner)return;
     if(verified.error){show('Session détectée, mais vérification Google indisponible : reconnecte-toi si nécessaire.');}
     else if(verified.data.user?.id===verifyingOwner){user=verified.data.user;render();}
@@ -66,32 +72,39 @@
    show('Impossible de vérifier la session : '+(err?.message||'erreur réseau')+'.');
   }
  }
+ function clearPassword(){password.value='';password.type='password';if(toggle){toggle.setAttribute('aria-pressed','false');toggle.textContent=accountLabel('Afficher le mot de passe','Show password','Şifreyi göster','Passwort anzeigen','إظهار كلمة المرور')}}
+ function resetRecoveryLabel(){if(reset)reset.textContent=accountLabel('Mot de passe oublié ?','Forgot password?','Şifreni mi unuttun?','Passwort vergessen?','هل نسيت كلمة المرور؟')}
  function switchProfile(previous,next){
+  profileRevision++;syncInFlight=null;
   try{const storedOwner=localStorage.getItem(profileOwnerKey);
    if(storedOwner!==next||(previous && previous!==next))localStorage.removeItem('deen-one-local-profile-v1');
    if(next)localStorage.setItem(profileOwnerKey,next);else localStorage.removeItem(profileOwnerKey);
   }catch(_){}window.dispatchEvent(new Event('deen-profile-updated'));
  }
- function render(){setIndicator(user);notifyAuth();if(recovering){signOut.hidden=false;signIn.hidden=true;signUp.hidden=true;if(google)google.hidden=true;if(reset){reset.hidden=false;reset.textContent=accountLabel("Confirmer le nouveau mot de passe","Confirm new password","Yeni şifreyi onayla","Neues Passwort bestätigen","تأكيد كلمة المرور الجديدة");}return;}signOut.hidden=!user;signIn.hidden=!!user;signUp.hidden=!!user;email.hidden=!!user;password.hidden=!!user;if(toggle)toggle.hidden=!!user;if(reset)reset.hidden=!!user;if(google)google.hidden=!!user;
+ function render(){setIndicator(user);notifyAuth();if(recovering){signOut.hidden=false;signIn.hidden=true;signUp.hidden=true;email.hidden=true;password.hidden=false;if(toggle)toggle.hidden=false;if(google)google.hidden=true;if(reset){reset.hidden=false;reset.textContent=accountLabel("Confirmer le nouveau mot de passe","Confirm new password","Yeni şifreyi onayla","Neues Passwort bestätigen","تأكيد كلمة المرور الجديدة");}return;}signOut.hidden=!user;signIn.hidden=!!user;signUp.hidden=!!user;email.hidden=!!user;password.hidden=!!user;if(toggle)toggle.hidden=!!user;if(reset)reset.hidden=!!user;if(google)google.hidden=!!user;
   show(user?'🟢 COMPTE CONNECTÉ — '+(user.email||'identité confirmée'):'⚪ NON CONNECTÉ — Connecte-toi pour synchroniser ton profil.');
-  if(user)syncName().catch(()=>show('🟢 COMPTE CONNECTÉ — '+(user.email||'identité confirmée')+' (synchronisation du profil indisponible).'));
+  // Defer Supabase queries until after its synchronous auth callback has returned.
+  if(user){const owner=user.id,revision=profileRevision;setTimeout(()=>{if(user?.id===owner&&profileRevision===revision)void syncName().catch(()=>{});},0)}
  }
  async function syncName(){
-  if(!user||!client||syncInFlight)return;
-  syncInFlight=true;const owner=user.id;
+  if(!user||!client||syncInFlight?.owner===user.id)return;
+  const owner=user.id,revision=profileRevision,operation={owner};
+  syncInFlight=operation;
   try{
-  let local='';try{local=JSON.parse(localStorage.getItem('deen-one-local-profile-v1')||'{}').name||'';}catch(_){}
-  const {data,error}=await client.from('profiles').select('display_name').eq('id',owner).maybeSingle();
-  if(error||user?.id!==owner)return;
-  if(data?.display_name && user){localStorage.setItem('deen-one-local-profile-v1',JSON.stringify({name:data.display_name}));window.dispatchEvent(new Event('deen-profile-updated'));}
-  else if(local && user)await client.from('profiles').upsert({id:user.id,display_name:local,updated_at:new Date().toISOString()});
-  }finally{syncInFlight=false;}
+   const readLocal=()=>{try{return JSON.parse(localStorage.getItem('deen-one-local-profile-v1')||'{}').name||''}catch{return ''}};
+   const local=readLocal();
+   const {data,error}=await client.from('profiles').select('display_name').eq('id',owner).maybeSingle();
+   if(error||user?.id!==owner||profileRevision!==revision||readLocal()!==local)return;
+   if(typeof data?.display_name==='string'&&data.display_name.trim()){
+    localStorage.setItem('deen-one-local-profile-v1',JSON.stringify({name:data.display_name.trim().slice(0,40)}));window.dispatchEvent(new Event('deen-profile-updated'));
+   }else if(local)await client.from('profiles').upsert({id:owner,display_name:local,updated_at:new Date().toISOString()});
+  }finally{if(syncInFlight===operation)syncInFlight=null;}
  }
  window.deenCloud={
-  async saveName(name){if(!client||!user||typeof name!=='string')return false;const owner=user.id;try{const {error}=await client.from('profiles').upsert({id:owner,display_name:name,updated_at:new Date().toISOString()});return !error&&user?.id===owner;}catch(_){return false;}},
+  async saveName(name){if(!client||!user||typeof name!=='string'||!name.trim()||name.length>40)return false;const owner=user.id;profileRevision++;try{const {error}=await client.from('profiles').upsert({id:owner,display_name:name,updated_at:new Date().toISOString()});return !error&&user?.id===owner;}catch(_){return false;}},
   async saveProgress(key,value){if(!client||!user)return false;const owner=user.id;try{const encoder=new TextEncoder();if(typeof key!=='string'||encoder.encode(key).length<1||encoder.encode(key).length>256)return false;const serialized=JSON.stringify(value);if(typeof serialized!=='string'||encoder.encode(serialized).length>262144)return false;const {error}=await client.from('user_progress').upsert({user_id:owner,progress_key:key,progress_value:JSON.parse(serialized),updated_at:new Date().toISOString()});return !error&&user?.id===owner;}catch(_){return false;}},
   async loadProgress(key){if(!client||!user)return null;const owner=user.id;try{const {data,error}=await client.from('user_progress').select('progress_value').eq('user_id',owner).eq('progress_key',key).maybeSingle();if(error||user?.id!==owner)return null;return data?.progress_value??null;}catch(_){return null;}},
-  async suggest(name,location,address){if(!client||!user)return {ok:false,error:'Connecte-toi pour envoyer la proposition.'};const {error}=await client.from('mosque_suggestions').insert({user_id:user.id,name,location_input:location,address});return {ok:!error,error:error?.message};}
+  async suggest(name,location,address){if(!client||!user)return {ok:false,error:'Connecte-toi pour envoyer la proposition.'};const owner=user.id;const {error}=await client.from('mosque_suggestions').insert({user_id:owner,name,location_input:location,address});return {ok:!error&&user?.id===owner,error:error?.message};}
  };
  async function authenticate(register){
   if(!client)return;const e=email.value.trim(),p=password.value;
@@ -99,7 +112,7 @@
   show('Connexion en cours…');
   const {error}=register?await client.auth.signUp({email:e,password:p}):await client.auth.signInWithPassword({email:e,password:p});
   if(error)show('Connexion impossible : '+error.message);
-  else if(register)show('Vérifie ton e-mail pour confirmer la création du compte.');
+  else{clearPassword();if(register)show('Vérifie ton e-mail pour confirmer la création du compte.');}
  }
  if(google)google.addEventListener('click',async()=>{
   if(!client)return;
@@ -114,13 +127,13 @@
   if(recovering){if(password.value.length<8){show('Le nouveau mot de passe doit contenir au moins 8 caractères.');return;}
     const {error}=await client.auth.updateUser({password:password.value});
     if(error){show('Modification impossible : '+error.message);return;}
-    password.value='';recovering=false;reset.textContent=accountLabel("Mot de passe oublié ?","Forgot password?","Şifreni mi unuttun?","Passwort vergessen?","هل نسيت كلمة المرور؟");render();show('Ton mot de passe a été modifié.');return;
+    clearPassword();recovering=false;resetRecoveryLabel();render();show('Ton mot de passe a été modifié.');return;
   }const e=email.value.trim();if(!e.includes('@')){show('Indique ton adresse e-mail pour recevoir un lien de réinitialisation.');return;}
   const {error}=await client.auth.resetPasswordForEmail(e,{redirectTo:window.location.origin+window.location.pathname});
   show(error?'Impossible de demander la réinitialisation pour le moment.':'Si cette adresse est enregistrée, un e-mail de réinitialisation sera envoyé.');
  });
  signIn.addEventListener('click',()=>authenticate(false));
  signUp.addEventListener('click',()=>authenticate(true));
- signOut.addEventListener('click',async()=>{if(client)await client.auth.signOut();});
+ signOut.addEventListener('click',async()=>{clearPassword();if(client)await client.auth.signOut();});
  init();
 })();

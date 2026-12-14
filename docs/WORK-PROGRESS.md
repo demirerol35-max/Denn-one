@@ -1140,3 +1140,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Restauration : ignorer les écritures identiques ; en cas d'erreur, ne supprimer/restaurer que les écritures effectivement réussies, jamais les entrées intactes. Tenter toutes les opérations de rollback et signaler un rollback incomplet. Deux tests quota persistant/première écriture ajoutés.
 - Après restauration réussie, empêcher les écritures tardives du lecteur de l'ancien document et masquer la rubrique Coran avant rechargement pour neutraliser l'ancien gestionnaire de position pagehide sans modifier le script inline. Test d'import chiffré et valeur au démarrage après rechargement. Correction de la traduction allemande des exclusions de la sauvegarde. Cache V176.
 - Pas de changement du format AES-GCM/PBKDF2, des permissions, de la liste de données privées exportables ni de l'authentification. La reprise de l'état du service audio natif, la connexion Google réelle, la migration signée et la restauration sur appareil restent à vérifier séparément. CI à confirmer ; pas de fusion.
+
+
+### V177 — session et synchronisation de profil
+- V175 8/8 et V176 9/9 réussis, y compris sauvegarde privée et Android (49271444312).
+- Session : ignorer la réponse initiale si un événement auth plus récent est reçu ; traiter une exception de vérification serveur sans effacer une nouvelle session. Requêtes de profil différées hors callback Supabase.
+- Profil : une opération par propriétaire, invalidée lors du changement de compte, ignorer réponse tardive si modification locale depuis la demande. Borner le prénom à 40 caractères, contrôler le propriétaire de la proposition de mosquée au retour. Réinitialiser le champ mot de passe et l'état récupération au changement de compte/déconnexion, rendre visible le champ de récupération.
+- Trois tests de régression ajoutés ; PKCE, politique SDK locale et périmètre des données synchronisées inchangés. Progression locale reste liée à l'appareil (pas un cloisonnement multi-utilisateurs). Test Google réel et configuration serveur/RLS déployée non vérifiés ici. Cache V177, aucune fusion.
