@@ -167,3 +167,48 @@ test('founder preview changes scopes and requires independent appeal review',asy
  }
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test('optional video attachment recognizes four providers without loading remote content',async({page})=>{
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ await page.goto('/community/preview.html');
+ await page.getByRole('button',{name:'Règles',exact:true}).click();
+ await page.getByRole('button',{name:'Simuler l’acceptation'}).click();
+ await page.getByRole('button',{name:'Écrire une publication'}).click();
+ await page.locator('textarea').fill('Description de test');
+ const input=page.locator('input[name=videoUrl]');
+ const fixtures=[
+ ['https://youtu.be/AbCdEfGhI_1?si=test','YouTube'],
+ ['https://www.tiktok.com/@demo/video/123456789?_t=test','TikTok'],
+ ['https://www.facebook.com/reel/123456789','Facebook'],
+ ['https://www.instagram.com/reel/AbCd_12-3/?igsh=test','Instagram']
+ ];
+ for(const [url,name] of fixtures){
+   await input.fill(url);
+   await expect(page.getByText('Plateforme reconnue : '+name,{exact:true})).toBeVisible();
+   await expect(input).toHaveAttribute('aria-invalid','false');
+ }
+ await input.fill('https://vm.tiktok.com/Example/');
+ await expect(page.getByText(/Lien de partage court/)).toBeVisible();
+ await input.fill('https://youtube.com.evil.example/watch?v=AbCdEfGhI_1');
+ await page.getByRole('button',{name:'Simuler l’envoi'}).click();
+ await expect(input).toHaveAttribute('aria-invalid','true');
+ await expect(page.getByRole('heading',{name:'Écrire une publication',exact:true})).toBeVisible();
+ await input.fill(fixtures[3][0]);
+ await page.getByRole('button',{name:'Retirer le lien vidéo'}).click();
+ await expect(input).toHaveValue('');
+ await input.fill(fixtures[0][0]);
+ await page.setViewportSize({width:320,height:700});
+ await page.locator('header select').selectOption('ar');
+ await expect(input).toHaveValue(fixtures[0][0]);
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.locator('header select').selectOption('fr');
+ await page.getByRole('button',{name:'Simuler l’envoi'}).click();
+ await expect(page.getByText('Vidéo soumise à validation humaine.')).toBeVisible();
+ await expect(page.getByText('https://www.youtube.com/watch?v=AbCdEfGhI_1',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Fil communautaire',exact:true}).click();
+ await expect(page.getByText('Description de test',{exact:true})).toHaveCount(0);
+ await expect(page.locator('iframe,video')).toHaveCount(0);
+ expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
