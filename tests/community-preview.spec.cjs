@@ -46,3 +46,41 @@ test('all five languages, RTL, dark mode and compact mobile layout',async({page}
    expect(await page.locator('main').innerText()).not.toContain('undefined');
  }
 });
+
+test('simulated comments, reports and blocking stay local and require rules',async({page})=>{
+ await page.goto('/community/preview.html');
+ await page.getByRole('button',{name:'Commentaires',exact:true}).first().click();
+ await expect(page.locator('textarea')).toHaveCount(0);
+ await page.getByRole('button',{name:'Règles',exact:true}).first().click();
+ await page.getByRole('button',{name:'Simuler l’acceptation'}).click();
+ await page.getByRole('button',{name:'Fil communautaire',exact:true}).click();
+ await page.getByRole('button',{name:'Commentaires',exact:true}).first().click();
+ await page.locator('textarea').fill('Commentaire de test');
+ await page.getByRole('button',{name:'Simuler l’envoi'}).click();
+ await expect(page.getByText('Commentaire de test',{exact:true})).toBeVisible();
+ await expect(page.getByText('Mes commentaires en attente')).toBeVisible();
+ await page.getByRole('button',{name:'Fil communautaire',exact:true}).click();
+ await page.getByRole('button',{name:'Commentaires',exact:true}).first().click();
+ await expect(page.getByText('Commentaire de test',{exact:true})).toHaveCount(0);
+ await expect(page.getByText('Aucun commentaire publié.')).toBeVisible();
+ await page.getByRole('button',{name:'Annuler',exact:true}).click();
+ await page.getByRole('button',{name:'Signaler',exact:true}).first().click();
+ await page.locator('select[name=reason]').selectOption('spam');
+ await page.locator('textarea').fill('Simulation');
+ await page.getByRole('button',{name:'Simuler le signalement'}).click();
+ await expect(page.getByText('Signalement enregistré localement.')).toBeVisible();
+ await page.getByRole('button',{name:'Retour',exact:true}).click();
+ await page.getByRole('button',{name:'Signaler',exact:true}).first().click();
+ await expect(page.getByText('Déjà signalé dans cet aperçu.')).toBeVisible();
+ await page.getByRole('button',{name:'Retour',exact:true}).click();
+ await page.getByRole('button',{name:'Bloquer',exact:true}).first().click();
+ await page.getByRole('button',{name:'Confirmer le blocage'}).click();
+ await expect(page.getByRole('button',{name:'Débloquer',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Fil communautaire',exact:true}).click();
+ await expect(page.locator('article[data-demo=true]')).toHaveCount(1);
+ await page.getByRole('button',{name:'Membres bloqués',exact:true}).click();
+ await page.getByRole('button',{name:'Débloquer',exact:true}).click();
+ await page.getByRole('button',{name:'Fil communautaire',exact:true}).click();
+ await expect(page.locator('article[data-demo=true]')).toHaveCount(2);
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
