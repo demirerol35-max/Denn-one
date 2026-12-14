@@ -157,3 +157,11 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-video-posts.test.sql
+      - name: Apply proposed video feed metadata layer
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-video-feed.sql
+      - name: Verify video feed privacy and revision enforcement
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-video-feed.test.sql
