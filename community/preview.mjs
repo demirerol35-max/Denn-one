@@ -112,7 +112,7 @@ function render(){
    const bodyLabel=el('label',t.body,'field');const body=el('textarea');body.name='body';body.maxLength=COMMUNITY_LIMITS.post*2;body.value=draftText;body.required=true;bodyLabel.append(body);
    const videoLabel=el('label',t.videoLink,'field'),video=el('input');video.type='text';video.inputMode='url';video.name='videoUrl';video.dir='ltr';video.maxLength=2048;video.autocomplete='off';video.spellcheck=false;video.value=draftVideo;videoLabel.append(video);
    const videoHint=el('p',t.videoHelp,'muted');
-   const videoPreview=el('div',undefined,'video-preview');videoPreview.setAttribute('role','status');
+   const videoPreview=el('div',undefined,'video-preview');videoPreview.setAttribute('role','status');videoPreview.setAttribute('aria-label',t.videoLink);
    const updateVideo=()=>{
      videoPreview.replaceChildren();
      const checked=videoAttachment(video.value.trim());
