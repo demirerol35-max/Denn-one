@@ -1184,3 +1184,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - L'utilisateur demande une rubrique indépendante de publications des membres avec conditions, J’aime et commentaires, après annonce de l'arrivée de l'application.
 - Cahier des charges community-roadmap.md actualisé au nom Noor Al-Imene : parcours textuel, pré-modération pilote, pseudonymes, signalement/blocage, réactions uniques, commentaires, autorisations serveur, protection des données, règles proposées, validation par étapes. Photos/vidéos et messagerie hors périmètre du premier pilote. Recette de lancement distincte ajoutée à BETA-ACCEPTANCE.md.
 - Aucun changement applicatif, cache, migration serveur, publication ou collecte. V182 reste le dernier candidat logiciel ; ses workflows sont encore en cours au relevé. Pas de fusion. Date d'ouverture de la communauté et règles définitives à valider.
+
+### 14 décembre — décision propriétaire : communauté avant publication et soutien sur l'accueil
+- V182 : sept workflows réussis au relevé, Android 49316359340 encore en cours ; candidat logiciel inchangé. Commit documentaire précédent 3f5ce67b.
+- La communauté (publications, J’aime, commentaires, modération) devient un critère bloquant du lancement public. Espace de soutien volontaire demandé sur l'accueil. Vision tout-en-un, gratuité intégrale sans publicité ni avantages payants.
+- Mise à jour du cahier des charges, de la feuille de route, de la recette et de la préparation Google Play ; nouveau document support-and-donations.md. Révision du choix antérieur de reporter éventuellement la communauté après publication : ce choix est désormais caduc.
+- Documentation uniquement. Aucun paiement, prestataire, compte, rôle serveur, migration ou contenu utilisateur activé. Choix juridiques, prestataire et tests réels à valider avant collecte. Pas de fusion.
