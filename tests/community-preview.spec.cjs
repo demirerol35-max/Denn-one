@@ -16,7 +16,7 @@ test('private community preview: localized navigation, local drafts and inert co
  await page.getByRole('button',{name:'Écrire une publication'}).click();
  await page.locator('textarea').fill('https://example.org');
  await page.getByRole('button',{name:'Simuler l’envoi'}).click();
- await expect(page.getByRole('status')).toContainText('Texte invalide');
+ await expect(page.getByRole('status',{name:'',exact:true})).toContainText('Texte invalide');
  const text='<img src=x onerror=alert(1)>';
  await page.locator('textarea').fill(text);
  await page.getByRole('button',{name:'Simuler l’envoi'}).click();
