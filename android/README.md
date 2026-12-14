@@ -5,11 +5,19 @@ The Android Gradle application wraps the Deen One web interface and provides nat
 ## Build
 
 - Application ID: `com.deenone.prayers`.
-- Minimum SDK 26; compile and target SDK 35; Java/Kotlin 17.
+- Minimum SDK 26; compile and target SDK 36; Java 17.
 - Build from the Android Gradle project using `gradle :app:assembleDebug` (or its Gradle wrapper when available).
 - Run `gradle :app:testDebugUnitTest` for local Android unit tests.
 - Run `gradle :app:connectedDebugAndroidTest` on an API 35 device/emulator for the real WebView → Media3 notification and screen-off playback tests.
 - Use a consistent signing key and increasing versionCode for in-place APK updates.
+
+## Persistent test signing — update acceptance (14 December 2026)
+
+- Baseline: Android CI run [49350869256](https://github.com/demirerol35-max/Denn-one/actions/runs/49350869256), versionCode `1000711`, versionName `0.2.0-v3.711`, package `com.deenone.prayers`. Compilation, API 35/36 media tests and final persistent signing passed; distribution artifact `deen-one-android-tested` (ID 16798481288).
+- This documentation-only commit requests a fresh Android CI build with a higher versionCode; it does not change application behavior or signing identity.
+- Compare both signed APK validation reports: same package, same SHA-256 certificate, persistent-test mode and strictly increasing versionCode. Only use the final signed distribution artifacts.
+- After both are available, run the Android update verification workflow manually on the review branch to exercise the real signed APK pair (push runs are rehearsals). On a physical phone with the baseline installed, record non-sensitive test progress/settings, install the newer APK over it without uninstalling, and verify that the progress/settings are preserved. Back up first.
+- Pending: second signed build, real signed-pair emulator update and physical acceptance. Do not mark those passed until observed. See [test signing guide](../docs/android-test-signing.md).
 
 ## Native integration
 
