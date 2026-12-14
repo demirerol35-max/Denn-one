@@ -1,0 +1,52 @@
+name: Community database validation
+on:
+  push:
+    paths:
+      - 'community/sql/**'
+      - '.github/workflows/community-db.yml'
+  pull_request:
+    paths:
+      - 'community/sql/**'
+      - '.github/workflows/community-db.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  closed-schema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: noor_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d noor_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create disposable Supabase-compatible identity stubs
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create schema auth;
+          create table auth.users (id uuid primary key);
+          SQL
+      - name: Apply proposed closed schema in disposable database only
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-schema.sql
+      - name: Verify constraints, privilege boundaries and forced RLS
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-schema.test.sql
