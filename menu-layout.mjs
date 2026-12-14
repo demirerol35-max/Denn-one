@@ -37,6 +37,8 @@ export const MENU_GROUPS=Object.freeze([
     "id": "daily",
     "routes": [
       "duas",
+      "allah-names",
+      "qudsi",
       "dhikr",
       "routine"
     ],
@@ -81,9 +83,9 @@ export const MENU_GROUPS=Object.freeze([
   }
 ].map(group=>Object.freeze({...group,routes:Object.freeze(group.routes),labels:Object.freeze(group.labels)})));
 export const MENU_LABELS=Object.freeze({"fr":["Menu","Apprendre l’arabe","Fermer"],"en":["Menu","Learn Arabic","Close"],"tr":["Menü","Arapça öğren","Kapat"],"de":["Menü","Arabisch lernen","Schließen"],"ar":["القائمة","تعلم العربية","إغلاق"]});
-export const MENU_SHORTCUTS=Object.freeze([["prayer-schools","essentials","prayer-learning","#deen-prayer-schools",["Écoles de prière","Schools of prayer","Namaz mezhepleri","Gebetsschulen","مذاهب الصلاة"]],["prayer-quiz","study","prayer-learning","#deen-prayer-kids-quiz",["Quiz de prière","Prayer quiz","Namaz bilgi yarışması","Gebetsquiz","اختبار الصلاة"]],["allah-names","daily","duas","#deen-allah-names",["99 noms d’Allah","99 names of Allah","Allah’ın 99 ismi","99 Namen Allahs","أسماء الله الحسنى"]],["qudsi","daily","duas","#deen-qudsi-hadiths",["Hadiths Qudsi","Qudsi hadiths","Kudsî hadisler","Qudsi-Hadithe","الأحاديث القدسية"]],["tasbih","daily","duas","#deen-tasbih",["Tasbih guidé","Guided tasbih","Rehberli tesbih","Geführter Tasbih","التسبيح الموجّه"]],["dhikr-routines","daily","duas","#deen-dhikr-routines",["Routines de Dhikr","Dhikr routines","Zikir rutinleri","Dhikr-Routinen","روتين الأذكار"]],["dhikr-reminders","daily","duas","#deen-dhikr-reminders",["Rappels de Dhikr","Dhikr reminders","Zikir hatırlatıcıları","Dhikr-Erinnerungen","تذكيرات الأذكار"]],["news","discover","home","#deen-discover .discover-news",["Actualités islamiques","Islamic news","İslami haberler","Islamische Nachrichten","الأخبار الإسلامية"]],["live","discover","home","#deen-discover .discover-card[data-kind='live']",["La Mecque et Médine en direct","Makkah and Madinah live","Mekke ve Medine canlı","Mekka und Medina live","مكة والمدينة بث مباشر"]],["prayer-settings","account","prayer","#deen-prayer-settings",["Réglages des horaires et rappels","Prayer time and reminder settings","Namaz vakti ve hatırlatma ayarları","Gebetszeiten- und Erinnerungseinstellungen","إعدادات المواقيت والتذكيرات"]]].map(([id,group,route,target,labels])=>Object.freeze({id,group,route,target,labels:Object.freeze(labels)})));
+export const MENU_SHORTCUTS=Object.freeze([["prayer-schools","essentials","prayer-learning","#deen-prayer-schools",["Écoles de prière","Schools of prayer","Namaz mezhepleri","Gebetsschulen","مذاهب الصلاة"]],["prayer-quiz","study","prayer-learning","#deen-prayer-kids-quiz",["Quiz de prière","Prayer quiz","Namaz bilgi yarışması","Gebetsquiz","اختبار الصلاة"]],["tasbih","daily","duas","#deen-tasbih",["Tasbih guidé","Guided tasbih","Rehberli tesbih","Geführter Tasbih","التسبيح الموجّه"]],["dhikr-routines","daily","duas","#deen-dhikr-routines",["Routines de Dhikr","Dhikr routines","Zikir rutinleri","Dhikr-Routinen","روتين الأذكار"]],["dhikr-reminders","daily","duas","#deen-dhikr-reminders",["Rappels de Dhikr","Dhikr reminders","Zikir hatırlatıcıları","Dhikr-Erinnerungen","تذكيرات الأذكار"]],["news","discover","home","#deen-discover .discover-news",["Actualités islamiques","Islamic news","İslami haberler","Islamische Nachrichten","الأخبار الإسلامية"]],["live","discover","home","#deen-discover .discover-card[data-kind='live']",["La Mecque et Médine en direct","Makkah and Madinah live","Mekke ve Medine canlı","Mekka und Medina live","مكة والمدينة بث مباشر"]],["prayer-settings","account","prayer","#deen-prayer-settings",["Réglages des horaires et rappels","Prayer time and reminder settings","Namaz vakti ve hatırlatma ayarları","Gebetszeiten- und Erinnerungseinstellungen","إعدادات المواقيت والتذكيرات"]]].map(([id,group,route,target,labels])=>Object.freeze({id,group,route,target,labels:Object.freeze(labels)})));
 export const PRAYER_ROUTE_LABELS=Object.freeze({fr:['Horaires de prière','Qibla'],en:['Prayer times','Qibla'],tr:['Namaz vakitleri','Kıble'],de:['Gebetszeiten','Qibla'],ar:['مواقيت الصلاة','القبلة']});
-export const INDEPENDENT_LABELS=Object.freeze({"prayer-learning":["Apprendre la prière et les ablutions","Learn prayer and ablution","Namaz ve abdest öğren","Gebet und Gebetswaschung lernen","تعلم الصلاة والوضوء"],"prophets":["Histoires des prophètes — Adam","Prophet stories — Adam","Peygamber kıssaları — Âdem","Prophetengeschichten — Adam","قصص الأنبياء — آدم"]});
+export const INDEPENDENT_LABELS=Object.freeze({"prayer-learning":["Apprendre la prière et les ablutions","Learn prayer and ablution","Namaz ve abdest öğren","Gebet und Gebetswaschung lernen","تعلم الصلاة والوضوء"],"prophets":["Histoires des prophètes — Adam, que la paix soit sur lui","Prophet stories — Adam, peace be upon him","Peygamber kıssaları — Âdem (aleyhisselâm)","Prophetengeschichten — Adam, Friede sei mit ihm","قصص الأنبياء — آدم عليه السلام"],"allah-names":["99 noms d’Allah","99 names of Allah","Allah’ın 99 ismi","99 Namen Allahs","أسماء الله الحسنى"],"qudsi":["Hadiths Qudsi","Qudsi hadiths","Kudsî hadisler","Qudsi-Hadithe","الأحاديث القدسية"]});
 export function menuRouteGroups(){return MENU_GROUPS.flatMap(g=>g.routes)}
 export function mountMenuLayout(doc){
  const drawer=doc.getElementById('deen-main-tabs'),bottom=doc.getElementById('deen-bottom-nav');
@@ -152,11 +154,11 @@ export function mountMenuLayout(doc){
    const original=routes.get(route);if(original.textContent!==icon+label)original.textContent=icon+label;
    const title=doc.getElementById(titleId),link=doc.getElementById(linkId);if(title&&title.textContent!==label)title.textContent=label;if(link&&link.textContent!==icon+label)link.textContent=icon+label;
   }
-  for(const [route,titleId] of [['prayer-learning','deen-prayer-learning-page-title'],['prophets','deen-prophets-page-title'],['arabic','deen-learning-title']]){
+  for(const [route,titleId] of [['prayer-learning','deen-prayer-learning-page-title'],['prophets','deen-prophets-page-title'],['allah-names','deen-allah-names-page-title'],['qudsi','deen-qudsi-page-title'],['arabic','deen-learning-title']]){
    const label=labelFor(route),original=routes.get(route),title=doc.getElementById(titleId);
    if(original.textContent!==label)original.textContent=label;if(title&&title.textContent!==label)title.textContent=label;
   }
-  if(['arabic','prayer','qibla','prayer-learning','prophets'].includes(active)){const heading=doc.getElementById('deen-page-name'),label=labelFor(active);if(heading)heading.textContent=label;doc.title=label+' · Noor Al-Imene'}
+  if(['arabic','prayer','qibla',...Object.keys(INDEPENDENT_LABELS)].includes(active)){const heading=doc.getElementById('deen-page-name'),label=labelFor(active);if(heading)heading.textContent=label;doc.title=label+' · Noor Al-Imene'}
  }
  function drawerState(){
   const open=drawer.classList.contains('deen-menu-open'),page=activePage();

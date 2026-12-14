@@ -1202,3 +1202,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V182 8/8 verts (Android 49316359340). Les décisions documentaires communauté/soutien/récitation restent bloquantes pour le lancement selon la recette.
 - Nouvelles pages #prayer-learning et #prophets, accès directs menu, panneaux principaux ouverts par défaut ; apprentissage de l'arabe reste distinct, écoles et quiz conservent leurs accès directs sur la page prière. Livre Adam, audio, illustrations, quiz et données existants réutilisés sans copie. 19 routes et 10 raccourcis ; retrait du doublon de menu du cours arabe uniquement. Cinq langues. Aucun script inline changé ; cache V183.
 - Tests existants adaptés au nouvel emplacement et ouverture initiale, audit paysage étendu, test lien direct/retour/RTL ajouté. CI et recette physique à confirmer ; aucune fusion. Autres panneaux à séparer, communauté, dons et validation réelle Tilawa encore à réaliser.
+
+
+### V184 — noms d'Allah, hadiths Qudsi et formule de respect
+- V183 : six workflows réussis au relevé, Home 49321839917 et Android 49321840068 non terminés. Pas de fusion anticipée.
+- Pages autonomes #allah-names et #qudsi, composants existants remontés sans dupliquer textes, références, filtres ni stockage. 21 routes et 8 raccourcis. Les 99 noms et 40 résumés Qudsi (39 textes arabes, un en attente) gardent leur provenance et leurs avertissements. Le catalogue d'invocations reste inchangé.
+- Demande du propriétaire : formule de respect pour le prophète Adam, ajoutée au titre de menu/page, titre de la fiche et du livre dans les cinq langues. Aucun changement de citation coranique ou de texte source. Audit des autres mentions et futurs prophètes encore à faire.
+- Tests existants adaptés à la navigation, nouvelle recette des deux pages et retour, paysage étendu. Aucun script inline changé, cache V184. CI et recette physique à confirmer. Communauté, dons et récitation restent prioritaires avant lancement.

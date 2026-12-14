@@ -1689,11 +1689,11 @@ export function findAllahNames(query='',lang='fr'){
  return ALLAH_NAMES.filter(item=>normalizeDua(query,lang).split(' ').every(word=>normalizeDua([item.arabic,item.latin,item.meaning[lang]||item.meaning.fr,item.ref].join(' '),lang).includes(word)));
 }
 export function mountAllahNames(section){
- if(section.querySelector('#deen-allah-names'))return;
+ if(!section||section.querySelector('#deen-allah-names'))return;
  const doc=section.ownerDocument,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  const panel=el('details','deen-allah-names'),summary=el('summary'),note=el('p','note'),link=el('a'),label=el('label'),input=el('input'),status=el('p','note'),grid=el('div','deen-allah-names-grid');
  panel.id='deen-allah-names';link.href='https://sunnah.com/bukhari:2736';link.target='_blank';link.rel='noopener noreferrer';input.type='search';input.maxLength=120;input.id='deen-allah-names-search';label.htmlFor=input.id;status.setAttribute('role','status');
- const searchText=el('span');label.append(searchText,input);panel.append(summary,note,link,label,status,grid);section.querySelector('#deen-duas-tools')?.before(panel);
+ const searchText=el('span');label.append(searchText,input);panel.append(summary,note,link,label,status,grid);section.append(panel);panel.open=true;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const word=k=>nameWords[k][lang()]||nameWords[k].fr;
  function render(){summary.textContent=word('title')+' · '+ALLAH_NAMES.length;note.textContent=word('note');link.textContent=word('hadith');searchText.textContent=word('search');const found=findAllahNames(input.value,lang());status.textContent=found.length?word('count')+' : '+found.length+' / '+ALLAH_NAMES.length:word('empty');grid.replaceChildren();
@@ -2618,11 +2618,11 @@ export function findQudsiHadiths(query='',topic='all',lang='fr'){
  return QUDSI_HADITHS.filter(item=>(topic==='all'||item.topic===topic)&&normalizeDua(query,lang).split(' ').every(word=>normalizeDua([item.id,item.title[lang]||item.title.fr,item.summary[lang]||item.summary.fr,item.title.ar,item.narrator,item.collections].join(' '),lang).includes(word)));
 }
 export function mountQudsiHadiths(section){
- if(section.querySelector('#deen-qudsi-hadiths'))return;
+ if(!section||section.querySelector('#deen-qudsi-hadiths'))return;
  const doc=section.ownerDocument,el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  const panel=el('details','deen-allah-names deen-qudsi-hadiths'),heading=el('summary'),note=el('p','note'),label=el('label'),searchText=el('span'),input=el('input'),topicLabel=el('label'),topicText=el('span'),select=el('select'),status=el('p','note'),grid=el('div','deen-qudsi-grid');
  panel.id='deen-qudsi-hadiths';input.id='deen-qudsi-search';input.type='search';input.maxLength=120;label.htmlFor=input.id;label.append(searchText,input);select.id='deen-qudsi-topic';topicLabel.htmlFor=select.id;topicLabel.append(topicText,select);status.setAttribute('role','status');
- panel.append(heading,note,label,topicLabel,status,grid);section.querySelector('#deen-allah-names')?.after(panel);
+ panel.append(heading,note,label,topicLabel,status,grid);section.append(panel);panel.open=true;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const word=k=>qudsiWords[k][lang()]||qudsiWords[k].fr;
  function render(){const previous=select.value||'all';heading.textContent=word('title');note.textContent=word('note')+' '+word('arabicNote');searchText.textContent=word('search');topicText.textContent=word('all');select.replaceChildren(...['all',...new Set(QUDSI_HADITHS.map(x=>x.topic))].map(k=>{const o=el('option');o.value=k;o.textContent=word(k);return o}));select.value=previous;
@@ -2726,8 +2726,8 @@ export function mountDuas(section){
  // Existing language code may update text after changing lang.
  queueMicrotask(apply);
  translate();
- mountAllahNames(section);
- mountQudsiHadiths(section);
+ mountAllahNames(doc.getElementById('allah-names'));
+ mountQudsiHadiths(doc.getElementById('qudsi'));
  mountDuaAudio(section);
  mountDhikrCounters(section,storage);
  mountTasbih(section,storage);

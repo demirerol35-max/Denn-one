@@ -6,11 +6,11 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "adam",
     "ref": "2:37",
     "name": {
-      "fr": "Adam",
-      "en": "Adam",
-      "tr": "Âdem",
-      "de": "Adam",
-      "ar": "آدم"
+      "fr": "Adam, que la paix soit sur lui",
+      "en": "Adam, peace be upon him",
+      "tr": "Âdem (aleyhisselâm)",
+      "de": "Adam, Friede sei mit ihm",
+      "ar": "آدم عليه السلام"
     },
     "title": {
       "fr": "Le pardon",
