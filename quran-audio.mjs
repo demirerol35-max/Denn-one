@@ -18,6 +18,15 @@ export function saveListening(state,storage=globalThis.localStorage) {
  const entry={surah:state.surah,title:String(state.title||'').slice(0,160),reciter:state.reciter,index:state.index,position:Math.max(0,Math.min(3600000,state.position||0)),at:Date.now()};
  try{storage.setItem('deen-quran-listening',JSON.stringify([entry,...readHistory(storage).filter(x=>x.surah!==entry.surah||x.reciter!==entry.reciter)].slice(0,50)))}catch{}
 }
+// Persist only changed listening progress. A transition to pause/stop/end or
+// a different track is immediate; ordinary playback progress is throttled.
+export function shouldSaveListening(state,previous,elapsed){
+ if(!state?.surah)return false;
+ if(!previous||state.surah!==previous.surah||state.reciter!==previous.reciter||state.index!==previous.index)return true;
+ const changed=state.position!==previous.position||state.reason!==previous.reason||!!state.playing!==!!previous.playing;
+ if(!changed)return false;
+ return !state.playing||state.reason==='ended'||elapsed>=5000;
+}
 export class NativeMedia {
  constructor(bridge){this.bridge=bridge;this.pending=new Map();this.seq=0;this.onstate=()=>{};bridge.onmessage=e=>{let msg;try{msg=JSON.parse(e.data)}catch{return}if(msg.event==='state')this.onstate(msg.state);const callback=this.pending.get(msg.id);if(callback){this.pending.delete(msg.id);callback(msg)}}}
  request(type,payload){return new Promise((resolve,reject)=>{const id=++this.seq;const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('Native media timeout'))},8000);this.pending.set(id,msg=>{clearTimeout(timer);msg.ok?resolve(msg):reject(Error('Native media rejected'))});try{this.bridge.postMessage(JSON.stringify({id,type,payload}))}catch(e){clearTimeout(timer);this.pending.delete(id);reject(e)}})}
@@ -28,7 +37,11 @@ export class WebQuranPlayer {
  }
  state(){return {...(this.queue?{surah:this.queue.surah,title:this.queue.title,reciter:this.queue.reciter,total:this.queue.tracks.length}:{}),index:this.index,position:this.audio?Math.round((this.audio.currentTime||0)*1000):this.position,duration:this.audio&&Number.isFinite(this.audio.duration)?Math.round(this.audio.duration*1000):this.duration,playing:this.playing,reason:this.reason,speed:this.settings.speed,sleepRemaining:Math.max(0,this.sleepAt-this.now())}}
  emit(){this.onstate(this.state())}
- cancel(){this.token++;clearTimeout(this.gapTimer);this.gapTimer=null;if(this.audio){this.position=Math.round((this.audio.currentTime||0)*1000);this.audio.onended=null;this.audio.ontimeupdate=null;this.audio.onerror=null;this.audio.onpause=null;this.audio.onplay=null;this.duration=Number.isFinite(this.audio.duration)?Math.round(this.audio.duration*1000):0;this.audio.pause()}if(this.objectUrl){URL.revokeObjectURL(this.objectUrl);this.objectUrl=null}}
+ cancel(){this.token++;clearTimeout(this.gapTimer);this.gapTimer=null;if(this.audio){this.position=Math.round((this.audio.currentTime||0)*1000);this.audio.onended=null;this.audio.ontimeupdate=null;this.audio.onerror=null;this.audio.onpause=null;this.audio.onplay=null;this.duration=Number.isFinite(this.audio.duration)?Math.round(this.audio.duration*1000):0;const audio=this.audio;audio.pause();
+   // Detach the old media source before revoking its URL or replacing the player.
+   // pause() alone may leave a network request or decoder resources alive.
+   if(typeof audio.removeAttribute==='function'&&typeof audio.load==='function'){audio.removeAttribute('src');audio.load()}
+  }if(this.objectUrl){URL.revokeObjectURL(this.objectUrl);this.objectUrl=null}}
  async load(queue,index=0,position=0){if(!validQueue(queue)||!Number.isInteger(index)||index<0||index>=queue.tracks.length)throw Error('Invalid playlist');this.cancel();this.queue=queue;this.index=index;this.duration=0;this.position=position;this.repeated=0;this.audio=null;return this.playTrack(position)}
  async playTrack(position=0){
   this.cancel();const token=this.token;this.playing=true;this.reason='loading';this.emit();

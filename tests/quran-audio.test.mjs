@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WebQuranPlayer,validAudioUrl,validQueue,normalizeSettings,saveListening,readHistory,downloadAudio,AUDIO_CACHE} from '../quran-audio.mjs';
+import {WebQuranPlayer,validAudioUrl,validQueue,normalizeSettings,saveListening,readHistory,shouldSaveListening,downloadAudio,AUDIO_CACHE} from '../quran-audio.mjs';
 import {READER_WORDS} from '../quran-reader-i18n.mjs';
 const queue={surah:112,title:'112 · Al-Ikhlas',reciter:'ar.alafasy',tracks:[1,2,3,4].map(verse=>({verse,url:'https://cdn.islamic.network/quran/audio/128/ar.alafasy/'+(6221+verse)+'.mp3'}))};
 class FakeAudio {
@@ -57,4 +57,31 @@ test('progress reports duration and seeking preserves play or pause',async t=>{
  p.seek(7500);assert.equal(sounds[0].currentTime,7.5);assert.equal(p.state().playing,true);
  p.pause();p.seek(9500);assert.equal(p.state().position,9500);assert.equal(p.state().playing,false);
  await p.play();assert.equal(sounds.at(-1).currentTime,9.5);p.seek(99999);assert.equal(p.state().position,20000);
+});
+
+test('paused duplicates do not rewrite listening history; real changes are persisted',()=>{
+ const playing={surah:112,reciter:'ar.alafasy',index:0,position:1000,reason:'playing',playing:true};
+ assert.equal(shouldSaveListening(playing,null,0),true);
+ assert.equal(shouldSaveListening({...playing},playing,60000),false);
+ assert.equal(shouldSaveListening({...playing,position:2000},playing,4999),false);
+ assert.equal(shouldSaveListening({...playing,position:2000},playing,5000),true);
+ const paused={...playing,reason:'paused',playing:false};
+ assert.equal(shouldSaveListening(paused,playing,100),true);
+ assert.equal(shouldSaveListening({...paused},paused,100000),false);
+ assert.equal(shouldSaveListening({...paused,position:5000},paused,100),true);
+ assert.equal(shouldSaveListening({...playing,index:1},playing,100),true);
+ assert.equal(shouldSaveListening({...playing,reciter:'ar.husary'},playing,100),true);
+});
+test('replaced web media releases its source while retaining resume position',async t=>{
+ const sounds=[];
+ class ReleasableAudio extends FakeAudio{
+  removeAttribute(name){assert.equal(name,'src');this.src='';this.detached=true}
+  load(){assert.equal(this.src,'');this.released=true;this.currentTime=0}
+ }
+ const p=new WebQuranPlayer({audioFactory:()=>{const a=new ReleasableAudio();sounds.push(a);return a},cacheStorage:null});t.after(()=>p.stop());
+ await p.load(queue);sounds[0].currentTime=8.5;p.pause();
+ assert.equal(sounds[0].released,true);assert.equal(p.state().position,8500);
+ await p.play();assert.equal(sounds[1].currentTime,8.5);await p.skip(1);
+ assert.equal(sounds[1].released,true);assert.equal(sounds[2].released,undefined);
+ p.stop();assert.equal(sounds[2].released,true);
 });

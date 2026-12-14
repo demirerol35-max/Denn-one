@@ -1,6 +1,6 @@
 import {initQuranBackup} from './privacy/quran-backup-ui.mjs';
 import {initCompactPlayer} from './quran-player-ui.mjs';
-import {WebQuranPlayer,NativeMedia,readHistory,saveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
+import {WebQuranPlayer,NativeMedia,readHistory,saveListening,shouldSaveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
 import {READER_WORDS} from './quran-reader-i18n.mjs';
 // Validate division indexes before exposing navigation; no guessed verse locations.
 export function validateDivisionIndex(entries,count,verseCounts){
@@ -17,7 +17,7 @@ export function validateDivisionIndex(entries,count,verseCounts){
 export function initQuranReader(context) {
  const $=id=>document.getElementById(id),section=$('quran'),tools=$('quran-tools');
  const native=globalThis.DeenOneMedia?new NativeMedia(globalThis.DeenOneMedia):null,web=native?null:new WebQuranPlayer();
- let pendingSleep=0,state={},lastSaved=0,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=!!native,playRequest=0;
+ let pendingSleep=0,state={},lastSaved=0,lastSavedState=null,lastVerse='',downloadAbort=null,downloading=false,messageKey='',messageValues='',restoreActive=false,initialNative=!!native,nativeStatusPending=false,playRequest=0;
  const language=()=>$('app-language')?.value||localStorage.getItem('deen-app-language')||'fr';
  const word=key=>(READER_WORDS[language()]||READER_WORDS.fr)[key]||key;
  const playerUI=initCompactPlayer({root:section.querySelector('.quran-mini-controls'),word,onToggle:()=>$(state.playing?'recite-pause':'recite-play').click(),onSeek:position=>void command('seek',{position}).catch(error)});
@@ -88,7 +88,7 @@ export function initQuranReader(context) {
   if(!value?.surah)return;state=value;context.onIndex?.(state.index,state.surah);
   const key=state.surah+':'+state.index;
   if(key!==lastVerse){document.querySelectorAll('#verses .is-listening').forEach(el=>el.classList.remove('is-listening'));$('ayah-'+state.surah+'-'+(state.index+1))?.classList.add('is-listening');if(state.playing)seekCurrent();lastVerse=key}
-  if(Date.now()-lastSaved>5000||!state.playing||state.reason==='ended'){saveListening(state);lastSaved=Date.now();renderHistory()}
+  if(shouldSaveListening(state,lastSavedState,Date.now()-lastSaved)){saveListening(state);lastSaved=Date.now();lastSavedState={...state};renderHistory()}
   if(state.sleepRemaining===0&&state.reason==='sleep')$('quran-sleep').value='0';renderState();
  }
  if(native)native.onstate=receive;else web.onstate=receive;
@@ -241,7 +241,7 @@ export function initQuranReader(context) {
  $('quran-audio-download').onclick=async()=>{if(downloading)return;downloading=true;downloadUI();message('saving');try{const q=await queue();await context.saveText();const meta=await caches.open('deen-quran-audio-queues-v1');await meta.put('./quran-audio-queue/'+q.surah+'-'+q.reciter+'.json',new Response(JSON.stringify(q),{headers:{'content-type':'application/json'}}));if(native){await command('download',q)}else{downloadAbort=new AbortController();await downloadAudio(q,{signal:downloadAbort.signal,onprogress:p=>message('saving',p.done+' / '+p.total)});message('saved')}}catch{message(downloadAbort?.signal.aborted?'cancelled':'storageError');downloading=false;downloadUI()}finally{if(!native){downloading=false;downloadUI()}downloadAbort=null}};
  $('quran-audio-cancel').onclick=()=>{if(native)void command('cancelDownload').catch(error);else downloadAbort?.abort()};
  $('quran-audio-delete').onclick=async()=>{try{await command('stop');if(native)await command('clearDownloads');else await caches.delete(AUDIO_CACHE);message('deleted')}catch{message('storageError')}};
- async function nativeStatus(){if(!native)return;try{const r=await native.request('status');downloading=!!r.downloading;downloadUI();if(r.download?.status)message(r.download.status,r.download.total?r.download.done+' / '+r.download.total:'');if(initialNative){initialNative=false;if(r.state?.surah){restoreActive=true;try{$('quran-reciter').value=r.state.reciter;await context.openSurah(r.state.surah);receive(r.state)}finally{restoreActive=false}}}else receive(r.state)}catch{error()}}
+ async function nativeStatus(){if(!native||nativeStatusPending)return;nativeStatusPending=true;try{const r=await native.request('status');downloading=!!r.downloading;downloadUI();if(r.download?.status)message(r.download.status,r.download.total?r.download.done+' / '+r.download.total:'');if(initialNative){initialNative=false;if(r.state?.surah){restoreActive=true;try{$('quran-reciter').value=r.state.reciter;await context.openSurah(r.state.surah);receive(r.state)}finally{restoreActive=false}}}else receive(r.state)}catch{error()}finally{nativeStatusPending=false}}
  if(native){void nativeStatus();setInterval(()=>{if(!document.hidden)void nativeStatus()},2000)}else{web.configure(settings());if(navigator.mediaSession)for(const [action,type]of [['play','play'],['pause','pause'],['stop','stop'],['previoustrack','previous'],['nexttrack','next']])try{navigator.mediaSession.setActionHandler(action,()=>void command(type).catch(error))}catch{}}
  // Pause before a microphone capture or another local audio source starts.
  document.addEventListener('play',e=>{if(e.target instanceof HTMLMediaElement&&e.target!==web?.audio)void command('pause').catch(error)},true);
