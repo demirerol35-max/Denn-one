@@ -67,3 +67,13 @@ test('Meta responses never inject remote HTML or arbitrary frames',async()=>{
   assert.equal(requests,1);assert.equal(f.children().length,0);
  }
 });
+
+test('lost consent or connectivity clears an existing player',async()=>{
+ const f=fixture();f.controller.setPost(selected);await f.controller.open(open);
+ assert.equal(f.children().length,1);
+ assert.equal((await f.controller.open({...open,online:false})).phase,'offline');
+ assert.equal(f.children().length,0);
+ await f.controller.open(open);
+ assert.equal((await f.controller.open({...open,consent:false})).phase,'consent-required');
+ assert.equal(f.children().length,0);
+});
