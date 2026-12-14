@@ -358,3 +358,23 @@ test('V187 model failure requests no audio, and failed local saving is reported'
   await expect(page.locator('#tilawa-status')).toContainText('n’a pas pu être enregistré');
   expect(await historyOf(page)).toEqual([]);
 });
+
+test('V187 microphone denial and range label follow language changes without a new request',async({page})=>{
+  await openPractice(page);
+  await page.locator('#tilawa-mode').selectOption('memorization');
+  await page.evaluate(()=>{window.tilawaFixture.denied=true});
+  await page.locator('#tilawa-try').click();
+  const status=page.locator('#tilawa-status');
+  for(const [lang,message,last] of [
+    ['fr','Accès au micro refusé','Dernier verset'],
+    ['en','Microphone access denied','Last verse'],
+    ['tr','Mikrofon erişimi reddedildi','Son ayet'],
+    ['de','Mikrofonzugriff verweigert','Letzter Vers'],
+    ['ar','رُفض الوصول إلى الميكروفون','الآية الأخيرة']
+  ]){
+    await page.evaluate(lang=>{document.documentElement.lang=lang},lang);
+    await expect(status).toContainText(message);
+    await expect(page.locator('label[for="tilawa-last-verse"]')).toHaveText(last);
+  }
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+});
