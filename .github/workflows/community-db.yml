@@ -41,6 +41,8 @@ jobs:
           create role service_role nologin bypassrls;
           create schema auth;
           create table auth.users (id uuid primary key);
+          -- Test-only stand-in for the trusted Supabase JWT identity function.
+          create function auth.uid() returns uuid language sql stable as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
           SQL
       - name: Apply proposed closed schema in disposable database only
         env:
@@ -50,3 +52,11 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-schema.test.sql
+      - name: Apply proposed private RPC layer after closed-schema checks
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-api.sql
+      - name: Verify consent, ownership, posting and restricted RPC grants
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-api.test.sql
