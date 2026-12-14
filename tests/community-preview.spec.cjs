@@ -240,3 +240,21 @@ test('feed video cards simulate per-card consent, closing and navigation without
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test('official frame factory is gated and creates only detached constrained frames',async({page})=>{
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ await page.goto('/community/preview.html');
+ const results=await page.evaluate(async()=>{
+  const {createOfficialVideoFrame}=await import('/community/video-frame.mjs');
+  const {videoConsentKey}=await import('/community/video-player.mjs');
+  const post={id:'fixture',revision:1,status:'approved',videoReviewedRevision:1,visible:true,videoUrl:'https://www.youtube.com/watch?v=AbCdEfGhI_1'};
+  const opts={enabled:true,online:true,consentKey:videoConsentKey(post)};
+  const missing=createOfficialVideoFrame(post,{enabled:true,online:true},{title:'Demo'});
+  const blocked=createOfficialVideoFrame({...post,visible:false},opts,{title:'Demo'});
+  const frame=createOfficialVideoFrame(post,opts,{title:'Demo'});
+  return {missing:missing===null,blocked:blocked===null,connected:frame.isConnected,src:frame.src,sandbox:frame.getAttribute('sandbox'),allow:frame.getAttribute('allow'),title:frame.title};
+ });
+ expect(results).toEqual({missing:true,blocked:true,connected:false,src:'https://www.youtube-nocookie.com/embed/AbCdEfGhI_1?autoplay=0&playsinline=1',sandbox:'allow-scripts allow-same-origin allow-presentation',allow:'encrypted-media; fullscreen',title:'Demo'});
+ expect(await page.locator('iframe').count()).toBe(0);
+ expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
+});
