@@ -1165,3 +1165,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V179 8/8 workflows verts, Android 49286978984.
 - Libellés du compte, menu profil, aide sans compte, placeholders et attributs accessibles traduits FR/EN/TR/DE/AR. Conserver e-mail et mot de passe en LTR, champ de récupération avec autocomplete new-password. Re-rendre le dernier message lors du changement de langue ; messages d'erreur locaux au lieu de détails serveur bruts, exceptions de requête prises en charge. Aucun changement de fournisseur, des identifiants OAuth ou des données synchronisées.
 - Deux tests (navigateur cinq langues et politique d'erreurs). Cache V180, scripts inline/CSP inchangés. Connexion Google et récupération réelle encore à vérifier sur appareil. CI à confirmer, aucune fusion.
+
+
+### V181 — localisation des réglages Adhan
+- V180 8/8 verts après relance du job Android API 35 (archive SDK illisible avant tests, deuxième tentative réussie, run 49292824446).
+- Traduire les deux préférences d'alerte, quatre voix/modes, aperçu montre, erreurs de validation audio, d'enregistrement et de notification dans les cinq langues. Actualiser le bouton lecture/arrêt de préécoute au changement de langue et le rendu des rappels Android lors de l'événement de langue. Préserver les préférences, la logique de programmation, le fichier audio, les permissions et la distinction rappels natifs / navigateur. Pas de nouveau son ajouté.
+- Recalcul de l'empreinte CSP du seul script inline modifié, vérification de toutes les empreintes et de leur ordre. Test navigateur cinq langues, cache V181 ; aucun résultat physique supposé, aucune fusion. CI à confirmer.

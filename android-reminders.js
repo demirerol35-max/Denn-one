@@ -129,7 +129,7 @@
   setTimeout(refresh,1200);
  });
  document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(()=>{syncLanguage();render()}));
- window.addEventListener('deen-language-changed',syncLanguage);
+ window.addEventListener('deen-language-changed',()=>{syncLanguage();render()});
  window.addEventListener('deen-adhan-preferences-saved',()=>{render();refresh()});
  window.addEventListener('deen-hijri-offset-changed',syncHijriOffset);
  const refreshOnReturn=()=>{syncHijriOffset();refresh()};

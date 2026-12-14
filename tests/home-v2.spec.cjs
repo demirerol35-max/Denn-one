@@ -1172,3 +1172,23 @@ test('V180 account form and profile menu labels follow all five languages',async
  }
  await expect(root.locator('#deen-account-email')).toHaveAttribute('dir','ltr');
 });
+
+test('V181 prayer alert options and audio validation follow five languages',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="settings"]').click());
+ const voice=page.locator('#adhan-voice-choice'),feedback=page.locator('#adhan-settings-feedback');
+ for(const [lang,expected,error] of [
+  ['fr','Mon Adhan personnalisé (fichier audio)','Choisis un fichier audio.'],
+  ['en','My custom Adhan (audio file)','Choose an audio file.'],
+  ['tr','Özel ezanım (ses dosyası)','Bir ses dosyası seç.'],
+  ['de','Mein eigener Adhan (Audiodatei)','Wähle eine Audiodatei.'],
+  ['ar','أذاني المخصص (ملف صوتي)','اختر ملفًا صوتيًا.']
+ ]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(voice.locator('option[value="custom"]')).toHaveText(expected);
+  await voice.selectOption('custom');
+  await page.locator('#adhan-custom-file').setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('not audio')});
+  await page.locator('#adhan-save-settings').click();
+  await expect(feedback).toHaveText(error);
+ }
+});
