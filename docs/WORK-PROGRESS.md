@@ -1153,3 +1153,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Le propriétaire confirme le 14 décembre la création et validation de la boîte dédiée alimenenoor@gmail.com. Remplacement de l'ancien contact dans le menu, les trois pages légales et le parcours de suppression ; contrôle de cohérence étendu à vision.html et aux deux liens Android.
 - Android : autoriser uniquement les deux liens mailto exacts, depuis leurs pages d'origine HTTPS autorisées, après geste utilisateur. Aucun envoi automatique. Sujet Contact renommé Noor Al-Imene, scripts inline et CSP inchangés. Tests navigateur et contrôle statique de la restriction.
 - Statut configured-unverified maintenu jusqu'au test effectif réception/réponse et ouverture du composeur sur appareil ; aucune modification d'identifiants OAuth, GitHub ou de la console Play. Anciennes versions et historique Git non effacés. Cache V178, CI à confirmer, aucune fusion.
+
+
+### V179 — localisation de la rubrique Mosquées
+- V178 : 8/8 workflows verts, Android 49281367200. Contact officiel intégré ; réception réelle encore à vérifier.
+- Traduction des libellés, instructions, placeholders, messages GPS, erreurs réseau, résultats, formulaire de proposition et validation dans FR/EN/TR/DE/AR. Mise à jour dynamique des messages et distances lors du changement de langue ; noms/adresses fournis par les sources conservés. Messages serveur bruts non affichés. Pas de modification des appels GPS, du réseau, des sources ou de la logique de sauvegarde.
+- Test navigateur cinq langues, cache V179 ; autres rubriques et affichage RTL physique restent à auditer. CI à confirmer, aucune fusion.

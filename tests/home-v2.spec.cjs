@@ -1129,3 +1129,25 @@ test('V178 official contact menu points to the dedicated support mailbox',async(
  await openHome(page);
  await expect(page.locator('#deen-profile-menu a[role="menuitem"][href^="mailto:"]')).toHaveAttribute('href','mailto:alimenenoor@gmail.com?subject=Noor%20Al-Imene%20-%20Contact');
 });
+
+test('V179 mosque section translates controls, validation and live statuses in all five languages',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="mosques"]').click());
+ const root=page.locator('#mosques');
+ await expect(root).toBeVisible();
+ for(const [lang,title,search,validation] of [
+  ['fr','Mosquées à proximité','Chercher la ville','Indique une ville'],
+  ['en','Nearby mosques','Search city','Enter a city'],
+  ['tr','Yakındaki camiler','Şehir ara','Şehir ve gerekirse'],
+  ['de','Moscheen in der Nähe','Stadt suchen','Gib eine Stadt'],
+  ['ar','المساجد القريبة','ابحث عن مدينة','أدخل مدينة']
+ ]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(root.locator('h2')).toContainText(title);
+  await expect(root.locator('#mosque-city-search')).toHaveText(search);
+  await root.locator('#mosque-city').fill('');
+  await root.locator('#mosque-city-search').click();
+  await expect(root.locator('#mosque-status')).toContainText(validation);
+ }
+ await expect(root.locator('#mosque-suggest-name')).toHaveAttribute('placeholder','اسم المسجد');
+});
