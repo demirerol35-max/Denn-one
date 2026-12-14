@@ -301,3 +301,34 @@ test('video moderator queue requires explicit review and preserves role boundari
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test('short share link composer simulates consent, cancel, retry and canonical fixture only',async({page})=>{
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ await page.goto('/community/preview.html');
+ await page.getByRole('button',{name:'Règles',exact:true}).click();
+ await page.getByRole('button',{name:'Simuler l’acceptation'}).click();
+ await page.getByRole('button',{name:'Écrire une publication'}).click();
+ await page.locator('textarea').fill('Description fictive');
+ const input=page.locator('input[name=videoUrl]');
+ await input.fill('https://vm.tiktok.com/Unknown/');
+ await expect(page.getByText(/Cet aperçu ne transmet rien/)).toBeVisible();
+ await page.getByRole('button',{name:'Simuler la résolution'}).click();
+ await expect(page.getByText('Lien non résolu. Utilisez un lien direct ou réessayez.')).toBeVisible();
+ await page.getByRole('button',{name:'Réessayer',exact:true}).click();
+ await input.fill('https://vm.tiktok.com/NoorDemo/');
+ await page.getByRole('button',{name:'Simuler la résolution'}).click();
+ await page.getByRole('button',{name:'Annuler la résolution'}).click();
+ await expect(input).toHaveValue('https://vm.tiktok.com/NoorDemo/');
+ await page.getByRole('button',{name:'Simuler la résolution'}).click();
+ await input.fill('https://youtu.be/AbCdEfGhI_1');
+ await expect(page.getByText('Plateforme reconnue : YouTube',{exact:true})).toBeVisible();
+ await input.fill('https://fb.watch/NoorDemo/');
+ await page.getByRole('button',{name:'Simuler la résolution'}).click();
+ await expect(input).toHaveValue('https://www.facebook.com/reel/123456789');
+ await expect(page.getByText('Lien fictif de démonstration reconnu.')).toBeVisible();
+ await page.getByRole('button',{name:'Simuler l’envoi'}).click();
+ await expect(page.getByText('Vidéo soumise à validation humaine.')).toBeVisible();
+ await expect(page.getByText('https://www.facebook.com/reel/123456789',{exact:true})).toBeVisible();
+ expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
