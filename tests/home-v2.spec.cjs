@@ -832,7 +832,7 @@ test('Qibla distinguishes geographic reference from fresh sensor readings and st
   Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(ok,fail)=>fail({code:1})},configurable:true});
  });
  await openHome(page);
- await page.locator('#deen-bottom-nav button').nth(1).click();
+ await page.evaluate(()=>document.querySelector('[data-tab="qibla"]').click());
  const card=page.locator('.qibla-card');
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-qibla-city',{detail:{angle:120,city:'Test'}})));
  await expect(card).toHaveAttribute('data-qibla-mode','north');
@@ -952,12 +952,14 @@ test('private backup verifies encrypted file without restoring or changing local
 
 test('account deletion request is discoverable in app and public page works in all five languages without login',async({page})=>{await openHome(page);await expect(page.locator('#deen-account-deletion-link')).toHaveAttribute('href','./delete-account.html');await page.evaluate(()=>document.querySelector('[data-tab="settings"]').click());await page.locator('#settings a[href="./delete-account.html"]').click();await expect(page).toHaveURL(/delete-account\.html$/);const select=page.locator('#delete-language');for(const [lang,title] of [['fr','Suppression du compte et des données'],['en','Account and data deletion'],['tr','Hesap ve verilerin silinmesi'],['de','Konto und Daten löschen'],['ar','حذف الحساب والبيانات']]){await select.selectOption(lang);await expect(page.locator('h1')).toHaveText(title);await expect(page.locator('html')).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');await expect(page.locator('#delete-request')).toHaveAttribute('href','mailto:alimenenoor@gmail.com?subject=Noor%20Al-Imene%20-%20Account%20deletion')}await expect(page.locator('#delete-contact')).toBeVisible();await expect(page.locator('input[type=password]')).toHaveCount(0);});
 
-test('prayers prioritize times and Qibla; learning groups lessons without duplicate shortcuts and restores 28 letters',async({page})=>{
+test('prayer times and Qibla have separate pages; learning preserves 28 letters',async({page})=>{
  await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prayer"]').click());
- await expect(page.locator('#prayer #prayer-list')).toBeVisible();await expect(page.locator('#prayer .qibla-card')).toBeVisible();
+ await expect(page.locator('#prayer #prayer-list')).toBeVisible();await expect(page.locator('#qibla .qibla-card')).toBeHidden();
+ await expect(page.locator('#prayer .qibla-card')).toHaveCount(0);
+ await page.locator('#deen-open-qibla').click();await expect(page.locator('#qibla .qibla-card')).toBeVisible();await expect(page.locator('#prayer')).toBeHidden();
+ await expect(page).toHaveURL(/#qibla$/);await page.locator('#deen-page-back').click();await expect(page.locator('#prayer')).toBeVisible();
  const settings=page.locator('#deen-prayer-settings');await expect(settings).not.toHaveAttribute('open','');
- expect(await page.locator('#prayer-list').evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.qibla-card'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
- expect(await page.locator('#prayer .qibla-card').evaluate(el=>Boolean(el.compareDocumentPosition(document.getElementById('deen-prayer-settings'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+ expect(await page.locator('#prayer-list').evaluate(el=>Boolean(el.compareDocumentPosition(document.getElementById('deen-prayer-settings'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
  await expect(page.locator('#prayer #deen-prayer-learning,#prayer #deen-prayer-schools,#prayer #deen-prayer-kids-quiz')).toHaveCount(0);
  await settings.locator(':scope > summary').click();await expect(settings.locator('#prayer-location-choice')).toBeVisible();await expect(settings.locator('#prayer-method')).toBeVisible();
  await page.evaluate(()=>document.querySelector('[data-tab="arabic"]').click());await expect(page.locator('#deen-learning-title')).toHaveText('Apprendre');
@@ -990,7 +992,7 @@ test('back action closes overlays before page history and returns to Home from a
 
 test('categorized menus expose every route once from Home and inner pages and preserve Back',async({page})=>{
  await openHome(page);await expect(page.locator('#deen-main-tabs')).toHaveAttribute('data-grouped-menu','true');
- const routes=['home','prayer','quran','arabic','self-training','quiz','verse-training','duas','dhikr','routine','calendar','events','mosques','solidarity','account','settings'];
+ const routes=['home','prayer','qibla','quran','arabic','self-training','quiz','verse-training','duas','dhikr','routine','calendar','events','mosques','solidarity','account','settings'];
  const menu=page.locator('#deen-bottom-nav button').nth(4);
  await menu.click();const dialog=page.locator('dialog.deen-grouped-home-menu[open]');await expect(dialog).toHaveCount(1);await expect(dialog.locator('[data-menu-group]')).toHaveCount(5);
  expect(await dialog.locator('[data-menu-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.menuRoute))).toEqual(routes);
@@ -1050,7 +1052,7 @@ test('V172 closing the inner drawer restores focus to the visible menu',async({p
 });
 
 for(const [group,routes] of [
- ['essential',['home','prayer','quran','arabic']],
+ ['essential',['home','prayer','qibla','quran','arabic']],
  ['study',['self-training','quiz','verse-training']],
  ['daily',['duas','dhikr','routine']],
  ['discover',['calendar','events','mosques','solidarity']],
@@ -1191,4 +1193,23 @@ test('V181 prayer alert options and audio validation follow five languages',asyn
   await page.locator('#adhan-save-settings').click();
   await expect(feedback).toHaveText(error);
  }
+});
+
+test('V182 direct menu exposes all shortcuts and independent Qibla navigation',async({page})=>{
+ await openHome(page);
+ const menu=page.locator('#deen-bottom-nav button').last();
+ await menu.click();
+ const dialog=page.locator('dialog.deen-grouped-home-menu[open]');
+ await expect(dialog.locator('[data-menu-route="prayer"]')).toHaveText('Horaires de prière');
+ await expect(dialog.locator('[data-menu-route="qibla"]')).toHaveText('Qibla');
+ await expect(dialog.locator('[data-menu-shortcut]')).toHaveCount(13);
+ await dialog.locator('[data-menu-route="qibla"]').click();await expect(page.locator('#qibla')).toBeVisible();await expect(page.locator('#prayer')).toBeHidden();
+ await menu.click();const drawer=page.locator('#deen-drawer-groups');
+ await drawer.locator('[data-menu-shortcut="allah-names"]').click();await expect(page.locator('#deen-allah-names')).toBeVisible();await expect(page.locator('#deen-allah-names')).toHaveAttribute('open','');
+ await menu.click();await drawer.locator('[data-menu-shortcut="prayer-learning"]').click();await expect(page.locator('#deen-prayer-learning')).toBeVisible();await expect(page.locator('#deen-prayer-learning')).toHaveAttribute('open','');
+ await menu.click();await drawer.locator('[data-menu-shortcut="prophets"]').click();await expect(page.locator('#deen-prophet-stories')).toBeVisible();await expect(page.locator('#deen-prophet-stories')).toHaveAttribute('open','');
+ await menu.click();await drawer.locator('[data-menu-shortcut="news"]').click();await expect(page.locator('#deen-discover .discover-news')).toHaveAttribute('open','');
+ await menu.click();await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(dialog.locator('[data-menu-route="prayer"]')).toHaveText('مواقيت الصلاة');
+ await expect(dialog.locator('[data-menu-route="qibla"]')).toHaveText('القبلة');
 });

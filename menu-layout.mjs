@@ -5,6 +5,7 @@ export const MENU_GROUPS=Object.freeze([
     "routes": [
       "home",
       "prayer",
+      "qibla",
       "quran",
       "arabic"
     ],
@@ -78,6 +79,8 @@ export const MENU_GROUPS=Object.freeze([
   }
 ].map(group=>Object.freeze({...group,routes:Object.freeze(group.routes),labels:Object.freeze(group.labels)})));
 export const MENU_LABELS=Object.freeze({"fr":["Menu","Apprendre","Fermer"],"en":["Menu","Learn","Close"],"tr":["Menü","Öğren","Kapat"],"de":["Menü","Lernen","Schließen"],"ar":["القائمة","التعلم","إغلاق"]});
+export const MENU_SHORTCUTS=Object.freeze([["arabic-course","essentials","arabic","#deen-arabic-course",["Apprendre l’arabe","Learn Arabic","Arapça öğren","Arabisch lernen","تعلم العربية"]],["prayer-learning","essentials","arabic","#deen-prayer-learning",["Apprendre la prière et les ablutions","Learn prayer and ablution","Namaz ve abdest öğren","Gebet und Gebetswaschung lernen","تعلم الصلاة والوضوء"]],["prayer-schools","essentials","arabic","#deen-prayer-schools",["Écoles de prière","Schools of prayer","Namaz mezhepleri","Gebetsschulen","مذاهب الصلاة"]],["prayer-quiz","study","arabic","#deen-prayer-kids-quiz",["Quiz de prière","Prayer quiz","Namaz bilgi yarışması","Gebetsquiz","اختبار الصلاة"]],["allah-names","daily","duas","#deen-allah-names",["99 noms d’Allah","99 names of Allah","Allah’ın 99 ismi","99 Namen Allahs","أسماء الله الحسنى"]],["qudsi","daily","duas","#deen-qudsi-hadiths",["Hadiths Qudsi","Qudsi hadiths","Kudsî hadisler","Qudsi-Hadithe","الأحاديث القدسية"]],["tasbih","daily","duas","#deen-tasbih",["Tasbih guidé","Guided tasbih","Rehberli tesbih","Geführter Tasbih","التسبيح الموجّه"]],["dhikr-routines","daily","duas","#deen-dhikr-routines",["Routines de Dhikr","Dhikr routines","Zikir rutinleri","Dhikr-Routinen","روتين الأذكار"]],["dhikr-reminders","daily","duas","#deen-dhikr-reminders",["Rappels de Dhikr","Dhikr reminders","Zikir hatırlatıcıları","Dhikr-Erinnerungen","تذكيرات الأذكار"]],["prophets","discover","arabic","#deen-prophet-stories",["Histoires des prophètes — Adam","Prophet stories — Adam","Peygamber kıssaları — Âdem","Prophetengeschichten — Adam","قصص الأنبياء — آدم"]],["news","discover","home","#deen-discover .discover-news",["Actualités islamiques","Islamic news","İslami haberler","Islamische Nachrichten","الأخبار الإسلامية"]],["live","discover","home","#deen-discover .discover-card[data-kind='live']",["La Mecque et Médine en direct","Makkah and Madinah live","Mekke ve Medine canlı","Mekka und Medina live","مكة والمدينة بث مباشر"]],["prayer-settings","account","prayer","#deen-prayer-settings",["Réglages des horaires et rappels","Prayer time and reminder settings","Namaz vakti ve hatırlatma ayarları","Gebetszeiten- und Erinnerungseinstellungen","إعدادات المواقيت والتذكيرات"]]].map(([id,group,route,target,labels])=>Object.freeze({id,group,route,target,labels:Object.freeze(labels)})));
+export const PRAYER_ROUTE_LABELS=Object.freeze({fr:['Horaires de prière','Qibla'],en:['Prayer times','Qibla'],tr:['Namaz vakitleri','Kıble'],de:['Gebetszeiten','Qibla'],ar:['مواقيت الصلاة','القبلة']});
 export function menuRouteGroups(){return MENU_GROUPS.flatMap(g=>g.routes)}
 export function mountMenuLayout(doc){
  const drawer=doc.getElementById('deen-main-tabs'),bottom=doc.getElementById('deen-bottom-nav');
@@ -89,7 +92,9 @@ export function mountMenuLayout(doc){
  const closeDrawer=doc.getElementById('deen-drawer-close');
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const words=()=>MENU_LABELS[lang()]||MENU_LABELS.fr;
- const labelFor=route=>route==='arabic'?words()[1]:routes.get(route).textContent.trim();
+ const prayerWords=()=>PRAYER_ROUTE_LABELS[lang()]||PRAYER_ROUTE_LABELS.fr;
+ const labelFor=route=>route==='prayer'?prayerWords()[0]:route==='qibla'?prayerWords()[1]:route==='arabic'?words()[1]:routes.get(route).textContent.trim();
+ const shortcutLabel=entry=>entry.labels[({fr:0,en:1,tr:2,de:3,ar:4})[lang()]??0];
  const make=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  let homeDialog=null;
  let drawerWasOpen=false,drawerPage=null;
@@ -102,6 +107,21 @@ export function mountMenuLayout(doc){
   for(const route of group.routes){
    const b=make('button','outline deen-menu-route');b.type='button';b.dataset.menuRoute=route;
    b.onclick=()=>{if(mode==='home')homeDialog?.close();routes.get(route).click()};panel.append(b);
+  }
+  for(const entry of MENU_SHORTCUTS.filter(x=>x.group===group.id)){
+   const b=make('button','outline deen-menu-route');b.type='button';b.dataset.menuShortcut=entry.id;
+   b.textContent=shortcutLabel(entry);b.onclick=()=>{
+    if(mode==='home')homeDialog?.close();
+    routes.get(entry.route).click();
+    // Existing components retain their state and handlers; reveal their own content directly.
+    const target=doc.querySelector(entry.target);
+    if(target){if(target.tagName==='DETAILS')target.open=true;
+     const focus=target.querySelector(':scope > summary')||target;
+     if(!focus.matches('button,a,input,select,summary,[tabindex]'))focus.tabIndex=-1;
+     const reveal=()=>{target.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});focus.focus({preventScroll:true})};
+     if(mode==='home')doc.defaultView.requestAnimationFrame(reveal);else reveal();
+    }
+   };panel.append(b);
   }
   return panel;
  }
@@ -117,12 +137,18 @@ export function mountMenuLayout(doc){
     for(const b of panel.querySelectorAll('[data-menu-route]')){
      const route=b.dataset.menuRoute;b.textContent=labelFor(route);b.setAttribute('aria-current',route===active?'page':'false');
     }
+    for(const b of panel.querySelectorAll('[data-menu-shortcut]'))b.textContent=shortcutLabel(MENU_SHORTCUTS.find(entry=>entry.id===b.dataset.menuShortcut));
    }
   }
   if(homeDialog){homeDialog.querySelector('h2').textContent=words()[0];homeDialog.querySelector(':scope > button').setAttribute('aria-label',words()[2])}
   // The canonical Arabic route now covers the complete learning area.
   const arabic=routes.get('arabic');if(arabic.textContent!==words()[1])arabic.textContent=words()[1];
-  if(active==='arabic'){const heading=doc.getElementById('deen-page-name');if(heading)heading.textContent=words()[1];doc.title=words()[1]+' · Noor Al-Imene'}
+  for(const [route,titleId,linkId,i] of [['prayer','deen-prayer-page-title','deen-open-prayer-times',0],['qibla','deen-qibla-page-title','deen-open-qibla',1]]){
+   const label=prayerWords()[i],icon=i?'🧭 ':'🕌 ';
+   const original=routes.get(route);if(original.textContent!==icon+label)original.textContent=icon+label;
+   const title=doc.getElementById(titleId),link=doc.getElementById(linkId);if(title&&title.textContent!==label)title.textContent=label;if(link&&link.textContent!==icon+label)link.textContent=icon+label;
+  }
+  if(['arabic','prayer','qibla'].includes(active)){const heading=doc.getElementById('deen-page-name'),label=labelFor(active);if(heading)heading.textContent=label;doc.title=label+' · Noor Al-Imene'}
  }
  function drawerState(){
   const open=drawer.classList.contains('deen-menu-open'),page=activePage();
@@ -154,6 +180,8 @@ export function mountMenuLayout(doc){
  },true);
  new MutationObserver(drawerState).observe(drawer,{attributes:true,attributeFilter:['class']});
  new MutationObserver(sync).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+ doc.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(sync));
+ doc.defaultView.addEventListener('deen-language-changed',()=>queueMicrotask(sync));
  for(const node of originals)new MutationObserver(sync).observe(node,{attributes:true,attributeFilter:['aria-current']});
  drawerState();
 }

@@ -1171,3 +1171,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V180 8/8 verts après relance du job Android API 35 (archive SDK illisible avant tests, deuxième tentative réussie, run 49292824446).
 - Traduire les deux préférences d'alerte, quatre voix/modes, aperçu montre, erreurs de validation audio, d'enregistrement et de notification dans les cinq langues. Actualiser le bouton lecture/arrêt de préécoute au changement de langue et le rendu des rappels Android lors de l'événement de langue. Préserver les préférences, la logique de programmation, le fichier audio, les permissions et la distinction rappels natifs / navigateur. Pas de nouveau son ajouté.
 - Recalcul de l'empreinte CSP du seul script inline modifié, vérification de toutes les empreintes et de leur ordre. Test navigateur cinq langues, cache V181 ; aucun résultat physique supposé, aucune fusion. CI à confirmer.
+
+
+### V182 — accès direct à toutes les rubriques principales
+- V181 8/8 verts, Android 49308444475.
+- Demande utilisateur : toutes les rubriques visibles dans le menu, horaires de prière et Qibla séparés. Nouvelle page #qibla et entrée dédiée, page #prayer réservée aux horaires et réglages. Deux liens croisés, conserver le calcul de direction et arrêter les capteurs hors Qibla. Le chargement manuel peut aussi fournir le cap estimé depuis la ville en ouvrant Qibla ; pas de seconde demande GPS introduite par le moteur des horaires.
+- 17 routes et 13 accès directs supplémentaires dans les deux menus : alphabet/cours, ablutions/prière, écoles, quiz, noms d'Allah, Qudsi, tasbih guidé, routines et rappels Dhikr, Adam, actualités, direct, réglages prières. Les accès secondaires ouvrent le panneau existant et défilent vers lui, sans dupliquer les composants ni les données. Le découpage en pages autonomes de ces panneaux est une étape suivante ; pas de promesse de séparation déjà réalisée. Accueil et barre inférieure existants préservés.
+- Libellés cinq langues, tests de routes, menu, navigation Retour et paysage mis à jour. Signatures CSP recalculées (53), cache V182. Validation CI à confirmer et recette physique à faire ; pas de fusion.
