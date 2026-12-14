@@ -13,6 +13,7 @@ import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
 import android.webkit.PermissionRequest
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.WebResourceError
@@ -640,13 +641,15 @@ class MainActivity : Activity() {
         privateFileBridge = PrivateFileBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         quranMediaBridge = QuranMediaBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
 
-        if (savedInstanceState == null) {
+        // Rotation is handled in place; other configuration changes or process
+        // recreation still use WebView history. Recover if no history was saved.
+        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(oauthCallbackUrl(intent?.data) ?: "https://demirerol35-max.github.io/Denn-one/vision.html")
+        }
+        if (savedInstanceState == null) {
             // The native permission must not depend on browser Notification API
             // support or on the user discovering the reminders panel.
             webView.post { offerFirstRunNotificationConsent() }
-        } else {
-            webView.restoreState(savedInstanceState)
         }
     }
 
@@ -850,8 +853,17 @@ class MainActivity : Activity() {
         if (::webView.isInitialized) refreshReminderStatusInWebView()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Keep the existing WebView, DOM, history, media and permission bridges.
+        // Android relays the new viewport to it; refresh system-bar/cutout insets.
+        if (::webView.isInitialized) {
+            androidx.core.view.ViewCompat.requestApplyInsets(webView.parent as? View ?: webView)
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
+        if (::webView.isInitialized) webView.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 

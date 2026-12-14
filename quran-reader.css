@@ -24,8 +24,8 @@ body.quran-immersive:has(#quran:not([hidden])) #quran > .section-title { display
 body.quran-immersive:has(#quran:not([hidden])) .main { padding-top: 8px; }
 @media (prefers-reduced-motion: reduce) { #quran * { scroll-behavior: auto!important; } }
 
-/* Bottom navigation already provides Home; reclaim reading space. */
-body:has(#quran:not([hidden])) #deen-page-toolbar { display:none!important; }
+/* The bottom dock already supplies Home. Keep the shared Back/menu toolbar
+   visible in normal Quran reading; immersive mode above still hides it. */
 #quran .quran-mini-controls { background:linear-gradient(150deg,#174b3d,#10362e); border-top:1px solid #c5a35b; gap:6px; padding:9px 12px; }
 #quran .quran-mini-controls button { background:#204e40!important; color:#f8eed5!important; border:1px solid #537467!important; border-radius:14px; box-shadow:none; }
 #quran .quran-mini-controls #recite-play { background:#eac260!important; color:#123d32!important; font-weight:700; }

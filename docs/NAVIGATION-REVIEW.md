@@ -29,3 +29,8 @@ Ouvrir Prières : vérifier horaires sans défilement excessif, Qibla accessible
 - Calendrier et communauté : Calendrier, Événements, Mosquées proches, Solidarité.
 - Mon espace : Mon compte, Paramètres.
 - Même classement depuis l'accueil et les rubriques, sans supprimer les raccourcis principaux. Cinq langues. Test de retour depuis Paramètres, fermeture du menu et route active. Validation sur téléphone encore requise.
+
+
+## V171 — régression Retour et rotation
+- Rétablir le bandeau normal du Coran ; vérifier le mode immersif et le retour depuis celui-ci, puis le passage à une autre rubrique. Un écran d'ouverture déjà fermé ne doit pas intercepter Retour.
+- Samsung : ouvrir Prières, Coran (sourate/verset et écoute), Apprendre et un menu ; tourner portrait/paysage/portrait. La rubrique, le lecteur, la position et les saisies doivent rester en place, sans relancer l'ouverture. Vérifier également clavier, marges et navigation système. La CI automatisée ne remplace pas cette recette.

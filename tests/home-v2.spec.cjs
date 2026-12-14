@@ -1004,3 +1004,31 @@ test('categorized menus expose every route once from Home and inner pages and pr
  await menu.click();await drawer.locator('[data-menu-route="settings"]').click();await expect(page.locator('#settings')).toBeVisible();await expect(drawer).toBeHidden();
  await page.locator('#deen-page-back').click();await expect(page.locator('#duas')).toBeVisible();
 });
+
+test('V171 normal Quran toolbar, immersive exit and landscape resize retain page state',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await openHome(page);
+ await page.locator('#deen-bottom-nav button').nth(1).click();
+ await page.locator('#deen-bottom-nav button').nth(2).click();
+ await expect(page.locator('#deen-page-back')).toBeVisible();
+ await expect(page.locator('#deen-page-menu')).toBeVisible();
+ await page.locator('#quran-immersive').click();
+ await expect(page.locator('#deen-page-toolbar')).toBeHidden();
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');
+ await expect(page.locator('#deen-page-back')).toBeVisible();
+ await page.evaluate(()=>{window.__rotationProbe='same-document'});
+ for(const size of [{width:844,height:390},{width:390,height:844}]){
+  await page.setViewportSize(size);
+  await expect(page.locator('#quran')).toBeVisible();
+  await expect(page.locator('#deen-page-back')).toBeVisible();
+  await expect(page).toHaveURL(/#quran$/);
+  expect(await page.evaluate(()=>window.__rotationProbe)).toBe('same-document');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+ }
+ await page.locator('#deen-page-back').click();await expect(page.locator('#prayer')).toBeVisible();
+});
+
+test('V171 an already dismissed opening overlay does not consume Back',async({page})=>{
+ await openHome(page);await expect.poll(()=>page.evaluate(()=>typeof window.deenNavigateBack)).toBe('function');
+ await page.evaluate(()=>{const overlay=document.createElement('div');overlay.id='deen-opening';overlay.className='deen-opening-done';overlay.setAttribute('aria-hidden','true');document.body.append(overlay)});
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('root');
+});

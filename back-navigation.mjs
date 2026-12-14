@@ -7,7 +7,7 @@ export function backDestination(page,depth){
 export function mountBackNavigation(doc,win){
  const button=doc.getElementById('deen-page-back');if(!button)return;
  let pending=false;
- const visible=node=>Boolean(node&&!node.hidden&&node.getClientRects().length);
+ const visible=node=>Boolean(node&&!node.hidden&&node.getAttribute('aria-hidden')!=='true'&&node.getClientRects().length&&win.getComputedStyle(node).visibility==='visible');
  const currentPage=()=>doc.querySelector('.page:not([hidden])')?.id||'home';
  const translate=()=>{const lang=doc.documentElement.lang.split('-')[0],label=BACK_LABELS[lang]||BACK_LABELS.fr;button.textContent=(lang==='ar'?'→ ':'← ')+label;button.setAttribute('aria-label',label);button.title=label};
  function closeOverlay(){
@@ -18,8 +18,11 @@ export function mountBackNavigation(doc,win){
   if(visible(profile)){doc.getElementById('deen-account-shortcut')?.click();return true}
   const drawer=doc.getElementById('deen-main-tabs');
   if(drawer?.classList.contains('deen-menu-open')){doc.getElementById('deen-drawer-close')?.click();return true}
-  if(doc.body.classList.contains('mushaf-focus-reading')){doc.getElementById('mushaf-focus-toggle')?.click();return true}
-  if(doc.body.classList.contains('quran-immersive')){doc.getElementById('quran-immersive')?.click();return true}
+  if(currentPage()==='quran'){
+   const focus=doc.getElementById('mushaf-focus-toggle'),immersive=doc.getElementById('quran-immersive');
+   if(doc.body.classList.contains('mushaf-focus-reading')&&focus){focus.click();return true}
+   if(doc.body.classList.contains('quran-immersive')&&immersive){immersive.click();return true}
+  }
   if(visible(doc.getElementById('deen-opening'))){doc.getElementById('deen-opening-skip')?.click();return true}
   return false;
  }
