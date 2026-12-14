@@ -14,7 +14,7 @@
   let activeController = null;
   let lastPosition = null;
   let lastSearchAt = 0;
-  let gpsPending = false;
+  let gpsPending = false, locationGeneration = 0, cityController = null, manualSearch = false;
   const cache = new Map();
   let directoryPromise = null;
   function directory() {
@@ -183,42 +183,16 @@
         'https://overpass-api.de/api/interpreter',
         'https://overpass.private.coffee/api/interpreter'
       ];
-      // Query the independent endpoints concurrently; return the first valid
-      // result rather than waiting 8.5 seconds for each server in sequence.
-      const requests = endpoints.map(async endpoint => {
-        const attempt = new AbortController();
-        const abort = () => attempt.abort();
-        controller.signal.addEventListener('abort',abort,{once:true});
-        const timeout = setTimeout(()=>attempt.abort(),9000);
-        try {
-          const response = await fetch(endpoint+'?data='+encodeURIComponent(query),{
-            signal:attempt.signal,headers:{Accept:'application/json'}
-          });
-          if(!response.ok) throw new Error('HTTP '+response.status);
-          const candidate=await response.json();
-          if(!Array.isArray(candidate.elements)) throw new Error('Invalid response');
-          return candidate;
-        } finally {
-          clearTimeout(timeout);
-          controller.signal.removeEventListener('abort',abort);
-        }
-      });
-      try { data = await Promise.any(requests); } catch (_) { data = null; }
-      if (!data) {
+      // Race providers, but cancel losing requests and never retry a cancelled search.
+      const {firstOverpassResult}=await import('./mosque-network.mjs');
+      if(controller.signal.aborted)return;
+      try {data=await firstOverpassResult(endpoints,query,{signal:controller.signal,timeoutMs:9000});} catch (_) {}
+      if(controller.signal.aborted||activeController!==controller)return;
+      if(!data){
         const simple='[out:json][timeout:15];nwr["amenity"="place_of_worship"]["religion"="muslim"]'+around+';out center;';
-        const attempts=endpoints.map(async endpoint=>{
-          const c=new AbortController();
-          const timer=setTimeout(()=>c.abort(),8000);
-          try {
-            const response=await fetch(endpoint+'?data='+encodeURIComponent(simple),{signal:c.signal});
-            if(!response.ok) throw new Error('HTTP '+response.status);
-            const value=await response.json();
-            if(!Array.isArray(value.elements)) throw new Error('Invalid response');
-            return value;
-          } finally {clearTimeout(timer);}
-        });
-        try {data=await Promise.any(attempts);} catch (_) {}
+        try {data=await firstOverpassResult(endpoints,simple,{signal:controller.signal,timeoutMs:8000});} catch (_) {}
       }
+      if(controller.signal.aborted||activeController!==controller)return;
       if (!data) throw new Error('Aucun serveur disponible');
       if (activeController === controller) {cache.set(cacheKey,{at:Date.now(),data});
         try { localStorage.setItem('deen-mosques-cache-v1',JSON.stringify([...cache].slice(-12).map(([key,v])=>({key,at:v.at,data:v.data})))); } catch (_) {}
@@ -236,11 +210,13 @@
       message('GPS non disponible. Utilise la recherche par ville.');
       return;
     }
+    const generation=++locationGeneration;
+    cityController?.abort();cityController=null;
     gpsPending = true;
     message('Recherche automatique des mosquées : localisation en cours…');
     navigator.geolocation.getCurrentPosition(
-      p => { gpsPending = false; search(p.coords.latitude, p.coords.longitude); },
-      () => { gpsPending = false; message('Localisation indisponible ou refusée. Saisis une ville ci-dessus.'); },
+      p => { if(generation!==locationGeneration)return;gpsPending = false;if(!root.hidden&&!document.hidden)void search(p.coords.latitude, p.coords.longitude); },
+      () => { if(generation!==locationGeneration)return;gpsPending = false;message('Localisation indisponible ou refusée. Saisis une ville ci-dessus.'); },
       {enableHighAccuracy:false, timeout:12000, maximumAge:60000}
     );
   }
@@ -285,27 +261,40 @@
       } catch(_) { suggestStatus.textContent='Impossible d’enregistrer la proposition. Réessaie plus tard.'; }
     });
   }
-  gps.addEventListener('click', locate);
+  gps.addEventListener('click',()=>{manualSearch=false;locate()});
   radius.addEventListener('change', () => { if (lastPosition) search(lastPosition.lat, lastPosition.lon); });
   // The page is a single-page app. Observe its hidden state rather than
   // relying on document load or the browser hash to detect navigation.
-  const observer = new MutationObserver(() => {
-    if (root.hidden) return;
-    if (!lastPosition || Date.now() - lastSearchAt > 5 * 60 * 1000) locate();
-  });
+  function cancelHiddenSearch(){
+    if(!root.hidden&&!document.hidden)return;
+    locationGeneration++;gpsPending=false;cityController?.abort();cityController=null;
+    if(activeController){activeController.abort();activeController=null;lastSearchAt=0}
+  }
+  function resumeVisibleSearch(){
+    if(root.hidden||document.hidden){cancelHiddenSearch();return}
+    if(!manualSearch&&(!lastPosition||Date.now()-lastSearchAt>5*60*1000))locate();
+  }
+  const observer = new MutationObserver(resumeVisibleSearch);
+  document.addEventListener('visibilitychange',resumeVisibleSearch);
   observer.observe(root, {attributes:true, attributeFilter:['hidden']});
   if (!root.hidden) locate();
   searchCity.addEventListener('click', async () => {
     const value = city.value.trim();
     if (value.length < 2) { message('Indique une ville et, si nécessaire, un pays.'); return; }
+    manualSearch=true;gpsPending=false;const generation=++locationGeneration;
+    activeController?.abort();activeController=null;
+    cityController?.abort();const controller=new AbortController();cityController=controller;
+    const timeout=setTimeout(()=>controller.abort(),10000);
     message('Recherche de la ville…');
     try {
       const response = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' +
-        encodeURIComponent(value), {headers:{'Accept':'application/json'}});
+        encodeURIComponent(value), {headers:{'Accept':'application/json'},signal:controller.signal});
       if (!response.ok) throw new Error('Geocoding failed');
       const places = await response.json();
+      if(generation!==locationGeneration||root.hidden||document.hidden)return;
       if (!places.length) { message('Ville introuvable. Précise le pays.'); return; }
       await search(Number(places[0].lat),Number(places[0].lon));
-    } catch (_) { message('Impossible de rechercher cette ville actuellement.'); }
+    } catch (_) { if(generation===locationGeneration&&!root.hidden&&!document.hidden)message('Impossible de rechercher cette ville actuellement.'); }
+    finally{clearTimeout(timeout);if(cityController===controller)cityController=null}
   });
 })();

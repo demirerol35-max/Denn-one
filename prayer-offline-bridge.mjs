@@ -1,25 +1,37 @@
-import {prayerCacheKey,readPrayerDay} from './prayer-cache.mjs';
+import {prayerCacheKey,validPrayerDay} from './prayer-cache.mjs';
 import {dateInTimezone,refreshOfflinePrayers,offlinePrayerDay} from './prayer-offline.mjs';
 let active=null;
+const retries=new WeakMap();
+const RETRY_DELAY_MS=60000;
 export function schedulePrayerCalendarRefresh(options){
  const today=dateInTimezone(options.timezone,options.now);
  const key=prayerCacheKey(options.endpoint,options.params);
+ let days=[];
+ try{const parsed=JSON.parse(options.storage.getItem(key)||'[]');if(Array.isArray(parsed))days=parsed}catch{}
+ const valid=new Set(days.filter(d=>validPrayerDay(d)&&d.timezone===options.timezone&&d.hijri).map(d=>d.date));
  const complete=Array.from({length:30},(_,i)=>{
   const date=new Date(today+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+i);
-  const cached=readPrayerDay(options.storage,key,date.toISOString().slice(0,10));
-  return cached?.timezone===options.timezone && !!cached.hijri;
+  return valid.has(date.toISOString().slice(0,10));
  }).every(Boolean);
- if(complete)return Promise.resolve(true);
- const identity=JSON.stringify([options.endpoint,[...new URLSearchParams(options.params)].sort(),options.timezone]);
- if(active?.identity===identity)return active.promise;
+ const identity=JSON.stringify([key,options.timezone,today]);
+ if(active?.identity===identity&&active.storage===options.storage)return active.promise;
  active?.controller.abort();
+ if(complete)return Promise.resolve(true);
+ const retry=retries.get(options.storage);
+ if(retry?.identity===identity&&Date.now()-retry.at<RETRY_DELAY_MS)return Promise.resolve(false);
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),20000);
- const promise=refreshOfflinePrayers({...options,signal:controller.signal}).catch(()=>false).finally(()=>{
+ const promise=refreshOfflinePrayers({...options,signal:controller.signal}).catch(()=>false).then(ok=>{
+  if(!controller.signal.aborted&&active?.controller===controller){
+   if(ok)retries.delete(options.storage);
+   else retries.set(options.storage,{identity,at:Date.now()});
+  }
+  return ok;
+ }).finally(()=>{
   clearTimeout(timeout);
   if(active?.controller===controller)active=null;
  });
- active={identity,controller,promise};
+ active={identity,storage:options.storage,controller,promise};
  return promise;
 }
 

@@ -1126,3 +1126,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Accueil : ne plus reconstruire les contrôles du vendredi à chaque minute si la langue et le jour vendredi sont inchangés ; préserve focus et état ouvert. Suspendre les rafraîchissements périodiques de bienvenue et de pensée du jour lorsque le document est caché, reprise via visibilitychange déjà présente.
 - Découverte : pas de rafraîchissement automatique du catalogue hors Accueil ou document caché, même lors d'une reconnexion ; actualisation au retour à l'Accueil si échéance atteinte, actualisation manuelle conservée. Événements : ignorer le tick de présentation en arrière-plan Android natif, sans toucher aux alarmes natives ; conserver les rappels de secours Web.
 - Deux tests navigateur ajoutés (focus du vendredi, réseau catalogue en changeant de rubrique/reconnexion). Cache V174 ; scripts inline et CSP inchangés. GPS et horloge/prière inline examinés mais non modifiés à cette étape, gains batterie non mesurés. CI à confirmer, pas de fusion.
+
+
+### V175 — réseau mosquées et calendrier de prière
+- V174 : 8/8 workflows verts, Android 49261932003. Référence stable conservée.
+- Recherche mosquées : annuler les requêtes Overpass perdantes et toutes les requêtes d'une recherche abandonnée, empêcher le second essai après annulation. Recherche de ville bornée à dix secondes et génération de localisation pour empêcher un ancien GPS de remplacer une ville choisie. Arrêter la recherche automatique lorsque la rubrique/application est cachée ; préserver la sélection manuelle. Trois tests du réseau ajoutés.
+- Calendrier de prière : une lecture du cache au lieu de trente, mutualiser uniquement les demandes de la même date, zone, stockage et configuration, délai de reprise de 60 s après échec sans bloquer une autre ville. Deux tests unitaires. Les horaires et calculs eux-mêmes restent inchangés.
+- Cache V175, module réseau inclus dans le shell ; pas de modification des scripts inline/CSP, des alarmes ou de Qibla (capteurs déjà arrêtés en arrière-plan). CI et tests sur appareil à confirmer ; aucun gain batterie chiffré, aucune fusion.
