@@ -1073,3 +1073,31 @@ for(const [group,routes] of [
   }
  }
 });
+
+test('V174 Friday reminder controls survive periodic refresh without losing focus',async({page})=>{
+ await openHome(page,{now:'2026-12-04T10:59:58Z'});
+ const panel=page.locator('.deen-friday-details'),summary=panel.locator('summary');
+ await expect(summary).toHaveCount(1);
+ await summary.evaluate(el=>{el.dataset.refreshProbe='original';el.focus()});
+ await page.clock.runFor(61000);
+ await expect(summary).toHaveAttribute('data-refresh-probe','original');
+ await expect(summary).toBeFocused();
+});
+
+test('V174 discovery does not refresh on reconnect away from Home and refreshes when visible',async({page})=>{
+ await openHome(page,{now:'2026-12-10T10:00:00Z'});
+ const refresh=page.locator('#deen-discover .discover-refresh');
+ await expect(refresh).toBeEnabled();
+ // Let any initial request settle, then count only later requests.
+ let requests=0;
+ await page.route('**/data/discover-news.json',route=>{requests++;return route.abort()});
+ await page.evaluate(()=>document.querySelector('[data-tab="prayer"]').click());
+ await expect(page.locator('#prayer')).toBeVisible();
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await page.clock.runFor(61000);
+ expect(requests).toBe(0);
+ await page.evaluate(()=>document.querySelector('[data-tab="home"]').click());
+ await expect(page.locator('#home')).toBeVisible();
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await expect.poll(()=>requests).toBeGreaterThan(0);
+});

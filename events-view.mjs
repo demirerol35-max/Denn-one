@@ -106,7 +106,11 @@ window.addEventListener('deen-language-changed',()=>{render();void syncReminders
 document.getElementById('app-language')?.addEventListener('change',()=>queueMicrotask(()=>{render();void syncReminders().catch(()=>{})}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();void syncReminders().catch(()=>{})}});
 setInterval(()=>{
+ // Native Android alarms are scheduled independently; the hidden WebView
+ // need not recompute the visible countdown every second. Keep the existing
+ // web-only reminder fallback, including while its document is hidden.
+ if(document.hidden&&globalThis.DeenOneEvents)return;
  const today=civilDate(new Date(),zone());if(today!==renderDay){year=Number(today.slice(0,4));render();void syncReminders().catch(()=>{})}
- const target=banner.querySelector('[data-event]');if(target){const event=currentEvents().find(e=>e.key===target.dataset.event);if(event)target.textContent=timerText(event)}
+ const target=document.hidden?null:banner.querySelector('[data-event]');if(target){const event=currentEvents().find(e=>e.key===target.dataset.event);if(event)target.textContent=timerText(event)}
  if(!globalThis.DeenOneEvents&&settings.reminders){for(const p of webPlan){if(p.at>Date.now()||Date.now()-p.at>60000)continue;const key='deen-event-notified:'+p.id;try{if(localStorage.getItem(key))continue;localStorage.setItem(key,String(p.at));const toast=el('p','events-toast',eventContent(p.event,language()).name+' · '+words(language()).reminderBody);toast.setAttribute('role','status');document.body.append(toast);setTimeout(()=>toast.remove(),15000)}catch{}}}
 },1000);

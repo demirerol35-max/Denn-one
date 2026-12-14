@@ -22,5 +22,5 @@ if(clock){
  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  window.addEventListener('deen-local-day-changed',render);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
- setInterval(render,60000);
+ setInterval(()=>{if(!document.hidden)render()},60000);
 }

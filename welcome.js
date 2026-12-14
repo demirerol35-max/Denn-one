@@ -29,10 +29,14 @@
  tr:['Kehf suresini oku (18)','Salavat getirmek için zaman ayır.','Cuma namazını hatırla ve saatini caminden öğren.','Allah dualarımızı kabul etsin ve bize merhamet etsin.'],
  de:['Lies Sure Al-Kahf (18)','Nimm dir Zeit für Salawat.','Denke an das Freitagsgebet und erkundige dich bei deiner Moschee nach der Uhrzeit.','Möge Allah unsere Gebete annehmen und uns Barmherzigkeit schenken.'],
  ar:['اقرأ سورة الكهف (١٨)','خصص وقتاً للصلاة على النبي.','تذكر صلاة الجمعة وتحقق من موعدها لدى مسجدك.','اللهم تقبل دعاءنا وارحمنا.']};
+ let fridayRenderKey=null;
  function renderFridayDetails(isFriday){
   const lang=document.documentElement.lang.split('-')[0];
   const words=Object.hasOwn(fridayWords,lang)?fridayWords[lang]:fridayWords.fr;
   fridayDetails.hidden=!isFriday;
+  const renderKey=lang+':'+isFriday;
+  if(fridayRenderKey===renderKey)return;
+  fridayRenderKey=renderKey;
   const expanded=fridayDetails.querySelector('details')?.open||false;
   fridayDetails.replaceChildren();
   if(!isFriday)return;
@@ -68,7 +72,7 @@
  window.addEventListener('deen-hijri-offset-changed',render);
  window.addEventListener('deen-local-day-changed',render);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
- setInterval(renderDates,15000);
+ setInterval(()=>{if(!document.hidden)renderDates()},15000);
  // Greetings and celebrations share the local clock and configured calendar.
  // A manually selected prayer city does not change the user's local Friday.
  function getName(){if(!authenticated)return '';try{return JSON.parse(localStorage.getItem(key)||'{}').name||'';}catch(_){return '';}}
@@ -90,6 +94,6 @@
  window.addEventListener('deen-auth-state',e=>{authenticated=!!e.detail?.user;render()});
  window.addEventListener('deen-profile-updated',render);
  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- setInterval(()=>{if(!panel?.contains(document.activeElement))render()},60000);
+ setInterval(()=>{if(!document.hidden&&!panel?.contains(document.activeElement))render()},60000);
  render();
 })();

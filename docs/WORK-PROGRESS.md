@@ -1119,3 +1119,10 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - WebQuranPlayer : libérer la source du lecteur précédent au remplacement/arrêt/pause, après mémorisation de la position et retrait des callbacks ; conserver les jetons d'annulation et le cache audio explicite. Tests de libération, pause/reprise et changement de verset.
 - Historique : l'état natif répété toutes les secondes pouvait réécrire localStorage et recréer les boutons même en pause. Enregistrer immédiatement les transitions/positions réellement modifiées en pause, les changements de piste, et au plus toutes les cinq secondes la progression ordinaire ; ignorer les doublons. Test unitaire des transitions. Requêtes de statut natif sérialisées pour éviter l'empilement lors des délais du bridge ; commandes utilisateur inchangées.
 - Cache V173 ; aucun changement Media3 natif, Bluetooth, Tilawa, données religieuses, CSP ou tests existants. Gains batterie/mémoire non mesurés ; CI à confirmer et profilage réel restant. Aucune fusion.
+
+
+### V174 — rafraîchissements en arrière-plan et stabilité du focus
+- V173 : 8/8 workflows push réussis, dont Android 49258559752. Référence stable conservée.
+- Accueil : ne plus reconstruire les contrôles du vendredi à chaque minute si la langue et le jour vendredi sont inchangés ; préserve focus et état ouvert. Suspendre les rafraîchissements périodiques de bienvenue et de pensée du jour lorsque le document est caché, reprise via visibilitychange déjà présente.
+- Découverte : pas de rafraîchissement automatique du catalogue hors Accueil ou document caché, même lors d'une reconnexion ; actualisation au retour à l'Accueil si échéance atteinte, actualisation manuelle conservée. Événements : ignorer le tick de présentation en arrière-plan Android natif, sans toucher aux alarmes natives ; conserver les rappels de secours Web.
+- Deux tests navigateur ajoutés (focus du vendredi, réseau catalogue en changeant de rubrique/reconnexion). Cache V174 ; scripts inline et CSP inchangés. GPS et horloge/prière inline examinés mais non modifiés à cette étape, gains batterie non mesurés. CI à confirmer, pas de fusion.
