@@ -200,7 +200,7 @@ export function mountProphetStories(doc){
  const host=doc.getElementById('arabic');if(!host||doc.getElementById('deen-prophet-stories'))return;
  const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  const panel=el('details','deen-allah-names deen-prophet-stories'),title=el('summary'),note=el('p','note'),grid=el('div','deen-prophet-grid'),status=el('p','note');panel.id='deen-prophet-stories';status.setAttribute('role','status');panel.append(title,note,grid,status);
- const anchor=host.querySelector('#deen-prayer-kids-shortcut')||host.querySelector('h2');if(anchor)anchor.after(panel);else host.prepend(panel);
+ const anchor=host.querySelector('#deen-prayer-kids-quiz')||host.querySelector('#deen-arabic-course')||host.querySelector('h2');if(anchor)anchor.after(panel);else host.prepend(panel);
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';

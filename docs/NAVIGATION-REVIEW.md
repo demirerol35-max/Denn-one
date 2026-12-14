@@ -1,0 +1,18 @@
+# Noor Al-Imene — organisation des rubriques, V168
+
+Constat : captures Samsung du 14 décembre et inspection du code V167. Ne pas confondre rubrique et fonctionnalité, éviter les doublons.
+
+## Première réorganisation implémentée
+- **Prières** : horaires et statut en premier, source et copie, Qibla, réglages de localisation/calcul/rappels repliés, carnet de prières conservé.
+- **Apprendre** : titre général, alphabet/lecture arabe et exercices repliables, leçons illustrées de prière/ablutions, comparaison des écoles, quiz de prière, livre d'Adam. Un seul emplacement pour chaque leçon ; suppression des anciens raccourcis qui renvoyaient à Prières. Les 28 boutons de lettres sont effectivement rendus.
+- Garder les cinq onglets du bas, les IDs et routes existants et l'accueil approuvé. Ne pas changer le moteur Coran, Tilawa, audio ou notifications.
+
+## Organisation cible à auditer et valider avant d'autres déplacements
+- Accueil : aperçu, prochaine prière, verset/pensée, accès rapide aux univers ; pas de long réglage.
+- Coran : lecture, recherche, écoute, favoris, mémorisation/évaluations ; vérifier les parcours existants avant déplacement.
+- Menu : regrouper invocations et dhikr, calendrier/événements, mosquées, routine, solidarité, compte et paramètres, par catégories lisibles ; aucun nouveau menu annoncé comme implémenté.
+- Paramètres : profil, langue, apparence, confidentialité et support, réglages transversaux. Conserver les réglages contextuels utiles.
+- Adam seul au lancement, autres prophètes et contenus vidéo plus tard.
+
+## Recette
+Ouvrir Prières : vérifier horaires sans défilement excessif, Qibla accessible, réglages et carnet atteignables. Ouvrir Apprendre : vérifier alphabet complet, sélection, exercices, leçons, écoles, quiz, Adam, références internes. Tester FR/AR, grandes polices et écran Samsung. Contrôler absence de doublons et arrêt de l'audio quand on quitte Apprendre. Aucun résultat matériel déclaré avant essai réel.
