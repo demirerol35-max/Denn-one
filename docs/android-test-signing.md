@@ -1,19 +1,23 @@
-# Android: persistent test signing
+# Noor Al-Imene • Signature des APK de test
 
-The V156 and V157 downloaded APKs used distinct Android Debug certificates (SHA-256):
-- V156: d72f9845d0055903e948de7ae044ceb240e143cd46319bdb6f25b471f0f055bb
-- V157: e7a9e6d3f8ee7ea94776fc7efd7ad39ad7596d9efec5375f7adee00ec844d328
+La V186 et la V188 utilisent des certificats temporaires différents. Leurs empreintes publiques commencent respectivement par `d0d749b07c9d` et `8c646a636573`. Un APK ne contient pas la clé privée permettant de reproduire sa signature. Pour reprendre une installation, conserver le paquet `com.deenone.prayers`, utiliser sa clé d’origine et un code de version croissant. Sans cette clé, prévoir une migration unique. Garder la version installée jusqu’à vérification d’une sauvegarde privée et de sa restauration sur un autre appareil. Certains téléchargements et réglages locaux restent exclus.
 
-This is consistent with fresh Gradle debug keys on ephemeral CI runners. The installed phone certificate is unknown. A previous private key cannot be recovered from its public APK. Do not uninstall until backup/export and migration have been planned.
+## Activation unique par le propriétaire
 
-## One-time setup (repository administrator)
+Utiliser une clé de test réservée au projet. Si une identité stable existe déjà, restaurer cette clé avant toute génération. Ne jamais déposer le fichier, le mot de passe ou la valeur Base64 dans un commit, une issue, une capture ou une conversation. Les clés de diffusion Google Play suivent une procédure distincte.
 
-On a trusted local Linux machine with JDK and authenticated GitHub CLI, run `bash scripts/setup-android-test-signing.sh`. This creates or reuses a local private test key outside the repository, sets the repository Actions secret `NOOR_TEST_KEYSTORE_B64` and the public repository variable `NOOR_TEST_CERT_SHA256`. Keep a secure offline backup of the private keystore. Never commit it, upload it as a build artifact, or paste it into a chat. The script refuses to replace a different pinned identity. Use a separate production signing procedure and key for public releases.
+Sur un ordinateur de confiance disposant du JDK et de GitHub CLI authentifié avec les droits du propriétaire, exécuter `bash scripts/setup-android-test-signing.sh`. Le script utilise le fichier local privé `~/.noor-al-imene-signing/debug.keystore`. Conserver une copie chiffrée hors du dépôt. Le format Android de test utilise le mot de passe conventionnel android, qui ne protège pas ce fichier contre une copie.
 
-The trusted review-branch push or manual workflow restores the key only if both secret and fingerprint are configured. With neither, CI still runs with an ephemeral debug key and marks the APK as such. Partial or mismatching configuration fails. Pull requests never receive the persistent secret. The APK signature is verified after build and its public digest and signing mode recorded. VersionCode remains increasing with the workflow run number. Media-device tests are separate source builds, not a byte-for-byte test of the distributed APK.
+Une configuration manuelle équivalente est possible dans Settings → Secrets and variables → Actions du dépôt. Ne jamais écraser une identité déjà configurée sans avoir vérifié son origine.
 
-## Migration and validation
+1. Dans **Variables**, créer `NOOR_TEST_CERT_SHA256` avec les 64 caractères hexadécimaux minuscules de l’empreinte publique du certificat.
+2. Dans **Secrets**, créer `NOOR_TEST_KEYSTORE_B64` avec le fichier de clés JKS encodé en Base64 sans retour à la ligne. Alias androiddebugkey. La valeur de cette seconde entrée est privée.
+3. Depuis Actions → Android build and tests → Run workflow, choisir la branche `review/duas-audio-v86`. Lancer une nouvelle exécution après configuration. Répéter pour obtenir deux codes de version distincts.
 
-An APK can update only an app with the same package and accepted signing certificate and compatible versionCode. Existing ephemeral-key installations may need a single uninstall/reinstall after a verified backup. Before any such action, export supported private data, check what is included and test restoration (some local settings, downloads, histories and widgets may not be backed up). If the original signing key is actually available, prefer retaining it and configuring that exact identity instead. After a successful stable-key install, test an update from a second build with a higher version code and compare public fingerprints. Do not claim compatibility until tested.
+## Contrôle de livraison
 
-Stable test signing is not Play Store signing. Production needs a separate release-key/Play App Signing and migration plan.
+Les builds de compilation et les deux tests d’émulateur restent indépendants de la clé de test. La signature intervient sur la seule branche de confiance, après les deux émulateurs et sans exécution du code du dépôt dans le job de signature. Le paquet, la version, le commit et l’empreinte sont contrôlés. Deux signatures consécutives doivent être vérifiées avec le même certificat.
+
+En l’absence des deux paramètres, la CI teste les commandes avec une clé jetable puis la détruit. Le résumé le signale. Aucune archive de mise à jour n’est publiée. Une valeur manquante, mal formée ou une empreinte différente bloque la livraison. Les fichiers internes de compilation ne sont pas destinés à une installation.
+
+Seule l’archive **deen-one-android-tested** contient un APK de test signé avec l’identité persistante. Comparer les deux fichiers validation.json, contrôler signingMode = persistent-test, la même empreinte publique et un versionCode supérieur. Sur un appareil de test, installer la première version puis mettre la seconde à jour en vérifiant la conservation de données factices. Les émulateurs exécutent les tests sur une compilation de la même révision. Ils ne valident pas la mise à jour physique.

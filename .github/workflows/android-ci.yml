@@ -46,7 +46,7 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Identify the installable build
+      - name: Identify the source build
         run: |
           echo "DEEN_VERSION_CODE=$((1000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "DEEN_VERSION_NAME=0.2.0-v3.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
@@ -66,25 +66,6 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;35.0.0"
           test -d "$ANDROID_SDK_ROOT/platforms/android-36"
           test -d "$ANDROID_SDK_ROOT/build-tools/35.0.0"
-      - name: Restore persistent test signing key (trusted branch only)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'
-        env:
-          NOOR_TEST_KEYSTORE_B64: ${{ secrets.NOOR_TEST_KEYSTORE_B64 }}
-          NOOR_TEST_CERT_SHA256: ${{ vars.NOOR_TEST_CERT_SHA256 }}
-        run: |
-          set -euo pipefail
-          if [ -z "$NOOR_TEST_KEYSTORE_B64" ] && [ -z "$NOOR_TEST_CERT_SHA256" ]; then
-            echo "Test signing not configured: this APK is not guaranteed to update existing installations."
-            exit 0
-          fi
-          test -n "$NOOR_TEST_KEYSTORE_B64" && test -n "$NOOR_TEST_CERT_SHA256"
-          umask 077
-          mkdir -p "$HOME/.android"
-          printf '%s' "$NOOR_TEST_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
-          actual="$(keytool -exportcert -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android | sha256sum | cut -d' ' -f1)"
-          test "$actual" = "$NOOR_TEST_CERT_SHA256"
-          echo "NOOR_SIGNING_MODE=persistent-test" >> "$GITHUB_ENV"
-          printf 'Expected signing certificate SHA-256: %s\n' "$actual" >> build-info.txt
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -100,18 +81,12 @@ jobs:
         run: gradle --no-daemon --console=plain :app:assembleDebug
       - name: Build unsigned release bundle (packaging check only)
         run: gradle --no-daemon --console=plain :app:bundleRelease
-      - name: Verify APK certificate and record update compatibility
+      - name: Verify internal APK before handing off to the signing job
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "$apk" > apk-signature.txt
-          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' apk-signature.txt)"
-          [[ "$actual" =~ ^[0-9a-f]{64}$ ]]
-          if [ "${NOOR_SIGNING_MODE:-ephemeral-debug}" = persistent-test ]; then
-            expected="$(sed -n 's/^Expected signing certificate SHA-256: //p' build-info.txt)"
-            test "$actual" = "$expected"
-          fi
-          printf 'Signing mode: %s\nSigning certificate SHA-256: %s\n' "${NOOR_SIGNING_MODE:-ephemeral-debug}" "$actual" >> build-info.txt
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify "$apk"
+          (cd app/build/outputs/apk/debug && sha256sum app-debug.apk) > ci-input.sha256
       - name: Upload Android unit-test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -140,12 +115,13 @@ jobs:
             android/app/build/reports/
             android/app/build/outputs/logs/
           if-no-files-found: ignore
-      - name: Upload debug APK
+      - name: Upload internal build for signing only
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: deen-one-android-debug
+          name: noor-android-ci-only
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
           if-no-files-found: error
       - name: Upload unsigned bundle for inspection only
         if: success()
@@ -161,7 +137,7 @@ jobs:
           name: deen-one-build-info
           path: |
             android/build-info.txt
-            android/apk-signature.txt
+            android/ci-input.sha256
           if-no-files-found: error
 
   media-device:
@@ -219,7 +195,9 @@ jobs:
           if-no-files-found: warn
 
   tested-apk:
-    # Keep an installable, traceable bundle only after both Android gates pass.
+    # Only this job may sign a distributable test APK. No checkout or Gradle
+    # runs in this job. Never expose the test key to a PR or to build scripts.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'
     needs: [android, media-device]
     runs-on: ubuntu-latest
     permissions:
@@ -227,13 +205,89 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: deen-one-android-debug
+          name: noor-android-ci-only
           path: tested-apk
       - uses: actions/download-artifact@v4
         with:
           name: deen-one-build-info
           path: tested-apk
+      - name: Check delivery prerequisites
+        id: signing
+        env:
+          HAS_KEY: ${{ secrets.NOOR_TEST_KEYSTORE_B64 != '' }}
+          EXPECTED: ${{ vars.NOOR_TEST_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ "$HAS_KEY" = false && -z "$EXPECTED" ]]; then
+            echo "::warning::No persistent test identity. Only CI inputs are available. No update APK published."
+            echo '### Signature de test à activer' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Aucun APK de mise à jour. Voir docs/android-test-signing.md sur la branche de test.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ "$HAS_KEY" = true && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || {
+            echo "::error::Incomplete test signing configuration. Restore both values for the same identity."
+            exit 1
+          }
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
+      - name: Set up signing tools
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Locate Android signing tools
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_SDK_ROOT/build-tools/35.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          fi
+          test -x "$tools/apksigner"
+          test -x "$tools/aapt"
+          cd tested-apk
+          sha256sum --check ci-input.sha256
+          grep -Fx "Source commit: $GITHUB_SHA" build-info.txt
+          grep -Fx "Branch: $GITHUB_REF_NAME" build-info.txt
+          "$tools/apksigner" verify app-debug.apk
+          "$tools/aapt" dump badging app-debug.apk > "$RUNNER_TEMP/noor-badging.txt"
+          grep -F "package: name='com.deenone.prayers' versionCode='$((1000000+GITHUB_RUN_NUMBER))'" "$RUNNER_TEMP/noor-badging.txt"
+      - name: Verify APK signing and certificate continuity
+        env:
+          SIGNING_ENABLED: ${{ steps.signing.outputs.enabled }}
+          NOOR_TEST_KEYSTORE_B64: ${{ secrets.NOOR_TEST_KEYSTORE_B64 }}
+          EXPECTED: ${{ vars.NOOR_TEST_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d "$RUNNER_TEMP/noor-sign.XXXXXXXX")"
+          trap 'rm -rf -- "$dir"' EXIT
+          key="$dir/test.keystore"
+          if [[ "$SIGNING_ENABLED" != true ]]; then
+            [[ -z "$EXPECTED" && -z "$NOOR_TEST_KEYSTORE_B64" ]]
+            # Exercise the same signer with a disposable fixture. Never publish it.
+            keytool -genkeypair -alias androiddebugkey -keystore "$key" -storetype JKS -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI verification only" -storepass android -keypass android
+            EXPECTED="$(keytool -exportcert -alias androiddebugkey -keystore "$key" -storepass android | sha256sum | cut -d' ' -f1)"
+          else
+            printf '%s' "$NOOR_TEST_KEYSTORE_B64" | base64 --decode > "$key"
+          fi
+          unset NOOR_TEST_KEYSTORE_B64
+          actual="$(keytool -exportcert -alias androiddebugkey -keystore "$key" -storepass android | sha256sum | cut -d' ' -f1)"
+          [[ "$actual" = "$EXPECTED" ]] || { echo "::error::Signing certificate changed. Restore the original key."; exit 1; }
+          cd tested-apk
+          signer="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
+          for attempt in 1 2; do
+            "$signer" sign --ks "$key" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --v4-signing-enabled false --out "$dir/signed-$attempt.apk" app-debug.apk
+            "$signer" verify --print-certs "$dir/signed-$attempt.apk" > apk-signature.txt
+            actual="$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' apk-signature.txt)"
+            [[ "$actual" = "$EXPECTED" ]]
+          done
+          echo "Two independent signing operations verified against the same certificate."
+          if [[ "$SIGNING_ENABLED" != true ]]; then exit 0; fi
+          mv "$dir/signed-2.apk" app-debug.apk
+          rm ci-input.sha256
+          printf 'Signing mode: persistent-test\nSigning certificate SHA-256: %s\n' "$actual" >> build-info.txt
+          printf 'APK de test signé. Empreinte SHA-256 publique `%s`.\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
       - name: Record APK integrity and validation scope
+        if: steps.signing.outputs.enabled == 'true'
         env:
           DEEN_SOURCE_SHA: ${{ github.sha }}
           DEEN_SOURCE_BRANCH: ${{ github.ref_name }}
@@ -254,7 +308,7 @@ jobs:
               'checks': ['Android unit tests', 'Android lint', 'Android API 35 and 36 instrumentation'],
               'remaining': ['Separate web workflow results', 'Physical device acceptance', 'Independent religious review'],
               'targetSdk': 36,
-              'distribution': 'Debug test build; not a store release',
+              'distribution': 'Private test signing identity. Public CI artifact, not a store release.',
               'signingMode': info.get('Signing mode', 'unknown'),
               'signingCertificateSha256': info.get('Signing certificate SHA-256'),
               'updateCompatibility': 'Same certificate and non-decreasing versionCode required; existing ephemeral-key installations may require migration'
@@ -262,9 +316,15 @@ jobs:
           Path('validation.json').write_text(json.dumps(manifest, indent=2) + '\n')
           PY
       - name: Preserve tested APK and provenance
+        if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: deen-one-android-tested
-          path: tested-apk/
+          path: |
+            tested-apk/app-debug.apk
+            tested-apk/build-info.txt
+            tested-apk/apk-signature.txt
+            tested-apk/validation.json
+            tested-apk/SHA256SUMS
           if-no-files-found: error
           retention-days: 90
