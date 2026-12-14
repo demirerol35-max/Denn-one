@@ -1,3 +1,4 @@
+import {createVideoResolutionController} from './video-resolution-controller.mjs';
 import {videoPlaybackPlan,videoConsentKey,PLAYER_NAMES} from './video-player.mjs';
 import {videoAttachment} from './video-link.mjs';
 import {copyFor,createPreviewState,examples,languages} from './preview-copy.mjs';
@@ -42,7 +43,9 @@ function demoVideoCard(post,t){
  return box;
 }
 
+let activeResolution=null;
 function render(){
+ activeResolution?.cancel();activeResolution=null;
  const t=copyFor(state.language);
  document.documentElement.lang=state.language;
  document.documentElement.dir=state.language==='ar'?'rtl':'ltr';
@@ -140,16 +143,38 @@ function render(){
    const videoLabel=el('label',t.videoLink,'field'),video=el('input');video.type='text';video.inputMode='url';video.name='videoUrl';video.dir='ltr';video.maxLength=2048;video.autocomplete='off';video.spellcheck=false;video.value=draftVideo;videoLabel.append(video);
    const videoHint=el('p',t.videoHelp,'muted');
    const videoPreview=el('div',undefined,'video-preview');videoPreview.setAttribute('role','status');videoPreview.setAttribute('aria-label',t.videoLink);
-   const updateVideo=()=>{
-     videoPreview.replaceChildren();
-     const checked=videoAttachment(video.value.trim());
-     video.setAttribute('aria-invalid',String(!checked.ok));
-     if(!checked.ok){videoPreview.append(el('p',checked.code==='video-link-needs-resolution'?t.videoShort:t.videoInvalid,'error'));return;}
-     if(!checked.value)return;
-     const name=providerNames[checked.value.provider];
-     videoPreview.append(el('strong',t.videoRecognized+' : '+name),el('p',checked.value.url,'video-url'),el('p',t.videoUnavailable,'muted'));
-     videoPreview.append(button(t.videoRemove,()=>{video.value='';draftVideo='';updateVideo();video.focus();}));
-   };
+   // Only two exact fictional fixtures can resolve in this disconnected preview.
+   const demoLinks=new Map([
+     ['https://vm.tiktok.com/NoorDemo/','https://www.tiktok.com/@demo/video/123456789'],
+     ['https://fb.watch/NoorDemo/','https://www.facebook.com/reel/123456789']
+   ]);
+   const controller=createVideoResolutionController({
+     resolve:async(url,{signal})=>{
+       await new Promise(resolve=>setTimeout(resolve,300));
+       if(signal.aborted)return null;
+       const resolved=demoLinks.get(url);
+       return resolved?{ok:true,value:{url:resolved}}:{ok:false,code:'video-resolution-failed'};
+     },
+     onChange:next=>{
+       videoPreview.replaceChildren();
+       video.setAttribute('aria-invalid',String(['invalid','unavailable','rate-limited','consent-required'].includes(next.phase)));
+       if(next.phase==='empty')return;
+       if(next.phase==='consent-required'){
+         videoPreview.append(el('p',t.videoShort,'error'),el('p',t.resolveConsent,'muted'),button(t.resolveStart,()=>controller.start(true),{primary:true}));
+       }else if(next.phase==='loading'){
+         videoPreview.append(el('p',t.resolveLoading),button(t.resolveCancel,()=>controller.cancel()));
+       }else if(next.phase==='ready'){
+         if(next.resolved){video.value=next.value.url;draftVideo=video.value;}
+         videoPreview.append(el('strong',t.videoRecognized+' : '+providerNames[next.value.provider]),el('p',next.value.url,'video-url'),el('p',next.resolved?t.resolveDemo:t.videoUnavailable,'muted'));
+         videoPreview.append(button(t.videoRemove,()=>{video.value='';draftVideo='';controller.setInput('');video.focus();}));
+       }else{
+         videoPreview.append(el('p',next.phase==='rate-limited'?t.resolveRate:next.phase==='unavailable'?t.resolveFailed:t.videoInvalid,'error'));
+         if(next.phase!=='invalid')videoPreview.append(button(t.resolveRetry,()=>controller.retry()));
+       }
+     }
+   });
+   activeResolution=controller;
+   const updateVideo=()=>controller.setInput(video.value);
    video.addEventListener('input',()=>{draftVideo=video.value;updateVideo();});
    updateVideo();
    const counter=el('p',[...body.value].length+' / '+COMMUNITY_LIMITS.post+' '+t.count,'muted count');
