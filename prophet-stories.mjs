@@ -197,10 +197,10 @@ export const PROPHET_STORIES=Object.freeze([
 ]);
 const labels={"title":{"fr":"Histoires des prophètes — premiers récits","en":"Stories of the prophets — first lessons","tr":"Peygamber kıssaları — ilk dersler","de":"Prophetengeschichten — erste Lektionen","ar":"قصص الأنبياء — دروس أولى"},"note":{"fr":"Courts résumés pédagogiques de versets, à découvrir en famille. Ils ne constituent pas des récits intégraux.","en":"Short educational summaries of verses to explore as a family. Not complete narratives.","tr":"Ailece okunabilecek kısa ayet özetleri; kıssaların tamamı değildir.","de":"Kurze pädagogische Verszusammenfassungen für Familien, keine vollständigen Erzählungen.","ar":"ملخصات تعليمية قصيرة للآيات تقرأ مع الأسرة، وليست القصص الكاملة."},"lesson":{"fr":"À retenir","en":"Takeaway","tr":"Hatırlayalım","de":"Merksatz","ar":"ما نتعلمه"},"read":{"fr":"Lire le verset dans Noor Al-Imene","en":"Read the verse in Noor Al-Imene","tr":"Ayeti Noor Al-Imene’da oku","de":"Vers in Noor Al-Imene lesen","ar":"اقرأ الآية في نور الإيمان"},"source":{"fr":"Source coranique","en":"Quran reference","tr":"Kur’an kaynağı","de":"Koranquelle","ar":"المرجع القرآني"},"unavailable":{"fr":"Lecteur indisponible actuellement.","en":"Reader currently unavailable.","tr":"Okuyucu şu anda kullanılamıyor.","de":"Leser derzeit nicht verfügbar.","ar":"القارئ غير متاح حاليا."}};
 export function mountProphetStories(doc){
- const host=doc.getElementById('arabic');if(!host||doc.getElementById('deen-prophet-stories'))return;
+ const host=doc.getElementById('prophets');if(!host||doc.getElementById('deen-prophet-stories'))return;
  const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  const panel=el('details','deen-allah-names deen-prophet-stories'),title=el('summary'),note=el('p','note'),grid=el('div','deen-prophet-grid'),status=el('p','note');panel.id='deen-prophet-stories';status.setAttribute('role','status');panel.append(title,note,grid,status);
- const anchor=host.querySelector('#deen-prayer-kids-quiz')||host.querySelector('#deen-arabic-course')||host.querySelector('h2');if(anchor)anchor.after(panel);else host.prepend(panel);
+ const anchor=host.querySelector('h2');if(anchor)anchor.after(panel);else host.prepend(panel);panel.open=true;
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';

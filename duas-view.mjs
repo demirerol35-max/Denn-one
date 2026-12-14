@@ -3389,10 +3389,10 @@ const prayerFormulaWords={
 };
 
 export function mountPrayerLearning(doc){
- const section=doc.getElementById('arabic');if(!section||doc.getElementById('deen-prayer-learning'))return;
+ const section=doc.getElementById('prayer-learning');if(!section||doc.getElementById('deen-prayer-learning'))return;
  const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  const panel=el('details','deen-allah-names deen-prayer-learning'),heading=el('summary'),note=el('p','note'),modeLabel=el('label'),modeText=el('span'),mode=el('select'),prayerLabel=el('label'),prayerText=el('span'),prayer=el('select'),progress=el('p','note'),bar=el('progress'),card=el('article','deen-lesson-card'),footer=el('p','note'),nav=el('div','deen-lesson-nav'),prev=el('button','outline'),next=el('button','outline'),reset=el('button','outline');
- panel.id='deen-prayer-learning';mode.id='deen-lesson-mode';prayer.id='deen-lesson-prayer';modeLabel.htmlFor=mode.id;prayerLabel.htmlFor=prayer.id;modeLabel.append(modeText,mode);prayerLabel.append(prayerText,prayer);progress.setAttribute('role','status');bar.max=1;bar.value=0;for(const b of [prev,next,reset])b.type='button';prev.id='deen-lesson-prev';next.id='deen-lesson-next';reset.id='deen-lesson-reset';nav.append(prev,next,reset);panel.append(heading,note,modeLabel,prayerLabel,progress,bar,card,nav,footer);(section.querySelector('#deen-arabic-course')||section.querySelector('h2'))?.after(panel);
+ panel.id='deen-prayer-learning';mode.id='deen-lesson-mode';prayer.id='deen-lesson-prayer';modeLabel.htmlFor=mode.id;prayerLabel.htmlFor=prayer.id;modeLabel.append(modeText,mode);prayerLabel.append(prayerText,prayer);progress.setAttribute('role','status');bar.max=1;bar.value=0;for(const b of [prev,next,reset])b.type='button';prev.id='deen-lesson-prev';next.id='deen-lesson-next';reset.id='deen-lesson-reset';nav.append(prev,next,reset);panel.append(heading,note,modeLabel,prayerLabel,progress,bar,card,nav,footer);section.querySelector('h2')?.after(panel);panel.open=true;
  const lang=()=>doc.documentElement.lang.split('-')[0],word=k=>lessonWords[k][lang()]||lessonWords[k].fr,loc=o=>o[lang()]||o.fr;
  let index=0,kind='wudu',selected='Fajr',activeAudio=null,motion=null;
  const win=doc.defaultView;
