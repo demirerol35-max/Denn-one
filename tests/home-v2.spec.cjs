@@ -1010,7 +1010,9 @@ test('V171 normal Quran toolbar, immersive exit and landscape resize retain page
  await page.locator('#deen-bottom-nav button').nth(1).click();
  await page.locator('#deen-bottom-nav button').nth(2).click();
  await expect(page.locator('#deen-page-back')).toBeVisible();
- await expect(page.locator('#deen-page-menu')).toBeVisible();
+ // The bottom dock is the single menu entry point, not the legacy toolbar button.
+ await expect(page.locator('#deen-page-menu')).toBeHidden();
+ await expect(page.locator('#deen-bottom-nav button').last()).toBeVisible();
  await page.locator('#quran-immersive').click();
  await expect(page.locator('#deen-page-toolbar')).toBeHidden();
  expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');
@@ -1031,4 +1033,43 @@ test('V171 an already dismissed opening overlay does not consume Back',async({pa
  await openHome(page);await expect.poll(()=>page.evaluate(()=>typeof window.deenNavigateBack)).toBe('function');
  await page.evaluate(()=>{const overlay=document.createElement('div');overlay.id='deen-opening';overlay.className='deen-opening-done';overlay.setAttribute('aria-hidden','true');document.body.append(overlay)});
  expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('root');
+});
+
+test('V172 closing the inner drawer restores focus to the visible menu',async({page})=>{
+ await openHome(page);await page.locator('#deen-bottom-nav button').nth(1).click();
+ const menu=page.locator('#deen-bottom-nav button').last(),drawer=page.locator('#deen-main-tabs');
+ for(const method of ['button','escape','back']){
+  await menu.click();await expect(drawer).toHaveClass(/deen-menu-open/);
+  if(method==='button')await page.locator('#deen-drawer-close').click();
+  else if(method==='escape')await page.keyboard.press('Escape');
+  else expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');
+  await expect(drawer).not.toHaveClass(/deen-menu-open/);
+  await expect(menu).toBeFocused();
+  await expect(page.locator('#prayer')).toBeVisible();
+ }
+});
+
+for(const [group,routes] of [
+ ['essential',['home','prayer','quran','arabic']],
+ ['study',['self-training','quiz','verse-training']],
+ ['daily',['duas','dhikr','routine']],
+ ['discover',['calendar','events','mosques','solidarity']],
+ ['personal',['account','settings']]
+])test('V172 landscape route audit: '+group,async({page})=>{
+ await page.setViewportSize({width:390,height:844});await openHome(page);
+ for(const route of routes){
+  // Use the canonical navigation handler as every menu proxy does.
+  await page.evaluate(id=>document.querySelector('[data-tab="'+id+'"]').click(),route);
+  await expect(page.locator('#'+route)).toBeVisible();
+  await expect(page.locator('.page:not([hidden])')).toHaveCount(1);
+  await page.evaluate(()=>{window.__routeProbe='unchanged'});
+  for(const size of [{width:844,height:390},{width:390,height:844}]){
+   await page.setViewportSize(size);
+   await expect(page.locator('#'+route)).toBeVisible();
+   expect(await page.evaluate(()=>window.__routeProbe)).toBe('unchanged');
+   await expect(page.locator('#deen-bottom-nav button').last()).toBeVisible();
+   if(route!=='home')await expect(page.locator('#deen-page-back')).toBeVisible();
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' horizontal overflow').toBe(true);
+  }
+ }
 });

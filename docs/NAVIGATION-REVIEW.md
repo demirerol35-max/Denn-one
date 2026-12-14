@@ -34,3 +34,8 @@ Ouvrir Prières : vérifier horaires sans défilement excessif, Qibla accessible
 ## V171 — régression Retour et rotation
 - Rétablir le bandeau normal du Coran ; vérifier le mode immersif et le retour depuis celui-ci, puis le passage à une autre rubrique. Un écran d'ouverture déjà fermé ne doit pas intercepter Retour.
 - Samsung : ouvrir Prières, Coran (sourate/verset et écoute), Apprendre et un menu ; tourner portrait/paysage/portrait. La rubrique, le lecteur, la position et les saisies doivent rester en place, sans relancer l'ouverture. Vérifier également clavier, marges et navigation système. La CI automatisée ne remplace pas cette recette.
+
+
+## V172 — cohérence du menu et tests paysage
+- Une seule entrée Menu en bas, barre Retour visible en lecture normale, barre masquée en immersion uniquement. Restaurer le focus sur le bouton Menu réellement visible lorsque le tiroir est fermé sans navigation.
+- Tests navigateur des seize routes en portrait/paysage/portrait, état de navigation et débordement horizontal. Toute anomalie signalée reste à corriger, sans désactiver les tests.

@@ -180,6 +180,14 @@ for(const lang of ['fr','en','tr','de','ar'])test(`player toggle, seek and expan
  await toggle.click();await expect(toggle).toHaveAttribute('aria-label',playLabel);
  await page.locator('#quran-player-expand').click();await expect(page.locator('#quran-player-extra')).toBeVisible();
  await page.locator('#quran-player-expand').click();await expect(page.locator('#quran-player-extra')).toBeHidden();
+ // Normal reading needs Back; only immersive reading hides the toolbar.
+ await expect(page.locator('#deen-page-toolbar')).toBeVisible();
+ await expect(page.locator('#deen-page-back')).toBeVisible();
+ await expect(page.locator('#deen-page-menu')).toBeHidden();
+ await expect(page.locator('#deen-bottom-nav button').last()).toBeVisible();
+ await page.locator('#quran-immersive').click();
  await expect(page.locator('#deen-page-toolbar')).toBeHidden();
+ await page.locator('#quran-immersive').click();
+ await expect(page.locator('#deen-page-back')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

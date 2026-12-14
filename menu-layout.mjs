@@ -92,6 +92,8 @@ export function mountMenuLayout(doc){
  const labelFor=route=>route==='arabic'?words()[1]:routes.get(route).textContent.trim();
  const make=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  let homeDialog=null;
+ let drawerWasOpen=false,drawerPage=null;
+ const activePage=()=>doc.querySelector('.page:not([hidden])')?.id||'home';
  // Headings and proxy buttons are used only inside menus. Original data-tab
  // buttons and their event handlers stay authoritative for navigation and audio.
  function groupPanel(group,mode){
@@ -123,12 +125,18 @@ export function mountMenuLayout(doc){
   if(active==='arabic'){const heading=doc.getElementById('deen-page-name');if(heading)heading.textContent=words()[1];doc.title=words()[1]+' · Noor Al-Imene'}
  }
  function drawerState(){
-  const open=drawer.classList.contains('deen-menu-open');grouped.hidden=!open;sync();
+  const open=drawer.classList.contains('deen-menu-open'),page=activePage();
+  if(open&&!drawerWasOpen)drawerPage=page;
+  const restoreFocus=!open&&drawerWasOpen&&drawerPage===page;
+  drawerWasOpen=open;grouped.hidden=!open;sync();
   // Existing focus trap sees the visible proxy buttons; move focus away from
   // hidden original tabs after the original drawer opener has run.
   if(open&&(!drawer.contains(doc.activeElement)||originals.includes(doc.activeElement))){
    (grouped.querySelector('[aria-current="page"]')||closeDrawer)?.focus({preventScroll:true});
   }
+  // The legacy toolbar opener is hidden. Return focus to the visible bottom
+  // menu when dismissing a drawer, but not when selecting another route.
+  if(restoreFocus)bottom.querySelector('button:last-child')?.focus({preventScroll:true});
  }
  const menuButton=bottom.querySelector('button:last-child');
  menuButton?.addEventListener('click',event=>{
