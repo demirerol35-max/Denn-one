@@ -84,3 +84,47 @@ test('simulated comments, reports and blocking stay local and require rules',asy
  await expect(page.locator('article[data-demo=true]')).toHaveCount(2);
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test('moderator preview scopes, priority queues and reasoned decisions remain local',async({page})=>{
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ await page.goto('/community/moderation-preview.html');
+ await expect(page.getByRole('heading',{name:'Tableau de modération'})).toBeVisible();
+ await expect(page.locator('[data-case]')).toHaveCount(3);
+ await expect(page.getByRole('button',{name:'Commentaires',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Prioritaire · 1',exact:true}).click();
+ await expect(page.locator('[data-case]')).toHaveCount(1);
+ await page.getByRole('button',{name:'Approuver',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('Saisissez un motif valide.');
+ await page.locator('textarea').fill('Validation fictive');
+ await page.getByRole('button',{name:'Approuver',exact:true}).click();
+ await expect(page.locator('[data-case]')).toHaveCount(0);
+ await page.getByRole('button',{name:'Décisions simulées',exact:true}).click();
+ await expect(page.getByText('Validation fictive',{exact:true})).toBeVisible();
+ await page.getByRole('combobox',{name:'Profil simulé'}).selectOption('communityRole');
+ await expect(page.getByRole('button',{name:'Publications',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Décisions simulées',exact:true}).click();
+ await expect(page.getByText('Validation fictive',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Signalements',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Approuver',exact:true})).toHaveCount(0);
+ await page.locator('textarea').first().fill('Examen fictif');
+ await page.getByRole('button',{name:'Traité',exact:true}).first().click();
+ await expect(page.locator('[data-case]')).toHaveCount(1);
+ await page.getByRole('combobox',{name:'Profil simulé'}).selectOption('founder');
+ await expect(page.getByRole('button',{name:'Publications',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Décisions simulées',exact:true}).click();
+ await expect(page.getByText('Validation fictive',{exact:true})).toBeVisible();
+ await expect(page.getByText('Examen fictif',{exact:true})).toBeVisible();
+ await page.setViewportSize({width:320,height:700});
+ await page.emulateMedia({colorScheme:'dark'});
+ for(const lang of ['en','tr','de','ar','fr']){
+   await page.locator('header select').selectOption(lang);
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await expect(page.locator('html')).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+ await page.reload();
+ await page.getByRole('button',{name:'Décisions simulées',exact:true}).click();
+ await expect(page.getByText('Validation fictive',{exact:true})).toHaveCount(0);
+});
