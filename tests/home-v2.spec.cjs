@@ -968,3 +968,22 @@ test('prayers prioritize times and Qibla; learning groups lessons without duplic
  await expect(page.locator('#alphabet-grid button[aria-pressed=true]')).toHaveCount(1);
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(page.locator('#deen-learning-title')).toHaveText('التعلم');await expect(page.locator('#letter-result')).toContainText('ألف');
 });
+
+test('back action closes overlays before page history and returns to Home from a direct link',async({page})=>{
+ await openHome(page);await expect.poll(()=>page.evaluate(()=>typeof window.deenNavigateBack)).toBe('function');
+ await page.locator('#deen-bottom-nav button').nth(1).click();await expect(page.locator('#prayer')).toBeVisible();
+ await page.locator('#deen-bottom-nav button').nth(2).click();await expect(page.locator('#quran')).toBeVisible();
+ await page.locator('#deen-bottom-nav button').nth(4).click();await expect(page.locator('#deen-main-tabs')).toHaveClass(/deen-menu-open/);
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#deen-main-tabs')).not.toHaveClass(/deen-menu-open/);await expect(page.locator('#quran')).toBeVisible();
+ await page.locator('#deen-account-shortcut').click();await expect(page.locator('#deen-profile-menu')).toBeVisible();
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#deen-profile-menu')).toBeHidden();await expect(page.locator('#quran')).toBeVisible();
+ await page.locator('#deen-page-back').click();await expect(page.locator('#prayer')).toBeVisible();
+ await page.locator('#deen-page-back').click();await expect(page.locator('#home')).toBeVisible();
+ await page.locator('#deen-home-universes .deen-universe-trigger').first().click();await expect(page.locator('dialog[open]')).toHaveCount(1);
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('dialog[open]')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('root');
+ await page.goto('/vision.html#arabic');await expect(page.locator('#arabic')).toBeVisible();
+ // Simulate a directly opened page without an in-app history predecessor.
+ await page.evaluate(()=>history.replaceState(null,'','#arabic'));
+ expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#home')).toBeVisible();await expect(page).toHaveURL(/#home$/);
+});

@@ -855,9 +855,34 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
     }
 
+    private var backDispatchPending = false
+
     @Deprecated("Legacy Android back navigation")
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (backDispatchPending) return
+        if (!::webView.isInitialized || !isTrustedPrayerPage()) {
+            performLegacyBack()
+            return
+        }
+        backDispatchPending = true
+        // The trusted document knows which overlay or internal page is visible.
+        // Do not invoke JS on other origins or the legal/support pages.
+        webView.evaluateJavascript("(function(){try{return typeof window.deenNavigateBack==='function'?window.deenNavigateBack():'fallback'}catch(e){return 'fallback'}})()") { result ->
+            backDispatchPending = false
+            if (isFinishing || isDestroyed) return@evaluateJavascript
+            when (result) {
+                "\"handled\"" -> Unit
+                "\"root\"" -> performSystemBack()
+                else -> performLegacyBack()
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun performSystemBack() { super.onBackPressed() }
+
+    private fun performLegacyBack() {
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else performSystemBack()
     }
 
     override fun onDestroy() {

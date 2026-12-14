@@ -16,3 +16,7 @@ Constat : captures Samsung du 14 décembre et inspection du code V167. Ne pas co
 
 ## Recette
 Ouvrir Prières : vérifier horaires sans défilement excessif, Qibla accessible, réglages et carnet atteignables. Ouvrir Apprendre : vérifier alphabet complet, sélection, exercices, leçons, écoles, quiz, Adam, références internes. Tester FR/AR, grandes polices et écran Samsung. Contrôler absence de doublons et arrêt de l'audio quand on quitte Apprendre. Aucun résultat matériel déclaré avant essai réel.
+
+
+## V169 — retour cohérent
+- Fermer d'abord les dialogues et menus visibles, sortir des modes de lecture plein écran/épurée, puis revenir à la rubrique précédente. Sur lien direct sans historique, retour Accueil. Sur Accueil sans panneau, comportement système Android normal. Flèche et libellé Retour en cinq langues dans le bandeau existant ; pas de doublon avec l'onglet Accueil du bas. Tester bouton et geste retour, clavier, menus, lecteur et historique sur Samsung. Aucune recette physique prétendue.

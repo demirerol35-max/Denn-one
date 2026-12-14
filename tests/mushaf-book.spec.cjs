@@ -142,6 +142,8 @@ test('Arabic alphabet quiz starts and accepts an answer without its former initi
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await openReader(page);
  await page.locator('[data-tab="arabic"]').first().evaluate(button=>button.click());
+ await page.locator('#deen-arabic-course > summary').click();
+ await expect(page.locator('#alphabet-grid button')).toHaveCount(28);
  await page.locator('#deen-arabic-start').click();
  await expect(page.locator('#deen-arabic-answers button')).toHaveCount(4);
  await expect(page.locator('#deen-arabic-question')).toContainText(/[\u0600-\u06ff]/);
