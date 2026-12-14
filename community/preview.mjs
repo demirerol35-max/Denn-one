@@ -1,3 +1,4 @@
+import {videoPlaybackPlan,videoConsentKey,PLAYER_NAMES} from './video-player.mjs';
 import {videoAttachment} from './video-link.mjs';
 import {copyFor,createPreviewState,examples,languages} from './preview-copy.mjs';
 import {COMMUNITY_CATEGORIES,COMMUNITY_LIMITS,validatePostDraft,validateCommentDraft,validateReportDraft,COMMUNITY_REPORT_REASONS} from './contract.mjs';
@@ -16,6 +17,31 @@ const button=(text,action,{pressed,primary=false,disabled=false}={})=>{
 };
 const go=(next)=>{view=next;render();root.querySelector('h2')?.focus();};
 const heading=(text)=>{const h=el('h2',text);h.tabIndex=-1;return h;};
+function demoVideoCard(post,t){
+ // Fictional fixture only: never substitute these fields for trusted server data.
+ const record={id:post.id,revision:1,status:'approved',videoReviewedRevision:1,visible:true,videoUrl:post.videoUrl};
+ const initial=videoPlaybackPlan(record,{enabled:true,online:true});
+ if(initial.state!=='consent-required')return el('div',t.videoUnavailable,'video-preview');
+ const box=el('section',undefined,'video-preview video-card');
+ box.dataset.videoDemo=initial.provider;
+ let consent=null;
+ function paint(){
+   box.replaceChildren();
+   const plan=videoPlaybackPlan(record,{enabled:true,online:true,consentKey:consent});
+   box.append(el('strong',PLAYER_NAMES[initial.provider]+' · '+t.videoDemo));
+   if(plan.state==='consent-required'){
+     box.append(el('p',t.videoConsent,'muted'),button(t.videoLoad,()=>{consent=videoConsentKey(record);paint();box.querySelector('button')?.focus();},{primary:true}));
+   }else{
+     // No iframe or network in this demonstration, even after consent.
+     const stage=el('div',plan.state==='player'?t.videoSimulated:t.videoMetaPending,'video-stage');
+     stage.dataset.playerState=plan.state;stage.setAttribute('role','status');
+     box.append(stage,button(t.videoClose,()=>{consent=null;paint();box.querySelector('button')?.focus();}));
+   }
+ }
+ paint();
+ return box;
+}
+
 function render(){
  const t=copyFor(state.language);
  document.documentElement.lang=state.language;
@@ -46,6 +72,7 @@ function render(){
      const card=el('article',undefined,'post');card.dataset.demo='true';
      const meta=el('div',undefined,'meta');const avatar=el('span','N','avatar');avatar.setAttribute('aria-hidden','true');
      meta.append(avatar,el('strong',t[post.author]),el('span',t[post.category],'tag'));card.append(meta,el('p',t[post.bodyKey]));
+     if(post.videoUrl)card.append(demoVideoCard(post,t));
      const actions=el('div',undefined,'actions');const liked=state.likes.has(post.id);
      actions.append(button(t.like+' · '+(liked?'1':'0'),()=>{liked?state.likes.delete(post.id):state.likes.add(post.id);render();root.querySelector('[data-post="'+post.id+'"]')?.focus();},{pressed:liked}));
      actions.firstChild.dataset.post=post.id;
