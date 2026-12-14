@@ -77,3 +77,11 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-admin.test.sql
+      - name: Apply proposed feed and interaction layer
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-feed.sql
+      - name: Verify approved feed, reaction uniqueness and pending comments
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-feed.test.sql
