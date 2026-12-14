@@ -1209,3 +1209,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Pages autonomes #allah-names et #qudsi, composants existants remontés sans dupliquer textes, références, filtres ni stockage. 21 routes et 8 raccourcis. Les 99 noms et 40 résumés Qudsi (39 textes arabes, un en attente) gardent leur provenance et leurs avertissements. Le catalogue d'invocations reste inchangé.
 - Demande du propriétaire : formule de respect pour le prophète Adam, ajoutée au titre de menu/page, titre de la fiche et du livre dans les cinq langues. Aucun changement de citation coranique ou de texte source. Audit des autres mentions et futurs prophètes encore à faire.
 - Tests existants adaptés à la navigation, nouvelle recette des deux pages et retour, paysage étendu. Aucun script inline changé, cache V184. CI et recette physique à confirmer. Communauté, dons et récitation restent prioritaires avant lancement.
+
+
+### V185 — correction ciblée des validations V183/V184
+- V183 7/8 verts : Home 49321839917, 133 tests réussis, deux échecs de sélecteurs hérités. V184 : six workflows réussis, Home 49323199433 (134 réussis, deux mêmes sélecteurs), Android 49323199422 (compilation et API 35 réussies ; API 36 échec d'installation APK, zéro test démarré, console émulateur indisponible). Relance des jobs Android V184 en échec demandée avec succès, résultat à confirmer.
+- Corriger les deux assertions de destination dans home-v2.spec.cjs : cours et quiz prière sous #prayer-learning, non #arabic. Conserver les assertions fonctionnelles et ajouter contrôle de séparation. Aucun test retiré ni ignoré. Aucun changement de code applicatif, ni du cache V184. V185 désigne ce commit de validation, pas une nouvelle version du cache.
+- CI à confirmer ; pas de fusion, pas de nouveau développement tant que les régressions identifiées ne sont pas validées.
