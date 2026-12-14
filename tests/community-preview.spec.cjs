@@ -212,3 +212,31 @@ test('optional video attachment recognizes four providers without loading remote
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test('feed video cards simulate per-card consent, closing and navigation without third-party traffic',async({page})=>{
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ await page.goto('/community/preview.html');
+ const yt=page.locator('[data-video-demo=youtube]'),ig=page.locator('[data-video-demo=instagram]');
+ await expect(yt).toBeVisible();await expect(ig).toBeVisible();
+ await expect(yt.getByText(/adresse IP/)).toBeVisible();
+ await expect(page.locator('[data-player-state]')).toHaveCount(0);
+ await yt.getByRole('button',{name:'Simuler le chargement'}).click();
+ await expect(yt.locator('[data-player-state=player]')).toBeVisible();
+ await expect(ig.locator('[data-player-state]')).toHaveCount(0);
+ await yt.getByRole('button',{name:'Fermer le lecteur'}).click();
+ await expect(yt.locator('[data-player-state]')).toHaveCount(0);
+ await ig.getByRole('button',{name:'Simuler le chargement'}).click();
+ await expect(ig.locator('[data-player-state=provider-resolution-required]')).toBeVisible();
+ await page.locator('header select').selectOption('ar');
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(page.locator('[data-player-state]')).toHaveCount(0);
+ await page.locator('header select').selectOption('fr');
+ await yt.getByRole('button',{name:'Simuler le chargement'}).click();
+ await page.getByRole('button',{name:'Questions',exact:true}).click();
+ await expect(yt).toHaveCount(0);
+ await page.getByRole('button',{name:'Tout',exact:true}).click();
+ await expect(yt.locator('[data-player-state]')).toHaveCount(0);
+ await expect(page.locator('iframe,video')).toHaveCount(0);
+ expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
