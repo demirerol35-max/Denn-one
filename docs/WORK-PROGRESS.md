@@ -1159,3 +1159,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V178 : 8/8 workflows verts, Android 49281367200. Contact officiel intégré ; réception réelle encore à vérifier.
 - Traduction des libellés, instructions, placeholders, messages GPS, erreurs réseau, résultats, formulaire de proposition et validation dans FR/EN/TR/DE/AR. Mise à jour dynamique des messages et distances lors du changement de langue ; noms/adresses fournis par les sources conservés. Messages serveur bruts non affichés. Pas de modification des appels GPS, du réseau, des sources ou de la logique de sauvegarde.
 - Test navigateur cinq langues, cache V179 ; autres rubriques et affichage RTL physique restent à auditer. CI à confirmer, aucune fusion.
+
+
+### V180 — localisation des comptes
+- V179 8/8 workflows verts, Android 49286978984.
+- Libellés du compte, menu profil, aide sans compte, placeholders et attributs accessibles traduits FR/EN/TR/DE/AR. Conserver e-mail et mot de passe en LTR, champ de récupération avec autocomplete new-password. Re-rendre le dernier message lors du changement de langue ; messages d'erreur locaux au lieu de détails serveur bruts, exceptions de requête prises en charge. Aucun changement de fournisseur, des identifiants OAuth ou des données synchronisées.
+- Deux tests (navigateur cinq langues et politique d'erreurs). Cache V180, scripts inline/CSP inchangés. Connexion Google et récupération réelle encore à vérifier sur appareil. CI à confirmer, aucune fusion.

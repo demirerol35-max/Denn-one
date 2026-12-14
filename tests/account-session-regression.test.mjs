@@ -39,3 +39,9 @@ test('initial session result is ignored if a newer auth event occurred',()=>{
  assert.match(source,/const sessionRevision=authRevision;\s*const \{data,error\}=await client\.auth\.getSession\(\);[\s\S]*?if\(authRevision===sessionRevision\)/);
  assert.match(source,/onAuthStateChange\(\(event,session\)=>\{\s*authRevision\+\+/);
 });
+
+test('account errors use local messages rather than raw authentication error details',()=>{
+ assert.doesNotMatch(source,/show\([^\n]*error\.message/);
+ assert.match(source,/const show=\(msg\)=>\{lastMessage=msg;const i=.*document\.documentElement\.lang/);
+ assert.match(source,/show\(lastMessage\)/);
+});

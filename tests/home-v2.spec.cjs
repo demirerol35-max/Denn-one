@@ -1151,3 +1151,24 @@ test('V179 mosque section translates controls, validation and live statuses in a
  }
  await expect(root.locator('#mosque-suggest-name')).toHaveAttribute('placeholder','اسم المسجد');
 });
+
+test('V180 account form and profile menu labels follow all five languages',async({page})=>{
+ await openHome(page);
+ await page.evaluate(()=>document.querySelector('[data-tab="account"]').click());
+ const root=page.locator('#deen-account');
+ for(const [lang,title,google,email,password,contact] of [
+  ['fr','Mon compte Noor Al-Imene','Continuer avec Google','Adresse e-mail','Mot de passe','Contact'],
+  ['en','My Noor Al-Imene account','Continue with Google','Email address','Password','Contact'],
+  ['tr','Noor Al-Imene hesabım','Google ile devam et','E-posta adresi','Parola','İletişim'],
+  ['de','Mein Noor Al-Imene-Konto','Mit Google fortfahren','E-Mail-Adresse','Passwort','Kontakt'],
+  ['ar','حسابي في Noor Al-Imene','المتابعة باستخدام Google','البريد الإلكتروني','كلمة المرور','اتصل بنا']
+ ]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(page.locator('#account > h2')).toContainText(title);
+  await expect(root.locator('#deen-account-google')).toHaveText(google);
+  await expect(root.locator('#deen-account-email')).toHaveAttribute('placeholder',email);
+  await expect(root.locator('#deen-account-password')).toHaveAttribute('aria-label',password);
+  await expect(page.locator('#deen-profile-menu a[role="menuitem"]')).toContainText(contact);
+ }
+ await expect(root.locator('#deen-account-email')).toHaveAttribute('dir','ltr');
+});
