@@ -258,3 +258,46 @@ test('official frame factory is gated and creates only detached constrained fram
  expect(await page.locator('iframe').count()).toBe(0);
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
 });
+
+test('video moderator queue requires explicit review and preserves role boundaries',async({page})=>{
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ await page.goto('/community/moderation-preview.html');
+ await page.getByRole('button',{name:'Vidéos',exact:true}).click();
+ await expect(page.locator('[data-case]')).toHaveCount(4);
+ for(const provider of ['TikTok','YouTube','Facebook','Instagram'])await expect(page.getByText(provider,{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Prioritaire · 1',exact:true}).click();
+ const first=page.locator('[data-case=v1]');
+ await first.locator('textarea').fill('Examen fictif complet');
+ await first.getByRole('button',{name:'Approuver',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('Confirmez l’examen de la vidéo');
+ await expect(first).toBeVisible();
+ await first.getByRole('checkbox').check();
+ await first.getByRole('button',{name:'Approuver',exact:true}).click();
+ await expect(first).toHaveCount(0);
+ await page.getByRole('button',{name:'Toutes les priorités · 3',exact:true}).click();
+ const second=page.locator('[data-case=v2]');
+ await second.locator('textarea').fill('Contenu indisponible');
+ await second.getByRole('button',{name:'Refuser',exact:true}).click();
+ await expect(second).toHaveCount(0);
+ await page.getByRole('button',{name:'Décisions simulées',exact:true}).click();
+ await expect(page.getByText('Examen vidéo confirmé (simulation).',{exact:true})).toHaveCount(1);
+ await expect(page.getByText('Contenu indisponible',{exact:true})).toBeVisible();
+ await page.getByRole('combobox',{name:'Profil simulé'}).selectOption('communityRole');
+ await expect(page.getByRole('button',{name:'Vidéos',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Décisions simulées',exact:true}).click();
+ await expect(page.getByText('Examen fictif complet',{exact:true})).toHaveCount(0);
+ await page.getByRole('combobox',{name:'Profil simulé'}).selectOption('founder');
+ await page.getByRole('button',{name:'Vidéos',exact:true}).click();
+ await expect(page.locator('[data-case]')).toHaveCount(2);
+ await page.setViewportSize({width:320,height:700});
+ await page.emulateMedia({colorScheme:'dark'});
+ for(const lang of ['en','tr','de','ar','fr']){
+   await page.locator('header select').selectOption(lang);
+   await expect(page.locator('html')).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+   await expect(page.locator('[data-case]')).toHaveCount(2);
+ }
+ await expect(page.locator('iframe,video')).toHaveCount(0);
+ expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
