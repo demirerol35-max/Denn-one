@@ -128,3 +128,42 @@ test('moderator preview scopes, priority queues and reasoned decisions remain lo
  await page.getByRole('button',{name:'Décisions simulées',exact:true}).click();
  await expect(page.getByText('Validation fictive',{exact:true})).toHaveCount(0);
 });
+
+test('founder preview changes scopes and requires independent appeal review',async({page})=>{
+ await page.goto('/community/admin-preview.html');
+ await expect(page.getByRole('heading',{name:'Administration',exact:true})).toBeVisible();
+ const first=page.locator('[data-member=mod1]');
+ await first.getByRole('checkbox',{name:'Commentaires',exact:true}).check();
+ await first.getByRole('button',{name:'Enregistrer les permissions'}).click();
+ await expect(page.getByRole('status')).toContainText('Saisissez un motif valide.');
+ await first.locator('textarea').fill('Remplacement fictif');
+ await first.getByRole('button',{name:'Enregistrer les permissions'}).click();
+ await expect(page.getByRole('status')).toContainText('Permissions enregistrées localement.');
+ await expect(first.getByRole('checkbox',{name:'Commentaires',exact:true})).toBeChecked();
+ const second=page.locator('[data-member=mod2]');
+ await second.getByRole('checkbox',{name:'Signalements',exact:true}).uncheck();
+ await second.locator('textarea').fill('Test');
+ await second.getByRole('button',{name:'Enregistrer les permissions'}).click();
+ await expect(page.getByRole('status')).toContainText('La discipline nécessite les signalements.');
+ await page.getByRole('button',{name:'Sanctions proposées',exact:true}).click();
+ await page.locator('textarea').fill('Décision fictive');
+ await page.getByRole('button',{name:'Approuver',exact:true}).click();
+ await expect(page.getByText('Aucun dossier en attente.')).toBeVisible();
+ await page.getByRole('button',{name:'Recours',exact:true}).click();
+ await expect(page.getByText('Décision initiale de ce fondateur : réexamen indépendant requis.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Annuler la sanction'})).toHaveCount(0);
+ await page.getByRole('combobox',{name:'Fondateur simulé'}).selectOption('founderB');
+ await page.locator('textarea').fill('Recours fictif');
+ await page.getByRole('button',{name:'Annuler la sanction'}).click();
+ await expect(page.getByText('Aucun dossier en attente.')).toBeVisible();
+ await page.getByRole('button',{name:'Historique local'}).click();
+ await expect(page.getByText('Recours fictif',{exact:true})).toBeVisible();
+ await page.setViewportSize({width:320,height:700});
+ await page.emulateMedia({colorScheme:'dark'});
+ for(const lang of ['en','tr','de','ar','fr']){
+   await page.locator('header select').selectOption(lang);
+   await expect(page.locator('html')).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
