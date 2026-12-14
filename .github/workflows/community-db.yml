@@ -60,3 +60,11 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-api.test.sql
+      - name: Apply proposed review and screening layer
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-review.sql
+      - name: Verify worker isolation and revision-bound human moderation
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-review.test.sql
