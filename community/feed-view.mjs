@@ -57,7 +57,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   const c=begin();if(!c)return;
   try{
    const cap=await api.capabilities(c.signal);if(!active(c))return;
-   if(!cap.ok){message=cap.code==='sign-in'?2:5;return;}
+   if(!cap.ok){rows=[];next=null;comments.clear();canWrite=false;message=cap.code==='sign-in'?2:cap.code==='access-denied'?3:5;return;}
    if(!cap.value.eligible||cap.value.rulesVersion!==COMMUNITY_RULES_VERSION){rows=[];next=null;comments.clear();message=3;return;}
    canWrite=cap.value.canWrite;
    const page=await api.feed({cursor:append?next:null,signal:c.signal});if(!active(c))return;

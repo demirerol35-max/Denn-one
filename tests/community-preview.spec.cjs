@@ -482,3 +482,48 @@ test('Meta controller uses a real isolated POST navigation, never a proof in the
  await expect(page.locator('#mount iframe')).toHaveCount(0);
  expect(unexpected).toEqual([]);
 });
+
+test('closed pilot feed renders only authorized RPC data and erases it on session change',async({page})=>{
+ // Isolated fixture for the actual feed UI, not a deployed backend.
+ const origin='http://127.0.0.1:8778';
+ await page.route('**/community/feed-test-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.fallback():route.abort());
+ await page.goto('/community/feed-test-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T10:11:12.123456+00:00';
+  const state=window.pilotFixture={session:'one',eligible:true,liked:false,calls:[],hold:false};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push(name);
+   if(name==='capabilities')return {data:{eligible:state.eligible,canWrite:state.eligible,rulesVersion:state.eligible?'pilot-1':null}};
+   if(name==='set_like'){state.liked=args.desired;return {data:state.liked};}
+   if(name==='list_comments')return {data:[{comment_id:id,pseudonym:'Noor',body:'Salam',created_at:at}]};
+   if(name==='list_feed_with_video'){
+    if(state.hold)await new Promise(resolve=>state.release=resolve);
+    return {data:[{post_id:id,category:'reminder',body:'<img src=x onerror=alert(1)>',pseudonym:'Noor',created_at:at,like_count:state.liked?1:0,comment_count:1,liked:state.liked,revision:1,video_provider:null}]};
+   }
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed');
+ await expect(root.locator('article')).toHaveCount(0);
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await expect(root.locator('article')).toHaveCount(1);
+ await expect(root.locator('article p').filter({hasText:'<img src=x onerror=alert(1)>'})).toBeVisible();
+ await expect(root.locator('img')).toHaveCount(0);
+ await root.getByRole('button',{name:'J’aime · 0'}).click();
+ await expect(root.getByRole('button',{name:'J’aime · 1'})).toHaveAttribute('aria-pressed','true');
+ await root.getByRole('button',{name:'Commentaires · 1'}).click();await expect(root.getByText('Noor : Salam')).toBeVisible();
+ await page.evaluate(()=>{window.pilotFixture.hold=true;});
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await expect.poll(()=>page.evaluate(()=>typeof window.pilotFixture.release)).toBe('function');
+ await page.evaluate(()=>{const s=window.pilotFixture;s.session='two';s.eligible=false;window.dispatchEvent(new Event('deen-auth-state'));s.release();});
+ await expect(root.locator('article')).toHaveCount(0);
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await expect(root.getByRole('status')).toContainText('Accès réservé');
+ await expect(root.locator('article')).toHaveCount(0);
+ await page.evaluate(()=>{window.pilotFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await expect(root.getByRole('status')).toContainText('Connecte-toi');
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
