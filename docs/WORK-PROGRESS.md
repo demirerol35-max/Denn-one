@@ -1677,3 +1677,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V211 8789273 : 8/8 workflows verts, Android compris.
 - Refus des résultats stockés ou restaurés incohérents : note entière limitée à la proportion reconnue, indices limités au total, identifiant non vide. Les statistiques ne comptent qu'une fois chaque tentative et chaque couple mot/classe d'erreur par séance ; date de dernière occurrence exacte même si les séances arrivent dans le désordre. Conservation du détail individuel et des règles de calcul de séance. Aucun changement du modèle ou du microphone.
 - Deux nouveaux tests Node et un test de restauration atomique. Shell V212 ; CI à confirmer. La validation acoustique et les essais physiques restent nécessaires ; aucun changement iOS/Web bêta ni suppression de test.
+
+### V213 — correction de la fixture des statistiques
+- V212 d8ebd13 : 6/9 workflows verts (Android, Mushaf, offline, dépendances et prière/sauvegarde). Trois workflows échouent sur la même assertion Node : le test historique réutilisait l'identifiant fixe attempt pour la séance évaluée et la séance silencieuse. Les navigateurs communautaire, récitation, accueil et événements ont réussi.
+- Attribue un identifiant distinct à la séance silencieuse, conserve les assertions d'origine et ajoute le contrôle des trois séances, de la note nulle et de la répétition de véritables doublons. Aucun changement applicatif, aucun test supprimé, shell V212 conservé. CI V213 à confirmer.

@@ -49,8 +49,14 @@ test('teacher assessment is separate from automatic score and cannot validate si
  assert.equal(r.teacher.note,'Repeat verse 1');assert.equal(r.score,7);assert.throws(()=>teacherReview(make().finish('stopped',200),'validated',''));
 });
 test('statistics distinguish unassessed attempts and group repeated word errors',()=>{
- const a=make();a.position(event(1));a.checker(error());const r=a.finish('stopped',200),silent=make().finish('stopped',200);
- const p=progression([r,{...r,id:'second'},silent],200);assert.equal(p.average,7);assert.equal(p.review[0].count,2);assert.equal(p.todayWords,2);
+ const a=make();a.position(event(1));a.checker(error());const r=a.finish('stopped',200);
+ // An unassessed attempt is a distinct session, not a replacement of r.
+ const silent=new RecitationAttempt({surah:112,counts:[4,2,4,5],mode:'memorization',now:100,id:'silent-attempt'}).finish('stopped',200);
+ assert.equal(silent.score,null);
+ const p=progression([r,{...r,id:'second'},silent],200);
+ assert.equal(p.sessions,3);assert.equal(p.average,7);assert.equal(p.review[0].count,2);assert.equal(p.todayWords,2);
+ const duplicated=progression([r,{...r,id:'second'},silent,r,silent],200);
+ assert.deepEqual(duplicated.review,p.review);assert.equal(duplicated.sessions,3);assert.equal(duplicated.todayWords,2);assert.equal(duplicated.average,7);
 });
 
 test('translations contain each key and the same placeholders in all five languages',async()=>{
