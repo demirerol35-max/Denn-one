@@ -31,6 +31,13 @@ const OWN={
  de:['Meine Beiträge','Meine Kommentare','Ausstehend','Genehmigt','Abgelehnt','Entfernt','Keine eigenen Inhalte.','Statusansicht schließen','Moderationsstatus'],
  ar:['منشوراتي','تعليقاتي','قيد المراجعة','معتمد','مرفوض','مزال','لا يوجد محتوى شخصي.','إغلاق المتابعة','حالة المراجعة']
 };
+const EDIT={
+ fr:['Modifier le contenu','Retirer du fil','Le nouveau texte sera soumis à une nouvelle modération.','Retirer ce contenu du fil ? Cette action ne supprime pas définitivement les données conservées.','Confirmer le retrait','Retrait confirmé.'],
+ en:['Edit content','Withdraw from feed','The new text will require another moderation review.','Withdraw this content from the feed? This does not permanently erase retained data.','Confirm withdrawal','Withdrawal confirmed.'],
+ tr:['İçeriği düzenle','Akıştan kaldır','Yeni metin yeniden denetlenecek.','Bu içerik akıştan kaldırılsın mı? Saklanan veriler kalıcı olarak silinmez.','Kaldırmayı onayla','Kaldırma onaylandı.'],
+ de:['Inhalt bearbeiten','Aus dem Feed zurückziehen','Der neue Text wird erneut geprüft.','Diesen Inhalt aus dem Feed zurückziehen? Gespeicherte Daten werden dadurch nicht endgültig gelöscht.','Rückzug bestätigen','Rückzug bestätigt.'],
+ ar:['تعديل المحتوى','سحب من المنشورات','سيخضع النص الجديد للمراجعة مرة أخرى.','هل تريد سحب المحتوى؟ لا يؤدي ذلك إلى حذف البيانات المحفوظة نهائياً.','تأكيد السحب','تم تأكيد السحب.']
+};
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -42,13 +49,14 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const heading=make('h3'),status=make('p'),editor=make('div'),list=make('div'),refresh=make('button'),more=make('button');editor.id='deen-community-editor';
  status.setAttribute('role','status');refresh.type=more.type='button';refresh.className=more.className='outline';
  root.append(heading,refresh,status,editor,list,more);section.append(root);pilot.hidden=true;
- let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null;
+ let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null,editNotice=null;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const t=i=>(COPY[lang()]||COPY.fr)[i];
  const w=i=>(WRITE[lang()]||WRITE.fr)[i];
  const s=i=>(SAFETY[lang()]||SAFETY.fr)[i];
  const o=i=>(OWN[lang()]||OWN.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;render();}
+ const e=i=>(EDIT[lang()]||EDIT.fr)[i];
+ function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
   renderEditor();
@@ -86,6 +94,12 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   notice=null;safetyNotice=null;render();
   editor.querySelector('select,button')?.focus();
  }
+ function openOwn(kind,entry,withdraw){
+  if(!canWrite||busy||draft||entry.status==='removed')return;
+  draft={kind,own:true,withdraw,target:entry.id,revision:entry.revision,category:entry.category,value:entry.body,preview:withdraw?true:null};
+  notice=null;safetyNotice=null;editNotice=null;render();
+  editor.querySelector('input,textarea,button')?.focus();
+ }
  function openDraft(kind,target=null){
   if(!canWrite||busy||draft)return;
   draft={kind,target,category:'reminder',value:'',preview:null};notice=null;safetyNotice=null;render();
@@ -97,6 +111,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  function renderEditor(){
   editor.replaceChildren();
   if(notice!==null){const p=make('p',w(notice),'note');p.setAttribute('role','status');editor.append(p);}
+  if(editNotice!==null){const p=make('p',e(editNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(safetyNotice!==null){const p=make('p',s(safetyNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(needsRules&&eligible){
    const rules=make('div',undefined,'card');
@@ -109,12 +124,13 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const blocked=button(s(2),()=>void showBlocked());blocked.disabled=busy;
    const myPosts=button(o(0),()=>void showMine('post')),myComments=button(o(1),()=>void showMine('comment'));myPosts.disabled=myComments.disabled=busy;
    pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post,myPosts,myComments,blocked);
-   if(mine){const panel=make('div',undefined,'card');panel.append(make('h4',o(mine.kind==='post'?0:1)));if(!mine.items.length)panel.append(make('p',o(6)));for(const entry of mine.items){const item=make('div',undefined,'card'),body=make('p',entry.body),state=make('strong',o(8)+' : '+o(2+['pending','approved','rejected','removed'].indexOf(entry.status)));body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(state,body);panel.append(item);}if(mine.next){const nextPage=button(t(6),()=>void showMine(mine.kind,mine.next));nextPage.disabled=busy;panel.append(nextPage);}const closeMine=button(o(7),()=>{mine=null;render();});closeMine.disabled=busy;panel.append(closeMine);editor.append(panel);}
+   if(mine){const panel=make('div',undefined,'card');panel.append(make('h4',o(mine.kind==='post'?0:1)));if(!mine.items.length)panel.append(make('p',o(6)));for(const entry of mine.items){const item=make('div',undefined,'card'),body=make('p',entry.body),state=make('strong',o(8)+' : '+o(2+['pending','approved','rejected','removed'].indexOf(entry.status)));body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(state,body);if(entry.status!=='removed'){const edit=button(e(0),()=>openOwn(mine.kind,entry,false)),withdraw=button(e(1),()=>openOwn(mine.kind,entry,true));edit.disabled=withdraw.disabled=busy;item.append(edit,withdraw);}panel.append(item);}if(mine.next){const nextPage=button(t(6),()=>void showMine(mine.kind,mine.next));nextPage.disabled=busy;panel.append(nextPage);}const closeMine=button(o(7),()=>{mine=null;render();});closeMine.disabled=busy;panel.append(closeMine);editor.append(panel);}
    if(blockedRows!==null){const panel=make('div',undefined,'card');panel.append(make('h4',s(2)));if(!blockedRows.length)panel.append(make('p',s(13)));for(const entry of blockedRows){const row=make('p',entry.pseudonym||s(14));const unblock=button(s(3),()=>openSafety('unblock',null,entry.handle));unblock.disabled=busy;row.append(unblock);panel.append(row);}const close=button(s(21),()=>{blockedRows=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);}return;
   }
   const d=draft;if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
+  if(d.withdraw){const form=make('div',undefined,'card');form.append(make('h4',e(1)),make('p',e(3)));const confirm=button(e(4),()=>void submitOwn(d));confirm.disabled=busy||d.uncertain===true;const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);return;}
   const form=make('div',undefined,'card');
-  form.append(make('h4',w(d.kind==='post'?4:d.kind==='comment'?5:3)));
+  form.append(make('h4',d.own?e(0):w(d.kind==='post'?4:d.kind==='comment'?5:3)));if(d.own)form.append(make('p',e(2),'note'));
   if(d.preview===null){
    if(d.kind==='post'){
     const label=make('label',w(6)),select=make('select');select.id='deen-community-category';
@@ -133,7 +149,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   }else{
    if(d.kind==='post')form.append(make('p',t(11+categories.indexOf(d.preview.category))));
    const text=make('p',d.kind==='pseudonym'?d.preview:d.preview.body);text.id='deen-community-draft-preview';text.dir='auto';text.style.whiteSpace='pre-wrap';text.style.overflowWrap='anywhere';form.append(text);
-   const send=button(w(9),()=>void submitDraft(d));send.disabled=busy||d.uncertain===true;form.append(send);
+   const send=button(w(9),()=>void (d.own?submitOwn(d):submitDraft(d)));send.disabled=busy||d.uncertain===true;form.append(send);
    const edit=button(w(10),()=>{d.preview=null;d.uncertain=false;notice=null;render();});edit.disabled=busy||d.uncertain===true;form.append(edit);
   }
   const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(cancel);editor.append(form);
@@ -204,6 +220,23 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    needsRules=false;notice=15;
   }finally{done(c);}
   if(!section.hidden&&sessionKey())await load(false);
+ }
+ async function submitOwn(d){
+  if(!canWrite||draft!==d||!d.preview||d.uncertain||busy)return;
+  const c=begin();if(!c)return;const owner=sessionKey();let success=false;
+  try{
+   const args={kind:d.kind,id:d.target,revision:d.revision,confirmed:true,signal:c.signal};
+   const result=await (d.withdraw?api.withdrawOwn(args):api.editOwn({...args,draft:d.preview}));
+   if(!active(c))return;
+   rows=[];next=null;comments.clear();mine=null;message=null;
+   if(!result.ok){notice=result.code==='access-denied'||result.code==='rate-limited'?18:16;d.uncertain=true;return;}
+   draft=null;success=true;notice=d.withdraw?null:13;editNotice=d.withdraw?5:null;
+  }finally{done(c);}
+  if(success&&sessionKey()===owner&&!section.hidden){
+   const savedNotice=notice,savedEdit=editNotice;
+   await load(false);
+   if(sessionKey()===owner&&!section.hidden&&canWrite){await showMine(d.kind);if(sessionKey()===owner&&!section.hidden&&canWrite){notice=savedNotice;editNotice=savedEdit;render();}}
+  }
  }
  async function submitDraft(d){
   if(!canWrite||draft!==d||!d.preview||d.uncertain||busy)return;

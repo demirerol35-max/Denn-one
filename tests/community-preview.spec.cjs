@@ -647,3 +647,40 @@ test('own content view shows server status without publishing pending text in th
  await page.evaluate(()=>{window.ownFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
  await expect(editor.getByText('Mon commentaire')).toHaveCount(0);
 });
+
+test('author can edit and withdraw through explicit revision-bound confirmation',async({page})=>{
+ await page.route('**/community/own-edit-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/own-edit-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z';
+  const state=window.editFixture={session:'one',revision:1,status:'approved',body:'Original',calls:[]};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:state.status==='approved'?[{post_id:id,category:'reminder',body:state.body,pseudonym:'Noor',created_at:at,like_count:0,comment_count:0,liked:false,revision:state.revision,video_provider:null}]:[]};
+   if(name==='my_content')return {data:[{content_id:id,category:'reminder',body:state.body,status:state.status,revision:state.revision,created_at:at,updated_at:at}]};
+   if(name==='edit_my_content'&&args.expected_revision===state.revision){state.body=args.new_body;state.status='pending';return {data:++state.revision};}
+   if(name==='withdraw_my_content'&&args.expected_revision===state.revision){state.status='removed';return {data:++state.revision};}
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();await editor.getByRole('button',{name:'Mes publications'}).click();
+ await editor.getByRole('button',{name:'Modifier le contenu'}).click();
+ await expect(editor.locator('#deen-community-draft')).toHaveValue('Original');
+ await editor.locator('#deen-community-draft').fill('Nouveau texte');
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ expect(await page.evaluate(()=>window.editFixture.revision)).toBe(1);
+ await editor.getByRole('button',{name:'Confirmer et envoyer'}).click();
+ await expect(editor.getByText('Statut de modération : En attente')).toBeVisible();
+ await expect(root.locator('article')).toHaveCount(0);
+ await editor.getByRole('button',{name:'Retirer du fil'}).click();
+ await expect(editor.getByText('Cette action ne supprime pas définitivement les données conservées.',{exact:false})).toBeVisible();
+ expect(await page.evaluate(()=>window.editFixture.revision)).toBe(2);
+ await editor.getByRole('button',{name:'Confirmer le retrait'}).click();
+ await expect(editor.getByText('Statut de modération : Retiré')).toBeVisible();
+ await expect(editor.getByRole('button',{name:'Modifier le contenu'})).toHaveCount(0);
+ await expect(editor.getByRole('button',{name:'Retirer du fil'})).toHaveCount(0);
+ expect(await page.evaluate(()=>window.editFixture.revision)).toBe(3);
+});
