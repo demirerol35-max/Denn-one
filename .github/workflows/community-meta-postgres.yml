@@ -1,0 +1,51 @@
+name: Community Meta PostgreSQL validation
+on:
+  push:
+    paths:
+      - 'community/server/meta-render-store.candidate.sql'
+      - 'community/server/meta-render-store.mjs'
+      - 'tests/postgres/meta-render-store.sh'
+      - '.github/workflows/community-meta-postgres.yml'
+  pull_request:
+    paths:
+      - 'community/server/meta-render-store.candidate.sql'
+      - 'community/server/meta-render-store.mjs'
+      - 'tests/postgres/meta-render-store.sh'
+      - '.github/workflows/community-meta-postgres.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: meta_render_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d meta_render_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: disposable_ci_only
+      PGDATABASE: meta_render_ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client if needed
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Validate private storage, quotas and atomic consumption
+        run: bash tests/postgres/meta-render-store.sh
