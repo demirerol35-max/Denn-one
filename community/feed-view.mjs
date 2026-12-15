@@ -101,11 +101,23 @@ const ADMIN={
  ar:['إدارة المشرفين','ابحث عن اسم مستعار مطابق','بحث','المشرفون الحاليون','تعيين مشرف','إلغاء الدور','تعديل الصلاحيات','المنشورات','التعليقات','البلاغات','الإجراءات التأديبية','تحقق من معرّف الحساب مع العضو قبل تغيير الصلاحيات.','التعيين لا يمنح صلاحيات إشراف افتراضياً.','إلغاء الدور يزيل جميع الصلاحيات.','تم تسجيل التغيير.','لا توجد نتائج.','يلزم دور المؤسس والمصادقة المعززة.','لم يتم تأكيد التغيير. حدّث القائمة قبل قرار جديد.','إغلاق الإدارة','حساب مؤهل','مشرف','الحساب غير مؤهل للتعيين','تتطلب الإجراءات التأديبية صلاحية البلاغات.']
 };
 const ROLE_SCOPES=['posts','comments','reports','discipline'];
-export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED,playbackEnabled=COMMUNITY_PLAYBACK_ENABLED,resolveVideoLink}={}){
+export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED,playbackEnabled=COMMUNITY_PLAYBACK_ENABLED,resolveVideoLink,metaPlayback}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
  if(!section||!pilot||doc.getElementById('deen-community-feed'))return null;
  const win=doc.defaultView;
+ // Only trusted application configuration may supply the isolated reader origin.
+ // The release gate stays closed unless the parent CSP and server are deployed.
+ const metaConfig=(()=>{
+  if(playbackEnabled!==true||metaPlayback?.enabled!==true||typeof metaPlayback.prepare!=='function')return null;
+  try{
+   const app=new URL(doc.location.origin),reader=new URL(metaPlayback.readerOrigin);
+   if(app.protocol!=='https:'||reader.protocol!=='https:'||reader.origin!==metaPlayback.readerOrigin||app.hostname===reader.hostname||reader.username||reader.password)return null;
+   return Object.freeze({prepare:metaPlayback.prepare,readerOrigin:reader.origin,appOrigin:app.origin});
+  }catch{return null;}
+ })();
+ const playbackSupported=provider=>['youtube','tiktok'].includes(provider)||!!metaConfig&&['facebook','instagram'].includes(provider);
+ const providerName=provider=>({youtube:'YouTube',tiktok:'TikTok',facebook:'Facebook',instagram:'Instagram'})[provider];
  const api=createCommunityFeedClient({enabled:true,rpc,sessionKey,online:()=>win.navigator.onLine!==false});
  const make=(tag,value,cls)=>{const n=doc.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;};
  const root=make('div',undefined,'card');root.id='deen-community-feed';
@@ -134,7 +146,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   win.clearInterval(current.timer);win.clearTimeout(current.expiry);current.mount?.close();current.panel.replaceChildren();
  }
  function openPlayback(post,panel){
-  if(playbackEnabled!==true||busy||draft||section.hidden||doc.hidden||!sessionKey()||!['youtube','tiktok'].includes(post.videoProvider))return;
+  if(playbackEnabled!==true||busy||draft||section.hidden||doc.hidden||!sessionKey()||!playbackSupported(post.videoProvider))return;
   stopPlayback();
   const owner=sessionKey(),current={panel,mount:null,timer:null,expiry:null};playback=current;
   const isCurrent=()=>playback===current&&sessionKey()===owner&&!section.hidden&&!doc.hidden&&win.navigator.onLine!==false;
@@ -144,6 +156,15 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   const consent=button(p(2),async()=>{
    if(!isCurrent()||current.mount)return;consent.disabled=true;
    const mount=createVideoMountController({container:host,enabled:true,documentRef:doc,
+    ...(metaConfig&&['facebook','instagram'].includes(post.videoProvider)?{
+     metaReaderOrigin:metaConfig.readerOrigin,appOrigin:metaConfig.appOrigin,
+     prepareMeta:async args=>{
+      if(!isCurrent()||args.consent!==true||args.signal?.aborted)return {ok:false,code:'render-canceled'};
+      const result=await metaConfig.prepare(args);
+      if(!isCurrent()||args.signal?.aborted)return {ok:false,code:'render-canceled'};
+      return result;
+     }
+    }:{}),
     authorize:async({id,revision,signal})=>{
      if(!isCurrent())return null;
      const result=await api.authorizeVideo({id,revision,provider:post.videoProvider,consent:true,signal});
@@ -154,7 +175,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
      status.textContent=p(state.phase==='checking'?4:state.phase==='mounted'?5:6);
      if(state.phase==='mounted'){
       const frame=host.querySelector('iframe');
-      if(frame){frame.style.width='100%';frame.style.aspectRatio=post.videoProvider==='tiktok'?'9 / 16':'16 / 9';frame.style.border='0';}
+      if(frame){frame.style.width='100%';frame.style.aspectRatio=post.videoProvider==='youtube'?'16 / 9':'9 / 16';frame.style.border='0';}
      }
      if(state.phase==='unavailable'){win.clearInterval(current.timer);win.clearTimeout(current.expiry);}
     }
@@ -162,7 +183,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    current.mount=mount;mount.setPost({id:post.id,revision:post.revision,provider:post.videoProvider});
    // Bound remote playback even if a revalidation request stalls.
    current.expiry=win.setTimeout(()=>{if(playback===current)stopPlayback();},30000);
-   const result=await mount.open({consent:true,online:win.navigator.onLine!==false,title:post.videoProvider+' — '+p(0),language:lang()});
+   const result=await mount.open({consent:true,online:win.navigator.onLine!==false,title:providerName(post.videoProvider)+' — '+p(0),language:lang()});
    if(!isCurrent()){if(playback===current)stopPlayback();return;}
    if(result.phase!=='mounted'){win.clearTimeout(current.expiry);return;}
    let checking=false;
@@ -192,9 +213,9 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const body=make('p',post.body);body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';body.dir='auto';
    card.append(title,meta,body);
    if(post.videoProvider){
-    if(playbackEnabled===true&&['youtube','tiktok'].includes(post.videoProvider)){
+    if(playbackEnabled===true&&playbackSupported(post.videoProvider)){
      const panel=make('div');panel.className='community-playback-panel';
-     const play=button(p(0)+' · '+(post.videoProvider==='youtube'?'YouTube':'TikTok'),()=>openPlayback(post,panel));
+     const play=button(p(0)+' · '+providerName(post.videoProvider),()=>openPlayback(post,panel));
      play.disabled=busy||!!draft;card.append(play,panel);
     }else card.append(make('p',playbackEnabled===true?p(7):t(10),'note'));
    }

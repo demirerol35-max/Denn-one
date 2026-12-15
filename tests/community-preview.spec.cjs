@@ -984,3 +984,59 @@ test('short video links resolve only by consent and never submit automatically',
  await expect(editor.getByText('Envoi confirmé : en attente de modération.')).toBeVisible();
  expect(await page.evaluate(()=>window.shortLinkFixture.calls.filter(([name])=>name==='create_video_post'))).toEqual([['create_video_post',{category:'reminder',body:'Salam',video_url:'https://www.tiktok.com/@noor/video/1234'}]]);
 });
+
+test('Meta reader mounts only from trusted isolated HTTPS configuration after consent',async({page})=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const app='https://noor-app.example',embed='https://noor-reader.example';
+ const graph=new Set(['feed-view.mjs','feed-client.mjs','contract.mjs','video-link.mjs','video-mount-controller.mjs','video-player.mjs','video-frame.mjs','meta-reader-frame.mjs']);
+ const transfers=[];
+ await page.route(app+'/**',async route=>{
+  const name=new URL(route.request().url()).pathname.split('/').pop();
+  if(name==='meta-host.html')return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'});
+  if(graph.has(name))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.resolve('community',name),'utf8')});
+  return route.abort();
+ });
+ await page.route(embed+'/**',route=>{
+  transfers.push({method:route.request().method(),url:route.request().url(),body:route.request().postData()});
+  return route.fulfill({contentType:'text/html',body:'<!doctype html><p>Mock isolated reader</p>'});
+ });
+ await page.goto(app+'/community/meta-host.html');
+ await page.evaluate(async({app,embed})=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',second='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const state=window.metaFixture={session:'one',allowed:true,prepares:[],calls:[],reply:'denied'};
+  const row=(id,provider)=>({post_id:id,category:'reminder',body:provider,pseudonym:'Noor',created_at:'2026-12-15T12:00:00Z',like_count:0,comment_count:0,liked:false,revision:2,video_provider:provider});
+  mountCommunityFeed({enabled:true,playbackEnabled:true,doc:document,sessionKey:()=>state.session,
+   metaPlayback:{enabled:true,readerOrigin:embed,prepare:async({id,revision,consent,language})=>{
+    state.prepares.push({id,revision,consent,language});
+    return state.reply==='ok'?{ok:true,proof:'A'.repeat(43),src:'https://evil.example/ignored'}:{ok:false,code:'render-denied'};
+   }},
+   rpc:async(name,args)=>{
+    state.calls.push([name,args]);
+    if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+    if(name==='list_feed_with_video')return {data:[row(id,'facebook'),row(second,'instagram')]};
+    if(name==='get_post_video_revision')return {data:state.allowed?(args.target===id?'https://www.facebook.com/reel/1234':'https://www.instagram.com/reel/AbCd_12-3/'):null};
+    throw Error('unexpected RPC '+name);
+   }});
+ },{app,embed});
+ const root=page.locator('#deen-community-feed');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ const fb=root.getByRole('button',{name:'Lire la vidéo · Facebook'});
+ const ig=root.getByRole('button',{name:'Lire la vidéo · Instagram'});
+ await expect(ig).toBeVisible();
+ await fb.click();expect(transfers).toEqual([]);
+ expect(await page.evaluate(()=>window.metaFixture.prepares)).toEqual([]);
+ const consent=root.getByRole('button',{name:'Autoriser et afficher le lecteur'});
+ await consent.click();await expect(root.getByText('Vidéo indisponible ou autorisation expirée.')).toBeVisible();
+ expect(transfers).toEqual([]);await expect(root.locator('iframe')).toHaveCount(0);
+ await page.evaluate(()=>window.metaFixture.reply='ok');
+ await ig.click();await consent.click();
+ const frame=root.locator('iframe');
+ await expect(frame).toHaveAttribute('sandbox','allow-scripts allow-presentation');
+ await expect(frame).toHaveAttribute('referrerpolicy','no-referrer');
+ await expect.poll(()=>transfers.length).toBe(1);
+ expect(transfers[0]).toEqual({method:'POST',url:embed+'/community/meta-reader',body:'proof='+'A'.repeat(43)});
+ expect(await page.evaluate(()=>window.metaFixture.prepares.at(-1))).toEqual({id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',revision:2,consent:true,language:'fr'});
+ await page.evaluate(()=>{window.metaFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await expect(frame).toHaveCount(0);
+});
