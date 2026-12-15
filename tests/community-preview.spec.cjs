@@ -337,7 +337,7 @@ test('short share link composer simulates consent, cancel, retry and canonical f
 test('official YouTube and TikTok frames mount only after consent and disappear on revocation',async({page})=>{
  const requests=[],unexpected=[];
  const app='https://noor.example';
- const modules=new Set(['video-link.mjs','video-player.mjs','video-frame.mjs','video-mount-controller.mjs']);
+ const modules=new Set(['video-link.mjs','video-player.mjs','video-frame.mjs','video-mount-controller.mjs','meta-reader-frame.mjs']);
  const fs=require('node:fs/promises'),path=require('node:path');
  const sources=new Map(await Promise.all([...modules].map(async name=>[name,await fs.readFile(path.join(process.cwd(),'community',name),'utf8')])));
  await page.route('**/*',async route=>{
@@ -434,5 +434,51 @@ test('isolated Meta documents load only fixed official script URLs under interce
   await page.evaluate(()=>document.querySelector('#mount').replaceChildren());
  }
  expect(scripts).toEqual(['https://connect.facebook.net/fr_FR/sdk.js','https://www.instagram.com/embed.js']);
+ expect(unexpected).toEqual([]);
+});
+
+test('Meta controller uses a real isolated POST navigation, never a proof in the URL',async({page})=>{
+ const app='https://noor.example',embed='https://isolated.example.net';
+ const proof='a'.repeat(43),calls=[],unexpected=[];
+ const {createMetaReaderRoute}=await import('../community/server/meta-reader-route.mjs');
+ const {createMetaEmbedDocument}=await import('../community/server/meta-embed-document.mjs');
+ const {videoConsentKey}=await import('../community/video-player.mjs');
+ const post={id:'fixture',revision:1,status:'approved',videoReviewedRevision:1,visible:true,videoUrl:'https://www.facebook.com/reel/123456789'};
+ const doc=createMetaEmbedDocument(post,{enabled:true,online:true,consentKey:videoConsentKey(post),appOrigin:app,embedOrigin:embed,availability:{state:'embed-available',provider:'facebook',sourceUrl:post.videoUrl}});
+ let used=false;
+ const reader=createMetaReaderRoute({enabled:true,appOrigin:app,embedOrigin:embed,allowRequest:async()=>true,transport:{claim:async p=>{if(used||p!==proof)return null;used=true;return doc;}}});
+ const names=['video-link.mjs','video-player.mjs','video-frame.mjs','video-mount-controller.mjs','meta-reader-frame.mjs'];
+ const fs=require('node:fs/promises'),path=require('node:path');
+ const sources=new Map(await Promise.all(names.map(async n=>[n,await fs.readFile(path.join(process.cwd(),'community',n),'utf8')])));
+ await page.route('**/*',async route=>{
+  const r=route.request(),url=new URL(r.url());
+  if(url.origin===app&&url.pathname==='/test')return route.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':"default-src 'none'; script-src 'self'; frame-src "+embed+"; form-action "+embed+"; base-uri 'none'"},body:'<!doctype html><title>Meta POST test</title><div id="mount"></div><button id="load">Load</button>'});
+  if(url.origin===app&&url.pathname.startsWith('/community/')&&sources.has(url.pathname.split('/').pop()))return route.fulfill({contentType:'text/javascript',body:sources.get(url.pathname.split('/').pop())});
+  if(url.origin===embed&&url.pathname==='/community/meta-reader'){
+   const headers=await r.allHeaders();
+   calls.push({url:url.href,method:r.method(),body:r.postData(),origin:headers.origin});
+   const result=await reader(new Request(url.href,{method:r.method(),headers,body:r.postData()}));
+   return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()});
+  }
+  if(url.origin==='https://connect.facebook.net'&&url.pathname==='/fr_FR/sdk.js')return route.fulfill({contentType:'text/javascript',body:'document.body.setAttribute("data-mock-script","loaded");'});
+  if(url.origin===app&&url.pathname==='/favicon.ico')return route.fulfill({status:204,body:''});
+  unexpected.push(url.href);return route.abort();
+ });
+ await page.goto(app+'/test');
+ await page.evaluate(async({app,embed,post,proof})=>{
+  const {createVideoMountController}=await import('/community/video-mount-controller.mjs');
+  window.fixture={post};
+  window.fixture.controller=createVideoMountController({container:document.querySelector('#mount'),enabled:true,authorize:async()=>window.fixture.post,prepareMeta:async()=>({ok:true,proof}),metaReaderOrigin:embed,appOrigin:app});
+  window.fixture.controller.setPost({id:post.id,revision:1,provider:'facebook'});
+  document.querySelector('#load').addEventListener('click',()=>window.fixture.controller.open({online:true,consent:true,title:'Mock video'}));
+ },{app,embed,post,proof});
+ expect(calls).toEqual([]);
+ await page.locator('#load').click();
+ await expect(page.locator('#mount iframe')).toHaveAttribute('sandbox','allow-scripts allow-presentation');
+ await expect(page.frameLocator('#mount iframe').locator('body')).toHaveAttribute('data-mock-script','loaded');
+ expect(calls).toEqual([{url:embed+'/community/meta-reader',method:'POST',body:'proof='+proof,origin:app}]);
+ await expect(page.locator('#mount form')).toHaveCount(0);
+ await page.evaluate(()=>{window.fixture.post={...window.fixture.post,visible:false};return window.fixture.controller.revalidate();});
+ await expect(page.locator('#mount iframe')).toHaveCount(0);
  expect(unexpected).toEqual([]);
 });
