@@ -460,3 +460,24 @@ test('personal review prepares a saved verse without requesting a microphone',as
  await expect(panel.getByRole('status')).toContainText('Verset préparé');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+test('a later clean targeted memorization defers a priority without deleting history',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...issue('review-word','omitted_word'),location:ref(2,1)});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');
+ await panel.locator('summary').click();
+ await panel.getByRole('button',{name:'Préparer ce verset'}).click();
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(panel).toContainText('Aucun verset prioritaire actuellement.');
+ const sessions=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions);
+ expect(sessions).toHaveLength(2);expect(sessions[0].activeErrors).toBe(1);
+ expect(sessions[1]).toMatchObject({from:2,to:2,score:100,recognized:2,total:2,hints:0,activeErrors:0});
+});

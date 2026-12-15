@@ -240,3 +240,22 @@ test('review plan groups confirmed points by verse and ranks recurrence ahead of
  assert.deepEqual(reviewPlan([r,other],{limit:1}),rows.slice(0,1));
  assert.deepEqual(reviewPlan([]),[]);
 });
+
+test('review priority is deferred only by a later clean single-verse memorization and returns on a new error',async()=>{
+ const {reviewPlan}=await import('../recitation-core.mjs');
+ const a=make();a.checker({...error(),id:'verse-two',location:ref(1,2)});
+ const prior=a.finish('stopped',200);
+ const practice=new RecitationAttempt({surah:112,counts:[4,2,4,5],from:2,to:2,mode:'memorization',now:300,id:'clean'});
+ for(const word of [1,2]){const location=ref(word,2);practice.position({type:'position',state:'locked',expected:location,observed:[{word:location}]});}
+ const clean=practice.finish('stopped',400);
+ assert.equal(clean.score,100);
+ assert.equal(reviewPlan([prior]).length,1);
+ assert.deepEqual(reviewPlan([clean,prior]),[]);
+ assert.equal(progression([prior,clean]).review.length,1);
+ for(const patch of [{reason:'interrupted'},{mode:'reading'},{mode:'exam'},{hints:1,score:50},{recognized:1,score:50,complete:false},{from:1},{startedAt:200},{errors:[{id:'uncertain',errorClass:'wrong_word',state:'uncertain',location:ref(1,2)}]}]){
+  assert.equal(reviewPlan([prior,{...clean,...patch}]).length,1,JSON.stringify(patch));
+ }
+ const recurrence={...prior,id:'new-error',startedAt:500,endedAt:600};
+ assert.equal(reviewPlan([clean,recurrence,prior])[0].recurrence,2);
+ assert.equal(reviewPlan([prior,clean,{...clean,reason:'interrupted'}]).length,1);
+});

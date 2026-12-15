@@ -52,3 +52,6 @@ Le stockage et la restauration refusent une note non entière, supérieure à la
 
 ## V214 — révision personnalisée
 La liste des versets à revoir regroupe les points confirmés de l'historique local par sourate/verset et classe selon la récurrence maximale d'un point, puis le nombre de points et la date. La sélection prépare un seul verset en mémorisation si la sourate est déjà chargée et aucune séance en cours ; elle ne démarre pas le micro. Cinq langues. Ne pas interpréter la liste comme un diagnostic de tajwid actuel. Tests de regroupement et de préparation navigateur ; recette réelle toujours nécessaire.
+
+## V215 — suivi des révisions
+Une priorité historique peut être différée après une séance de mémorisation strictement ultérieure, limitée au verset, complète (tous les mots reconnus), note 100, sans indice, sans événement d'écart et sans interruption. Un nouvel écart confirmé réactive le verset ; l'historique et ses compteurs restent intacts. Ni lecture guidée, ni séance partielle, ni examen, ni résultat incertain ne lèvent cette priorité. Le suivi indicatif ne certifie pas le tajwid. Deux tests couvrent la règle et le parcours simulé. La reconnaissance acoustique reste à vérifier sur appareil.

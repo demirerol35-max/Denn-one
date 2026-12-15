@@ -1685,3 +1685,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V214 — Récite toi-même : parcours de révision personnalisé
 - V213 e31a893 : les trois workflows relancés sont verts (régression, récitation, accueil), les six autres V212 étaient verts.
 - Liste locale des versets à revoir : regroupement des écarts confirmés, priorité aux points récurrents, puis nombre de points et date. Exercice préparé en un clic sur un verset de la sourate chargée ; aucun démarrage automatique du micro, refus pendant une séance, aucune requête réseau propre ni compte requis. Cinq langues, module externe sans modification de script inline/CSP. Cache V214 et inclusion Android par le motif racine *.mjs existant. Tests Node et navigateur ajoutés ; CI à confirmer. Les observations acoustiques, le déploiement communautaire et l'actif d'ouverture restent à finaliser. Aucun test retiré.
+
+### V215 — Récite toi-même : suivi évolutif des versets à revoir
+- V214 95fcccf : 8/8 workflows verts, Android compris.
+- Une priorité sort de la liste après une mémorisation ciblée strictement ultérieure, complète, sans indice, sans événement d'écart et non interrompue ; un nouvel écart la réactive. L'historique des séances et la récurrence historique sont conservés. Une lecture, un examen ou une séance partielle ne suffisent pas. Pas de certification de tajwid ni de modification du moteur acoustique.
+- Réutilisation de la déduplication des séances, information en cinq langues, un test Node et un test Chromium. Cache V215 ; CI à confirmer. Essais réels sur Samsung, visuel d'ouverture et déploiement communautaire encore à finaliser ; iOS/Web bêta différés. Aucun test supprimé.

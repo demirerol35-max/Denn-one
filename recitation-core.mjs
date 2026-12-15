@@ -127,7 +127,7 @@ export function teacherReview(result, outcome, note, now = Date.now()) {
   return { ...result, teacher: { outcome, note: String(note).slice(0, 2000), reviewedAt: now } };
 }
 const dayKey = time => { const d = new Date(time); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-export function progression(sessions, now = Date.now()) {
+function distinctSessions(sessions) {
   // A repeated attempt ID is one session, even in a restored history.
   // Keep the last valid record, consistent with saveResult's replacement rule.
   const byId = new Map();
@@ -135,7 +135,10 @@ export function progression(sessions, now = Date.now()) {
     byId.delete(result.id);
     byId.set(result.id,result);
   }
-  const valid = [...byId.values()];
+  return [...byId.values()];
+}
+export function progression(sessions, now = Date.now()) {
+  const valid = distinctSessions(sessions);
   const today = dayKey(now), todaySessions = valid.filter(r => dayKey(r.startedAt) === today);
   const scored = valid.filter(r => r.score !== null);
   const days = new Set(scored.map(r => dayKey(r.startedAt))); let streak = 0; const d = new Date(now);
@@ -167,8 +170,20 @@ export function progression(sessions, now = Date.now()) {
 // a diagnosis of a learner's current ability. Group distinct points by verse.
 export function reviewPlan(sessions,{limit=10}={}){
   const n=Number.isInteger(limit)?Math.max(0,Math.min(30,limit)):10;
+  const valid=distinctSessions(sessions);
+  const practiced=new Map();
+  // Only a later, complete, single-verse memorization attempt with no
+  // hints or checker events can defer a historical priority. This is
+  // evidence from the local tracker, not certification of tajwid.
+  for(const r of valid){
+    if(r.mode!=='memorization'||r.from!==r.to||r.complete!==true||
+       r.recognized!==r.total||r.score!==100||r.hints!==0||r.errors.length!==0||
+       !['stopped','completed'].includes(r.reason))continue;
+    const key=r.surah+':'+r.from;
+    practiced.set(key,Math.max(practiced.get(key)??-Infinity,r.startedAt));
+  }
   const grouped=new Map();
-  for(const item of progression(sessions).review){
+  for(const item of progression(valid).review){
     const {surah,ayah}=item.location,key=surah+':'+ayah;
     const row=grouped.get(key)||{surah,ayah,points:0,recurrence:0,lastAt:0};
     row.points++;
@@ -176,7 +191,8 @@ export function reviewPlan(sessions,{limit=10}={}){
     row.lastAt=Math.max(row.lastAt,item.lastAt);
     grouped.set(key,row);
   }
-  return [...grouped.values()].sort((a,b)=>b.recurrence-a.recurrence||b.points-a.points||b.lastAt-a.lastAt||a.surah-b.surah||a.ayah-b.ayah).slice(0,n);
+  return [...grouped.values()].filter(row=>(practiced.get(row.surah+':'+row.ayah)??-Infinity)<=row.lastAt)
+    .sort((a,b)=>b.recurrence-a.recurrence||b.points-a.points||b.lastAt-a.lastAt||a.surah-b.surah||a.ayah-b.ayah).slice(0,n);
 }
 
 // Portable, user-initiated remote exam exchange. No identity, audio, transcript,
