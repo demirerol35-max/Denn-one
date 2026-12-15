@@ -528,3 +528,24 @@ test('review panel separates autonomous exam results from memorization training'
  await expect(summary).toContainText('Moyenne : 50 %');
  await expect(summary).toContainText('dernier résultat : 50 %');
 });
+
+test('daily verse goal is editable and updates after a complete targeted memorization',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...issue('review-word','omitted_word'),location:ref(2,1)});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');
+ await panel.locator('summary').click();
+ const goal=panel.locator('#deen-daily-verse-goal');
+ await goal.locator('select').selectOption('1');
+ await expect(goal).toContainText('0 / 1 verset(s)');
+ await panel.getByRole('button',{name:'Préparer ce verset'}).click();
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(goal).toContainText('1 / 1 verset(s)');
+ await expect(goal).toContainText('Objectif du jour atteint');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-daily-verse-goal-v1'))).toBe('1');
+});

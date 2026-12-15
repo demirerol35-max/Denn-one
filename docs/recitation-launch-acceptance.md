@@ -61,3 +61,6 @@ Dans la liste de révision, un bouton choisit aléatoirement un verset prioritai
 
 ## V217 — bilan autonome distinct
 Le panneau de révision distingue les examens autonomes des entraînements et des examens avec enseignant. Les tentatives interrompues et non évaluées restent comptées séparément, sans entrer dans la moyenne. Les résultats sont dédupliqués ; le dernier score est déterminé par la date de fin, pas par l'ordre du stockage. Le compteur de séances complètes sans écart signalé exige tous les mots reconnus, aucun indice ni événement d'écart. Aucun résultat n'est assimilé à une certification de tajwid. Cinq langues, tests Node et navigateur. Recette réelle encore nécessaire.
+
+## V218 — objectif quotidien de mémorisation
+Objectif local réglable de 1 à 10 versets (3 par défaut). Le compteur déduplique sourate/verset et ne compte que les séances ciblées de mémorisation achevées le jour local courant, tous mots reconnus, sans indice ni événement d'écart, sans interruption. Réinitialisation à minuit local, sans effacer l'historique. Préférence locale non synchronisée, cinq langues, tests Node et navigateur. Cette mesure indicative ne certifie pas le tajwid. Recette réelle nécessaire.

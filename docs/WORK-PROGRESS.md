@@ -1700,3 +1700,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V216 d7366f9 : 8/8 workflows verts, Android compris.
 - Ajoute au panneau de révision un bilan distinct des examens autonomes : nombre de tentatives, évaluées, interrompues/non évaluées, complètes sans écart signalé, moyenne et dernier score. Exclut les entraînements et examens enseignant de cette moyenne ; déduplication et ordre chronologique. Données locales uniquement, cinq langues, aucun changement de modèle ni de CSP.
 - Un test Node et un test Chromium. Cache V217 ; CI à confirmer. Essais réels sur Samsung, communauté et visuel d'ouverture restent à finaliser ; iOS/Web bêta différés. Aucun test supprimé.
+
+### V218 — Récite toi-même : objectif quotidien
+- V217 0c91c04 : 8/8 workflows verts, Android compris.
+- Objectif réglable de 1 à 10 versets, 3 par défaut, préférence locale. Compte une fois chaque verset après mémorisation ciblée complète sans indice ni écart signalé, sur la date locale de fin ; exclut les autres modes et les interruptions. Barre de progression, message d'objectif atteint, actualisation après séance et changement de jour. Cinq langues. Pas de nouvelle collecte, de rappel automatique, ni de synchronisation.
+- Un test Node et un test Chromium. Cache V218 ; CI à confirmer. Essais réels sur Samsung, communauté et visuel d'ouverture restent à finaliser ; iOS/Web bêta différés. Aucun test supprimé.

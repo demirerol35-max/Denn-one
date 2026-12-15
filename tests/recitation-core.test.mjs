@@ -283,3 +283,19 @@ test('self-test statistics separate assisted modes and interrupted attempts and 
  assert.deepEqual(examProgress(rows,{surah:1}),{attempts:0,assessed:0,unassessed:0,clean:0,average:null,latest:null});
  assert.equal(examProgress([{...full,errors:[{id:'fixed',errorClass:'wrong_word',state:'resolved',location:ref(1)}]}]).clean,0);
 });
+
+test('daily memorization counts distinct clean verses on the local completion day',async()=>{
+ const {dailyVerseProgress,readDailyVerseGoal,saveDailyVerseGoal}=await import('../recitation-core.mjs');
+ const now=new Date(2026,11,16,12).getTime(),start=now-60000;
+ const a=new RecitationAttempt({surah:112,counts:[4],from:1,to:1,mode:'memorization',now:start,id:'daily-a'});
+ for(const word of [1,2,3,4])a.position(event(word));
+ const clean=a.finish('stopped',now-1000);
+ const rows=[clean,{...clean,id:'repeat'},{...clean,id:'other',surah:1},{...clean,id:'exam',mode:'exam'},{...clean,id:'interrupted',reason:'interrupted'},{...clean,id:'partial',recognized:3,score:75,complete:false},{...clean,id:'hint',hints:1,score:75},{...clean,id:'old',startedAt:start-86400000,endedAt:now-86400000},{...clean,id:'future',endedAt:now+1},{...clean,id:'multi',to:2},{...clean,id:'uncertain',errors:[{id:'u',errorClass:'wrong_word',state:'uncertain',location:ref(1)}]}];
+ assert.deepEqual(dailyVerseProgress(rows,{target:3,now}),{target:3,done:2,remaining:1,percent:66,reached:false});
+ assert.deepEqual(dailyVerseProgress(rows,{target:1,now}),{target:1,done:2,remaining:0,percent:100,reached:true});
+ assert.equal(dailyVerseProgress(rows,{now:now+86400000}).done,0);
+ const s=storage();assert.equal(readDailyVerseGoal(s),3);
+ assert.equal(saveDailyVerseGoal(s,5),true);assert.equal(readDailyVerseGoal(s),5);
+ assert.equal(saveDailyVerseGoal(s,11),false);assert.equal(readDailyVerseGoal(s),5);
+ assert.equal(saveDailyVerseGoal({setItem(){throw Error('quota')}},4),false);
+});

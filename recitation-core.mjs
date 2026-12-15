@@ -166,6 +166,30 @@ export function progression(sessions, now = Date.now()) {
 }
 
 
+// A daily target measures distinct, fully recognized verses in local sessions.
+export const DAILY_VERSE_GOAL_KEY='deen-recitation-daily-verse-goal-v1';
+export function readDailyVerseGoal(storage){
+  try{
+    const raw=storage.getItem(DAILY_VERSE_GOAL_KEY);
+    return /^(?:[1-9]|10)$/.test(raw??'')?Number(raw):3;
+  }catch{return 3;}
+}
+export function saveDailyVerseGoal(storage,target){
+  if(!Number.isInteger(target)||target<1||target>10)return false;
+  try{storage.setItem(DAILY_VERSE_GOAL_KEY,String(target));return true;}catch{return false;}
+}
+export function dailyVerseProgress(sessions,{target=3,now=Date.now()}={}){
+  if(!Number.isInteger(target)||target<1||target>10)target=3;
+  const today=dayKey(now),verses=new Set();
+  for(const r of distinctSessions(sessions)){
+    if(r.mode!=='memorization'||r.from!==r.to||r.complete!==true||
+       r.recognized!==r.total||r.score!==100||r.hints!==0||r.errors.length!==0||
+       !['stopped','completed'].includes(r.reason)||r.endedAt>now||dayKey(r.endedAt)!==today)continue;
+    verses.add(r.surah+':'+r.from);
+  }
+  return {target,done:verses.size,remaining:Math.max(0,target-verses.size),percent:Math.min(100,Math.floor(100*verses.size/target)),reached:verses.size>=target};
+}
+
 // Exam statistics stay separate from assisted training and teacher assessment.
 export function examProgress(sessions,{surah=null}={}){
   const valid=distinctSessions(sessions).filter(r=>r.mode==='exam'&&(surah===null||r.surah===surah));

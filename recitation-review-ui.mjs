@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress} from './recitation-core.mjs';
 import {t,language} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -31,6 +31,25 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('reviewPlanHelp'));
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   const rows=reviewPlan(sessions),exams=examProgress(sessions);
+  const goal=add('div','');goal.id='deen-daily-verse-goal';
+  goal.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';
+  add('h3',tr('dailyVerseGoalTitle'),goal);
+  let target=3;try{target=readDailyVerseGoal(win.localStorage);}catch{}
+  const daily=dailyVerseProgress(sessions,{target});
+  const label=add('label',tr('dailyVerseGoalLabel'),goal);
+  const select=doc.createElement('select');select.id='deen-daily-verse-target';
+  label.htmlFor=select.id;goal.append(select);
+  for(let n=1;n<=10;n++){const option=doc.createElement('option');option.value=String(n);option.textContent=String(n);select.append(option);}
+  select.value=String(target);
+  select.addEventListener('change',()=>{
+   let saved=false;try{saved=saveDailyVerseGoal(win.localStorage,Number(select.value));}catch{}
+   say(saved?'dailyVerseGoalSaved':'dailyVerseGoalSaveFailed');render();
+  });
+  const progress=doc.createElement('progress');progress.max=target;progress.value=Math.min(target,daily.done);
+  progress.setAttribute('aria-label',tr('dailyVerseGoalTitle'));progress.style.width='100%';goal.append(progress);
+  add('p',tr('dailyVerseGoalCount',daily),goal);
+  if(daily.reached)add('p',tr('dailyVerseGoalReached'),goal);
+  add('p',tr('dailyVerseGoalHelp'),goal);
   const summary=add('div','');summary.id='deen-exam-progress';
   summary.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';
   add('h3',tr('examProgressTitle'),summary);
@@ -60,7 +79,11 @@ export function mountRecitationReview(doc=globalThis.document){
   if(feedback)status.textContent=tr(...feedback);
  }
  panel.addEventListener('toggle',()=>{if(panel.open)render();});
- win.addEventListener('storage',e=>{if(panel.open&&e.key==='deen-recitation-history-v1')render();});
+ win.addEventListener('storage',e=>{if(panel.open&&['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY].includes(e.key))render();});
+ doc.addEventListener('visibilitychange',()=>{if(panel.open&&!doc.hidden)render();});
+ // Refresh across local midnight even if the panel stays open.
+ let displayedDay=new Date().toDateString();
+ win.setInterval(()=>{const day=new Date().toDateString();if(day!==displayedDay){displayedDay=day;if(panel.open)render();}},30000);
  // The existing history is rendered after saving a session on this device.
  const history=Array.from(doc.querySelectorAll('details.practice-details')).find(el=>el!==panel&&el.querySelector('summary')?.textContent===tr('history'));
  if(history)new win.MutationObserver(()=>{if(panel.open)render();}).observe(history,{childList:true,subtree:true});
