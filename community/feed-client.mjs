@@ -52,6 +52,21 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
   comments:({id,cursor=null,signal}={})=>{
    const args=cursorArgs(cursor,30);return uuid(id)&&args?call('list_comments',{target:id,...args},data=>pageRows(data,30,'comment'),signal):Promise.resolve(fail('invalid-target'));
   },
+  // No automatic retry of non-idempotent submissions. A lost response is
+  // ambiguous; callers must not show a pending item or retry silently.
+  acceptRules:({version,confirmed,signal}={})=>version===COMMUNITY_RULES_VERSION&&confirmed===true?call('accept_rules',{version},data=>{if(data!==null)throw Error('rules response');return true;},signal):Promise.resolve(fail('invalid-rules')),
+  setPseudonym:({value,signal}={})=>{
+   const checked=validatePseudonym(value);
+   return checked.ok?call('set_pseudonym',{value:checked.value},data=>{if(data!==null)throw Error('profile response');return true;},signal):Promise.resolve(checked);
+  },
+  createPost:({draft,signal}={})=>{
+   const checked=validatePostDraft(draft);
+   return checked.ok?call('create_post',checked.value,data=>{if(!uuid(data))throw Error('post response');return {id:data,status:'pending'};},signal):Promise.resolve(checked);
+  },
+  createComment:({id,draft,signal}={})=>{
+   const checked=validateCommentDraft(draft);
+   return uuid(id)&&checked.ok?call('create_comment',{target:id,body:checked.value.body},data=>{if(!uuid(data))throw Error('comment response');return {id:data,status:'pending'};},signal):Promise.resolve(uuid(id)?checked:fail('invalid-target'));
+  },
   setLike:({id,desired,signal}={})=>uuid(id)&&typeof desired==='boolean'?call('set_like',{target:id,desired},data=>{if(data!==desired)throw Error('reaction');return data;},signal):Promise.resolve(fail('invalid-reaction'))
  };
 }

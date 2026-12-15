@@ -39,3 +39,33 @@ test('explicit like state and comments use fixed RPC arguments',async()=>{
  assert.equal((await client.comments({id})).value.items[0].body,'Salam');
  assert.deepEqual(calls,[['set_like',{target:id,desired:true}],['set_like',{target:id,desired:true}],['list_comments',{target:id,page_size:30,before_time:null,before_id:null}]]);
 });
+
+test('community rules require an explicit confirmation of the exact pilot version',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:null};}});
+ for(const input of [{version:'pilot-1'},{version:'pilot-2',confirmed:true},{version:'pilot-1',confirmed:false}])assert.equal((await client.acceptRules(input)).ok,false);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await client.acceptRules({version:'pilot-1',confirmed:true}),{ok:true,value:true});
+ assert.deepEqual(calls,[['accept_rules',{version:'pilot-1'}]]);
+});
+test('pseudonyms and drafts send only normalized permitted fields, never privileged data',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:name==='set_pseudonym'?null:id};}});
+ assert.deepEqual(await client.setPseudonym({value:'  Noor  ',role:'admin'}),{ok:true,value:true});
+ assert.deepEqual(await client.createPost({draft:{category:'question',body:'  Salam  ',status:'approved',author_id:id}}),{ok:true,value:{id,status:'pending'}});
+ assert.deepEqual(await client.createComment({id,draft:{body:'  Merci  ',role:'moderator'}}),{ok:true,value:{id,status:'pending'}});
+ assert.deepEqual(calls,[['set_pseudonym',{value:'Noor'}],['create_post',{category:'question',body:'Salam'}],['create_comment',{target:id,body:'Merci'}]]);
+});
+test('invalid content and missing confirmation do not touch the server',async()=>{
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:()=>assert.fail('unexpected RPC')});
+ for(const result of [await client.setPseudonym({value:'a@example.org'}),await client.createPost({draft:{category:'spam',body:'Hi'}}),await client.createPost({draft:{category:'question',body:'https://example.org'}}),await client.createComment({id:'invalid',draft:{body:'Hi'}}),await client.createComment({id,draft:{body:' '}})])assert.equal(result.ok,false);
+});
+test('ambiguous submissions never retry or produce a pending receipt',async()=>{
+ let count=0;const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async()=>{count++;throw Error('response lost');}});
+ const result=await client.createPost({draft:{category:'question',body:'Salam'}});
+ assert.deepEqual(result,{ok:false,code:'unavailable'});assert.equal(count,1);
+});
+test('a late write result from an old session cannot be shown in a new account',async()=>{
+ let owner='one',resolve;
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>owner,rpc:()=>new Promise(r=>resolve=r)});
+ const pending=client.createComment({id,draft:{body:'Salam'}});
+ owner='two';resolve({data:id});assert.deepEqual(await pending,{ok:false,code:'canceled'});
+});
