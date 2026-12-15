@@ -168,18 +168,28 @@ class QuranPlaybackServiceTest {
         command("stop")
         eventually("Stop did not stop playback") { !snapshot().optBoolean("playing") }
     }
+    private fun assertRemainsPaused(expectedReason: String, expectedIndex: Int, duration: Long) {
+        val deadline = SystemClock.elapsedRealtime() + duration
+        do {
+            val current = snapshot()
+            val diagnostic = "Expected stable $expectedReason at index $expectedIndex: $current\nMedia diagnostics:\n" + QuranPlaybackService.mediaDiagnostics()
+            assertFalse(diagnostic, current.optBoolean("playing"))
+            assertEquals(diagnostic, expectedReason, current.optString("reason"))
+            assertEquals(diagnostic, expectedIndex, current.optInt("index"))
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+    }
     @Test fun repeatGapCanBePausedAndAdhanInterruptionDoesNotRestartPlayback() {
         prepare(repeatCount = 3, gap = 3)
         eventually("Repeat gap not reached", 12000) { snapshot().optString("reason") == "gap" }
         command("pause")
-        SystemClock.sleep(3500)
-        assertFalse(snapshot().optBoolean("playing"))
-        assertEquals(0, snapshot().optInt("index"))
+        eventually("Gap pause was not acknowledged") { snapshot().optString("reason") == "paused" && !snapshot().optBoolean("playing") }
+        assertRemainsPaused("paused", 0, 3500)
         command("play")
         eventually("Repeat resume failed") { snapshot().optString("reason") == "playing" && snapshot().optLong("position") > 200 }
         main { QuranPlaybackService.interrupt() }
         eventually("Adhan/microphone interruption failed") { snapshot().optString("reason") == "interrupted" && !snapshot().optBoolean("playing") }
-        SystemClock.sleep(3500)
-        assertFalse(snapshot().optBoolean("playing"))
+        val interruptedIndex = snapshot().optInt("index")
+        assertRemainsPaused("interrupted", interruptedIndex, 3500)
     }
 }

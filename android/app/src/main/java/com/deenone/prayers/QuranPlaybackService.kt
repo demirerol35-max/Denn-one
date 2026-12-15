@@ -50,6 +50,9 @@ class QuranPlaybackService : MediaSessionService() {
     private var repeatCount = 1
     private var repeatSingle = false
     private var gapMs = 0L
+    // Explicit transport intent is separate from ExoPlayer's automatic end-of-item pause.
+    // Delayed player callbacks must not re-arm a gap after a user pause or interruption.
+    private var playbackRequested = false
     private var waiting = false
     private var pendingAdvance = false
     private var sleepAt = 0L
@@ -149,18 +152,23 @@ class QuranPlaybackService : MediaSessionService() {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, changeReason: Int) {
                 trace("pwr=$playWhenReady why=$changeReason supp=${player.playbackSuppressionReason}")
                 if (!playWhenReady && changeReason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-                    waiting = true; pendingAdvance = true; reason = "gap"
-                    scheduleNext()
+                    if (playbackRequested && !player.playWhenReady) {
+                        waiting = true; pendingAdvance = true; reason = "gap"
+                        scheduleNext()
+                    } else {
+                        trace("ignore end callback requested=$playbackRequested ready=${player.playWhenReady} reason=$reason")
+                    }
                 } else if (!playWhenReady && changeReason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                    playbackRequested = false
                     cancelGap(); reason = "interrupted"
                 }
                 publish(true)
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED && !waiting) {
+                if (playbackState == Player.STATE_ENDED && !waiting && playbackRequested) {
                     if (repeatSingle || repeated + 1 < repeatCount) {
                         waiting = true; pendingAdvance = true; reason = "gap"; scheduleNext()
-                    } else { pendingAdvance = false; reason = "ended"; player.pause() }
+                    } else { playbackRequested = false; pendingAdvance = false; reason = "ended"; player.pause() }
                 }
                 publish()
             }
@@ -170,7 +178,7 @@ class QuranPlaybackService : MediaSessionService() {
                 publish(true)
             }
             override fun onMediaItemTransition(mediaItem: MediaItem?, transitionReason: Int) { publish(true) }
-            override fun onPlayerError(error: PlaybackException) { cancelGap(); reason = "error"; player.pause(); publish(true) }
+            override fun onPlayerError(error: PlaybackException) { playbackRequested = false; cancelGap(); reason = "error"; player.pause(); publish(true) }
         })
         runCatching {
             val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -213,6 +221,7 @@ class QuranPlaybackService : MediaSessionService() {
     private fun load(raw: JSONObject, play: Boolean) {
         bluetoothResumeArmed = false
         val queue = QuranMediaPolicy.validate(raw)
+        playbackRequested = false
         cancelGap(); pendingAdvance = false; repeated = 0; playlist = queue
         settings(queue)
         val tracks = queue.getJSONArray("tracks")
@@ -230,6 +239,7 @@ class QuranPlaybackService : MediaSessionService() {
         player.setMediaItems(items, queue.optInt("index", 0), queue.optLong("position", 0).coerceIn(0, 3600000))
         player.prepare()
         reason = if (play) "playing" else "paused"
+        playbackRequested = play
         player.playWhenReady = play
         publish(true)
     }
@@ -255,12 +265,13 @@ class QuranPlaybackService : MediaSessionService() {
         cancelGap(); pendingAdvance = false
         val duration = player.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: 3600000L
         player.seekTo(position.coerceIn(0, duration))
-        if (resumeAfterSeek) { reason = "playing"; player.play() }
+        if (resumeAfterSeek && playbackRequested) { reason = "playing"; player.play() }
         publish(true)
     }
     private fun releaseGapWakeLock() { gapWakeLock?.let { if (it.isHeld) it.release() }; gapWakeLock = null }
     private fun scheduleNext() {
         handler.removeCallbacks(next); releaseGapWakeLock()
+        if (!playbackRequested) { waiting = false; return }
         if (gapMs > 0) {
             gapWakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DeenOne:QuranGap").apply { acquire(gapMs + 30000) }
         }
@@ -268,20 +279,21 @@ class QuranPlaybackService : MediaSessionService() {
     }
     private fun cancelGap() { handler.removeCallbacks(next); waiting = false; releaseGapWakeLock() }
     private fun advanceAfterVerse() {
-        if (!waiting) return
+        if (!waiting || !playbackRequested) { cancelGap(); return }
         waiting = false; pendingAdvance = false; releaseGapWakeLock(); repeated++
         if (repeatSingle || repeated < repeatCount) {
             if (repeated >= repeatCount) repeated = 0
             player.seekTo(player.currentMediaItemIndex, 0); player.play(); reason = "playing"
         } else if (player.hasNextMediaItem()) {
             repeated = 0; player.seekToNextMediaItem(); player.play(); reason = "playing"
-        } else { reason = "ended"; player.pause() }
+        } else { playbackRequested = false; reason = "ended"; player.pause() }
         publish(true)
     }
     private fun resumePlayback() {
         bluetoothResumeArmed = false
         cancelGap()
         if (player.mediaItemCount == 0) return
+        playbackRequested = true
         if (pendingAdvance) { waiting = true; advanceAfterVerse(); return }
         if (reason == "ended" || player.playbackState == Player.STATE_ENDED) { repeated = 0; player.seekTo(0, 0) }
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
@@ -289,8 +301,11 @@ class QuranPlaybackService : MediaSessionService() {
     }
     private fun pausePlayback(why: String) {
         bluetoothResumeArmed = false
+        playbackRequested = false
+        trace("pause reason=$why waiting=$waiting pending=$pendingAdvance index=${player.currentMediaItemIndex}")
         cancelGap(); player.pause(); reason = why; publish(true) }
     private fun stopPlayback() {
+        playbackRequested = false
         if (player.mediaItemCount == 0) { stopSelf(); return }
         pendingAdvance = false
         pausePlayback("stopped"); handler.removeCallbacks(sleeper); sleepAt = 0
