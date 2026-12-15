@@ -178,16 +178,36 @@ export function saveDailyVerseGoal(storage,target){
   if(!Number.isInteger(target)||target<1||target>10)return false;
   try{storage.setItem(DAILY_VERSE_GOAL_KEY,String(target));return true;}catch{return false;}
 }
-export function dailyVerseProgress(sessions,{target=3,now=Date.now()}={}){
-  if(!Number.isInteger(target)||target<1||target>10)target=3;
-  const today=dayKey(now),verses=new Set();
+function completedVerseDays(sessions,now){
+  const days=new Map();
   for(const r of distinctSessions(sessions)){
     if(r.mode!=='memorization'||r.from!==r.to||r.complete!==true||
        r.recognized!==r.total||r.score!==100||r.hints!==0||r.errors.length!==0||
-       !['stopped','completed'].includes(r.reason)||r.endedAt>now||dayKey(r.endedAt)!==today)continue;
+       !['stopped','completed'].includes(r.reason)||r.endedAt>now)continue;
+    const day=dayKey(r.endedAt),verses=days.get(day)||new Set();
     verses.add(r.surah+':'+r.from);
+    days.set(day,verses);
   }
-  return {target,done:verses.size,remaining:Math.max(0,target-verses.size),percent:Math.min(100,Math.floor(100*verses.size/target)),reached:verses.size>=target};
+  return days;
+}
+const goalTarget=target=>Number.isInteger(target)&&target>=1&&target<=10?target:3;
+export function dailyVerseProgress(sessions,{target=3,now=Date.now()}={}){
+  target=goalTarget(target);
+  const done=completedVerseDays(sessions,now).get(dayKey(now))?.size??0;
+  return {target,done,remaining:Math.max(0,target-done),percent:Math.min(100,Math.floor(100*done/target)),reached:done>=target};
+}
+// Seven local calendar days, including today. Calendar arithmetic avoids
+// incorrectly crossing dates during a daylight-saving transition.
+export function weeklyVerseProgress(sessions,{target=3,now=Date.now()}={}){
+  target=goalTarget(target);
+  const completed=completedVerseDays(sessions,now),days=[];
+  const date=new Date(now);date.setHours(12,0,0,0);date.setDate(date.getDate()-6);
+  for(let i=0;i<7;i++){
+    const day=dayKey(date.getTime()),done=completed.get(day)?.size??0;
+    days.push({day,date:date.getTime(),done,reached:done>=target,today:i===6});
+    date.setDate(date.getDate()+1);
+  }
+  return {target,days,total:days.reduce((n,d)=>n+d.done,0),activeDays:days.filter(d=>d.done>0).length,reachedDays:days.filter(d=>d.reached).length};
 }
 
 // Exam statistics stay separate from assisted training and teacher assessment.

@@ -549,3 +549,27 @@ test('daily verse goal is editable and updates after a complete targeted memoriz
  await expect(goal).toContainText('Objectif du jour atteint');
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-daily-verse-goal-v1'))).toBe('1');
 });
+
+test('seven-day memorization view uses the current target and updates from local history',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...issue('review-word','omitted_word'),location:ref(2,1)});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');
+ await panel.locator('summary').click();
+ const week=panel.locator('#deen-weekly-verse-progress');
+ await expect(week.getByRole('listitem')).toHaveCount(7);
+ await panel.locator('#deen-daily-verse-target').selectOption('1');
+ await expect(week.locator('[data-today="true"]')).toContainText('0 / 1');
+ await panel.getByRole('button',{name:'Préparer ce verset'}).click();
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(week.locator('[data-today="true"]')).toContainText('1 / 1');
+ await expect(week).toContainText('objectif atteint 1 jour(s) sur 7');
+ await panel.locator('#deen-daily-verse-target').selectOption('2');
+ await expect(week.locator('[data-today="true"]')).toContainText('1 / 2');
+ await expect(week).toContainText('objectif atteint 0 jour(s) sur 7');
+});

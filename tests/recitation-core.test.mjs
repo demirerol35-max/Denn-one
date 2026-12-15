@@ -299,3 +299,25 @@ test('daily memorization counts distinct clean verses on the local completion da
  assert.equal(saveDailyVerseGoal(s,11),false);assert.equal(readDailyVerseGoal(s),5);
  assert.equal(saveDailyVerseGoal({setItem(){throw Error('quota')}},4),false);
 });
+
+test('weekly memorization uses seven local calendar dates and distinct verses per day',async()=>{
+ const {weeklyVerseProgress,dailyVerseProgress}=await import('../recitation-core.mjs');
+ const now=new Date(2026,0,3,12).getTime();
+ const makeClean=(id,offset,ayah=1)=>{
+  const finish=new Date(now);finish.setDate(finish.getDate()+offset);finish.setHours(9,0,0,0);
+  const end=finish.getTime();
+  const a=new RecitationAttempt({surah:112,counts:[4,2],from:ayah,to:ayah,mode:'memorization',now:end-1000,id});
+  for(let word=1;word<=(ayah===1?4:2);word++){const location=ref(word,ayah);a.position({type:'position',state:'locked',expected:location,observed:[{word:location}]});}
+  return a.finish('stopped',end);
+ };
+ const a=makeClean('a',-6),b=makeClean('b',0),c=makeClean('c',0,2);
+ const rows=[a,b,c,a,{...b,id:'repeat'},makeClean('old',-7),makeClean('future',1),{...c,id:'interrupted',reason:'interrupted'},makeClean('middle',-2)];
+ const week=weeklyVerseProgress(rows,{target:2,now});
+ assert.deepEqual(week.days.map(d=>d.day),['2025-12-28','2025-12-29','2025-12-30','2025-12-31','2026-01-01','2026-01-02','2026-01-03']);
+ assert.deepEqual(week.days.map(d=>d.done),[1,0,0,0,1,0,2]);
+ assert.equal(week.total,4);assert.equal(week.activeDays,3);assert.equal(week.reachedDays,1);
+ assert.equal(week.days.at(-1).today,true);
+ assert.equal(week.days.at(-1).done,dailyVerseProgress(rows,{target:2,now}).done);
+ assert.equal(weeklyVerseProgress(rows,{target:1,now}).reachedDays,3);
+ assert.equal(weeklyVerseProgress([],{now}).days.length,7);
+});

@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress} from './recitation-core.mjs';
 import {t,language} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -50,6 +50,24 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('dailyVerseGoalCount',daily),goal);
   if(daily.reached)add('p',tr('dailyVerseGoalReached'),goal);
   add('p',tr('dailyVerseGoalHelp'),goal);
+  const week=weeklyVerseProgress(sessions,{target});
+  const calendar=add('div','');calendar.id='deen-weekly-verse-progress';
+  calendar.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('weeklyVerseTitle'),calendar);
+  add('p',tr('weeklyVerseSummary',{total:week.total,activeDays:week.activeDays,reachedDays:week.reachedDays}),calendar);
+  const dayList=add('div','',calendar);dayList.setAttribute('role','list');
+  const dateFormat=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
+  const numberFormat=new Intl.NumberFormat(language());
+  for(const day of week.days){
+   const line=add('div','',dayList);line.setAttribute('role','listitem');line.dataset.day=day.day;line.dataset.today=String(day.today);
+   line.style.cssText='display:grid;grid-template-columns: minmax(0,1fr) minmax(60px,1fr) auto;gap:8px;align-items:center;margin:6px 0';
+   const date=add('span',dateFormat.format(day.date),line);
+   if(day.today)date.setAttribute('aria-current','date');
+   const bar=doc.createElement('progress');bar.max=target;bar.value=Math.min(target,day.done);bar.style.width='100%';
+   bar.setAttribute('aria-label',dateFormat.format(day.date));line.append(bar);
+   add('span',numberFormat.format(day.done)+' / '+numberFormat.format(target),line);
+  }
+  add('p',tr('weeklyVerseNote',{target}),calendar);
   const summary=add('div','');summary.id='deen-exam-progress';
   summary.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';
   add('h3',tr('examProgressTitle'),summary);

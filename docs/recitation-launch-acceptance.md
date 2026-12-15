@@ -64,3 +64,6 @@ Le panneau de révision distingue les examens autonomes des entraînements et de
 
 ## V218 — objectif quotidien de mémorisation
 Objectif local réglable de 1 à 10 versets (3 par défaut). Le compteur déduplique sourate/verset et ne compte que les séances ciblées de mémorisation achevées le jour local courant, tous mots reconnus, sans indice ni événement d'écart, sans interruption. Réinitialisation à minuit local, sans effacer l'historique. Préférence locale non synchronisée, cinq langues, tests Node et navigateur. Cette mesure indicative ne certifie pas le tajwid. Recette réelle nécessaire.
+
+## V219 — calendrier des sept derniers jours
+Le panneau d'objectif affiche sept dates calendaires locales, aujourd'hui inclus, avec nombres de versets travaillés, barres de progression et jours actifs/objectif atteint. Les règles de V218 sont communes au compteur quotidien et hebdomadaire ; un verset ne compte qu'une fois par jour mais peut être retravaillé un autre jour. Comparaison explicite avec le réglage actuel, pas un historique des anciens objectifs ni un total de versets mémorisés à vie. Navigation de dates sans soustraction fixe de 24 h. Cinq langues, tests Node et navigateur. Recette réelle nécessaire.

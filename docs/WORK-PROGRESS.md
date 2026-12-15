@@ -1705,3 +1705,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V217 0c91c04 : 8/8 workflows verts, Android compris.
 - Objectif réglable de 1 à 10 versets, 3 par défaut, préférence locale. Compte une fois chaque verset après mémorisation ciblée complète sans indice ni écart signalé, sur la date locale de fin ; exclut les autres modes et les interruptions. Barre de progression, message d'objectif atteint, actualisation après séance et changement de jour. Cinq langues. Pas de nouvelle collecte, de rappel automatique, ni de synchronisation.
 - Un test Node et un test Chromium. Cache V218 ; CI à confirmer. Essais réels sur Samsung, communauté et visuel d'ouverture restent à finaliser ; iOS/Web bêta différés. Aucun test supprimé.
+
+### V219 — Récite toi-même : progression sur sept jours
+- V218 e7c9a77 : 8/8 workflows verts, Android compris.
+- Calendrier glissant des sept derniers jours (aujourd'hui inclus), barres de progression par date locale, total des versets travaillés par jour, jours actifs et jours atteignant l'objectif actuel. Règle de comptage commune au jour et à la semaine, sans doublons intra-journée. Les mêmes versets peuvent compter à nouveau un autre jour ; pas de prétention à un total mémorisé à vie. Cinq langues, aucune collecte ou synchronisation supplémentaire.
+- Un test Node (changement d'année, bornes, doublons et cohérence quotidienne) et un test Chromium (actualisation et changement d'objectif). Cache V219 ; CI à confirmer. Essais réels, communauté et visuel d'ouverture restent à finaliser ; iOS/Web bêta différés. Aucun test supprimé.
