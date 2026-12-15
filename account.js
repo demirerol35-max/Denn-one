@@ -150,5 +150,17 @@
  signIn.addEventListener('click',()=>authenticate(false));
  signUp.addEventListener('click',()=>authenticate(true));
  signOut.addEventListener('click',async()=>{clearPassword();if(client){const {error}=await client.auth.signOut().catch(error=>({error}));if(error)show('Déconnexion impossible. Réessaie.');}});
+ // This module is inactive in ordinary builds. Reuse the existing authenticated
+ // client, never expose its token, schema or arbitrary RPC to the window.
+ void import('./community/feed-view.mjs').then(({mountCommunityFeed})=>mountCommunityFeed({
+  doc:document,
+  sessionKey:()=>user&&!recovering?user.id+':'+authRevision:null,
+  rpc:async(name,args,signal)=>{
+   if(!client||!user||recovering)throw Error('community session');
+   let query=client.schema('noor_community_api').rpc(name,args);
+   if(signal)query=query.abortSignal(signal);
+   return await query;
+  }
+ })).catch(()=>{});
  init();
 })();

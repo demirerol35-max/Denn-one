@@ -1,0 +1,57 @@
+// Closed pilot client. The SQL API is the authorization boundary.
+// This switch must remain false until the owner approves a deployed pilot.
+import {COMMUNITY_CATEGORIES,COMMUNITY_RULES_VERSION,validatePostDraft,validateCommentDraft,validatePseudonym} from './contract.mjs';
+export const COMMUNITY_PILOT_ENABLED=false;
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+const date=v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
+const integer=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+const providers=['youtube','tiktok','facebook','instagram'];
+const fail=code=>({ok:false,code});
+const pass=value=>({ok:true,value});
+const cursorArgs=(cursor,size)=>cursor===null?{page_size:size,before_time:null,before_id:null}:cursor&&uuid(cursor.id)&&date(cursor.createdAt)?{page_size:size,before_time:cursor.createdAt,before_id:cursor.id}:null;
+function pageRows(rows,size,kind){
+ if(!Array.isArray(rows)||rows.length>size)throw Error('response');
+ const ids=new Set();
+ const value=rows.map(row=>{
+  if(!row||typeof row!=='object')throw Error('row');
+  const id=kind==='feed'?row.post_id:row.comment_id;
+  if(!uuid(id)||ids.has(id)||!date(row.created_at)||!validatePseudonym(row.pseudonym).ok)throw Error('row');
+  ids.add(id);
+  const base={id,body:row.body,pseudonym:row.pseudonym,createdAt:row.created_at};
+  if(kind==='comment'){
+   if(!validateCommentDraft({body:row.body}).ok)throw Error('row');
+   return base;
+  }
+  if(!validatePostDraft({category:row.category,body:row.body}).ok||!integer(row.like_count)||!integer(row.comment_count)||typeof row.liked!=='boolean'||!integer(row.revision)||row.revision<1||(row.video_provider!==null&&!providers.includes(row.video_provider)))throw Error('row');
+  return {...base,category:row.category,likeCount:row.like_count,commentCount:row.comment_count,liked:row.liked,revision:row.revision,videoProvider:row.video_provider};
+ });
+ const last=value.at(-1);
+ return {items:value,next:value.length===size?{id:last.id,createdAt:last.createdAt}:null};
+}
+export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=()=>globalThis.navigator?.onLine!==false}={}){
+ async function call(name,args,parse,signal){
+  if(enabled!==true||typeof rpc!=='function'||typeof sessionKey!=='function')return fail('closed');
+  if(signal?.aborted)return fail('canceled');
+  if(!online())return fail('offline');
+  const owner=sessionKey();if(!owner)return fail('sign-in');
+  try{
+   const {data,error}=await rpc(name,args,signal);
+   if(signal?.aborted||sessionKey()!==owner)return fail('canceled');
+   if(error)return fail(error.code==='42501'||error.code==='PGRST301'?'access-denied':error.code==='54000'?'rate-limited':'unavailable');
+   return pass(parse(data));
+  }catch{return fail(signal?.aborted||sessionKey()!==owner?'canceled':'unavailable');}
+ }
+ return {
+  capabilities:signal=>call('capabilities',{},data=>{
+   if(!data||typeof data.eligible!=='boolean'||typeof data.canWrite!=='boolean'||![null,COMMUNITY_RULES_VERSION].includes(data.rulesVersion))throw Error('capabilities');
+   return {eligible:data.eligible,rulesVersion:data.rulesVersion,canWrite:data.eligible&&data.rulesVersion===COMMUNITY_RULES_VERSION&&data.canWrite};
+  },signal),
+  feed:({cursor=null,signal}={})=>{
+   const args=cursorArgs(cursor,20);return args?call('list_feed_with_video',args,data=>pageRows(data,20,'feed'),signal):Promise.resolve(fail('invalid-cursor'));
+  },
+  comments:({id,cursor=null,signal}={})=>{
+   const args=cursorArgs(cursor,30);return uuid(id)&&args?call('list_comments',{target:id,...args},data=>pageRows(data,30,'comment'),signal):Promise.resolve(fail('invalid-target'));
+  },
+  setLike:({id,desired,signal}={})=>uuid(id)&&typeof desired==='boolean'?call('set_like',{target:id,desired},data=>{if(data!==desired)throw Error('reaction');return data;},signal):Promise.resolve(fail('invalid-reaction'))
+ };
+}
