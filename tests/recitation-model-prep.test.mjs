@@ -41,3 +41,34 @@ test('runtime preparation verifies cached bytes and keeps the model cache separa
  await assert.rejects(prepareTilawaRuntime({...options,fetchImpl:async url=>{assert.equal(url,key);return new Response(new Uint8Array(1));}}),/size/);
  assert.equal(entries.has(key),false);
 });
+
+test('stalled model headers and body time out without writing partial files',async()=>{
+ for(const phase of ['headers','body']){
+  let downloadSignal,writes=0;
+  const cache={match:async()=>undefined,put:async()=>{writes++;}};
+  const fetchImpl=async(_,options)=>{
+   downloadSignal=options.signal;
+   if(phase==='headers')return new Promise(()=>{});
+   return new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(4));}}));
+  };
+  await assert.rejects(prepareTilawaModel({cacheStorage:{open:async()=>cache},cryptoRef:{subtle:{}},fetchImpl,idleTimeoutMs:20}),/download-timeout/);
+  assert.equal(downloadSignal.aborted,true);assert.equal(writes,0);
+ }
+});
+test('explicit cancellation interrupts a stalled runtime and permits retry',async()=>{
+ const base='https://example.test/app/',entries=new Map(RUNTIME_RESOURCES.slice(0,1).map(r=>[base+r.path,new Uint8Array(r.bytes)]));
+ const cache={match:async k=>entries.has(k)?new Response(entries.get(k)):undefined,put:async(k,r)=>entries.set(k,new Uint8Array(await r.arrayBuffer()))};
+ const cryptoRef={subtle:{digest:async(_,bytes)=>Uint8Array.from(RUNTIME_RESOURCES.find(r=>r.bytes===bytes.byteLength).sha256.match(/../g),v=>parseInt(v,16)).buffer}};
+ const options={baseURL:base,cacheStorage:{open:async()=>cache},cryptoRef};
+ const controller=new AbortController(),entered=Promise.withResolvers();
+ const pending=prepareTilawaRuntime({...options,signal:controller.signal,fetchImpl:async(_,o)=>{entered.resolve(o.signal);return new Promise(()=>{});}});
+ const networkSignal=await entered.promise;controller.abort();
+ await assert.rejects(pending,{name:'AbortError'});assert.equal(networkSignal.aborted,true);assert.equal(entries.size,1);
+ const requests=[];
+ const result=await prepareTilawaRuntime({...options,fetchImpl:async url=>{
+  requests.push(url);const resource=RUNTIME_RESOURCES.find(r=>base+r.path===url);
+  return new Response(new Uint8Array(resource.bytes));
+ }});
+ assert.deepEqual(result,{runtimeCached:true,bytes:RUNTIME_BYTES});
+ assert.deepEqual(requests,RUNTIME_RESOURCES.slice(1).map(r=>base+r.path));
+});

@@ -21,22 +21,52 @@ async function verified(bytes,r,cryptoRef){
  const digest=await cryptoRef.subtle.digest('SHA-256',bytes);
  return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')===r.sha256;
 }
+// Limit inactivity, not total download time: slow connections can continue
+// as long as data arrives. Cancellation also settles non-cooperative readers.
+function abortable(action,signal){
+ return new Promise((resolve,reject)=>{
+  const canceled=()=>reject(signal.reason||new DOMException('Canceled','AbortError'));
+  if(signal.aborted){canceled();return;}
+  signal.addEventListener('abort',canceled,{once:true});
+  Promise.resolve().then(()=>{abort(signal);return action();}).then(resolve,reject)
+   .finally(()=>signal.removeEventListener('abort',canceled));
+ });
+}
+async function download(target,size,{signal,fetchImpl,idleTimeoutMs,onBytes}){
+ abort(signal);
+ const controller=new AbortController();
+ const limit=Number.isFinite(idleTimeoutMs)&&idleTimeoutMs>0?Math.min(idleTimeoutMs,120000):30000;
+ let timer;
+ const cancel=()=>controller.abort(new DOMException('Canceled','AbortError'));
+ const refresh=()=>{
+  clearTimeout(timer);
+  timer=setTimeout(()=>controller.abort(new Error('download-timeout')),limit);
+ };
+ signal?.addEventListener('abort',cancel,{once:true});
+ if(signal?.aborted)cancel();
+ try{
+  refresh();
+  const response=await abortable(()=>fetchImpl(target,{signal:controller.signal,credentials:'omit',redirect:'error',cache:'no-store'}),controller.signal);
+  refresh();
+  return await bounded(response,size,controller.signal,n=>{refresh();onBytes(n);});
+ }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
+}
 async function bounded(response,size,signal,onBytes){
  if(!response?.ok||response.redirected||!response.body?.getReader)throw Error('download');
  const reader=response.body.getReader(),out=new Uint8Array(size);
  let offset=0;
  try{
   for(;;){
-   abort(signal);const {done,value}=await reader.read();if(done)break;
+   abort(signal);const {done,value}=await abortable(()=>reader.read(),signal);if(done)break;
    if(offset+value.byteLength>size)throw Error('size');
    out.set(value,offset);offset+=value.byteLength;onBytes(offset);
   }
   if(offset!==size)throw Error('size');
   return out;
- }catch(e){try{await reader.cancel();}catch{}throw e;}finally{reader.releaseLock();}
+ }catch(e){try{Promise.resolve(reader.cancel()).catch(()=>{});}catch{}throw e;}finally{try{reader.releaseLock();}catch{}}
 }
 // Only reports verified model bytes, NOT an offline-ready runtime or speech accuracy.
-export async function prepareTilawaModel({signal,onProgress=()=>{},cacheStorage=globalThis.caches,cryptoRef=globalThis.crypto,fetchImpl=globalThis.fetch,storage=globalThis.navigator?.storage}={}){
+export async function prepareTilawaModel({signal,onProgress=()=>{},cacheStorage=globalThis.caches,cryptoRef=globalThis.crypto,fetchImpl=globalThis.fetch,storage=globalThis.navigator?.storage,idleTimeoutMs=30000}={}){
  abort(signal);
  if(!cacheStorage?.open||!cryptoRef?.subtle||typeof fetchImpl!=='function')throw Error('storage');
  const cache=await cacheStorage.open('tilawa-models');
@@ -50,8 +80,7 @@ export async function prepareTilawaModel({signal,onProgress=()=>{},cacheStorage=
   if(old)await cache.delete(url(resource));
   const estimate=await storage?.estimate?.().catch(()=>null);
   if(Number.isFinite(estimate?.quota)&&Number.isFinite(estimate?.usage)&&estimate.quota-estimate.usage<resource.bytes)throw Error('storage');
-  const response=await fetchImpl('https://tilawa.dev/v1/'+resource.path,{signal,credentials:'omit',redirect:'error',cache:'no-store'});
-  const bytes=await bounded(response,resource.bytes,signal,n=>onProgress(complete+n,MODEL_BYTES));
+  const bytes=await download('https://tilawa.dev/v1/'+resource.path,resource.bytes,{signal,fetchImpl,idleTimeoutMs,onBytes:n=>onProgress(complete+n,MODEL_BYTES)});
   if(!await verified(bytes,resource,cryptoRef))throw Error('integrity');
   abort(signal);
   await cache.put(url(resource),new Response(bytes,{headers:{'content-length':String(bytes.length)}}));
@@ -63,7 +92,7 @@ export async function prepareTilawaModel({signal,onProgress=()=>{},cacheStorage=
 
 // Runtime resources are explicitly prepared, not preloaded on installation.
 // The service worker serves only these exact static paths from this cache.
-export async function prepareTilawaRuntime({baseURL,signal,onProgress=()=>{},cacheStorage=globalThis.caches,cryptoRef=globalThis.crypto,fetchImpl=globalThis.fetch,storage=globalThis.navigator?.storage}={}){
+export async function prepareTilawaRuntime({baseURL,signal,onProgress=()=>{},cacheStorage=globalThis.caches,cryptoRef=globalThis.crypto,fetchImpl=globalThis.fetch,storage=globalThis.navigator?.storage,idleTimeoutMs=30000}={}){
  abort(signal);
  if(!cacheStorage?.open||!cryptoRef?.subtle||typeof fetchImpl!=='function')throw Error('storage');
  const base=new URL('./',baseURL);
@@ -80,8 +109,7 @@ export async function prepareTilawaRuntime({baseURL,signal,onProgress=()=>{},cac
   if(old)await cache.delete(target);
   const estimate=await storage?.estimate?.().catch(()=>null);
   if(Number.isFinite(estimate?.quota)&&Number.isFinite(estimate?.usage)&&estimate.quota-estimate.usage<resource.bytes)throw Error('storage');
-  const response=await fetchImpl(target,{signal,credentials:'omit',redirect:'error',cache:'no-store'});
-  const bytes=await bounded(response,resource.bytes,signal,n=>onProgress(complete+n,RUNTIME_BYTES));
+  const bytes=await download(target,resource.bytes,{signal,fetchImpl,idleTimeoutMs,onBytes:n=>onProgress(complete+n,RUNTIME_BYTES)});
   if(!await verified(bytes,resource,cryptoRef))throw Error('integrity');
   abort(signal);
   await cache.put(target,new Response(bytes,{headers:{'Content-Type':resource.type,'Content-Length':String(bytes.length),'X-Content-Type-Options':'nosniff'}}));
