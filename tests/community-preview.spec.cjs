@@ -820,3 +820,43 @@ test('restricted member retains private appeal access without loading the commun
  expect(await page.evaluate(()=>window.appealFixture.calls.includes('list_feed_with_video'))).toBe(false);
  await page.evaluate(()=>{window.appealFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(panel).toHaveCount(0);
 });
+
+test('founder administration separates appointment from scoped permissions and revocation',async({page})=>{
+ await page.route('**/community/founder-admin-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/founder-admin-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const state=window.adminFixture={session:'one',founder:false,moderator:false,scopes:[],calls:[]};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:[]};
+   if(name==='my_moderator_scopes')return {data:['posts','comments','reports','discipline']};
+   if(name==='moderator_directory')return state.founder?{data:state.moderator||args.exact_pseudonym==='Noor'?[{member_id:id,pseudonym:'Noor',moderator:state.moderator,scopes:state.scopes,eligible_for_role:true}]:[]}:{error:{code:'42501'}};
+   if(name==='set_moderator'&&state.founder){state.moderator=args.enabled;state.scopes=[];return {data:true};}
+   if(name==='set_moderator_scopes'&&state.founder&&state.moderator){state.scopes=args.requested;return {data:true};}
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor'),mod=editor.locator('#deen-community-moderation'),panel=editor.locator('#deen-founder-admin');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();await editor.getByRole('button',{name:'Vérifier mes droits de modération'}).click();
+ await mod.getByRole('button',{name:'Administration des modérateurs'}).click();
+ await expect(editor.getByText('Droits de fondateur et authentification renforcée requis.')).toBeVisible();await expect(panel).toHaveCount(0);
+ await page.evaluate(()=>window.adminFixture.founder=true);
+ await mod.getByRole('button',{name:'Administration des modérateurs'}).click();await expect(panel.getByText('Aucun résultat.')).toBeVisible();
+ await panel.locator('#deen-admin-search').fill('Noor');await panel.getByRole('button',{name:'Rechercher',exact:true}).click();
+ await panel.getByRole('button',{name:'Nommer modérateur'}).click();await editor.locator('#deen-admin-reason').fill('Nomination vérifiée');
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();await expect(panel.getByRole('button',{name:'Modifier les autorisations'})).toBeVisible();
+ expect(await page.evaluate(()=>window.adminFixture.scopes)).toEqual([]);
+ await panel.getByRole('button',{name:'Modifier les autorisations'}).click();await editor.getByRole('checkbox',{name:'Discipline'}).check();
+ await editor.locator('#deen-admin-reason').fill('Droits limités');await editor.getByRole('button',{name:'Confirmer la décision'}).click();
+ await expect(editor.getByText('Texte invalide ou trop long.')).toBeVisible();
+ await editor.getByRole('checkbox',{name:'Signalements'}).check();await editor.getByRole('button',{name:'Confirmer la décision'}).click();
+ await expect(panel.getByText('Signalements · Discipline',{exact:true})).toHaveCount(0);
+ await expect(panel.getByText('Discipline · Signalements',{exact:true})).toBeVisible();
+ await panel.getByRole('button',{name:'Révoquer le rôle'}).click();await editor.locator('#deen-admin-reason').fill('Fin de mission');await editor.getByRole('button',{name:'Confirmer la décision'}).click();
+ await expect(panel.getByRole('button',{name:'Nommer modérateur'})).toBeVisible();
+ expect(await page.evaluate(()=>window.adminFixture.scopes)).toEqual([]);
+ await page.evaluate(()=>{window.adminFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(panel).toHaveCount(0);
+});

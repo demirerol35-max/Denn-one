@@ -66,6 +66,14 @@ const APPEAL={
  de:['Meine Verwarnungen und Entscheidungen','Gemeinschaftszugang eingeschränkt','Keine Einschränkung gemeldet','Ausschluss','Gesperrt bis','Verwarnungen','Sanktionsentscheidungen','Meine Einsprüche','Keine Entscheidungen erfasst.','Entscheidung anfechten','Begründe deinen Einspruch','Einspruch senden','Einspruch erfasst.','Einspruch ausstehend','Sanktion bestätigt','Sanktion aufgehoben','Zugehörige Einschränkung aufgehoben','Die Einspruchsentscheidung garantiert nicht die Aufhebung anderer Einschränkungen.','Einsprüche prüfen','Sanktion bestätigen','Sanktion aufheben','Ein unabhängiger Gründer muss diesen Einspruch prüfen.','Ursprüngliche Begründung','Meine Entscheidungen schließen','Entscheidungen konnten nicht geladen werden.','Verlauf: bis zu 30 aktuelle Einträge je Kategorie.','Nur Gemeinschaftszugang; andere Funktionen bleiben verfügbar.'],
  ar:['تحذيراتي وقراراتي','الوصول إلى المجتمع مقيّد','لا توجد قيود مبلّغ عنها','حظر','معلّق حتى','التحذيرات','قرارات العقوبات','اعتراضاتي','لا توجد قرارات مسجلة.','اعترض على هذا القرار','اشرح اعتراضك','إرسال الاعتراض','تم تسجيل الاعتراض.','الاعتراض قيد المراجعة','تم تأييد العقوبة','تم إلغاء العقوبة','رُفع القيد المعني','لا يضمن قرار الاعتراض رفع أي قيد آخر.','اعتراضات للمراجعة','تأييد العقوبة','إلغاء العقوبة','يجب أن يراجع مؤسس مستقل هذا الاعتراض.','السبب الأصلي','إغلاق قراراتي','تعذر تحميل القرارات.','السجل: حتى 30 عنصراً حديثاً لكل فئة.','الوصول إلى المجتمع فقط؛ تبقى الميزات الأخرى متاحة.']
 };
+const ADMIN={
+ fr:['Administration des modérateurs','Rechercher un pseudonyme exact','Rechercher','Modérateurs actuels','Nommer modérateur','Révoquer le rôle','Modifier les autorisations','Publications','Commentaires','Signalements','Discipline','Vérifie l’identifiant du compte avec le membre avant de modifier ses droits.','Une nomination ne donne aucune autorisation de modération par défaut.','La révocation retire toutes les autorisations.','Modification enregistrée.','Aucun résultat.','Droits de fondateur et authentification renforcée requis.','Aucune modification confirmée. Actualise avant une nouvelle décision.','Fermer l’administration','Compte éligible','Modérateur','Compte non éligible à une nomination','La discipline nécessite le droit de traiter les signalements.'],
+ en:['Moderator administration','Search exact pseudonym','Search','Current moderators','Appoint moderator','Revoke role','Edit permissions','Posts','Comments','Reports','Discipline','Verify the account identifier with the member before changing permissions.','Appointment grants no moderation permissions by default.','Revocation removes all permissions.','Change recorded.','No results.','Founder rights and stronger authentication required.','No change confirmed. Refresh before a new decision.','Close administration','Eligible account','Moderator','Account not eligible for appointment','Discipline requires report permissions.'],
+ tr:['Moderatör yönetimi','Tam takma ad ara','Ara','Mevcut moderatörler','Moderatör ata','Rolü kaldır','Yetkileri düzenle','Gönderiler','Yorumlar','Bildirimler','Disiplin','Yetkileri değiştirmeden önce hesap kimliğini üyeyle doğrula.','Atama varsayılan olarak denetim yetkisi vermez.','Rol kaldırıldığında tüm yetkiler kaldırılır.','Değişiklik kaydedildi.','Sonuç yok.','Kurucu yetkisi ve güçlü kimlik doğrulama gerekli.','Değişiklik doğrulanmadı. Yeni karardan önce yenile.','Yönetimi kapat','Uygun hesap','Moderatör','Hesap atamaya uygun değil','Disiplin için bildirim yetkisi gerekir.'],
+ de:['Moderatorenverwaltung','Exaktes Pseudonym suchen','Suchen','Aktuelle Moderatoren','Moderator ernennen','Rolle entziehen','Berechtigungen ändern','Beiträge','Kommentare','Meldungen','Disziplin','Kontokennung vor einer Rechteänderung mit dem Mitglied abgleichen.','Eine Ernennung vergibt standardmäßig keine Moderationsrechte.','Ein Rollenentzug entfernt alle Berechtigungen.','Änderung gespeichert.','Keine Ergebnisse.','Gründerrechte und stärkere Authentifizierung erforderlich.','Keine Änderung bestätigt. Vor neuer Entscheidung aktualisieren.','Verwaltung schließen','Berechtigtes Konto','Moderator','Konto nicht für Ernennung berechtigt','Disziplin setzt Meldungsrechte voraus.'],
+ ar:['إدارة المشرفين','ابحث عن اسم مستعار مطابق','بحث','المشرفون الحاليون','تعيين مشرف','إلغاء الدور','تعديل الصلاحيات','المنشورات','التعليقات','البلاغات','الإجراءات التأديبية','تحقق من معرّف الحساب مع العضو قبل تغيير الصلاحيات.','التعيين لا يمنح صلاحيات إشراف افتراضياً.','إلغاء الدور يزيل جميع الصلاحيات.','تم تسجيل التغيير.','لا توجد نتائج.','يلزم دور المؤسس والمصادقة المعززة.','لم يتم تأكيد التغيير. حدّث القائمة قبل قرار جديد.','إغلاق الإدارة','حساب مؤهل','مشرف','الحساب غير مؤهل للتعيين','تتطلب الإجراءات التأديبية صلاحية البلاغات.']
+};
+const ROLE_SCOPES=['posts','comments','reports','discipline'];
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -77,7 +85,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const heading=make('h3'),status=make('p'),editor=make('div'),list=make('div'),refresh=make('button'),more=make('button');editor.id='deen-community-editor';
  status.setAttribute('role','status');refresh.type=more.type='button';refresh.className=more.className='outline';
  root.append(heading,refresh,status,editor,list,more);section.append(root);pilot.hidden=true;
- let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null,editNotice=null,modScopes=[],modQueue=null,modNotice=null,disciplineNotice=null,personal=null,appealNotice=null;
+ let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null,editNotice=null,modScopes=[],modQueue=null,modNotice=null,disciplineNotice=null,personal=null,appealNotice=null,adminPage=null,adminNotice=null,adminQuery='';
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const t=i=>(COPY[lang()]||COPY.fr)[i];
  const w=i=>(WRITE[lang()]||WRITE.fr)[i];
@@ -88,7 +96,8 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const r=i=>(REPORT_MOD[lang()]||REPORT_MOD.fr)[i];
  const g=i=>(DISC[lang()]||DISC.fr)[i];
  const h=i=>(APPEAL[lang()]||APPEAL.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;disciplineNotice=null;personal=null;appealNotice=null;render();}
+ const a=i=>(ADMIN[lang()]||ADMIN.fr)[i];
+ function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;disciplineNotice=null;personal=null;appealNotice=null;adminPage=null;adminNotice=null;adminQuery='';render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
   renderEditor();
@@ -158,6 +167,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const accept=button(w(2),()=>void acceptRules());accept.disabled=busy;rules.append(accept);editor.append(rules);return;
   }
   if(!canWrite)return;
+  if(adminNotice!==null){const p=make('p',a(adminNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(disciplineNotice!==null){const p=make('p',g(disciplineNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(modNotice!==null){const p=make('p',m(modNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(!draft){
@@ -167,10 +177,11 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post,myPosts,myComments,blocked);
    const checkMod=button(m(16),()=>void checkModeration());checkMod.disabled=busy;editor.append(checkMod);
    if(modScopes.some(x=>['posts','comments','reports'].includes(x)))renderModerationPanel();
+   if(adminPage&&modScopes.includes('reports')&&modScopes.includes('discipline'))renderAdmin();
    if(mine){const panel=make('div',undefined,'card');panel.append(make('h4',o(mine.kind==='post'?0:1)));if(!mine.items.length)panel.append(make('p',o(6)));for(const entry of mine.items){const item=make('div',undefined,'card'),body=make('p',entry.body),state=make('strong',o(8)+' : '+o(2+['pending','approved','rejected','removed'].indexOf(entry.status)));body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(state,body);if(entry.status!=='removed'){const edit=button(e(0),()=>openOwn(mine.kind,entry,false)),withdraw=button(e(1),()=>openOwn(mine.kind,entry,true));edit.disabled=withdraw.disabled=busy;item.append(edit,withdraw);}panel.append(item);}if(mine.next){const nextPage=button(t(6),()=>void showMine(mine.kind,mine.next));nextPage.disabled=busy;panel.append(nextPage);}const closeMine=button(o(7),()=>{mine=null;render();});closeMine.disabled=busy;panel.append(closeMine);editor.append(panel);}
    if(blockedRows!==null){const panel=make('div',undefined,'card');panel.append(make('h4',s(2)));if(!blockedRows.length)panel.append(make('p',s(13)));for(const entry of blockedRows){const row=make('p',entry.pseudonym||s(14));const unblock=button(s(3),()=>openSafety('unblock',null,entry.handle));unblock.disabled=busy;row.append(unblock);panel.append(row);}const close=button(s(21),()=>{blockedRows=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);}return;
   }
-  const d=draft;if(d.kind==='moderate'){renderModerationDecision(d);return;}if(d.kind==='reviewReport'){renderReportDecision(d);return;}if(d.kind==='founderAppeal'){renderAppealForm(d,true);return;}if(d.kind==='discipline'||d.kind==='sanctionDecision'){renderDiscipline(d);return;}if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
+  const d=draft;if(d.kind==='adminRole'){renderAdminDecision(d);return;}if(d.kind==='moderate'){renderModerationDecision(d);return;}if(d.kind==='reviewReport'){renderReportDecision(d);return;}if(d.kind==='founderAppeal'){renderAppealForm(d,true);return;}if(d.kind==='discipline'||d.kind==='sanctionDecision'){renderDiscipline(d);return;}if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
   if(d.withdraw){const form=make('div',undefined,'card');form.append(make('h4',e(1)),make('p',e(3)));const confirm=button(e(4),()=>void submitOwn(d));confirm.disabled=busy||d.uncertain===true;const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);return;}
   const form=make('div',undefined,'card');
   form.append(make('h4',d.own?e(0):w(d.kind==='post'?4:d.kind==='comment'?5:3)));if(d.own)form.append(make('p',e(2),'note'));
@@ -224,6 +235,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   if(modScopes.includes('reports')){const b=button(r(0),()=>void loadReports());b.disabled=busy;panel.append(b);}
   if(modScopes.includes('discipline')&&modScopes.includes('reports')){const b=button(g(8),()=>void loadSanctions());b.disabled=busy;panel.append(b);}
   if(modScopes.includes('discipline')&&modScopes.includes('reports')){const b=button(h(18),()=>void loadFounderAppeals());b.disabled=busy;panel.append(b);}
+  if(modScopes.includes('discipline')&&modScopes.includes('reports')){const b=button(a(0),()=>void loadAdmin(null));b.disabled=busy;panel.append(b);}
   if(modQueue?.kind==='appeal')renderFounderAppeals(panel);else if(modQueue?.kind==='sanction')renderSanctions(panel);else if(modQueue?.kind==='report')renderReports(panel);else if(modQueue){if(!modQueue.items.length)panel.append(make('p',m(3)));for(const entry of modQueue.items){
    const item=make('div',undefined,'card'),body=make('p',entry.body);body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
    item.append(make('strong',entry.pseudonym),make('p',m({priority:4,manual:5,standard:6}[entry.queue]),'note'),body);
@@ -232,7 +244,63 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    }
    if(entry.kind==='comment'&&entry.parentStatus!=='approved')item.append(make('p',m(15),'note'));panel.append(item);
   }}
-  const close=button(m(14),()=>{modScopes=[];modQueue=null;modNotice=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);
+  const close=button(m(14),()=>{modScopes=[];modQueue=null;modNotice=null;adminPage=null;adminNotice=null;adminQuery='';render();});close.disabled=busy;panel.append(close);editor.append(panel);
+ }
+ function renderAdmin(){
+  const panel=make('div',undefined,'card');panel.id='deen-founder-admin';panel.append(make('h4',a(0)),make('p',a(11),'note'));
+  const label=make('label',a(1)),input=make('input');input.id='deen-admin-search';label.htmlFor=input.id;input.value=adminQuery;input.maxLength=128;input.autocomplete='off';input.disabled=busy;input.oninput=()=>{adminQuery=input.value;};panel.append(label,input);
+  const search=button(a(2),()=>void loadAdmin(adminQuery)),current=button(a(3),()=>void loadAdmin(null));search.disabled=current.disabled=busy;panel.append(search,current);
+  if(!adminPage.items.length)panel.append(make('p',a(15)));
+  for(const entry of adminPage.items){
+   const item=make('div',undefined,'card'),id=make('p',entry.id,'note');id.dir='ltr';id.style.overflowWrap='anywhere';
+   item.append(make('strong',entry.pseudonym||s(14)),id,make('p',a(entry.moderator?20:entry.eligible?19:21)));
+   if(entry.moderator)item.append(make('p',entry.scopes.map(scope=>a(7+ROLE_SCOPES.indexOf(scope))).join(' · ')||'—'));
+   const actions=entry.moderator?[['revoke',5],...(entry.eligible?[['scopes',6]]:[])]:entry.eligible?[['appoint',4]]:[];
+   for(const [action,label] of actions){
+    const b=button(a(label),()=>{if(busy||draft)return;draft={kind:'adminRole',action,entry,scopes:[...entry.scopes],value:'',query:adminPage.query};adminNotice=null;notice=null;render();});b.disabled=busy;item.append(b);
+   }panel.append(item);
+  }
+  if(adminPage.next){const b=button(r(11),()=>void loadAdmin(adminPage.query,adminPage.next));b.disabled=busy;panel.append(b);}
+  const close=button(a(18),()=>{adminPage=null;adminNotice=null;adminQuery='';render();});close.disabled=busy;panel.append(close);editor.append(panel);
+ }
+ function renderAdminDecision(d){
+  const form=make('div',undefined,'card');form.append(make('h4',a({appoint:4,revoke:5,scopes:6}[d.action])),make('p',d.entry.pseudonym||s(14)),make('p',d.entry.id),make('p',a(11),'note'));
+  if(d.action==='appoint')form.append(make('p',a(12),'note'));
+  if(d.action==='revoke')form.append(make('p',a(13),'note'));
+  if(d.action==='scopes'){
+   for(const [i,scope] of ROLE_SCOPES.entries()){
+    const label=make('label'),check=make('input');check.type='checkbox';check.checked=d.scopes.includes(scope);check.disabled=busy||d.uncertain===true;
+    check.onchange=()=>{if(check.checked)d.scopes=[...new Set([...d.scopes,scope])];else d.scopes=d.scopes.filter(x=>x!==scope);};
+    label.append(check,doc.createTextNode(a(7+i)));form.append(label);
+   }form.append(make('p',a(22),'note'));
+  }
+  const label=make('label',m(9)),input=make('textarea');input.id='deen-admin-reason';label.htmlFor=input.id;input.value=d.value;input.maxLength=1000;input.disabled=busy||d.uncertain===true;input.oninput=()=>{d.value=input.value;};form.append(label,input);
+  const confirm=button(m(10),()=>void submitAdmin(d));confirm.disabled=busy||d.uncertain===true;
+  const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);
+ }
+ async function loadAdmin(query=null,cursor=null){
+  if(!canWrite||draft||busy||!modScopes.includes('reports')||!modScopes.includes('discipline'))return;
+  const checked=query===null?{ok:true,value:null}:validatePseudonym(query);
+  if(!checked.ok){notice=12;render();return;}
+  const c=begin();if(!c)return;adminPage=null;adminNotice=null;notice=null;
+  try{
+   const result=await api.moderatorDirectory({query:checked.value,cursor,signal:c.signal});if(!active(c))return;
+   if(!result.ok){adminNotice=16;message=null;return;}
+   adminQuery=checked.value||'';adminPage={...result.value,query:checked.value};message=null;
+  }finally{done(c);}
+ }
+ async function submitAdmin(d){
+  if(!canWrite||draft!==d||busy||d.uncertain||!modScopes.includes('reports')||!modScopes.includes('discipline'))return;
+  if(!d.value.trim()||[...d.value.trim()].length>500||(d.action==='scopes'&&d.scopes.includes('discipline')&&!d.scopes.includes('reports'))){notice=12;render();return;}
+  const c=begin();if(!c)return;const owner=sessionKey();let success=false;
+  try{
+   const result=await (d.action==='scopes'?api.setModeratorScopes({id:d.entry.id,scopes:d.scopes,reason:d.value,confirmed:true,signal:c.signal}):api.setModerator({id:d.entry.id,enabled:d.action==='appoint',reason:d.value,confirmed:true,signal:c.signal}));
+   if(!active(c))return;
+   adminPage=null;message=null;
+   if(!result.ok||result.value!==true){adminNotice=result.code==='access-denied'?16:17;d.uncertain=true;if(result.code==='access-denied')draft=null;return;}
+   draft=null;notice=null;success=true;
+  }finally{done(c);}
+  if(success&&sessionKey()===owner&&!section.hidden){await loadAdmin(d.query);if(sessionKey()===owner&&!section.hidden&&adminPage){adminNotice=14;render();}}
  }
  function renderReports(panel){
   if(!modQueue.items.length)panel.append(make('p',m(3)));
@@ -422,7 +490,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  }
  async function checkModeration(){
   if(!canWrite||draft)return;const c=begin();if(!c)return;
-  modScopes=[];modQueue=null;modNotice=null;
+  modScopes=[];modQueue=null;modNotice=null;adminPage=null;adminNotice=null;adminQuery='';
   try{
    const result=await api.moderatorScopes(c.signal);if(!active(c))return;
    if(!result.ok){modNotice=12;message=null;return;}
@@ -530,7 +598,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  async function load(append=false){
   if(busy||section.hidden||draft)return;
   if(!sessionKey()){clear();message=2;render();return;}
-  if(!append){rows=[];next=null;comments.clear();blockedRows=null;mine=null;personal=null;appealNotice=null;modScopes=[];modQueue=null;modNotice=null;canWrite=false;eligible=false;needsRules=false;draft=null;}
+  if(!append){rows=[];next=null;comments.clear();blockedRows=null;mine=null;personal=null;appealNotice=null;adminPage=null;adminNotice=null;adminQuery='';modScopes=[];modQueue=null;modNotice=null;canWrite=false;eligible=false;needsRules=false;draft=null;}
   const c=begin();if(!c)return;
   try{
    const cap=await api.capabilities(c.signal);if(!active(c))return;
