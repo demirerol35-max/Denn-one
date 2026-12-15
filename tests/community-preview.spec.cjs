@@ -792,3 +792,31 @@ test('discipline proposal requires both scopes and founder authorization remains
  expect(await page.evaluate(()=>window.disciplineFixture.calls.filter(([name])=>name==='decide_sanction').length)).toBe(1);
  await page.evaluate(()=>{window.disciplineFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(panel).toHaveCount(0);
 });
+
+test('restricted member retains private appeal access without loading the community feed',async({page})=>{
+ await page.route('**/community/personal-appeal-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/personal-appeal-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z';
+  const state=window.appealFixture={session:'one',submitted:false,calls:[]};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push(name);
+   if(name==='capabilities')return {data:{eligible:false,canWrite:false,rulesVersion:null}};
+   if(name==='my_sanction_status')return {data:{restricted:true,banned:true,suspendedUntil:null}};
+   if(name==='my_warnings')return {data:[]};
+   if(name==='my_sanction_decisions')return {data:[{proposal_id:id,kind:'permanent',reason:'Private reason',effective_until:null,created_at:at}]};
+   if(name==='my_appeals')return {data:state.submitted?[{appeal_id:id,proposal_id:id,explanation:'Please review',status:'pending',review_reason:null,restriction_lifted:false,created_at:at,reviewed_at:null}]:[]};
+   if(name==='submit_appeal'){state.submitted=true;return {data:id};}
+   throw Error('unexpected RPC '+name);
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor'),panel=editor.locator('#deen-personal-decisions');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await editor.getByRole('button',{name:'Mes avertissements et décisions'}).click();await expect(panel.getByText('Private reason')).toBeVisible();
+ await panel.getByRole('button',{name:'Contester cette décision'}).click();await editor.locator('#deen-appeal-reason').fill('Please review');
+ await editor.getByRole('button',{name:'Envoyer le recours'}).click();await expect(panel.getByText('Recours en attente')).toBeVisible();
+ await expect(panel.getByRole('button',{name:'Contester cette décision'})).toHaveCount(0);
+ expect(await page.evaluate(()=>window.appealFixture.calls.includes('list_feed_with_video'))).toBe(false);
+ await page.evaluate(()=>{window.appealFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(panel).toHaveCount(0);
+});

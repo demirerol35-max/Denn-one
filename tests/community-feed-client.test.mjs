@@ -153,3 +153,19 @@ test('a denied founder queue and a stale founder decision never imply sanction s
  assert.equal((await client.pendingSanctions()).code,'access-denied');
  assert.deepEqual(await client.decideSanction({id,outcome:'approved',reason:'Review',confirmed:true}),{ok:true,value:false});
 });
+
+test('personal appeals remain callable without feed eligibility; only confirmed exact decisions are sent',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:name==='my_sanction_status'?{restricted:true,banned:true,suspendedUntil:null}:name==='my_warnings'?[{warning_id:id,message:'Warning',created_at:at}]:name==='my_sanction_decisions'?[{proposal_id:id,kind:'permanent',reason:'Reason',effective_until:null,created_at:at}]:name==='my_appeals'?[{appeal_id:id,proposal_id:id,explanation:'Review',status:'pending',review_reason:null,restriction_lifted:false,created_at:at,reviewed_at:null}]:id};}});
+ assert.deepEqual((await client.mySanctionStatus()).value,{restricted:true,banned:true,suspendedUntil:null});
+ assert.equal((await client.myWarnings()).value[0].message,'Warning');
+ assert.equal((await client.mySanctionDecisions()).value[0].kind,'permanent');
+ assert.equal((await client.myAppeals()).value[0].status,'pending');
+ assert.equal((await client.submitAppeal({id,explanation:'Review'})).ok,false);
+ assert.equal((await client.submitAppeal({id,explanation:'  Review  ',confirmed:true})).value,id);
+ assert.deepEqual(calls.at(-1),['submit_appeal',{target:id,explanation:'Review'}]);
+});
+test('independent appeal queue preserves canReview and never treats false as success',async()=>{
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name)=>({data:name==='pending_appeals'?[{appeal_id:id,proposal_id:id,explanation:'Review',original_reason:'Reason',kind:'temporary',created_at:at,can_review:false}]:false})});
+ assert.equal((await client.pendingAppeals()).value[0].canReview,false);
+ assert.deepEqual(await client.reviewAppeal({id,outcome:'overturned',reason:'Review',confirmed:true}),{ok:true,value:false});
+});

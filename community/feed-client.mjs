@@ -114,6 +114,48 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    if(!uuid(id)||confirmed!==true||!['approved','rejected'].includes(outcome)||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
    return call('decide_sanction',{target:id,outcome,reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('sanction response');return data;},signal);
   },
+  mySanctionStatus:signal=>call('my_sanction_status',{},data=>{
+   if(!data||typeof data.restricted!=='boolean')throw Error('restriction');
+   if(data.banned===undefined&&data.suspendedUntil===undefined&&data.restricted===true)return {restricted:true,banned:null,suspendedUntil:null};
+   if(typeof data.banned!=='boolean'||(data.suspendedUntil!==null&&!date(data.suspendedUntil)))throw Error('restriction');
+   return {restricted:data.restricted,banned:data.banned,suspendedUntil:data.suspendedUntil};
+  },signal),
+  myWarnings:signal=>call('my_warnings',{page_size:30},data=>{
+   if(!Array.isArray(data)||data.length>30)throw Error('warnings');
+   const seen=new Set();return data.map(r=>{
+    if(!r||!uuid(r.warning_id)||seen.has(r.warning_id)||typeof r.message!=='string'||![...r.message.trim()].length||[...r.message].length>500||!date(r.created_at))throw Error('warning');
+    seen.add(r.warning_id);return {id:r.warning_id,message:r.message,createdAt:r.created_at};
+   });
+  },signal),
+  mySanctionDecisions:signal=>call('my_sanction_decisions',{page_size:30},data=>{
+   if(!Array.isArray(data)||data.length>30)throw Error('decisions');
+   const seen=new Set();return data.map(r=>{
+    if(!r||!uuid(r.proposal_id)||seen.has(r.proposal_id)||!['temporary','permanent'].includes(r.kind)||typeof r.reason!=='string'||![...r.reason.trim()].length||[...r.reason].length>1000||!date(r.created_at)||(r.kind==='temporary'?!date(r.effective_until):r.effective_until!==null))throw Error('decision');
+    seen.add(r.proposal_id);return {id:r.proposal_id,kind:r.kind,reason:r.reason,effectiveUntil:r.effective_until,createdAt:r.created_at};
+   });
+  },signal),
+  myAppeals:signal=>call('my_appeals',{page_size:30},data=>{
+   if(!Array.isArray(data)||data.length>30)throw Error('appeals');
+   const seen=new Set();return data.map(r=>{
+    if(!r||!uuid(r.appeal_id)||!uuid(r.proposal_id)||seen.has(r.proposal_id)||typeof r.explanation!=='string'||![...r.explanation.trim()].length||[...r.explanation].length>1500||!['pending','upheld','overturned'].includes(r.status)||typeof r.restriction_lifted!=='boolean'||!date(r.created_at)||(r.status==='pending'?(r.review_reason!==null||r.reviewed_at!==null||r.restriction_lifted):(typeof r.review_reason!=='string'||![...r.review_reason.trim()].length||[...r.review_reason].length>1000||!date(r.reviewed_at)))||(r.restriction_lifted&&r.status!=='overturned'))throw Error('appeal');
+    seen.add(r.proposal_id);return {id:r.appeal_id,proposalId:r.proposal_id,explanation:r.explanation,status:r.status,reviewReason:r.review_reason,lifted:r.restriction_lifted,createdAt:r.created_at,reviewedAt:r.reviewed_at};
+   });
+  },signal),
+  submitAppeal:({id,explanation,confirmed,signal}={})=>{
+   if(!uuid(id)||confirmed!==true||typeof explanation!=='string'||explanation.length>3000||![...explanation.trim()].length||[...explanation.trim()].length>1500)return Promise.resolve(fail('invalid-decision'));
+   return call('submit_appeal',{target:id,explanation:explanation.trim()},receipt,signal);
+  },
+  pendingAppeals:signal=>call('pending_appeals',{page_size:30},data=>{
+   if(!Array.isArray(data)||data.length>30)throw Error('appeals');
+   const seen=new Set();return data.map(r=>{
+    if(!r||!uuid(r.appeal_id)||seen.has(r.appeal_id)||!uuid(r.proposal_id)||typeof r.explanation!=='string'||![...r.explanation.trim()].length||[...r.explanation].length>1500||typeof r.original_reason!=='string'||![...r.original_reason.trim()].length||[...r.original_reason].length>1000||!['temporary','permanent'].includes(r.kind)||typeof r.can_review!=='boolean'||!date(r.created_at))throw Error('appeal queue');
+    seen.add(r.appeal_id);return {id:r.appeal_id,explanation:r.explanation,originalReason:r.original_reason,kind:r.kind,canReview:r.can_review,createdAt:r.created_at};
+   });
+  },signal),
+  reviewAppeal:({id,outcome,reason,confirmed,signal}={})=>{
+   if(!uuid(id)||confirmed!==true||!['upheld','overturned'].includes(outcome)||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
+   return call('review_appeal',{target:id,outcome,reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('appeal response');return data;},signal);
+  },
   moderatorScopes:signal=>call('my_moderator_scopes',{},data=>{
    if(!Array.isArray(data)||data.length>4||new Set(data).size!==data.length||data.some(x=>!['posts','comments','reports','discipline'].includes(x)))throw Error('scope');
    return data;
