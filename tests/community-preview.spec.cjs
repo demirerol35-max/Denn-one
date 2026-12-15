@@ -684,3 +684,37 @@ test('author can edit and withdraw through explicit revision-bound confirmation'
  await expect(editor.getByRole('button',{name:'Retirer du fil'})).toHaveCount(0);
  expect(await page.evaluate(()=>window.editFixture.revision)).toBe(3);
 });
+
+test('private moderation queue requires server scopes and explicit reasoned review',async({page})=>{
+ await page.route('**/community/moderation-live-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/moderation-live-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z';
+  const state=window.modFixture={session:'one',scopes:['posts'],reviewed:false,calls:[]};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:[]};
+   if(name==='my_moderator_scopes')return {data:state.scopes};
+   if(name==='pending_posts')return state.scopes.includes('posts')?{data:state.reviewed?[]:[{post_id:id,revision:2,category:'question',body:'Pending review',pseudonym:'Noor',queue:'priority',created_at:at}]}:{error:{code:'42501'}};
+   if(name==='review_post'&&state.scopes.includes('posts')&&args.expected_revision===2){state.reviewed=true;return {data:null};}
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();await editor.getByRole('button',{name:'Vérifier mes droits de modération'}).click();
+ const panel=editor.locator('#deen-community-moderation');
+ await expect(panel.getByRole('button',{name:'Commentaires à vérifier'})).toHaveCount(0);
+ await panel.getByRole('button',{name:'Publications à vérifier'}).click();await expect(panel.getByText('Pending review')).toBeVisible();
+ await panel.getByRole('button',{name:'Approuver'}).click();
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();await expect(editor.getByText('Texte invalide ou trop long.')).toBeVisible();
+ await editor.locator('#deen-moderation-reason').fill('Relecture humaine');
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();await expect(panel.getByText('Aucun contenu en attente.')).toBeVisible();
+ expect(await page.evaluate(()=>window.modFixture.calls.filter(([name])=>name==='review_post').length)).toBe(1);
+ await page.evaluate(()=>{window.modFixture.scopes=[];});
+ await panel.getByRole('button',{name:'Publications à vérifier'}).click();
+ await expect(editor.getByText('Accès de modération indisponible.')).toBeVisible();await expect(panel).toHaveCount(0);
+ await page.evaluate(()=>{window.modFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await expect(editor.getByText('Accès de modération indisponible.')).toHaveCount(0);
+});

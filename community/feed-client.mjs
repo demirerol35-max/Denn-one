@@ -75,6 +75,27 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    return checked.ok?call('edit_my_content',{kind,target:id,expected_revision:revision,new_body:checked.value.body,new_category:kind==='post'?checked.value.category:null},data=>{if(data!==revision+1)throw Error('revision');return {revision:data,status:'pending'};},signal):Promise.resolve(checked);
   },
   withdrawOwn:({kind,id,revision,confirmed,signal}={})=>targetKind(kind)&&uuid(id)&&integer(revision)&&revision>=1&&revision<2147483647&&confirmed===true?call('withdraw_my_content',{kind,target:id,expected_revision:revision},data=>{if(data!==revision+1)throw Error('revision');return {revision:data,status:'removed'};},signal):Promise.resolve(fail('invalid-target')),
+  moderatorScopes:signal=>call('my_moderator_scopes',{},data=>{
+   if(!Array.isArray(data)||data.length>4||new Set(data).size!==data.length||data.some(x=>!['posts','comments','reports','discipline'].includes(x)))throw Error('scope');
+   return data;
+  },signal),
+  moderationQueue:({kind,signal}={})=>{
+   if(!targetKind(kind))return Promise.resolve(fail('invalid-target'));
+   return call(kind==='post'?'pending_posts':'pending_comments',{page_size:30},data=>{
+    if(!Array.isArray(data)||data.length>30)throw Error('queue');
+    const seen=new Set();
+    return data.map(r=>{
+     const id=kind==='post'?r?.post_id:r?.comment_id;
+     if(!uuid(id)||seen.has(id)||!integer(r.revision)||r.revision<1||!date(r.created_at)||!validatePseudonym(r.pseudonym).ok||!['manual','priority','standard'].includes(r.queue))throw Error('queue row');
+     if(kind==='post'?!validatePostDraft({category:r.category,body:r.body}).ok:!validateCommentDraft({body:r.body}).ok||!['pending','approved','rejected','removed'].includes(r.parent_status))throw Error('queue body');
+     seen.add(id);return {id,kind,revision:r.revision,body:r.body,pseudonym:r.pseudonym,queue:r.queue,createdAt:r.created_at,parentStatus:kind==='comment'?r.parent_status:null};
+    });
+   },signal);
+  },
+  reviewContent:({kind,id,revision,outcome,reason,confirmed,signal}={})=>{
+   if(!targetKind(kind)||!uuid(id)||!integer(revision)||revision<1||revision>2147483647||!['approved','rejected'].includes(outcome)||confirmed!==true||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
+   return call(kind==='post'?'review_post':'review_comment',{target:id,expected_revision:revision,outcome,reason:reason.trim()},data=>{if(data!==null)throw Error('decision response');return true;},signal);
+  },
   myContent:({kind,cursor=null,signal}={})=>{
    const args=cursorArgs(cursor,20);
    if(!targetKind(kind)||!args)return Promise.resolve(fail('invalid-cursor'));

@@ -38,6 +38,13 @@ const EDIT={
  de:['Inhalt bearbeiten','Aus dem Feed zurückziehen','Der neue Text wird erneut geprüft.','Diesen Inhalt aus dem Feed zurückziehen? Gespeicherte Daten werden dadurch nicht endgültig gelöscht.','Rückzug bestätigen','Rückzug bestätigt.'],
  ar:['تعديل المحتوى','سحب من المنشورات','سيخضع النص الجديد للمراجعة مرة أخرى.','هل تريد سحب المحتوى؟ لا يؤدي ذلك إلى حذف البيانات المحفوظة نهائياً.','تأكيد السحب','تم تأكيد السحب.']
 };
+const MOD={
+ fr:['Modération privée','Publications à vérifier','Commentaires à vérifier','Aucun contenu en attente.','Prioritaire','Vérification manuelle','Standard','Approuver','Refuser','Motif de la décision','Confirmer la décision','Décision enregistrée.','Accès de modération indisponible.','Décision non confirmée. Actualise la file avant toute nouvelle décision.','Fermer la modération','Le commentaire ne peut être approuvé tant que sa publication ne l’est pas.','Vérifier mes droits de modération'],
+ en:['Private moderation','Posts to review','Comments to review','No pending content.','Priority','Manual review','Standard','Approve','Reject','Decision reason','Confirm decision','Decision recorded.','Moderation access unavailable.','Decision not confirmed. Refresh the queue before another decision.','Close moderation','A comment cannot be approved until its post is approved.','Check my moderation permissions'],
+ tr:['Özel moderasyon','İncelenecek gönderiler','İncelenecek yorumlar','Bekleyen içerik yok.','Öncelikli','Manuel inceleme','Standart','Onayla','Reddet','Karar gerekçesi','Kararı onayla','Karar kaydedildi.','Moderasyon erişimi yok.','Karar doğrulanmadı. Yeni karar vermeden önce listeyi yenile.','Moderasyonu kapat','Gönderi onaylanmadan yorum onaylanamaz.','Moderasyon yetkilerimi kontrol et'],
+ de:['Private Moderation','Beiträge prüfen','Kommentare prüfen','Keine ausstehenden Inhalte.','Priorität','Manuelle Prüfung','Standard','Genehmigen','Ablehnen','Begründung','Entscheidung bestätigen','Entscheidung gespeichert.','Moderationszugriff nicht verfügbar.','Entscheidung nicht bestätigt. Liste vor einer neuen Entscheidung aktualisieren.','Moderation schließen','Ein Kommentar kann erst nach Genehmigung des Beitrags genehmigt werden.','Meine Moderationsrechte prüfen'],
+ ar:['الإشراف الخاص','منشورات للمراجعة','تعليقات للمراجعة','لا يوجد محتوى قيد المراجعة.','أولوية','مراجعة يدوية','عادي','اعتماد','رفض','سبب القرار','تأكيد القرار','تم تسجيل القرار.','الوصول للإشراف غير متاح.','لم يتم تأكيد القرار. حدّث القائمة قبل اتخاذ قرار جديد.','إغلاق الإشراف','لا يمكن اعتماد التعليق قبل اعتماد المنشور.','التحقق من صلاحيات الإشراف']
+};
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -49,14 +56,15 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const heading=make('h3'),status=make('p'),editor=make('div'),list=make('div'),refresh=make('button'),more=make('button');editor.id='deen-community-editor';
  status.setAttribute('role','status');refresh.type=more.type='button';refresh.className=more.className='outline';
  root.append(heading,refresh,status,editor,list,more);section.append(root);pilot.hidden=true;
- let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null,editNotice=null;
+ let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null,editNotice=null,modScopes=[],modQueue=null,modNotice=null;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const t=i=>(COPY[lang()]||COPY.fr)[i];
  const w=i=>(WRITE[lang()]||WRITE.fr)[i];
  const s=i=>(SAFETY[lang()]||SAFETY.fr)[i];
  const o=i=>(OWN[lang()]||OWN.fr)[i];
  const e=i=>(EDIT[lang()]||EDIT.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;render();}
+ const m=i=>(MOD[lang()]||MOD.fr)[i];
+ function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
   renderEditor();
@@ -119,15 +127,18 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const accept=button(w(2),()=>void acceptRules());accept.disabled=busy;rules.append(accept);editor.append(rules);return;
   }
   if(!canWrite)return;
+  if(modNotice!==null){const p=make('p',m(modNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(!draft){
    const pseudonym=button(w(3),()=>openDraft('pseudonym')),post=button(w(4),()=>openDraft('post'));
    const blocked=button(s(2),()=>void showBlocked());blocked.disabled=busy;
    const myPosts=button(o(0),()=>void showMine('post')),myComments=button(o(1),()=>void showMine('comment'));myPosts.disabled=myComments.disabled=busy;
    pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post,myPosts,myComments,blocked);
+   const checkMod=button(m(16),()=>void checkModeration());checkMod.disabled=busy;editor.append(checkMod);
+   if(modScopes.includes('posts')||modScopes.includes('comments'))renderModerationPanel();
    if(mine){const panel=make('div',undefined,'card');panel.append(make('h4',o(mine.kind==='post'?0:1)));if(!mine.items.length)panel.append(make('p',o(6)));for(const entry of mine.items){const item=make('div',undefined,'card'),body=make('p',entry.body),state=make('strong',o(8)+' : '+o(2+['pending','approved','rejected','removed'].indexOf(entry.status)));body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(state,body);if(entry.status!=='removed'){const edit=button(e(0),()=>openOwn(mine.kind,entry,false)),withdraw=button(e(1),()=>openOwn(mine.kind,entry,true));edit.disabled=withdraw.disabled=busy;item.append(edit,withdraw);}panel.append(item);}if(mine.next){const nextPage=button(t(6),()=>void showMine(mine.kind,mine.next));nextPage.disabled=busy;panel.append(nextPage);}const closeMine=button(o(7),()=>{mine=null;render();});closeMine.disabled=busy;panel.append(closeMine);editor.append(panel);}
    if(blockedRows!==null){const panel=make('div',undefined,'card');panel.append(make('h4',s(2)));if(!blockedRows.length)panel.append(make('p',s(13)));for(const entry of blockedRows){const row=make('p',entry.pseudonym||s(14));const unblock=button(s(3),()=>openSafety('unblock',null,entry.handle));unblock.disabled=busy;row.append(unblock);panel.append(row);}const close=button(s(21),()=>{blockedRows=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);}return;
   }
-  const d=draft;if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
+  const d=draft;if(d.kind==='moderate'){renderModerationDecision(d);return;}if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
   if(d.withdraw){const form=make('div',undefined,'card');form.append(make('h4',e(1)),make('p',e(3)));const confirm=button(e(4),()=>void submitOwn(d));confirm.disabled=busy||d.uncertain===true;const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);return;}
   const form=make('div',undefined,'card');
   form.append(make('h4',d.own?e(0):w(d.kind==='post'?4:d.kind==='comment'?5:3)));if(d.own)form.append(make('p',e(2),'note'));
@@ -174,6 +185,55 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const send=button(s(d.kind==='block'?4:6),()=>void submitSafety(d));send.disabled=busy||d.uncertain===true;form.append(send);
   }
   const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(cancel);editor.append(form);
+ }
+ function renderModerationPanel(){
+  const panel=make('div',undefined,'card');panel.id='deen-community-moderation';panel.append(make('h4',m(0)));
+  for(const [kind,scope,label] of [['post','posts',1],['comment','comments',2]])if(modScopes.includes(scope)){const b=button(m(label),()=>void loadModeration(kind));b.disabled=busy;panel.append(b);}
+  if(modQueue){if(!modQueue.items.length)panel.append(make('p',m(3)));for(const entry of modQueue.items){
+   const item=make('div',undefined,'card'),body=make('p',entry.body);body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
+   item.append(make('strong',entry.pseudonym),make('p',m({priority:4,manual:5,standard:6}[entry.queue]),'note'),body);
+   for(const [outcome,label] of [['approved',7],['rejected',8]]){
+    const b=button(m(label),()=>{if(busy||draft)return;draft={kind:'moderate',entry,outcome,value:'',preview:null};modNotice=null;notice=null;render();});b.disabled=busy||(outcome==='approved'&&entry.kind==='comment'&&entry.parentStatus!=='approved');item.append(b);
+   }
+   if(entry.kind==='comment'&&entry.parentStatus!=='approved')item.append(make('p',m(15),'note'));panel.append(item);
+  }}
+  const close=button(m(14),()=>{modScopes=[];modQueue=null;modNotice=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);
+ }
+ function renderModerationDecision(d){
+  const form=make('div',undefined,'card');form.append(make('h4',m(d.outcome==='approved'?7:8)),make('p',d.entry.body));
+  const label=make('label',m(9)),input=make('textarea');input.id='deen-moderation-reason';label.htmlFor=input.id;input.value=d.value;input.maxLength=2000;input.disabled=busy||d.uncertain===true;input.oninput=()=>{d.value=input.value;};form.append(label,input);
+  const confirm=button(m(10),()=>void submitModeration(d));confirm.disabled=busy||d.uncertain===true;
+  const cancel=button(w(11),()=>{draft=null;modNotice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);
+ }
+ async function checkModeration(){
+  if(!canWrite||draft)return;const c=begin();if(!c)return;
+  modScopes=[];modQueue=null;modNotice=null;
+  try{
+   const result=await api.moderatorScopes(c.signal);if(!active(c))return;
+   if(!result.ok){modNotice=12;message=null;return;}
+   modScopes=result.value;message=null;if(!modScopes.includes('posts')&&!modScopes.includes('comments'))modNotice=12;
+  }finally{done(c);}
+ }
+ async function loadModeration(kind){
+  if(!canWrite||draft||!modScopes.includes(kind==='post'?'posts':'comments'))return;
+  const c=begin();if(!c)return;modQueue=null;
+  try{
+   const result=await api.moderationQueue({kind,signal:c.signal});if(!active(c))return;
+   if(!result.ok){modScopes=[];modNotice=12;message=null;return;}
+   modQueue={kind,items:result.value};modNotice=null;message=null;
+  }finally{done(c);}
+ }
+ async function submitModeration(d){
+  if(!canWrite||draft!==d||busy||d.uncertain||!modScopes.includes(d.entry.kind==='post'?'posts':'comments'))return;
+  if(!d.value.trim()||[...d.value.trim()].length>1000){notice=12;render();return;}
+  const c=begin();if(!c)return;const owner=sessionKey();let success=false;
+  try{
+   const result=await api.reviewContent({kind:d.entry.kind,id:d.entry.id,revision:d.entry.revision,outcome:d.outcome,reason:d.value,confirmed:true,signal:c.signal});if(!active(c))return;
+   modQueue=null;message=null;
+   if(!result.ok){modNotice=13;d.uncertain=true;if(result.code==='access-denied'){modScopes=[];draft=null;modNotice=12;}return;}
+   draft=null;notice=null;modNotice=11;success=true;
+  }finally{done(c);}
+  if(success&&sessionKey()===owner&&!section.hidden){await loadModeration(d.entry.kind);if(sessionKey()===owner&&!section.hidden&&modScopes.length){modNotice=11;render();}}
  }
  async function showMine(kind,cursor=null){
   if(!canWrite||draft)return;
@@ -255,7 +315,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  async function load(append=false){
   if(busy||section.hidden||draft)return;
   if(!sessionKey()){clear();message=2;render();return;}
-  if(!append){rows=[];next=null;comments.clear();blockedRows=null;mine=null;canWrite=false;eligible=false;needsRules=false;draft=null;}
+  if(!append){rows=[];next=null;comments.clear();blockedRows=null;mine=null;modScopes=[];modQueue=null;modNotice=null;canWrite=false;eligible=false;needsRules=false;draft=null;}
   const c=begin();if(!c)return;
   try{
    const cap=await api.capabilities(c.signal);if(!active(c))return;

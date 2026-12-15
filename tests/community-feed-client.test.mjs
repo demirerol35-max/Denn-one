@@ -108,3 +108,13 @@ test('author changes require confirmation and exact revision; never send author 
  assert.deepEqual(await client.withdrawOwn({kind:'comment',id,revision:2,confirmed:true}),{ok:true,value:{revision:3,status:'removed'}});
  assert.deepEqual(calls,[['edit_my_content',{kind:'post',target:id,expected_revision:1,new_body:'New',new_category:'question'}],['withdraw_my_content',{kind:'comment',target:id,expected_revision:2}]]);
 });
+
+test('moderation scope and revision-bound decisions are explicit and fail closed',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:name==='my_moderator_scopes'?['posts']:name==='pending_posts'?[{post_id:id,revision:2,category:'question',body:'Review',pseudonym:'Noor',queue:'priority',created_at:at}]:null};}});
+ assert.deepEqual((await client.moderatorScopes()).value,['posts']);
+ assert.deepEqual((await client.moderationQueue({kind:'post'})).value,[{id,kind:'post',revision:2,body:'Review',pseudonym:'Noor',queue:'priority',createdAt:at,parentStatus:null}]);
+ assert.equal((await client.reviewContent({kind:'post',id,revision:2,outcome:'approved',reason:'OK'})).ok,false);
+ assert.equal((await client.reviewContent({kind:'post',id,revision:2,outcome:'approved',reason:' ',confirmed:true})).ok,false);
+ assert.deepEqual(await client.reviewContent({kind:'post',id,revision:2,outcome:'approved',reason:' Reviewed ',confirmed:true}),{ok:true,value:true});
+ assert.deepEqual(calls,[['my_moderator_scopes',{}],['pending_posts',{page_size:30}],['review_post',{target:id,expected_revision:2,outcome:'approved',reason:'Reviewed'}]]);
+});
