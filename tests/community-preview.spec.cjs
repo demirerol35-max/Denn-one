@@ -332,3 +332,107 @@ test('short share link composer simulates consent, cancel, retry and canonical f
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:8778/'))).toBeTruthy();
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+
+test('official YouTube and TikTok frames mount only after consent and disappear on revocation',async({page})=>{
+ const requests=[],unexpected=[];
+ const app='https://noor.example';
+ const modules=new Set(['video-link.mjs','video-player.mjs','video-frame.mjs','video-mount-controller.mjs']);
+ const fs=require('node:fs/promises'),path=require('node:path');
+ const sources=new Map(await Promise.all([...modules].map(async name=>[name,await fs.readFile(path.join(process.cwd(),'community',name),'utf8')])));
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===app&&url.pathname==='/test'){
+   return route.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':"default-src 'none'; script-src 'self'; frame-src https://www.youtube-nocookie.com https://www.tiktok.com; base-uri 'none'; object-src 'none'"},body:'<!doctype html><title>Playback test only</title><div id="mount"></div><button id="load">Load</button>'});
+  }
+  if(url.origin===app&&url.pathname.startsWith('/community/')&&sources.has(url.pathname.split('/').pop())){
+   return route.fulfill({contentType:'text/javascript',body:sources.get(url.pathname.split('/').pop())});
+  }
+  if((url.origin==='https://www.youtube-nocookie.com'&&url.pathname==='/embed/AbCdEfGhI_1')||(url.origin==='https://www.tiktok.com'&&url.pathname==='/player/v1/123456789')){
+   requests.push(url.href);
+   return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Mock provider</title><p>Simulated provider frame</p>'});
+  }
+  if(url.origin===app&&url.pathname==='/favicon.ico')return route.fulfill({status:204,body:''});
+  unexpected.push(url.href);return route.abort();
+ });
+ await page.goto(app+'/test');
+ await page.evaluate(async()=>{
+  const {createVideoMountController}=await import('/community/video-mount-controller.mjs');
+  window.fixture={post:null,controller:null,calls:0};
+  window.fixture.controller=createVideoMountController({container:document.querySelector('#mount'),enabled:true,authorize:async()=>{window.fixture.calls++;return window.fixture.post;}});
+  document.querySelector('#load').addEventListener('click',()=>window.fixture.controller.open({online:true,consent:true,title:'Mock video'}));
+ });
+ for(const [provider,videoUrl,origin] of [
+  ['youtube','https://www.youtube.com/watch?v=AbCdEfGhI_1','https://www.youtube-nocookie.com'],
+  ['tiktok','https://www.tiktok.com/@demo/video/123456789','https://www.tiktok.com']
+ ]){
+  await page.evaluate(({provider,videoUrl})=>{
+   window.fixture.post={id:'fixture-'+provider,revision:1,status:'approved',videoReviewedRevision:1,visible:true,videoUrl};
+   window.fixture.controller.setPost({id:window.fixture.post.id,revision:1,provider});
+  },{provider,videoUrl});
+  const before=requests.length;
+  const denied=await page.evaluate(()=>window.fixture.controller.open({online:true,consent:false,title:'Mock video'}));
+  expect(denied.phase).toBe('consent-required');
+  expect(requests.length).toBe(before);
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await page.locator('#load').click();
+  const frame=page.locator('#mount iframe');
+  await expect(frame).toHaveCount(1);
+  await expect(frame).toHaveAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+  await expect(frame).toHaveAttribute('allow','encrypted-media; fullscreen');
+  expect(new URL(await frame.getAttribute('src')).origin).toBe(origin);
+  await expect(page.frameLocator('#mount iframe').getByText('Simulated provider frame')).toBeVisible();
+  expect(requests.length).toBe(before+1);
+  await page.evaluate(()=>{window.fixture.post={...window.fixture.post,visible:false};return window.fixture.controller.revalidate();});
+  await expect(frame).toHaveCount(0);
+ }
+ expect(unexpected).toEqual([]);
+});
+
+test('isolated Meta documents load only fixed official script URLs under intercepted browser requests',async({page})=>{
+ const {createMetaEmbedDocument}=await import('../community/server/meta-embed-document.mjs');
+ const {videoConsentKey}=await import('../community/video-player.mjs');
+ const app='https://noor.example',embed='https://isolated.example.net';
+ const docs=new Map(),scripts=[],unexpected=[];
+ for(const [provider,videoUrl] of [
+  ['facebook','https://www.facebook.com/reel/123456789'],
+  ['instagram','https://www.instagram.com/reel/AbCd_12-3/']
+ ]){
+  const post={id:'fixture-'+provider,revision:1,status:'approved',videoReviewedRevision:1,visible:true,videoUrl};
+  const doc=createMetaEmbedDocument(post,{enabled:true,online:true,consentKey:videoConsentKey(post),appOrigin:app,embedOrigin:embed,availability:{state:'embed-available',provider,sourceUrl:videoUrl,html:'<script src="https://evil.example/evil.js"></script>'}});
+  expect(doc).not.toBeNull();docs.set('/'+provider,doc);
+ }
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===app&&url.pathname==='/test')return route.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':"default-src 'none'; frame-src https://isolated.example.net; base-uri 'none'"},body:'<!doctype html><title>Meta test only</title><div id="mount"></div>'});
+  if(url.origin===embed&&docs.has(url.pathname)){
+   const doc=docs.get(url.pathname);return route.fulfill({headers:doc.headers,body:doc.body});
+  }
+  if((url.origin==='https://connect.facebook.net'&&url.pathname==='/fr_FR/sdk.js')||(url.origin==='https://www.instagram.com'&&url.pathname==='/embed.js')){
+   scripts.push(url.origin+url.pathname);
+   return route.fulfill({contentType:'text/javascript',body:'document.body.setAttribute("data-mock-script","loaded");'});
+  }
+  if(url.origin===app&&url.pathname==='/favicon.ico')return route.fulfill({status:204,body:''});
+  unexpected.push(url.href);return route.abort();
+ });
+ await page.goto(app+'/test');
+ expect(scripts).toEqual([]);
+ for(const [provider,selector] of [['facebook','.fb-video'],['instagram','.instagram-media']]){
+  await page.evaluate(({provider,embed})=>{
+   const frame=document.createElement('iframe');
+   frame.setAttribute('sandbox','allow-scripts allow-presentation');
+   frame.src=embed+'/'+provider;
+   document.querySelector('#mount').replaceChildren(frame);
+  },{provider,embed});
+  const frame=page.frameLocator('#mount iframe');
+  await expect(frame.locator(selector)).toHaveCount(1);
+  await expect(frame.locator('body')).toHaveAttribute('data-mock-script','loaded');
+  const opaque=await page.evaluate(()=>{
+   try{return document.querySelector('#mount iframe').contentWindow.document.body===null;}catch{return true;}
+  });
+  expect(opaque).toBe(true);
+  await page.evaluate(()=>document.querySelector('#mount').replaceChildren());
+ }
+ expect(scripts).toEqual(['https://connect.facebook.net/fr_FR/sdk.js','https://www.instagram.com/embed.js']);
+ expect(unexpected).toEqual([]);
+});
