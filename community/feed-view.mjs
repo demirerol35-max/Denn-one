@@ -1,5 +1,5 @@
 import {COMMUNITY_PILOT_ENABLED,createCommunityFeedClient} from './feed-client.mjs';
-import {COMMUNITY_RULES_VERSION} from './contract.mjs';
+import {COMMUNITY_RULES_VERSION,COMMUNITY_LIMITS,validatePostDraft,validateCommentDraft,validatePseudonym} from './contract.mjs';
 // No request, DOM change or preview data in ordinary builds.
 const COPY={
  fr:['Actualiser le fil','Publications des membres','Connecte-toi au compte pour accéder au pilote.','Accès réservé aux membres autorisés ayant accepté les règles.','Aucune publication approuvée.','Impossible de charger le fil. Réessaie.','Voir plus','J’aime','Commentaires','Aucun commentaire approuvé.','Vidéo externe : lecture non encore activée.','Rappels','Questions','Entraide','Demandes de duas','Chargement…'],
@@ -9,6 +9,14 @@ const COPY={
  ar:['تحديث المنشورات','منشورات الأعضاء','سجّل الدخول للوصول إلى النسخة التجريبية.','الوصول للأعضاء المصرح لهم الذين قبلوا القواعد فقط.','لا توجد منشورات معتمدة.','تعذر تحميل المنشورات. حاول مجدداً.','المزيد','إعجاب','التعليقات','لا توجد تعليقات معتمدة.','فيديو خارجي: التشغيل غير مفعّل بعد.','تذكير','أسئلة','تعاون','طلبات الدعاء','جارٍ التحميل…']
 };
 const categories=['reminder','question','mutual-aid','dua-request'];
+// Pilot rules are versioned; legal and editorial approval remains a release gate.
+const WRITE={
+ fr:['Règles du pilote','Respecter les membres et les sources. Aucun harcèlement, publicité, lien non autorisé ni donnée privée. Les publications et commentaires sont soumis à modération.','J’accepte les règles','Choisir un pseudonyme','Écrire une publication','Écrire un commentaire','Catégorie','Texte','Aperçu avant envoi','Confirmer et envoyer','Modifier','Annuler','Texte invalide ou trop long.','Envoi confirmé : en attente de modération.','Pseudonyme enregistré.','Règles acceptées.','Envoi non confirmé. Vérifie son état avant de renvoyer.','Pseudonyme public','Accès refusé ou limite atteinte.'],
+ en:['Pilot rules','Respect members and sources. No harassment, advertising, unauthorized links or private data. Posts and comments are moderated.','I accept the rules','Choose a pseudonym','Write a post','Write a comment','Category','Text','Preview before sending','Confirm and send','Edit','Cancel','Invalid or excessively long text.','Submission confirmed: pending moderation.','Pseudonym saved.','Rules accepted.','Submission not confirmed. Check its status before sending again.','Public pseudonym','Access denied or limit reached.'],
+ tr:['Pilot kuralları','Üyelere ve kaynaklara saygı gösterin. Taciz, reklam, izinsiz bağlantı ve özel veri paylaşımı yasaktır. Gönderi ve yorumlar denetlenir.','Kuralları kabul ediyorum','Takma ad seç','Gönderi yaz','Yorum yaz','Kategori','Metin','Göndermeden önce önizle','Onayla ve gönder','Düzenle','İptal','Geçersiz veya çok uzun metin.','Gönderim onaylandı: denetim bekleniyor.','Takma ad kaydedildi.','Kurallar kabul edildi.','Gönderim doğrulanmadı. Yeniden göndermeden önce durumunu kontrol et.','Herkese açık takma ad','Erişim reddedildi veya sınır aşıldı.'],
+ de:['Pilotregeln','Respektiere Mitglieder und Quellen. Keine Belästigung, Werbung, unerlaubten Links oder privaten Daten. Beiträge und Kommentare werden moderiert.','Ich akzeptiere die Regeln','Pseudonym wählen','Beitrag schreiben','Kommentar schreiben','Kategorie','Text','Vorschau vor dem Senden','Bestätigen und senden','Bearbeiten','Abbrechen','Ungültiger oder zu langer Text.','Übermittlung bestätigt: Moderation ausstehend.','Pseudonym gespeichert.','Regeln akzeptiert.','Übermittlung nicht bestätigt. Prüfe den Status vor erneutem Senden.','Öffentliches Pseudonym','Zugriff verweigert oder Limit erreicht.'],
+ ar:['قواعد النسخة التجريبية','احترم الأعضاء والمصادر. يُمنع التحرش والإعلانات والروابط غير المصرح بها والبيانات الخاصة. تخضع المنشورات والتعليقات للمراجعة.','أوافق على القواعد','اختر اسماً مستعاراً','اكتب منشوراً','اكتب تعليقاً','الفئة','النص','معاينة قبل الإرسال','تأكيد وإرسال','تعديل','إلغاء','النص غير صالح أو طويل جداً.','تم تأكيد الإرسال: بانتظار المراجعة.','تم حفظ الاسم المستعار.','تم قبول القواعد.','لم يتم تأكيد الإرسال. تحقق من حالته قبل إعادة الإرسال.','الاسم المستعار العلني','رُفض الوصول أو تم تجاوز الحد.']
+};
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -17,16 +25,18 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const api=createCommunityFeedClient({enabled:true,rpc,sessionKey,online:()=>win.navigator.onLine!==false});
  const make=(tag,value,cls)=>{const n=doc.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;};
  const root=make('div',undefined,'card');root.id='deen-community-feed';
- const heading=make('h3'),status=make('p'),list=make('div'),refresh=make('button'),more=make('button');
+ const heading=make('h3'),status=make('p'),editor=make('div'),list=make('div'),refresh=make('button'),more=make('button');editor.id='deen-community-editor';
  status.setAttribute('role','status');refresh.type=more.type='button';refresh.className=more.className='outline';
- root.append(heading,refresh,status,list,more);section.append(root);pilot.hidden=true;
- let rows=[],next=null,controller=null,canWrite=false,busy=false,message=null,comments=new Map();
+ root.append(heading,refresh,status,editor,list,more);section.append(root);pilot.hidden=true;
+ let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const t=i=>(COPY[lang()]||COPY.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;busy=false;comments.clear();message=null;render();}
+ const w=i=>(WRITE[lang()]||WRITE.fr)[i];
+ function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
-  heading.textContent=t(1);refresh.textContent=t(0);refresh.disabled=busy;status.textContent=message===null?'':t(message);more.textContent=t(6);more.hidden=!next;more.disabled=busy;
+  renderEditor();
+  heading.textContent=t(1);refresh.textContent=t(0);refresh.disabled=busy||!!draft;status.textContent=message===null?'':t(message);more.textContent=t(6);more.hidden=!next;more.disabled=busy||!!draft;
   list.replaceChildren();
   for(const post of rows){
    const card=make('article',undefined,'card');const title=make('strong',post.pseudonym);
@@ -35,48 +45,117 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    card.append(title,meta,body);
    if(post.videoProvider)card.append(make('p',t(10),'note'));
    const like=button(t(7)+' · '+post.likeCount,()=>void likePost(post));
-   like.disabled=busy||!canWrite;like.setAttribute('aria-pressed',String(post.liked));
+   like.disabled=busy||!canWrite||!!draft;like.setAttribute('aria-pressed',String(post.liked));
    const comment=button(t(8)+' · '+post.commentCount,()=>void showComments(post.id));
-   comment.disabled=busy;card.append(like,comment);
+   comment.disabled=busy||!!draft;card.append(like,comment);
+   if(canWrite){const write=button(w(5),()=>openDraft('comment',post.id));write.disabled=busy||!!draft;card.append(write);}
    const page=comments.get(post.id);
    if(page){
     if(!page.items.length)card.append(make('p',t(9),'note'));
     for(const entry of page.items){const p=make('p',entry.pseudonym+' : '+entry.body);p.dir='auto';p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';card.append(p);}
-    if(page.next){const b=button(t(6),()=>void showComments(post.id,page.next));b.disabled=busy;card.append(b);}
+    if(page.next){const b=button(t(6),()=>void showComments(post.id,page.next));b.disabled=busy||!!draft;card.append(b);}
    }
    list.append(card);
   }
+ }
+ function openDraft(kind,target=null){
+  if(!canWrite||busy||draft)return;
+  draft={kind,target,category:'reminder',value:'',preview:null};notice=null;render();
+  editor.querySelector('input,textarea')?.focus();
+ }
+ function checkedDraft(d){
+  return d.kind==='pseudonym'?validatePseudonym(d.value):d.kind==='post'?validatePostDraft({category:d.category,body:d.value}):validateCommentDraft({body:d.value});
+ }
+ function renderEditor(){
+  editor.replaceChildren();
+  if(notice!==null){const p=make('p',w(notice),'note');p.setAttribute('role','status');editor.append(p);}
+  if(needsRules&&eligible){
+   const rules=make('div',undefined,'card');
+   rules.append(make('h4',w(0)+' · '+COMMUNITY_RULES_VERSION),make('p',w(1)));
+   const accept=button(w(2),()=>void acceptRules());accept.disabled=busy;rules.append(accept);editor.append(rules);return;
+  }
+  if(!canWrite)return;
+  if(!draft){
+   const pseudonym=button(w(3),()=>openDraft('pseudonym')),post=button(w(4),()=>openDraft('post'));
+   pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post);return;
+  }
+  const d=draft,form=make('div',undefined,'card');
+  form.append(make('h4',w(d.kind==='post'?4:d.kind==='comment'?5:3)));
+  if(d.preview===null){
+   if(d.kind==='post'){
+    const label=make('label',w(6)),select=make('select');select.id='deen-community-category';
+    label.htmlFor=select.id;
+    for(const category of categories){const option=make('option',t(11+categories.indexOf(category)));option.value=category;select.append(option);}
+    select.value=d.category;select.disabled=busy;select.onchange=()=>{d.category=select.value;};form.append(label,select);
+   }
+   const label=make('label',w(d.kind==='pseudonym'?17:7)),input=make(d.kind==='pseudonym'?'input':'textarea');
+   input.id='deen-community-draft';label.htmlFor=input.id;input.value=d.value;input.dir='auto';input.autocomplete='off';input.disabled=busy;
+   input.maxLength=COMMUNITY_LIMITS[d.kind]*2;
+   input.oninput=()=>{d.value=input.value;};form.append(label,input);
+   const preview=button(w(8),()=>{
+    const result=checkedDraft(d);if(!result.ok){notice=12;render();return;}
+    d.preview=result.value;notice=null;render();
+   });preview.disabled=busy;form.append(preview);
+  }else{
+   if(d.kind==='post')form.append(make('p',t(11+categories.indexOf(d.preview.category))));
+   const text=make('p',d.kind==='pseudonym'?d.preview:d.preview.body);text.id='deen-community-draft-preview';text.dir='auto';text.style.whiteSpace='pre-wrap';text.style.overflowWrap='anywhere';form.append(text);
+   const send=button(w(9),()=>void submitDraft(d));send.disabled=busy||d.uncertain===true;form.append(send);
+   const edit=button(w(10),()=>{d.preview=null;d.uncertain=false;notice=null;render();});edit.disabled=busy||d.uncertain===true;form.append(edit);
+  }
+  const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(cancel);editor.append(form);
+ }
+ async function acceptRules(){
+  if(!eligible||!needsRules||busy)return;
+  const c=begin();if(!c)return;
+  try{
+   const result=await api.acceptRules({version:COMMUNITY_RULES_VERSION,confirmed:true,signal:c.signal});if(!active(c))return;
+   if(!result.ok){notice=result.code==='access-denied'||result.code==='rate-limited'?18:16;message=null;return;}
+   needsRules=false;notice=15;
+  }finally{done(c);}
+  if(!section.hidden&&sessionKey())await load(false);
+ }
+ async function submitDraft(d){
+  if(!canWrite||draft!==d||!d.preview||d.uncertain||busy)return;
+  const c=begin();if(!c)return;
+  try{
+   const result=await (d.kind==='post'?api.createPost({draft:d.preview,signal:c.signal}):d.kind==='comment'?api.createComment({id:d.target,draft:d.preview,signal:c.signal}):api.setPseudonym({value:d.preview,signal:c.signal}));
+   if(!active(c))return;
+   if(result.ok){draft=null;notice=d.kind==='pseudonym'?14:13;message=null;return;}
+   if(result.code==='access-denied'||result.code==='rate-limited'){notice=18;message=null;canWrite=false;draft=null;rows=[];next=null;comments.clear();}
+   else {notice=16;d.uncertain=true;message=null;}
+  }finally{done(c);}
  }
  function begin(){if(busy||section.hidden||!sessionKey())return null;busy=true;message=15;controller=new AbortController();render();return controller;}
  const active=c=>controller===c&&!c.signal.aborted&&!section.hidden;
  function done(c){if(active(c)){controller=null;busy=false;render();}}
  async function load(append=false){
-  if(busy||section.hidden)return;
+  if(busy||section.hidden||draft)return;
   if(!sessionKey()){clear();message=2;render();return;}
-  if(!append){rows=[];next=null;comments.clear();canWrite=false;}
+  if(!append){rows=[];next=null;comments.clear();canWrite=false;eligible=false;needsRules=false;draft=null;}
   const c=begin();if(!c)return;
   try{
    const cap=await api.capabilities(c.signal);if(!active(c))return;
    if(!cap.ok){rows=[];next=null;comments.clear();canWrite=false;message=cap.code==='sign-in'?2:cap.code==='access-denied'?3:5;return;}
-   if(!cap.value.eligible||cap.value.rulesVersion!==COMMUNITY_RULES_VERSION){rows=[];next=null;comments.clear();message=3;return;}
+   eligible=cap.value.eligible;needsRules=eligible&&cap.value.rulesVersion!==COMMUNITY_RULES_VERSION;
+   if(!eligible||needsRules){rows=[];next=null;comments.clear();canWrite=false;message=3;return;}
    canWrite=cap.value.canWrite;
    const page=await api.feed({cursor:append?next:null,signal:c.signal});if(!active(c))return;
-   if(!page.ok){rows=[];next=null;comments.clear();message=page.code==='access-denied'?3:5;return;}
+   if(!page.ok){rows=[];next=null;comments.clear();canWrite=false;draft=null;message=page.code==='access-denied'?3:5;return;}
    const prior=new Set(rows.map(r=>r.id));rows.push(...page.value.items.filter(r=>!prior.has(r.id)));next=page.value.next;message=rows.length?null:4;
   }finally{done(c);}
  }
  async function likePost(post){
-  if(!canWrite)return;const c=begin();if(!c)return;
+  if(!canWrite||draft)return;const c=begin();if(!c)return;
   try{const result=await api.setLike({id:post.id,desired:!post.liked,signal:c.signal});if(!active(c))return;
    // Refresh authoritative counts after an idempotent reaction; never guess them.
-   if(!result.ok){rows=[];next=null;comments.clear();message=result.code==='access-denied'?3:5;return;}
+   if(!result.ok){rows=[];next=null;comments.clear();canWrite=false;draft=null;message=result.code==='access-denied'?3:5;return;}
   }finally{done(c);}
   if(!section.hidden&&sessionKey())await load(false);
  }
  async function showComments(id,cursor=null){
-  const c=begin();if(!c)return;
+  if(draft)return;const c=begin();if(!c)return;
   try{const page=await api.comments({id,cursor,signal:c.signal});if(!active(c))return;
-   if(!page.ok){rows=[];next=null;comments.clear();message=page.code==='access-denied'?3:5;return;}
+   if(!page.ok){rows=[];next=null;comments.clear();canWrite=false;draft=null;message=page.code==='access-denied'?3:5;return;}
    const prior=cursor?comments.get(id)?.items||[]:[];const seen=new Set(prior.map(x=>x.id));
    comments.set(id,{items:[...prior,...page.value.items.filter(x=>!seen.has(x.id))],next:page.value.next});message=null;
   }finally{done(c);}

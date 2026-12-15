@@ -527,3 +527,60 @@ test('closed pilot feed renders only authorized RPC data and erases it on sessio
  await expect(root.getByRole('status')).toContainText('Connecte-toi');
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test('closed pilot composer requires explicit rules acceptance, preview and server receipt',async({page})=>{
+ await page.route('**/community/composer-test-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/composer-test-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const state=window.writeFixture={accepted:false,calls:[],lose:false,session:'one'};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:state.accepted,rulesVersion:state.accepted?'pilot-1':null}};
+   if(name==='accept_rules'){state.accepted=true;return {data:null};}
+   if(name==='set_pseudonym')return {data:null};
+   if(name==='list_feed_with_video')return {data:[{post_id:id,category:'reminder',body:'Rappel approuvé',pseudonym:'Noor',created_at:'2026-12-15T12:00:00Z',like_count:0,comment_count:0,liked:false,revision:1,video_provider:null}]};
+   if(name==='create_post'||name==='create_comment'){if(state.lose)throw Error('response lost');return {data:id};}
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await expect(editor.getByRole('heading')).toContainText('pilot-1');
+ await expect(editor.getByRole('button',{name:'Écrire une publication'})).toHaveCount(0);
+ await editor.getByRole('button',{name:'J’accepte les règles'}).click();
+ await expect(editor.getByRole('button',{name:'Choisir un pseudonyme'})).toBeEnabled();
+ await editor.getByRole('button',{name:'Choisir un pseudonyme'}).click();
+ await editor.locator('#deen-community-draft').fill('  Noor  ');
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ await expect(editor.locator('#deen-community-draft-preview')).toHaveText('Noor');
+ await editor.getByRole('button',{name:'Confirmer et envoyer'}).click();
+ await expect(editor.getByRole('status')).toContainText('Pseudonyme enregistré');
+ await editor.getByRole('button',{name:'Écrire une publication'}).click();
+ await editor.locator('#deen-community-draft').fill('https://example.test');
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ await expect(editor.getByRole('status')).toContainText('Texte invalide');
+ await editor.locator('#deen-community-draft').fill('<b>Salam</b>');
+ await editor.locator('select').selectOption('question');
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ await expect(editor.locator('#deen-community-draft-preview')).toHaveText('<b>Salam</b>');
+ expect(await page.evaluate(()=>window.writeFixture.calls.filter(([name])=>name==='create_post').length)).toBe(0);
+ await editor.getByRole('button',{name:'Confirmer et envoyer'}).click();
+ await expect(editor.getByRole('status')).toContainText('en attente de modération');
+ await expect(root.locator('article')).toHaveCount(1);
+ await expect(root.locator('article')).not.toContainText('<b>Salam</b>');
+ await root.getByRole('button',{name:'Écrire un commentaire'}).click();
+ await editor.locator('#deen-community-draft').fill('Merci');
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ await page.evaluate(()=>{window.writeFixture.lose=true;});
+ await editor.getByRole('button',{name:'Confirmer et envoyer'}).click();
+ await expect(editor.getByRole('status')).toContainText('Envoi non confirmé');
+ await expect(editor.getByRole('button',{name:'Confirmer et envoyer'})).toBeDisabled();
+ await expect(editor.getByRole('button',{name:'Modifier'})).toBeDisabled();
+ expect(await page.evaluate(()=>window.writeFixture.calls.filter(([name])=>name==='create_comment').length)).toBe(1);
+ await page.evaluate(()=>{window.writeFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await expect(editor.locator('#deen-community-draft-preview')).toHaveCount(0);
+ await expect(root.locator('article')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
