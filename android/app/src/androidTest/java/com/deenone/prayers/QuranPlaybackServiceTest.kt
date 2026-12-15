@@ -45,7 +45,7 @@ class QuranPlaybackServiceTest {
             if (remaining <= 0) break
             SystemClock.sleep(minOf(100L, remaining))
         }
-        fail(message + ": " + snapshot())
+        fail(message + ": " + snapshot() + "\nMedia diagnostics:\n" + QuranPlaybackService.mediaDiagnostics())
     }
     private fun snapshot(): JSONObject { var value = JSONObject(); main { value = JSONObject(QuranPlaybackService.snapshot(context).toString()) }; return value }
     private fun command(type: String, payload: JSONObject = JSONObject()) = main {
@@ -66,6 +66,8 @@ class QuranPlaybackServiceTest {
         }
         instrumentation.waitForIdleSync()
         context.getSharedPreferences(QuranPlaybackService.PREFS, 0).edit().clear().commit()
+        assertFalse("Cleared queue must not be restored from a stale process snapshot", snapshot().has("surah"))
+        QuranPlaybackService.clearMediaDiagnostics()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         // Generated PCM fixture decoded by ExoPlayer; only test files use synthetic audio.
         val samples = 8000 * (if (repeatCount > 1) 4 else 6)

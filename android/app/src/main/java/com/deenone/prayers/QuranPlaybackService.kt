@@ -87,7 +87,7 @@ class QuranPlaybackService : MediaSessionService() {
             override fun pause() { trace("transport pause"); pausePlayback("paused") }
             override fun setPlayWhenReady(playWhenReady: Boolean) { if (playWhenReady) resumePlayback() else pausePlayback("paused") }
             override fun seekTo(positionMs: Long) { seek(positionMs) }
-            override fun stop() { stopPlayback() }
+            override fun stop() { trace("transport stop"); stopPlayback() }
             override fun seekToNext() { skip(1) }
             override fun seekToNextMediaItem() { skip(1) }
             override fun seekToPrevious() { skip(-1) }
@@ -136,7 +136,7 @@ class QuranPlaybackService : MediaSessionService() {
                 }
                 override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle): ListenableFuture<SessionResult> {
                     if (customCommand.customAction != stopCommand.customAction) return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
-                    stopPlayback()
+                    trace("custom stop"); stopPlayback()
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
             }).setCustomLayout(listOf(CommandButton.Builder().setDisplayName(getString(R.string.quran_media_stop))
@@ -186,7 +186,9 @@ class QuranPlaybackService : MediaSessionService() {
         if (intent?.action == ACTION) {
             runCatching {
                 val request = JSONObject(intent.getStringExtra("request") ?: "{}")
-                when (request.getString("type")) {
+                val type = request.getString("type")
+                trace("app command=$type")
+                when (type) {
                     "load" -> load(request.getJSONObject("payload"), true)
                     "play" -> resumePlayback()
                     "pause" -> pausePlayback("paused")
@@ -335,10 +337,19 @@ class QuranPlaybackService : MediaSessionService() {
         var state = JSONObject(); private set
         var listener: ((JSONObject) -> Unit)? = null
         fun snapshot(context: android.content.Context): JSONObject {
-            if (state.has("surah")) return state
+            // A destroyed service may leave a process-local snapshot. Do not
+            // restore a queue after its persisted record has been erased.
+            if (instance != null && state.has("surah")) return state
             return runCatching {
                 val prefs = context.getSharedPreferences(PREFS, MODE_PRIVATE)
                 val queue = QuranMediaPolicy.validate(JSONObject(prefs.getString("queue", null) ?: return JSONObject()))
+                // Preserve the last stopped/paused state only for the saved queue.
+                if (state.has("surah") && state.optInt("surah") == queue.getInt("surah") &&
+                    state.optString("reciter") == queue.getString("reciter") &&
+                    state.optInt("index") == prefs.getInt("index", 0) &&
+                    state.optLong("position") == prefs.getLong("position", 0)) {
+                    return JSONObject(state.toString()).put("playing", false)
+                }
                 JSONObject().put("surah", queue.getInt("surah")).put("title", queue.getString("title"))
                     .put("reciter", queue.getString("reciter")).put("index", prefs.getInt("index", 0))
                     .put("position", prefs.getLong("position", 0)).put("total", queue.getJSONArray("tracks").length())
