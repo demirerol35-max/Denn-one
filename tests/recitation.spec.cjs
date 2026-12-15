@@ -507,3 +507,24 @@ test('surprise review exam prepares a bounded masked test without starting the m
  const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
  expect(last).toMatchObject({mode:'exam',from:2,to:2,recognized:1,total:2,score:50});
 });
+
+test('review panel separates autonomous exam results from memorization training',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,position(1,1));
+ await emit(page,{...issue('review-word','omitted_word'),location:ref(2,1)});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');
+ await panel.locator('summary').click();
+ const summary=panel.locator('#deen-exam-progress');
+ await expect(summary).toContainText('Aucun examen autonome évalué');
+ await panel.getByRole('button',{name:'Examen surprise — versets à revoir'}).click();
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(summary).toContainText('1 tentative(s)');
+ await expect(summary).toContainText('Moyenne : 50 %');
+ await expect(summary).toContainText('dernier résultat : 50 %');
+});

@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress} from './recitation-core.mjs';
 import {t,language} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -29,7 +29,15 @@ export function mountRecitationReview(doc=globalThis.document){
   body.replaceChildren();
   const add=(tag,value,parent=body)=>{const el=doc.createElement(tag);el.textContent=value;parent.append(el);return el;};
   add('p',tr('reviewPlanHelp'));
-  let rows=[];try{rows=reviewPlan(readHistory(win.localStorage));}catch{}
+  let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
+  const rows=reviewPlan(sessions),exams=examProgress(sessions);
+  const summary=add('div','');summary.id='deen-exam-progress';
+  summary.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';
+  add('h3',tr('examProgressTitle'),summary);
+  add('p',tr('examProgressCounts',exams),summary);
+  if(exams.average!==null)add('p',tr('examProgressScores',exams),summary);
+  else add('p',tr('examProgressEmpty'),summary);
+  add('p',tr('examProgressNote'),summary);
   if(!rows.length)add('p',tr('reviewPlanEmpty'));
   if(rows.length){
    const randomButton=add('button',tr('reviewExamRandom'));randomButton.type='button';randomButton.className='outline';

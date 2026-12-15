@@ -1695,3 +1695,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V215 3ba1244 : 8/8 workflows verts, Android compris.
 - Bouton examen surprise : tirage parmi les priorités visibles de la sourate chargée, coordonnées vérifiées, choix sans doublon. Prépare le mode examen autonome et le passage d'un verset, aucun micro automatique, aucune sélection forcée d'une autre sourate. Refus si séance active, y compris dictée classique. Les réponses restent masquées pendant l'examen selon le moteur existant. Cinq langues. Aucun changement de modèle, d'édition ou de CSP.
 - Un test Node et un test Chromium (préparation, consentement, masquage, bilan partiel). Cache V216 ; CI à confirmer. Essais réels, communauté et visuel d'ouverture restent à finaliser ; iOS/Web bêta différés. Aucun test supprimé.
+
+### V217 — Récite toi-même : bilan des examens autonomes
+- V216 d7366f9 : 8/8 workflows verts, Android compris.
+- Ajoute au panneau de révision un bilan distinct des examens autonomes : nombre de tentatives, évaluées, interrompues/non évaluées, complètes sans écart signalé, moyenne et dernier score. Exclut les entraînements et examens enseignant de cette moyenne ; déduplication et ordre chronologique. Données locales uniquement, cinq langues, aucun changement de modèle ni de CSP.
+- Un test Node et un test Chromium. Cache V217 ; CI à confirmer. Essais réels sur Samsung, communauté et visuel d'ouverture restent à finaliser ; iOS/Web bêta différés. Aucun test supprimé.

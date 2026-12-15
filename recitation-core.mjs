@@ -166,6 +166,17 @@ export function progression(sessions, now = Date.now()) {
 }
 
 
+// Exam statistics stay separate from assisted training and teacher assessment.
+export function examProgress(sessions,{surah=null}={}){
+  const valid=distinctSessions(sessions).filter(r=>r.mode==='exam'&&(surah===null||r.surah===surah));
+  const assessed=valid.filter(r=>r.score!==null&&['stopped','completed'].includes(r.reason));
+  const recent=assessed.slice().sort((a,b)=>b.endedAt-a.endedAt||b.startedAt-a.startedAt||a.id.localeCompare(b.id));
+  const clean=assessed.filter(r=>r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0);
+  return {attempts:valid.length,assessed:assessed.length,unassessed:valid.length-assessed.length,
+    clean:clean.length,average:assessed.length?Math.round(assessed.reduce((n,r)=>n+r.score,0)/assessed.length):null,
+    latest:recent.length?recent[0].score:null};
+}
+
 // A review recommendation is based on historical confirmed events, not
 // a diagnosis of a learner's current ability. Group distinct points by verse.
 export function reviewPlan(sessions,{limit=10}={}){

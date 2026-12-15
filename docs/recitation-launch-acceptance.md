@@ -58,3 +58,6 @@ Une priorité historique peut être différée après une séance de mémorisati
 
 ## V216 — examen surprise ciblé
 Dans la liste de révision, un bouton choisit aléatoirement un verset prioritaire valide de la sourate chargée. Il prépare un examen autonome limité à ce verset, sans démarrer le micro. Le mode examen masque les réponses pendant la récitation et le bilan conserve le passage réellement évalué. Les autres sourates et les coordonnées invalides sont exclues ; aucun résultat n'est créé si la sélection échoue. Tests Node et navigateur. Le tirage n'est pas un dispositif anti-triche et l'évaluation acoustique reste à tester.
+
+## V217 — bilan autonome distinct
+Le panneau de révision distingue les examens autonomes des entraînements et des examens avec enseignant. Les tentatives interrompues et non évaluées restent comptées séparément, sans entrer dans la moyenne. Les résultats sont dédupliqués ; le dernier score est déterminé par la date de fin, pas par l'ordre du stockage. Le compteur de séances complètes sans écart signalé exige tous les mots reconnus, aucun indice ni événement d'écart. Aucun résultat n'est assimilé à une certification de tajwid. Cinq langues, tests Node et navigateur. Recette réelle encore nécessaire.

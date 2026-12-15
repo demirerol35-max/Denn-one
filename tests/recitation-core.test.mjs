@@ -270,3 +270,16 @@ test('surprise review exam chooses only valid distinct priorities in the loaded 
  for(const patch of [{surah:113},{counts:[4,0]},{counts:[]},{random:()=>NaN},{random:()=>-1}])
   assert.equal(chooseReviewExam(rows,{...options,...patch}),null);
 });
+
+test('self-test statistics separate assisted modes and interrupted attempts and sort the latest result by time',async()=>{
+ const {examProgress}=await import('../recitation-core.mjs');
+ const a=new RecitationAttempt({surah:112,counts:[4],mode:'exam',now:100,id:'exam-a'});
+ for(const word of [1,2,3,4])a.position(event(word));
+ const full=a.finish('stopped',200);
+ const b=new RecitationAttempt({surah:112,counts:[4],mode:'exam',now:300,id:'exam-b'});
+ b.position(event(1));b.position(event(2));const partial=b.finish('stopped',400);
+ const rows=[partial,full,{...full,id:'practice',mode:'memorization'},{...full,id:'teacher',mode:'teacher'},{...partial,id:'interrupted',reason:'interrupted'},{...partial,id:'silent',score:null,recognized:0},full];
+ assert.deepEqual(examProgress(rows),{attempts:4,assessed:2,unassessed:2,clean:1,average:75,latest:50});
+ assert.deepEqual(examProgress(rows,{surah:1}),{attempts:0,assessed:0,unassessed:0,clean:0,average:null,latest:null});
+ assert.equal(examProgress([{...full,errors:[{id:'fixed',errorClass:'wrong_word',state:'resolved',location:ref(1)}]}]).clean,0);
+});
