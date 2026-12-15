@@ -47,8 +47,10 @@ export function createPrivateMetaRenderRoutes({enabled=false,origin,authenticate
    let body;try{body=await readBody(request);}catch{return fail(400,'invalid-render-request');}
    // Request-scoped private delivery, never shared between concurrent callers.
    // The factory MUST use authenticated server context, not a browser locator.
-   const deliverDocument=phase==='exchange'?await createPrivateDelivery({sessionId:member.sessionId}):async()=>false;
-   if(typeof deliverDocument!=='function')return fail(503,'render-unavailable');
+   const deliverDocument=phase==='exchange'?async(document,channelDigest)=>{
+    const delivery=await createPrivateDelivery({sessionId:member.sessionId,channelDigest});
+    return typeof delivery==='function'&&await delivery(document)===true;
+   }:async()=>false;
    const boundary=createMetaRenderExchange({enabled:true,appOrigin:trustedOrigin,service,
     admit:async()=>true,verifySession:async()=>member.sessionId,deliverDocument});
    const result=await boundary[phase]({method:'POST',origin:trustedOrigin,contentType:'application/json',body});

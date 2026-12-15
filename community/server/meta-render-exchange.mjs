@@ -9,6 +9,7 @@ const sessionOK=s=>typeof s==='string'&&s.length>0&&s.length<=512;
 const idOK=s=>typeof s==='string'&&s.length>0&&s.length<=128;
 const revisionOK=n=>Number.isSafeInteger(n)&&n>=1;
 const grantOK=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{43}$/.test(s);
+const channelOK=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
 const locales=new Set(['fr','en','tr','de','ar']);
 function secureOrigin(value){
  try{const u=new URL(value);return u.protocol==='https:'&&u.origin===value?value:null;}catch{return null;}
@@ -23,8 +24,8 @@ function bodyFor(request,phase){
    if(keys.length!==3||!keys.every(k=>['id','revision','consent'].includes(k))||!idOK(body.id)||!revisionOK(body.revision)||body.consent!==true)return null;
    return {id:body.id,revision:body.revision,consent:true};
   }
-  if(keys.length!==2||!keys.every(k=>['grant','language'].includes(k))||!grantOK(body.grant)||!locales.has(body.language))return null;
-  return {grant:body.grant,language:body.language};
+  if(keys.length!==3||!keys.every(k=>['grant','language','channelDigest'].includes(k))||!grantOK(body.grant)||!locales.has(body.language)||!channelOK(body.channelDigest))return null;
+  return {grant:body.grant,language:body.language,channelDigest:body.channelDigest};
  }catch{return null;}
 }
 export function createMetaRenderExchange({enabled=false,appOrigin,service,admit,verifySession,deliverDocument}={}){
@@ -45,11 +46,11 @@ export function createMetaRenderExchange({enabled=false,appOrigin,service,admit,
     if(result?.ok!==true||!grantOK(result.grant)||!Number.isSafeInteger(result.expiresAt)||result.expiresAt<=0)return fail('render-denied');
     return {ok:true,grant:result.grant,expiresAt:result.expiresAt};
    }
-   const result=await service.consume({...body,session});
+   const result=await service.consume({grant:body.grant,language:body.language,session});
    if(result?.ok!==true||!result.document)return fail('render-denied');
    // No grant, session, raw HTML, headers, provider data or locator in the
    // client result. The private handoff contract is a future deployment gate.
-   if(await deliverDocument(result.document)!==true)return fail('render-unavailable');
+   if(await deliverDocument(result.document,body.channelDigest)!==true)return fail('render-unavailable');
    return {ok:true};
   }catch{return fail('render-unavailable');}
  }

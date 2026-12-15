@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMetaRenderExchange} from '../community/server/meta-render-exchange.mjs';
 const origin='https://noor.example',grant='a'.repeat(43),document={body:'<html>private</html>',headers:{'Cache-Control':'no-store'}};
-const issueBody={id:'post',revision:2,consent:true},exchangeBody={grant,language:'fr'};
+const issueBody={id:'post',revision:2,consent:true},exchangeBody={grant,language:'fr',channelDigest:'b'.repeat(64)};
 const req=(body,patch={})=>({method:'POST',origin,contentType:'application/json',body:JSON.stringify(body),...patch});
 function fixture(overrides={}){
  const calls=[];
- const boundary=createMetaRenderExchange({enabled:true,appOrigin:origin,admit:async(r,p)=>{calls.push(['admit',p]);return true;},verifySession:async()=>{calls.push(['verify']);return 'verified-session';},service:{issue:async a=>{calls.push(['issue',a]);return {ok:true,grant,expiresAt:12345,ignored:'private'};},consume:async a=>{calls.push(['consume',a]);return {ok:true,document};}},deliverDocument:async d=>{calls.push(['deliver',d]);return true;},...overrides});
+ const boundary=createMetaRenderExchange({enabled:true,appOrigin:origin,admit:async(r,p)=>{calls.push(['admit',p]);return true;},verifySession:async()=>{calls.push(['verify']);return 'verified-session';},service:{issue:async a=>{calls.push(['issue',a]);return {ok:true,grant,expiresAt:12345,ignored:'private'};},consume:async a=>{calls.push(['consume',a]);return {ok:true,document};}},deliverDocument:async(d,channel)=>{calls.push(['deliver',d,channel]);return true;},...overrides});
  return {boundary,calls};
 }
 test('issue uses verified session only and exposes only the intended result',async()=>{
@@ -24,9 +24,11 @@ test('rejects spoofed identity, wrong origin, method, content type and oversized
 test('exchange delivers document only to private handoff; no grant or HTML returned',async()=>{
  const f=fixture();
  assert.deepEqual(await f.boundary.exchange(req(exchangeBody)),{ok:true});
- assert.deepEqual(f.calls,[['admit','exchange'],['verify'],['consume',{...exchangeBody,session:'verified-session'}],['deliver',document]]);
+ assert.deepEqual(f.calls,[['admit','exchange'],['verify'],['consume',{grant,language:'fr',session:'verified-session'}],['deliver',document,exchangeBody.channelDigest]]);
  assert.equal((await f.boundary.exchange(req({...exchangeBody,session:'spoof'}))).ok,false);
  assert.equal((await f.boundary.exchange(req({...exchangeBody,language:'xx'}))).ok,false);
+ assert.equal((await f.boundary.exchange(req({...exchangeBody,channelDigest:'raw-secret'}))).ok,false);
+ assert.equal((await f.boundary.exchange(req({grant,language:'fr'}))).ok,false);
 });
 test('gateway and authentication deny before service or handoff',async()=>{
  for(const patch of [{enabled:false},{admit:async()=>false},{admit:async()=>{throw Error('offline');}},{verifySession:async()=>null},{verifySession:async()=>{throw Error('offline');}}]){
