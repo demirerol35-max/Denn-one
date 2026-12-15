@@ -24,6 +24,13 @@ const SAFETY={
  de:['Melden','Dieses Mitglied blockieren','Blockierte Mitglieder','Blockierung aufheben','Blockierung bestätigen','Die Inhalte beider Mitglieder werden gegenseitig ausgeblendet.','Aufhebung bestätigen','Das Mitglied kann wieder sichtbar sein, sofern die Pilotregeln es erlauben.','Grund','Optionale Details','Meldung erfasst.','Blockierung bestätigt.','Blockierung aufgehoben oder bereits nicht vorhanden.','Keine blockierten Mitglieder.','Mitglied','Belästigung','Privatsphäre','Spam','Gefährliche Inhalte','Falsche Zuschreibung','Sonstiges','Liste schließen','Meldung bestätigen'],
  ar:['إبلاغ','حظر هذا العضو','الأعضاء المحظورون','إلغاء الحظر','تأكيد الحظر','سيُخفى المحتوى بين العضوين في الاتجاهين.','تأكيد إلغاء الحظر','قد يظهر العضو مجدداً إذا سمحت قواعد النسخة التجريبية.','السبب','تفاصيل اختيارية','تم تسجيل البلاغ.','تم تأكيد الحظر.','أُلغي الحظر أو لم يكن موجوداً.','لا يوجد أعضاء محظورون.','عضو','مضايقة','الخصوصية','رسائل مزعجة','محتوى خطير','نسبة خاطئة','أخرى','إغلاق القائمة','تأكيد البلاغ']
 };
+const OWN={
+ fr:['Mes publications','Mes commentaires','En attente','Approuvé','Refusé','Retiré','Aucun contenu personnel.','Fermer le suivi','Statut de modération'],
+ en:['My posts','My comments','Pending','Approved','Rejected','Removed','No personal content.','Close status view','Moderation status'],
+ tr:['Gönderilerim','Yorumlarım','Beklemede','Onaylandı','Reddedildi','Kaldırıldı','Kişisel içerik yok.','Durumu kapat','Denetim durumu'],
+ de:['Meine Beiträge','Meine Kommentare','Ausstehend','Genehmigt','Abgelehnt','Entfernt','Keine eigenen Inhalte.','Statusansicht schließen','Moderationsstatus'],
+ ar:['منشوراتي','تعليقاتي','قيد المراجعة','معتمد','مرفوض','مزال','لا يوجد محتوى شخصي.','إغلاق المتابعة','حالة المراجعة']
+};
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -35,12 +42,13 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const heading=make('h3'),status=make('p'),editor=make('div'),list=make('div'),refresh=make('button'),more=make('button');editor.id='deen-community-editor';
  status.setAttribute('role','status');refresh.type=more.type='button';refresh.className=more.className='outline';
  root.append(heading,refresh,status,editor,list,more);section.append(root);pilot.hidden=true;
- let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null;
+ let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const t=i=>(COPY[lang()]||COPY.fr)[i];
  const w=i=>(WRITE[lang()]||WRITE.fr)[i];
  const s=i=>(SAFETY[lang()]||SAFETY.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;render();}
+ const o=i=>(OWN[lang()]||OWN.fr)[i];
+ function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
   renderEditor();
@@ -99,7 +107,9 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   if(!draft){
    const pseudonym=button(w(3),()=>openDraft('pseudonym')),post=button(w(4),()=>openDraft('post'));
    const blocked=button(s(2),()=>void showBlocked());blocked.disabled=busy;
-   pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post,blocked);
+   const myPosts=button(o(0),()=>void showMine('post')),myComments=button(o(1),()=>void showMine('comment'));myPosts.disabled=myComments.disabled=busy;
+   pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post,myPosts,myComments,blocked);
+   if(mine){const panel=make('div',undefined,'card');panel.append(make('h4',o(mine.kind==='post'?0:1)));if(!mine.items.length)panel.append(make('p',o(6)));for(const entry of mine.items){const item=make('div',undefined,'card'),body=make('p',entry.body),state=make('strong',o(8)+' : '+o(2+['pending','approved','rejected','removed'].indexOf(entry.status)));body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(state,body);panel.append(item);}if(mine.next){const nextPage=button(t(6),()=>void showMine(mine.kind,mine.next));nextPage.disabled=busy;panel.append(nextPage);}const closeMine=button(o(7),()=>{mine=null;render();});closeMine.disabled=busy;panel.append(closeMine);editor.append(panel);}
    if(blockedRows!==null){const panel=make('div',undefined,'card');panel.append(make('h4',s(2)));if(!blockedRows.length)panel.append(make('p',s(13)));for(const entry of blockedRows){const row=make('p',entry.pseudonym||s(14));const unblock=button(s(3),()=>openSafety('unblock',null,entry.handle));unblock.disabled=busy;row.append(unblock);panel.append(row);}const close=button(s(21),()=>{blockedRows=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);}return;
   }
   const d=draft;if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
@@ -149,6 +159,16 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   }
   const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(cancel);editor.append(form);
  }
+ async function showMine(kind,cursor=null){
+  if(!canWrite||draft)return;
+  const c=begin();if(!c)return;
+  try{
+   const result=await api.myContent({kind,cursor,signal:c.signal});if(!active(c))return;
+   if(!result.ok){mine=null;notice=18;message=null;if(result.code==='access-denied'){canWrite=false;rows=[];next=null;comments.clear();blockedRows=null;}return;}
+   const prior=cursor&&mine?.kind===kind?mine.items:[],seen=new Set(prior.map(x=>x.id));
+   mine={kind,items:[...prior,...result.value.items.filter(x=>!seen.has(x.id))],next:result.value.next};notice=null;safetyNotice=null;message=null;
+  }finally{done(c);}
+ }
  async function showBlocked(){
   if(!canWrite||draft)return;const c=begin();if(!c)return;
   try{
@@ -173,7 +193,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    if(d.kind!=='report'){rows=[];next=null;comments.clear();blockedRows=null;refreshFeed=true;refreshBlocked=d.kind==='unblock';}
   }finally{done(c);}
   if(refreshFeed&&!section.hidden&&sessionKey())await load(false);
-  if(refreshBlocked&&!section.hidden&&sessionKey()&&canWrite){const saved=safetyNotice;await showBlocked();safetyNotice=saved;render();}
+  if(refreshBlocked&&!section.hidden&&sessionKey()&&canWrite){const owner=sessionKey(),saved=safetyNotice;await showBlocked();if(sessionKey()===owner&&!section.hidden&&canWrite){safetyNotice=saved;render();}}
  }
  async function acceptRules(){
   if(!eligible||!needsRules||busy)return;
@@ -191,7 +211,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   try{
    const result=await (d.kind==='post'?api.createPost({draft:d.preview,signal:c.signal}):d.kind==='comment'?api.createComment({id:d.target,draft:d.preview,signal:c.signal}):api.setPseudonym({value:d.preview,signal:c.signal}));
    if(!active(c))return;
-   if(result.ok){draft=null;notice=d.kind==='pseudonym'?14:13;message=null;return;}
+   if(result.ok){draft=null;mine=null;notice=d.kind==='pseudonym'?14:13;message=null;return;}
    if(result.code==='access-denied'||result.code==='rate-limited'){notice=18;message=null;canWrite=false;draft=null;rows=[];next=null;comments.clear();}
    else {notice=16;d.uncertain=true;message=null;}
   }finally{done(c);}
@@ -202,11 +222,11 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  async function load(append=false){
   if(busy||section.hidden||draft)return;
   if(!sessionKey()){clear();message=2;render();return;}
-  if(!append){rows=[];next=null;comments.clear();blockedRows=null;canWrite=false;eligible=false;needsRules=false;draft=null;}
+  if(!append){rows=[];next=null;comments.clear();blockedRows=null;mine=null;canWrite=false;eligible=false;needsRules=false;draft=null;}
   const c=begin();if(!c)return;
   try{
    const cap=await api.capabilities(c.signal);if(!active(c))return;
-   if(!cap.ok){rows=[];next=null;comments.clear();blockedRows=null;eligible=false;needsRules=false;canWrite=false;message=cap.code==='sign-in'?2:cap.code==='access-denied'?3:5;return;}
+   if(!cap.ok){rows=[];next=null;comments.clear();blockedRows=null;mine=null;eligible=false;needsRules=false;canWrite=false;message=cap.code==='sign-in'?2:cap.code==='access-denied'?3:5;return;}
    eligible=cap.value.eligible;needsRules=eligible&&cap.value.rulesVersion!==COMMUNITY_RULES_VERSION;
    if(!eligible||needsRules){rows=[];next=null;comments.clear();canWrite=false;message=3;return;}
    canWrite=cap.value.canWrite;

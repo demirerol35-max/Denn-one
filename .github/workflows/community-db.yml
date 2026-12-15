@@ -173,3 +173,11 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-video-resolution-quota.test.sql
+      - name: Apply proposed own-content status layer
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-my-content.sql
+      - name: Verify own-content status privacy and pagination
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-my-content.test.sql

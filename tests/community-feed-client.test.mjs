@@ -88,3 +88,12 @@ test('blocked list rejects duplicate or malformed opaque handles',async()=>{
   assert.equal((await client.listBlocked()).ok,false);
  }
 });
+
+test('own content status uses a fixed author-scoped RPC and strips private fields',async()=>{
+ const calls=[],entry={content_id:id,category:'question',body:'My pending post',status:'pending',revision:1,created_at:at,updated_at:at,author_id:'private'};
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:[entry]};}});
+ assert.deepEqual((await client.myContent({kind:'post'})).value,{items:[{id,category:'question',body:'My pending post',status:'pending',revision:1,createdAt:at,updatedAt:at}],next:null});
+ assert.deepEqual(calls,[['my_content',{kind:'post',page_size:20,before_time:null,before_id:null}]]);
+ assert.equal((await client.myContent({kind:'member'})).ok,false);
+ assert.equal((await client.myContent({kind:'comment'})).ok,false);
+});

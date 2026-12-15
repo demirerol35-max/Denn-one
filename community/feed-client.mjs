@@ -69,6 +69,19 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    const checked=validateCommentDraft(draft);
    return uuid(id)&&checked.ok?call('create_comment',{target:id,body:checked.value.body},data=>{if(!uuid(data))throw Error('comment response');return {id:data,status:'pending'};},signal):Promise.resolve(uuid(id)?checked:fail('invalid-target'));
   },
+  myContent:({kind,cursor=null,signal}={})=>{
+   const args=cursorArgs(cursor,20);
+   if(!targetKind(kind)||!args)return Promise.resolve(fail('invalid-cursor'));
+   return call('my_content',{kind,...args},data=>{
+    if(!Array.isArray(data)||data.length>20)throw Error('own content');
+    const seen=new Set(),items=data.map(row=>{
+     if(!row||!uuid(row.content_id)||seen.has(row.content_id)||!date(row.created_at)||!date(row.updated_at)||!integer(row.revision)||row.revision<1||!['pending','approved','rejected','removed'].includes(row.status))throw Error('own row');
+     if(kind==='post'?!validatePostDraft({category:row.category,body:row.body}).ok:row.category!==null||!validateCommentDraft({body:row.body}).ok)throw Error('own body');
+     seen.add(row.content_id);return {id:row.content_id,category:row.category,body:row.body,status:row.status,revision:row.revision,createdAt:row.created_at,updatedAt:row.updated_at};
+    });
+    const last=items.at(-1);return {items,next:items.length===20?{id:last.id,createdAt:last.createdAt}:null};
+   },signal);
+  },
   reportContent:({kind,id,draft,confirmed,signal}={})=>{
    const checked=validateReportDraft(draft);
    if(!targetKind(kind)||!uuid(id)||confirmed!==true)return Promise.resolve(fail('invalid-target'));

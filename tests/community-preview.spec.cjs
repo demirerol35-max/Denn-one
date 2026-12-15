@@ -622,3 +622,28 @@ test('closed pilot safety actions require confirmation and refresh after blockin
  await expect(editor.getByText('Aucun membre bloqué.')).toHaveCount(0);
  await expect(root.locator('article')).toHaveCount(0);
 });
+
+test('own content view shows server status without publishing pending text in the feed',async({page})=>{
+ await page.route('**/community/own-test-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/own-test-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z';
+  const state=window.ownFixture={session:'one',status:'pending'};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:[]};
+   if(name==='my_content')return {data:[{content_id:id,category:args.kind==='post'?'reminder':null,body:args.kind==='post'?'Mon texte privé':'Mon commentaire',status:state.status,revision:1,created_at:at,updated_at:at}]};
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();await editor.getByRole('button',{name:'Mes publications'}).click();
+ await expect(editor.getByText('Statut de modération : En attente')).toBeVisible();
+ await expect(editor.getByText('Mon texte privé')).toBeVisible();await expect(root.locator('article')).toHaveCount(0);
+ await page.evaluate(()=>window.ownFixture.status='rejected');
+ await editor.getByRole('button',{name:'Mes publications'}).click();await expect(editor.getByText('Statut de modération : Refusé')).toBeVisible();
+ await editor.getByRole('button',{name:'Mes commentaires'}).click();await expect(editor.getByText('Mon commentaire')).toBeVisible();
+ await page.evaluate(()=>{window.ownFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await expect(editor.getByText('Mon commentaire')).toHaveCount(0);
+});
