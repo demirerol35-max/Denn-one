@@ -228,3 +228,15 @@ test('review counts distinct sessions rather than repeated checker IDs and keeps
  for(const row of p.review){assert.equal(row.count,2);assert.equal(row.lastAt,400);}
  assert.equal(older.activeErrors,3);
 });
+
+test('review plan groups confirmed points by verse and ranks recurrence ahead of point count',async()=>{
+ const {reviewPlan}=await import('../recitation-core.mjs');
+ const a=make();a.checker(error());a.checker({...error(),id:'dup'});a.checker({...error(),id:'second-verse',location:ref(1,2)});
+ a.checker({...error(),id:'another-second',location:ref(2,2)});a.checker({...error(),id:'fixed',location:ref(1,3)});a.checker({...error('resolved',2),id:'fixed',location:ref(1,3)});
+ const r=a.finish('stopped',200);
+ const b=make();b.checker(error());const other={...b.finish('stopped',400),id:'distinct'};
+ const rows=reviewPlan([r,other,r]);
+ assert.deepEqual(rows,[{surah:112,ayah:1,points:1,recurrence:2,lastAt:400},{surah:112,ayah:2,points:2,recurrence:1,lastAt:200}]);
+ assert.deepEqual(reviewPlan([r,other],{limit:1}),rows.slice(0,1));
+ assert.deepEqual(reviewPlan([]),[]);
+});

@@ -163,6 +163,22 @@ export function progression(sessions, now = Date.now()) {
 }
 
 
+// A review recommendation is based on historical confirmed events, not
+// a diagnosis of a learner's current ability. Group distinct points by verse.
+export function reviewPlan(sessions,{limit=10}={}){
+  const n=Number.isInteger(limit)?Math.max(0,Math.min(30,limit)):10;
+  const grouped=new Map();
+  for(const item of progression(sessions).review){
+    const {surah,ayah}=item.location,key=surah+':'+ayah;
+    const row=grouped.get(key)||{surah,ayah,points:0,recurrence:0,lastAt:0};
+    row.points++;
+    row.recurrence=Math.max(row.recurrence,item.count);
+    row.lastAt=Math.max(row.lastAt,item.lastAt);
+    grouped.set(key,row);
+  }
+  return [...grouped.values()].sort((a,b)=>b.recurrence-a.recurrence||b.points-a.points||b.lastAt-a.lastAt||a.surah-b.surah||a.ayah-b.ayah).slice(0,n);
+}
+
 // Portable, user-initiated remote exam exchange. No identity, audio, transcript,
 // device identifiers, server calls or claims of authenticated teacher identity.
 // These JSON packets are not encrypted or signed.

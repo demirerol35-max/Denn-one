@@ -443,3 +443,20 @@ test('corrected word stays clear on stale confirmation and reopens only on a lat
  const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
  expect(last.activeErrors).toBe(1);expect(last.corrections).toBe(0);
 });
+
+test('personal review prepares a saved verse without requesting a microphone',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...issue('review-word','omitted_word'),location:ref(2,1)});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');
+ await panel.locator('summary').click();
+ await expect(panel).toContainText('Sourate 112, verset 2');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await panel.getByRole('button',{name:'Préparer ce verset'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ await expect(panel.getByRole('status')).toContainText('Verset préparé');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});

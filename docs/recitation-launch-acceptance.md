@@ -49,3 +49,6 @@ Les événements confirmés, résolus et incertains restent distingués. Une con
 
 ## V212 — intégrité du bilan et des statistiques
 Le stockage et la restauration refusent une note non entière, supérieure à la couverture reconnue, ou un nombre d'indices supérieur au nombre de mots. Les statistiques dédupliquent les tentatives par identifiant et comptent la récurrence d'une erreur de mot/classe une fois par séance, en conservant la date la plus récente. Les erreurs individuelles du bilan ne sont pas supprimées. Tests Node et restauration de sauvegarde. Ces contrôles ne prouvent pas la qualité acoustique ni l'authenticité d'une note importée ; R04/R05/R09/R13 restent à réaliser physiquement.
+
+## V214 — révision personnalisée
+La liste des versets à revoir regroupe les points confirmés de l'historique local par sourate/verset et classe selon la récurrence maximale d'un point, puis le nombre de points et la date. La sélection prépare un seul verset en mémorisation si la sourate est déjà chargée et aucune séance en cours ; elle ne démarre pas le micro. Cinq langues. Ne pas interpréter la liste comme un diagnostic de tajwid actuel. Tests de regroupement et de préparation navigateur ; recette réelle toujours nécessaire.
