@@ -1,6 +1,16 @@
 import {COMMUNITY_PILOT_ENABLED,createCommunityFeedClient} from './feed-client.mjs';
 import {COMMUNITY_RULES_VERSION,COMMUNITY_LIMITS,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft,COMMUNITY_REPORT_REASONS} from './contract.mjs';
 import {parseVideoLink} from './video-link.mjs';
+import {createVideoMountController} from './video-mount-controller.mjs';
+// Separate release gate: production CSP and physical playback are not yet approved.
+export const COMMUNITY_PLAYBACK_ENABLED=false;
+const PLAYBACK_COPY={
+ fr:['Lire la vidéo','Ce lecteur externe transmet des données de connexion à la plateforme.','Autoriser et afficher le lecteur','Fermer le lecteur','Vérification de la publication…','Lecteur affiché. Lance la vidéo si elle est disponible.','Vidéo indisponible ou autorisation expirée.','Lecture Facebook et Instagram en préparation.'],
+ en:['Play video','This external player shares connection data with the platform.','Allow and show player','Close player','Checking the post…','Player displayed. Start the video if available.','Video unavailable or authorization expired.','Facebook and Instagram playback is being prepared.'],
+ tr:['Videoyu oynat','Bu harici oynatıcı bağlantı verilerini platformla paylaşır.','İzin ver ve oynatıcıyı göster','Oynatıcıyı kapat','Gönderi doğrulanıyor…','Oynatıcı gösterildi. Varsa videoyu başlat.','Video kullanılamıyor veya izin süresi doldu.','Facebook ve Instagram oynatma özelliği hazırlanıyor.'],
+ de:['Video abspielen','Dieser externe Player übermittelt Verbindungsdaten an die Plattform.','Zulassen und Player anzeigen','Player schließen','Beitrag wird geprüft…','Player angezeigt. Starte das Video, falls verfügbar.','Video nicht verfügbar oder Berechtigung abgelaufen.','Facebook- und Instagram-Wiedergabe wird vorbereitet.'],
+ ar:['تشغيل الفيديو','يشارك المشغّل الخارجي بيانات الاتصال مع المنصة.','السماح وعرض المشغّل','إغلاق المشغّل','جارٍ التحقق من المنشور…','تم عرض المشغّل. شغّل الفيديو إذا كان متاحاً.','الفيديو غير متاح أو انتهت صلاحية الإذن.','تشغيل فيسبوك وإنستغرام قيد الإعداد.']
+};
 // No request, DOM change or preview data in ordinary builds.
 const VIDEO_COPY={
  fr:['Lien vidéo facultatif','YouTube, TikTok, Facebook ou Instagram : utilise un lien public direct.','Lien vidéo invalide ou non pris en charge.','Ce lien court doit être remplacé par le lien direct de la vidéo.','Vidéo à vérifier avant publication','Vidéos à vérifier','Ouvrir la vidéo sur la plateforme externe','L’ouverture transmet des données de connexion à la plateforme.','J’ai visionné la vidéo et vérifié le contenu correspondant à cette révision.','Le lien est joint à la publication ; aucune lecture automatique.'],
@@ -82,7 +92,7 @@ const ADMIN={
  ar:['إدارة المشرفين','ابحث عن اسم مستعار مطابق','بحث','المشرفون الحاليون','تعيين مشرف','إلغاء الدور','تعديل الصلاحيات','المنشورات','التعليقات','البلاغات','الإجراءات التأديبية','تحقق من معرّف الحساب مع العضو قبل تغيير الصلاحيات.','التعيين لا يمنح صلاحيات إشراف افتراضياً.','إلغاء الدور يزيل جميع الصلاحيات.','تم تسجيل التغيير.','لا توجد نتائج.','يلزم دور المؤسس والمصادقة المعززة.','لم يتم تأكيد التغيير. حدّث القائمة قبل قرار جديد.','إغلاق الإدارة','حساب مؤهل','مشرف','الحساب غير مؤهل للتعيين','تتطلب الإجراءات التأديبية صلاحية البلاغات.']
 };
 const ROLE_SCOPES=['posts','comments','reports','discipline'];
-export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
+export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED,playbackEnabled=COMMUNITY_PLAYBACK_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
  if(!section||!pilot||doc.getElementById('deen-community-feed'))return null;
@@ -106,10 +116,64 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const h=i=>(APPEAL[lang()]||APPEAL.fr)[i];
  const a=i=>(ADMIN[lang()]||ADMIN.fr)[i];
  const v=i=>(VIDEO_COPY[lang()]||VIDEO_COPY.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;disciplineNotice=null;personal=null;appealNotice=null;adminPage=null;adminNotice=null;adminQuery='';render();}
+ const p=i=>(PLAYBACK_COPY[lang()]||PLAYBACK_COPY.fr)[i];
+ let playback=null;
+ function stopPlayback(){
+  const current=playback;playback=null;
+  if(!current)return;
+  win.clearInterval(current.timer);win.clearTimeout(current.expiry);current.mount?.close();current.panel.replaceChildren();
+ }
+ function openPlayback(post,panel){
+  if(playbackEnabled!==true||busy||draft||section.hidden||doc.hidden||!sessionKey()||!['youtube','tiktok'].includes(post.videoProvider))return;
+  stopPlayback();
+  const owner=sessionKey(),current={panel,mount:null,timer:null,expiry:null};playback=current;
+  const isCurrent=()=>playback===current&&sessionKey()===owner&&!section.hidden&&!doc.hidden&&win.navigator.onLine!==false;
+  const status=make('p',p(1),'note');status.setAttribute('role','status');
+  const host=make('div');host.style.width='100%';
+  const close=button(p(3),()=>stopPlayback());
+  const consent=button(p(2),async()=>{
+   if(!isCurrent()||current.mount)return;consent.disabled=true;
+   const mount=createVideoMountController({container:host,enabled:true,documentRef:doc,
+    authorize:async({id,revision,signal})=>{
+     if(!isCurrent())return null;
+     const result=await api.authorizeVideo({id,revision,provider:post.videoProvider,consent:true,signal});
+     return isCurrent()&&result.ok?result.value:null;
+    },
+    onChange:state=>{
+     if(!isCurrent())return;
+     status.textContent=p(state.phase==='checking'?4:state.phase==='mounted'?5:6);
+     if(state.phase==='mounted'){
+      const frame=host.querySelector('iframe');
+      if(frame){frame.style.width='100%';frame.style.aspectRatio=post.videoProvider==='tiktok'?'9 / 16':'16 / 9';frame.style.border='0';}
+     }
+     if(state.phase==='unavailable'){win.clearInterval(current.timer);win.clearTimeout(current.expiry);}
+    }
+   });
+   current.mount=mount;mount.setPost({id:post.id,revision:post.revision,provider:post.videoProvider});
+   // Bound remote playback even if a revalidation request stalls.
+   current.expiry=win.setTimeout(()=>{if(playback===current)stopPlayback();},30000);
+   const result=await mount.open({consent:true,online:win.navigator.onLine!==false,title:post.videoProvider+' — '+p(0),language:lang()});
+   if(!isCurrent()){if(playback===current)stopPlayback();return;}
+   if(result.phase!=='mounted'){win.clearTimeout(current.expiry);return;}
+   let checking=false;
+   current.timer=win.setInterval(async()=>{
+    if(!isCurrent()){if(playback===current)stopPlayback();return;}
+    if(checking)return;checking=true;
+    try{
+     const state=await mount.revalidate();
+     if(!isCurrent())return;
+     if(state.phase==='mounted'){
+      win.clearTimeout(current.expiry);current.expiry=win.setTimeout(()=>{if(playback===current)stopPlayback();},30000);
+     }
+    }finally{checking=false;}
+   },15000);
+  });
+  panel.append(status,consent,close,host);
+ }
+ function clear(){stopPlayback();controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;disciplineNotice=null;personal=null;appealNotice=null;adminPage=null;adminNotice=null;adminQuery='';render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
-  renderEditor();
+  stopPlayback();renderEditor();
   heading.textContent=t(1);refresh.textContent=t(0);refresh.disabled=busy||!!draft;status.textContent=message===null?'':t(message);more.textContent=t(6);more.hidden=!next;more.disabled=busy||!!draft;
   list.replaceChildren();
   for(const post of rows){
@@ -117,7 +181,13 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const meta=make('p',t(11+categories.indexOf(post.category))+' · '+new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'}).format(new Date(post.createdAt)),'note');
    const body=make('p',post.body);body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';body.dir='auto';
    card.append(title,meta,body);
-   if(post.videoProvider)card.append(make('p',t(10),'note'));
+   if(post.videoProvider){
+    if(playbackEnabled===true&&['youtube','tiktok'].includes(post.videoProvider)){
+     const panel=make('div');panel.className='community-playback-panel';
+     const play=button(p(0)+' · '+(post.videoProvider==='youtube'?'YouTube':'TikTok'),()=>openPlayback(post,panel));
+     play.disabled=busy||!!draft;card.append(play,panel);
+    }else card.append(make('p',playbackEnabled===true?p(7):t(10),'note'));
+   }
    const like=button(t(7)+' · '+post.likeCount,()=>void likePost(post));
    like.disabled=busy||!canWrite||!!draft;like.setAttribute('aria-pressed',String(post.liked));
    const comment=button(t(8)+' · '+post.commentCount,()=>void showComments(post.id));

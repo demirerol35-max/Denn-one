@@ -909,3 +909,40 @@ test('video attachment preview and separate human moderation never auto-load a p
  expect(external).toEqual([]);
  await page.evaluate(()=>{window.videoWriteFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(mod).toHaveCount(0);
 });
+
+test('community playback is explicitly gated and tears down on logout',async({page})=>{
+ await page.route('**/community/playback-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ const requests=[];
+ await page.route('https://www.youtube-nocookie.com/**',route=>{requests.push(route.request().url());return route.fulfill({contentType:'text/html',body:'<p>Mock player</p>'});});
+ await page.goto('/community/playback-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed,COMMUNITY_PLAYBACK_ENABLED}=await import('./feed-view.mjs');
+  if(COMMUNITY_PLAYBACK_ENABLED!==false)throw Error('release gate');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const state=window.playbackFixture={session:'one',allowed:true,calls:[]};
+  mountCommunityFeed({enabled:true,playbackEnabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:[{post_id:id,category:'reminder',body:'Salam',pseudonym:'Noor',created_at:'2026-12-15T12:00:00Z',like_count:0,comment_count:0,liked:false,revision:2,video_provider:'youtube'}]};
+   if(name==='get_post_video_revision')return {data:state.allowed?'https://www.youtube.com/watch?v=abcdefghijk':null};
+   throw Error('unexpected RPC '+name);
+  }});
+ });
+ const root=page.locator('#deen-community-feed');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ const play=root.getByRole('button',{name:'Lire la vidéo · YouTube'});
+ await play.click();await expect(root.getByRole('button',{name:'Autoriser et afficher le lecteur'})).toBeVisible();
+ expect(requests).toEqual([]);
+ expect(await page.evaluate(()=>window.playbackFixture.calls.filter(([name])=>name==='get_post_video_revision'))).toEqual([]);
+ await page.evaluate(()=>window.playbackFixture.allowed=false);
+ await root.getByRole('button',{name:'Autoriser et afficher le lecteur'}).click();
+ await expect(root.getByText('Vidéo indisponible ou autorisation expirée.')).toBeVisible();
+ await expect(root.locator('iframe')).toHaveCount(0);expect(requests).toEqual([]);
+ await page.evaluate(()=>window.playbackFixture.allowed=true);
+ await play.click();await root.getByRole('button',{name:'Autoriser et afficher le lecteur'}).click();
+ const frame=root.locator('iframe');await expect(frame).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=0&playsinline=1');
+ await expect(frame).toHaveAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+ await expect.poll(()=>requests.length).toBe(1);
+ await page.evaluate(()=>{window.playbackFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await expect(frame).toHaveCount(0);
+});

@@ -75,6 +75,17 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    if(!video.ok)return Promise.resolve(video);
    return call('create_video_post',{...checked.value,video_url:video.value.url},data=>({id:receipt(data),status:'pending'}),signal);
   },
+  // The SQL function returns the canonical URL only for a currently visible,
+  // approved video at the exact requested revision. No URL in the feed itself.
+  authorizeVideo:({id,revision,provider,consent,signal}={})=>{
+   if(!uuid(id)||!integer(revision)||revision<1||revision>2147483647||!providers.includes(provider)||consent!==true)return Promise.resolve(fail('invalid-decision'));
+   return call('get_post_video_revision',{target:id,expected_revision:revision},data=>{
+    if(data===null)return null;
+    const parsed=parseVideoLink(data);
+    if(!parsed.ok||parsed.value.url!==data||parsed.value.provider!==provider)throw Error('video authorization');
+    return {id,revision,status:'approved',videoReviewedRevision:revision,visible:true,videoUrl:data};
+   },signal);
+  },
   pendingVideoPosts:signal=>call('pending_video_posts',{page_size:30},data=>{
    if(!Array.isArray(data)||data.length>30)throw Error('video queue');
    const seen=new Set();

@@ -227,3 +227,16 @@ test('video operations remain closed by default and ambiguous submission is not 
  assert.deepEqual(await client.createVideoPost({draft,videoUrl,confirmed:true}),{ok:false,code:'unavailable'});
  assert.equal(count,1);
 });
+
+test('video authorization requires consent, exact revision and canonical provider',async()=>{
+ const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',url='https://www.youtube.com/watch?v=abcdefghijk';
+ let data=url;const calls=[];
+ const api=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data};}});
+ const req={id,revision:2,provider:'youtube',consent:true};
+ for(const changes of [{consent:false},{revision:0},{provider:'unknown'},{id:'invalid'}])assert.equal((await api.authorizeVideo({...req,...changes})).ok,false);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await api.authorizeVideo(req),{ok:true,value:{id,revision:2,status:'approved',videoReviewedRevision:2,visible:true,videoUrl:url}});
+ assert.deepEqual(calls,[['get_post_video_revision',{target:id,expected_revision:2}]]);
+ data=null;assert.deepEqual(await api.authorizeVideo(req),{ok:true,value:null});
+ for(const value of [url+'&tracking=1','https://www.tiktok.com/@noor/video/123','https://evil.test/']){data=value;assert.equal((await api.authorizeVideo(req)).ok,false);}
+});
