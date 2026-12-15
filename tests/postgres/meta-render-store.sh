@@ -13,6 +13,14 @@ GRANT SELECT, INSERT, UPDATE ON community_render_private.quota TO meta_ci_server
 GRANT EXECUTE ON FUNCTION community_render_private.charge(text,text),
  community_render_private.issue_grant(text,text,text,bigint,text,bigint),
  community_render_private.take_grant(text,text) TO meta_ci_server;
+-- Allow the candidate's new global budget when present.
+DO $$
+BEGIN
+ IF to_regclass('community_render_private.global_quota') IS NOT NULL THEN
+  GRANT SELECT, INSERT, UPDATE ON community_render_private.global_quota TO meta_ci_server;
+  GRANT EXECUTE ON FUNCTION community_render_private.charge_global(text) TO meta_ci_server;
+ END IF;
+END $$;
 DO $$
 BEGIN
  IF has_schema_privilege('meta_ci_browser','community_render_private','USAGE')
