@@ -22,6 +22,31 @@ CREATE TABLE IF NOT EXISTS community_render_private.quota (
 CREATE INDEX IF NOT EXISTS meta_quota_bucket_idx ON community_render_private.quota(bucket);
 REVOKE ALL ON ALL TABLES IN SCHEMA community_render_private FROM PUBLIC;
 
+-- Shared budget across all verified sessions, after the per-session budget.
+-- Conservative candidate limits; capacity tuning and gateway limits remain required.
+CREATE TABLE IF NOT EXISTS community_render_private.global_quota (
+  action text NOT NULL CHECK (action IN ('issue','take')),
+  bucket timestamptz NOT NULL,
+  attempts integer NOT NULL CHECK (attempts BETWEEN 1 AND 1200),
+  PRIMARY KEY(action,bucket)
+);
+CREATE INDEX IF NOT EXISTS meta_global_quota_bucket_idx ON community_render_private.global_quota(bucket);
+REVOKE ALL ON community_render_private.global_quota FROM PUBLIC;
+CREATE OR REPLACE FUNCTION community_render_private.charge_global(p_action text)
+RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $$
+DECLARE charged integer; cap integer;
+BEGIN
+  IF p_action = 'issue' THEN cap := 300;
+  ELSIF p_action = 'take' THEN cap := 1200;
+  ELSE RETURN false; END IF;
+  INSERT INTO community_render_private.global_quota AS q(action,bucket,attempts)
+  VALUES(p_action,date_trunc('minute',clock_timestamp()),1)
+  ON CONFLICT(action,bucket) DO UPDATE SET attempts=q.attempts+1
+  WHERE q.attempts < cap RETURNING attempts INTO charged;
+  RETURN charged IS NOT NULL;
+END;
+$$;
+
 -- An atomic upsert serializes concurrent attempts per session/action/minute.
 -- Fixed-window quotas are not a substitute for gateway/global abuse limits.
 CREATE OR REPLACE FUNCTION community_render_private.charge(p_session text,p_action text)
@@ -46,6 +71,7 @@ CREATE OR REPLACE FUNCTION community_render_private.issue_grant(
 DECLARE db_now bigint; inserted integer;
 BEGIN
   IF NOT community_render_private.charge(p_session,'issue') THEN RETURN false; END IF;
+  IF NOT community_render_private.charge_global('issue') THEN RETURN false; END IF;
   db_now := floor(extract(epoch FROM clock_timestamp())*1000)::bigint;
   IF p_expiry IS NULL OR p_expiry <= db_now OR p_expiry > db_now+30000 THEN RETURN false; END IF;
   INSERT INTO community_render_private.grants(digest,session_digest,post_id,revision,key_digest,expires_at_ms)
@@ -63,6 +89,7 @@ RETURNS TABLE(digest text,session_digest text,post_id text,revision bigint,key_d
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $$
 BEGIN
   IF NOT community_render_private.charge(p_session,'take') THEN RETURN; END IF;
+  IF NOT community_render_private.charge_global('take') THEN RETURN; END IF;
   RETURN QUERY DELETE FROM community_render_private.grants AS g
     WHERE g.digest=p_digest AND g.session_digest=p_session
       AND g.expires_at_ms > floor(extract(epoch FROM clock_timestamp())*1000)::bigint
@@ -77,6 +104,7 @@ BEGIN
   DELETE FROM community_render_private.grants
     WHERE expires_at_ms <= floor(extract(epoch FROM clock_timestamp())*1000)::bigint;
   DELETE FROM community_render_private.quota WHERE bucket < date_trunc('minute',clock_timestamp())-interval '2 minutes';
+  DELETE FROM community_render_private.global_quota WHERE bucket < date_trunc('minute',clock_timestamp())-interval '2 minutes';
 END;
 $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA community_render_private FROM PUBLIC;
