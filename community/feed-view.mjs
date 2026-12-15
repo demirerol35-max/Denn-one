@@ -1,6 +1,14 @@
 import {COMMUNITY_PILOT_ENABLED,createCommunityFeedClient} from './feed-client.mjs';
 import {COMMUNITY_RULES_VERSION,COMMUNITY_LIMITS,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft,COMMUNITY_REPORT_REASONS} from './contract.mjs';
+import {parseVideoLink} from './video-link.mjs';
 // No request, DOM change or preview data in ordinary builds.
+const VIDEO_COPY={
+ fr:['Lien vidéo facultatif','YouTube, TikTok, Facebook ou Instagram : utilise un lien public direct.','Lien vidéo invalide ou non pris en charge.','Ce lien court doit être remplacé par le lien direct de la vidéo.','Vidéo à vérifier avant publication','Vidéos à vérifier','Ouvrir la vidéo sur la plateforme externe','L’ouverture transmet des données de connexion à la plateforme.','J’ai visionné la vidéo et vérifié le contenu correspondant à cette révision.','Le lien est joint à la publication ; aucune lecture automatique.'],
+ en:['Optional video link','YouTube, TikTok, Facebook or Instagram: use a direct public link.','Invalid or unsupported video link.','Replace this short link with the direct video link.','Video requires review before publication','Videos to review','Open video on external platform','Opening the video shares connection data with the platform.','I watched the video and reviewed the content for this revision.','The link is attached to the post; no automatic playback.'],
+ tr:['İsteğe bağlı video bağlantısı','YouTube, TikTok, Facebook veya Instagram: doğrudan herkese açık bağlantı kullan.','Geçersiz veya desteklenmeyen video bağlantısı.','Bu kısa bağlantıyı doğrudan video bağlantısıyla değiştir.','Yayımdan önce video incelenmelidir','İncelenecek videolar','Videoyu harici platformda aç','Videoyu açmak bağlantı verilerini platformla paylaşır.','Videoyu izledim ve bu sürümün içeriğini inceledim.','Bağlantı gönderiye eklenir; otomatik oynatma yok.'],
+ de:['Optionaler Videolink','YouTube, TikTok, Facebook oder Instagram: nutze einen direkten öffentlichen Link.','Ungültiger oder nicht unterstützter Videolink.','Ersetze diesen Kurzlink durch den direkten Videolink.','Video muss vor Veröffentlichung geprüft werden','Videos prüfen','Video auf externer Plattform öffnen','Beim Öffnen werden Verbindungsdaten an die Plattform übertragen.','Ich habe das Video angesehen und den Inhalt dieser Revision geprüft.','Der Link wird angehängt; keine automatische Wiedergabe.'],
+ ar:['رابط فيديو اختياري','يوتيوب أو تيك توك أو فيسبوك أو إنستغرام: استخدم رابطاً عاماً مباشراً.','رابط فيديو غير صالح أو غير مدعوم.','استبدل الرابط المختصر بالرابط المباشر للفيديو.','يجب مراجعة الفيديو قبل النشر','فيديوهات للمراجعة','فتح الفيديو على المنصة الخارجية','يؤدي فتح الفيديو إلى مشاركة بيانات الاتصال مع المنصة.','شاهدت الفيديو وراجعت محتوى هذه النسخة.','يُرفق الرابط بالمنشور دون تشغيل تلقائي.']
+};
 const COPY={
  fr:['Actualiser le fil','Publications des membres','Connecte-toi au compte pour accéder au pilote.','Accès réservé aux membres autorisés ayant accepté les règles.','Aucune publication approuvée.','Impossible de charger le fil. Réessaie.','Voir plus','J’aime','Commentaires','Aucun commentaire approuvé.','Vidéo externe : lecture non encore activée.','Rappels','Questions','Entraide','Demandes de duas','Chargement…'],
  en:['Refresh feed','Member posts','Sign in to access the pilot.','Access is limited to authorized members who accepted the rules.','No approved posts.','Could not load the feed. Try again.','Load more','Like','Comments','No approved comments.','External video: playback not enabled yet.','Reminders','Questions','Mutual aid','Dua requests','Loading…'],
@@ -97,6 +105,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const g=i=>(DISC[lang()]||DISC.fr)[i];
  const h=i=>(APPEAL[lang()]||APPEAL.fr)[i];
  const a=i=>(ADMIN[lang()]||ADMIN.fr)[i];
+ const v=i=>(VIDEO_COPY[lang()]||VIDEO_COPY.fr)[i];
  function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;disciplineNotice=null;personal=null;appealNotice=null;adminPage=null;adminNotice=null;adminQuery='';render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
@@ -143,7 +152,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  }
  function openDraft(kind,target=null){
   if(!canWrite||busy||draft)return;
-  draft={kind,target,category:'reminder',value:'',preview:null};notice=null;safetyNotice=null;render();
+  draft={kind,target,category:'reminder',value:'',preview:null,videoInput:'',videoPreview:null,videoError:null};notice=null;safetyNotice=null;render();
   editor.querySelector('input,textarea')?.focus();
  }
  function checkedDraft(d){
@@ -196,13 +205,29 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    input.id='deen-community-draft';label.htmlFor=input.id;input.value=d.value;input.dir='auto';input.autocomplete='off';input.disabled=busy;
    input.maxLength=COMMUNITY_LIMITS[d.kind]*2;
    input.oninput=()=>{d.value=input.value;};form.append(label,input);
+   if(d.kind==='post'&&!d.own){
+    const videoLabel=make('label',v(0)),videoInput=make('input');videoInput.id='deen-community-video-link';videoLabel.htmlFor=videoInput.id;videoInput.type='url';videoInput.dir='ltr';videoInput.autocomplete='off';videoInput.maxLength=2048;videoInput.value=d.videoInput;videoInput.disabled=busy;
+    videoInput.oninput=()=>{d.videoInput=videoInput.value;d.videoError=null;};form.append(videoLabel,videoInput,make('p',v(1),'note'));
+    if(d.videoError!==null){const error=make('p',v(d.videoError),'note');error.setAttribute('role','alert');form.append(error);}
+   }
    const preview=button(w(8),()=>{
     const result=checkedDraft(d);if(!result.ok){notice=12;render();return;}
+    if(d.kind==='post'&&!d.own){
+     d.videoPreview=null;d.videoError=null;
+     if(d.videoInput.trim()){
+      const video=parseVideoLink(d.videoInput);
+      if(!video.ok){d.videoError=video.code==='video-link-needs-resolution'?3:2;render();return;}
+      d.videoPreview=video.value;
+     }
+    }
     d.preview=result.value;notice=null;render();
    });preview.disabled=busy;form.append(preview);
   }else{
    if(d.kind==='post')form.append(make('p',t(11+categories.indexOf(d.preview.category))));
    const text=make('p',d.kind==='pseudonym'?d.preview:d.preview.body);text.id='deen-community-draft-preview';text.dir='auto';text.style.whiteSpace='pre-wrap';text.style.overflowWrap='anywhere';form.append(text);
+   if(d.kind==='post'&&!d.own&&d.videoPreview){
+    const link=make('p',d.videoPreview.url,'note');link.dir='ltr';link.style.overflowWrap='anywhere';form.append(make('p',v(9)),link,make('p',v(4),'note'));
+   }
    const send=button(w(9),()=>void (d.own?submitOwn(d):submitDraft(d)));send.disabled=busy||d.uncertain===true;form.append(send);
    const edit=button(w(10),()=>{d.preview=null;d.uncertain=false;notice=null;render();});edit.disabled=busy||d.uncertain===true;form.append(edit);
   }
@@ -232,6 +257,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  function renderModerationPanel(){
   const panel=make('div',undefined,'card');panel.id='deen-community-moderation';panel.append(make('h4',m(0)));
   for(const [kind,scope,label] of [['post','posts',1],['comment','comments',2]])if(modScopes.includes(scope)){const b=button(m(label),()=>void loadModeration(kind));b.disabled=busy;panel.append(b);}
+  if(modScopes.includes('posts')){const b=button(v(5),()=>void loadModeration('video'));b.disabled=busy;panel.append(b);}
   if(modScopes.includes('reports')){const b=button(r(0),()=>void loadReports());b.disabled=busy;panel.append(b);}
   if(modScopes.includes('discipline')&&modScopes.includes('reports')){const b=button(g(8),()=>void loadSanctions());b.disabled=busy;panel.append(b);}
   if(modScopes.includes('discipline')&&modScopes.includes('reports')){const b=button(h(18),()=>void loadFounderAppeals());b.disabled=busy;panel.append(b);}
@@ -239,8 +265,9 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   if(modQueue?.kind==='appeal')renderFounderAppeals(panel);else if(modQueue?.kind==='sanction')renderSanctions(panel);else if(modQueue?.kind==='report')renderReports(panel);else if(modQueue){if(!modQueue.items.length)panel.append(make('p',m(3)));for(const entry of modQueue.items){
    const item=make('div',undefined,'card'),body=make('p',entry.body);body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
    item.append(make('strong',entry.pseudonym),make('p',m({priority:4,manual:5,standard:6}[entry.queue]),'note'),body);
+   if(entry.kind==='video')item.append(make('p',entry.videoProvider,'note'),make('p',v(4),'note'));
    for(const [outcome,label] of [['approved',7],['rejected',8]]){
-    const b=button(m(label),()=>{if(busy||draft)return;draft={kind:'moderate',entry,outcome,value:'',preview:null};modNotice=null;notice=null;render();});b.disabled=busy||(outcome==='approved'&&entry.kind==='comment'&&entry.parentStatus!=='approved');item.append(b);
+    const b=button(m(label),()=>{if(busy||draft)return;draft={kind:'moderate',entry,outcome,value:'',preview:null,videoReviewed:false};modNotice=null;notice=null;render();});b.disabled=busy||(outcome==='approved'&&entry.kind==='comment'&&entry.parentStatus!=='approved');item.append(b);
    }
    if(entry.kind==='comment'&&entry.parentStatus!=='approved')item.append(make('p',m(15),'note'));panel.append(item);
   }}
@@ -485,7 +512,17 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  function renderModerationDecision(d){
   const form=make('div',undefined,'card');form.append(make('h4',m(d.outcome==='approved'?7:8)),make('p',d.entry.body));
   const label=make('label',m(9)),input=make('textarea');input.id='deen-moderation-reason';label.htmlFor=input.id;input.value=d.value;input.maxLength=2000;input.disabled=busy||d.uncertain===true;input.oninput=()=>{d.value=input.value;};form.append(label,input);
-  const confirm=button(m(10),()=>void submitModeration(d));confirm.disabled=busy||d.uncertain===true;
+  const confirm=button(m(10),()=>void submitModeration(d));confirm.disabled=busy||d.uncertain===true||(d.entry.kind==='video'&&d.outcome==='approved'&&!d.videoReviewed);
+  if(d.entry.kind==='video'){
+   const link=make('a',v(6));link.href=d.entry.videoUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+   const raw=make('p',d.entry.videoUrl,'note');raw.dir='ltr';raw.style.overflowWrap='anywhere';
+   form.append(raw,make('p',v(7),'note'));if(!busy&&!d.uncertain)form.append(link);
+   if(d.outcome==='approved'){
+    const check=make('input');check.type='checkbox';check.id='deen-video-reviewed';check.checked=d.videoReviewed;check.disabled=busy||d.uncertain===true;
+    const reviewLabel=make('label',v(8));reviewLabel.htmlFor=check.id;
+    check.onchange=()=>{d.videoReviewed=check.checked;confirm.disabled=busy||d.uncertain===true||!check.checked;};form.append(check,reviewLabel);
+   }
+  }
   const cancel=button(w(11),()=>{draft=null;modNotice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);
  }
  async function checkModeration(){
@@ -498,20 +535,21 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   }finally{done(c);}
  }
  async function loadModeration(kind){
-  if(!canWrite||draft||!modScopes.includes(kind==='post'?'posts':'comments'))return;
+  if(!canWrite||draft||!modScopes.includes(kind==='comment'?'comments':'posts'))return;
   const c=begin();if(!c)return;modQueue=null;
   try{
-   const result=await api.moderationQueue({kind,signal:c.signal});if(!active(c))return;
+   const result=await (kind==='video'?api.pendingVideoPosts(c.signal):api.moderationQueue({kind,signal:c.signal}));if(!active(c))return;
    if(!result.ok){modScopes=[];modNotice=12;message=null;return;}
-   modQueue={kind,items:result.value};modNotice=null;message=null;
+   modQueue={kind,items:kind==='video'?result.value.map(entry=>({...entry,kind:'video'})):result.value};modNotice=null;message=null;
   }finally{done(c);}
  }
  async function submitModeration(d){
-  if(!canWrite||draft!==d||busy||d.uncertain||!modScopes.includes(d.entry.kind==='post'?'posts':'comments'))return;
+  if(!canWrite||draft!==d||busy||d.uncertain||!modScopes.includes(d.entry.kind==='comment'?'comments':'posts')||(d.entry.kind==='video'&&d.outcome==='approved'&&!d.videoReviewed))return;
   if(!d.value.trim()||[...d.value.trim()].length>1000){notice=12;render();return;}
   const c=begin();if(!c)return;const owner=sessionKey();let success=false;
   try{
-   const result=await api.reviewContent({kind:d.entry.kind,id:d.entry.id,revision:d.entry.revision,outcome:d.outcome,reason:d.value,confirmed:true,signal:c.signal});if(!active(c))return;
+   const args={id:d.entry.id,revision:d.entry.revision,outcome:d.outcome,reason:d.value,confirmed:true,signal:c.signal};
+   const result=await (d.entry.kind==='video'?api.reviewVideoPost({...args,videoUrl:d.entry.videoUrl,videoReviewed:d.videoReviewed===true}):api.reviewContent({...args,kind:d.entry.kind}));if(!active(c))return;
    modQueue=null;message=null;
    if(!result.ok){modNotice=13;d.uncertain=true;if(result.code==='access-denied'){modScopes=[];draft=null;modNotice=12;}return;}
    draft=null;notice=null;modNotice=11;success=true;
@@ -585,7 +623,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   if(!canWrite||draft!==d||!d.preview||d.uncertain||busy)return;
   const c=begin();if(!c)return;
   try{
-   const result=await (d.kind==='post'?api.createPost({draft:d.preview,signal:c.signal}):d.kind==='comment'?api.createComment({id:d.target,draft:d.preview,signal:c.signal}):api.setPseudonym({value:d.preview,signal:c.signal}));
+   const result=await (d.kind==='post'?(d.videoPreview?api.createVideoPost({draft:d.preview,videoUrl:d.videoPreview.url,confirmed:true,signal:c.signal}):api.createPost({draft:d.preview,signal:c.signal})):d.kind==='comment'?api.createComment({id:d.target,draft:d.preview,signal:c.signal}):api.setPseudonym({value:d.preview,signal:c.signal}));
    if(!active(c))return;
    if(result.ok){draft=null;mine=null;notice=d.kind==='pseudonym'?14:13;message=null;return;}
    if(result.code==='access-denied'||result.code==='rate-limited'){notice=18;message=null;canWrite=false;draft=null;rows=[];next=null;comments.clear();}

@@ -860,3 +860,52 @@ test('founder administration separates appointment from scoped permissions and r
  expect(await page.evaluate(()=>window.adminFixture.scopes)).toEqual([]);
  await page.evaluate(()=>{window.adminFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(panel).toHaveCount(0);
 });
+
+test('video attachment preview and separate human moderation never auto-load a provider',async({page})=>{
+ await page.route('**/community/video-write-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ const external=[];await page.route(/^https:\/\/(?:[^/]+\.)?(?:youtube\.com|youtu\.be|tiktok\.com|facebook\.com|instagram\.com)\//,route=>{external.push(route.request().url());return route.abort();});
+ await page.goto('/community/video-write-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z',url='https://www.youtube.com/watch?v=abcdefghijk';
+  const state=window.videoWriteFixture={session:'one',pending:false,calls:[]};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:[]};
+   if(name==='create_video_post'){state.pending=true;return {data:id};}
+   if(name==='my_moderator_scopes')return {data:['posts']};
+   if(name==='pending_video_posts')return {data:state.pending?[{post_id:id,revision:1,category:'reminder',body:'Salam',pseudonym:'Noor',queue:'manual',created_at:at,video_url:url}]:[]};
+   if(name==='review_video_post'){state.pending=false;return {data:null};}
+   throw Error('unexpected RPC '+name);
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor'),mod=editor.locator('#deen-community-moderation');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await editor.getByRole('button',{name:'Écrire une publication'}).click();
+ await editor.locator('#deen-community-draft').fill('Salam');
+ const input=editor.locator('#deen-community-video-link');
+ await input.fill('https://vm.tiktok.com/abc');await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ await expect(editor.getByRole('alert')).toHaveText('Ce lien court doit être remplacé par le lien direct de la vidéo.');
+ await input.fill('https://youtu.be/abcdefghijk?si=tracking');await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ await expect(editor.getByText('https://www.youtube.com/watch?v=abcdefghijk',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.videoWriteFixture.calls.some(([name])=>name==='create_video_post'))).toBe(false);
+ await editor.getByRole('button',{name:'Confirmer et envoyer'}).click();
+ await expect(editor.getByText('Envoi confirmé : en attente de modération.')).toBeVisible();
+ await editor.getByRole('button',{name:'Vérifier mes droits de modération'}).click();
+ await mod.getByRole('button',{name:'Vidéos à vérifier'}).click();
+ await mod.getByRole('button',{name:'Approuver',exact:true}).click();
+ await editor.locator('#deen-moderation-reason').fill('Vérification humaine');
+ const link=editor.getByRole('link',{name:'Ouvrir la vidéo sur la plateforme externe'});
+ await expect(link).toHaveAttribute('rel','noopener noreferrer');
+ await expect(link).toHaveAttribute('href','https://www.youtube.com/watch?v=abcdefghijk');
+ const confirm=editor.getByRole('button',{name:'Confirmer la décision'});
+ await expect(confirm).toBeDisabled();
+ await editor.locator('#deen-video-reviewed').check();await expect(confirm).toBeEnabled();
+ await confirm.click();await expect(mod.getByText('Aucun contenu en attente.')).toBeVisible();
+ const calls=await page.evaluate(()=>window.videoWriteFixture.calls);
+ expect(calls.filter(([name])=>name==='create_video_post')).toEqual([['create_video_post',{category:'reminder',body:'Salam',video_url:'https://www.youtube.com/watch?v=abcdefghijk'}]]);
+ expect(calls.filter(([name])=>name==='review_video_post')).toEqual([['review_video_post',{target:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',expected_revision:1,expected_video_url:'https://www.youtube.com/watch?v=abcdefghijk',outcome:'approved',reason:'Vérification humaine',video_reviewed:true}]]);
+ expect(external).toEqual([]);
+ await page.evaluate(()=>{window.videoWriteFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(mod).toHaveCount(0);
+});
