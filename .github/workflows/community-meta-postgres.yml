@@ -5,12 +5,18 @@ on:
       - 'community/server/meta-render-store.candidate.sql'
       - 'community/server/meta-render-store.mjs'
       - 'tests/postgres/meta-render-store.sh'
+      - 'community/server/meta-handoff-store.candidate.sql'
+      - 'community/server/meta-handoff-store.mjs'
+      - 'tests/postgres/meta-handoff-store.sh'
       - '.github/workflows/community-meta-postgres.yml'
   pull_request:
     paths:
       - 'community/server/meta-render-store.candidate.sql'
       - 'community/server/meta-render-store.mjs'
       - 'tests/postgres/meta-render-store.sh'
+      - 'community/server/meta-handoff-store.candidate.sql'
+      - 'community/server/meta-handoff-store.mjs'
+      - 'tests/postgres/meta-handoff-store.sh'
       - '.github/workflows/community-meta-postgres.yml'
   workflow_dispatch:
 permissions:
@@ -49,3 +55,5 @@ jobs:
           fi
       - name: Validate private storage, quotas and atomic consumption
         run: bash tests/postgres/meta-render-store.sh
+      - name: Validate private handoff storage and concurrent claims
+        run: bash tests/postgres/meta-handoff-store.sh
