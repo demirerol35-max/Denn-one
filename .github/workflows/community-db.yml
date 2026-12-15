@@ -189,3 +189,11 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-own-write.test.sql
+      - name: Apply proposed founder-only moderator directory
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-moderator-directory.sql
+      - name: Verify MFA, founder protection and role directory privacy
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d noor_test < community/sql/pilot-moderator-directory.test.sql

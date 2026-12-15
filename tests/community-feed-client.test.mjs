@@ -169,3 +169,19 @@ test('independent appeal queue preserves canReview and never treats false as suc
  assert.equal((await client.pendingAppeals()).value[0].canReview,false);
  assert.deepEqual(await client.reviewAppeal({id,outcome:'overturned',reason:'Review',confirmed:true}),{ok:true,value:false});
 });
+
+test('founder directory and role changes are limited to explicit server RPCs',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:name==='moderator_directory'?[{member_id:id,pseudonym:'Noor',moderator:true,scopes:['posts'],eligible_for_role:true,email:'private@example.test'}]:true};}});
+ assert.deepEqual((await client.moderatorDirectory({query:' Noor '})).value,{items:[{id,pseudonym:'Noor',moderator:true,scopes:['posts'],eligible:true}],next:null});
+ assert.equal((await client.setModerator({id,enabled:true,reason:'Test'})).ok,false);
+ assert.equal((await client.setModeratorScopes({id,scopes:['discipline'],reason:'Test',confirmed:true})).ok,false);
+ assert.equal((await client.setModeratorScopes({id,scopes:['founder'],reason:'Test',confirmed:true})).ok,false);
+ assert.deepEqual(await client.setModerator({id,enabled:false,reason:' Revoke ',confirmed:true}),{ok:true,value:true});
+ assert.deepEqual(await client.setModeratorScopes({id,scopes:['reports','comments'],reason:' Assign ',confirmed:true}),{ok:true,value:true});
+ assert.deepEqual(calls,[['moderator_directory',{exact_pseudonym:'Noor',page_size:30,after_id:null}],['set_moderator',{target:id,enabled:false,reason:'Revoke'}],['set_moderator_scopes',{target:id,requested:['comments','reports'],reason:'Assign'}]]);
+});
+test('directory denial and stale role changes do not become success',async()=>{
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async name=>name==='moderator_directory'?{error:{code:'42501'}}:{data:false}});
+ assert.equal((await client.moderatorDirectory()).code,'access-denied');
+ assert.deepEqual(await client.setModerator({id,enabled:true,reason:'Test',confirmed:true}),{ok:true,value:false});
+});

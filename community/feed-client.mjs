@@ -156,6 +156,26 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    if(!uuid(id)||confirmed!==true||!['upheld','overturned'].includes(outcome)||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
    return call('review_appeal',{target:id,outcome,reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('appeal response');return data;},signal);
   },
+  moderatorDirectory:({query=null,cursor=null,signal}={})=>{
+   const checked=query===null?{ok:true,value:null}:validatePseudonym(query);
+   if(!checked.ok||(cursor!==null&&!uuid(cursor)))return Promise.resolve(fail('invalid-query'));
+   return call('moderator_directory',{exact_pseudonym:checked.value,page_size:30,after_id:cursor},data=>{
+    if(!Array.isArray(data)||data.length>30)throw Error('directory');
+    const seen=new Set(),items=data.map(r=>{
+     if(!r||!uuid(r.member_id)||seen.has(r.member_id)||!(r.pseudonym===''||validatePseudonym(r.pseudonym).ok)||typeof r.moderator!=='boolean'||typeof r.eligible_for_role!=='boolean'||!Array.isArray(r.scopes)||r.scopes.length>4||new Set(r.scopes).size!==r.scopes.length||r.scopes.some(x=>!['posts','comments','reports','discipline'].includes(x))||(!r.moderator&&r.scopes.length)|| (r.scopes.includes('discipline')&&!r.scopes.includes('reports')))throw Error('directory row');
+     seen.add(r.member_id);return {id:r.member_id,pseudonym:r.pseudonym,moderator:r.moderator,scopes:r.scopes,eligible:r.eligible_for_role};
+    });
+    return {items,next:items.length===30?items.at(-1).id:null};
+   },signal);
+  },
+  setModerator:({id,enabled,reason,confirmed,signal}={})=>{
+   if(!uuid(id)||typeof enabled!=='boolean'||confirmed!==true||typeof reason!=='string'||reason.length>1000||![...reason.trim()].length||[...reason.trim()].length>500)return Promise.resolve(fail('invalid-decision'));
+   return call('set_moderator',{target:id,enabled,reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('role response');return data;},signal);
+  },
+  setModeratorScopes:({id,scopes,reason,confirmed,signal}={})=>{
+   if(!uuid(id)||confirmed!==true||!Array.isArray(scopes)||scopes.length>4||new Set(scopes).size!==scopes.length||scopes.some(x=>!['posts','comments','reports','discipline'].includes(x))||(scopes.includes('discipline')&&!scopes.includes('reports'))||typeof reason!=='string'||reason.length>1000||![...reason.trim()].length||[...reason.trim()].length>500)return Promise.resolve(fail('invalid-decision'));
+   return call('set_moderator_scopes',{target:id,requested:[...scopes].sort(),reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('scope response');return data;},signal);
+  },
   moderatorScopes:signal=>call('my_moderator_scopes',{},data=>{
    if(!Array.isArray(data)||data.length>4||new Set(data).size!==data.length||data.some(x=>!['posts','comments','reports','discipline'].includes(x)))throw Error('scope');
    return data;
