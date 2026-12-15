@@ -46,3 +46,6 @@ Délai d'inactivité réseau de 30 secondes par fichier (pas de limite globale s
 
 ## V211 — cohérence des corrections
 Les événements confirmés, résolus et incertains restent distingués. Une confirmation explicitement horodatée à l'instant de la résolution ou plus ancienne ne réactive pas une erreur corrigée ; une confirmation ultérieure peut la réouvrir. Les événements sans horodatage conservent leur ordre d'arrivée. Une erreur réouverte n'est plus comptée comme autocorrigée ; une résolution seule ne compte pas comme un mot reconnu. Tests Node sur les quatre classes d'erreur et scénario Chromium avec surlignage puis bilan. La précision acoustique et les essais R04/R05/R09 sur matériel restent à vérifier.
+
+## V212 — intégrité du bilan et des statistiques
+Le stockage et la restauration refusent une note non entière, supérieure à la couverture reconnue, ou un nombre d'indices supérieur au nombre de mots. Les statistiques dédupliquent les tentatives par identifiant et comptent la récurrence d'une erreur de mot/classe une fois par séance, en conservant la date la plus récente. Les erreurs individuelles du bilan ne sont pas supprimées. Tests Node et restauration de sauvegarde. Ces contrôles ne prouvent pas la qualité acoustique ni l'authenticité d'une note importée ; R04/R05/R09/R13 restent à réaliser physiquement.

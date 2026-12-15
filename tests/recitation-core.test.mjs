@@ -198,3 +198,27 @@ test('untimestamped checker events preserve arrival order and no correction inve
  assert.equal(a.checker(eventFor('confirmed')),true);
  assert.equal(a.summary().corrections,0);assert.equal(a.summary().activeErrors,1);
 });
+
+test('history rejects scores above recognized coverage and impossible hint counts',()=>{
+ const a=make();a.position(event(1));const r=a.finish('stopped',200),s=storage();
+ assert.equal(saveResult(s,r),true);
+ for(const patch of [{score:100},{score:8},{score:0.5},{hints:r.total+1},{id:''}]){
+  assert.equal(saveResult(s,{...r,...patch}),false);
+  assert.throws(()=>teacherReview({...r,mode:'teacher',...patch},'validated',''));
+ }
+ assert.deepEqual(readHistory(s),[r]);
+ const impossible={...r,id:'bad',score:100};
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[r,impossible]}));
+ assert.deepEqual(readHistory(s),[r]);
+});
+test('review counts distinct sessions rather than repeated checker IDs and keeps latest time',()=>{
+ const a=make();a.position(event(1));a.checker(error());a.checker({...error(),id:'repeat'});
+ a.checker({...error(),id:'omit',errorClass:'omitted_word'});
+ const older=a.finish('stopped',200);
+ const newer={...older,id:'second',startedAt:300,endedAt:400,durationMs:100};
+ const p=progression([newer,older,{...older}],400);
+ assert.equal(p.sessions,2);assert.equal(p.todayWords,2);
+ assert.equal(p.review.length,2);
+ for(const row of p.review){assert.equal(row.count,2);assert.equal(row.lastAt,400);}
+ assert.equal(older.activeErrors,3);
+});

@@ -98,14 +98,14 @@ export class RecitationAttempt {
   }
 }
 function isResult(r) {
-  return r && typeof r.id === 'string' && r.id.length <= 160 && MODES.includes(r.mode) &&
+  return r && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 160 && MODES.includes(r.mode) &&
     Number.isInteger(r.surah) && r.surah >= 1 && r.surah <= 114 && Number.isInteger(r.from) && r.from >= 1 &&
     Number.isInteger(r.to) && r.to >= r.from && r.to <= 286 && Number.isFinite(r.startedAt) &&
     Number.isFinite(r.endedAt) && r.endedAt >= r.startedAt && Number.isFinite(r.durationMs) && r.durationMs >= 0 &&
     Number.isInteger(r.total) && r.total > 0 && Number.isInteger(r.recognized) && r.recognized >= 0 && r.recognized <= r.total &&
-    (r.score === null || Number.isFinite(r.score) && r.score >= 0 && r.score <= 100) &&
+    (r.score === null || Number.isInteger(r.score) && r.score >= 0 && r.score <= percentage(r.recognized,r.total)) &&
     (r.remoteAssignment == null || (r.mode==='teacher' && validAssignment(r.remoteAssignment) && matchingRange(r.remoteAssignment,r))) &&
-    Number.isInteger(r.hints) && r.hints >= 0 && Array.isArray(r.errors) && r.errors.length <= 2000 &&
+    Number.isInteger(r.hints) && r.hints >= 0 && r.hints <= r.total && Array.isArray(r.errors) && r.errors.length <= 2000 &&
     r.errors.every(e => e && typeof e.id === 'string' && ERROR_CLASSES.includes(e.errorClass) &&
       ['confirmed','resolved','uncertain'].includes(e.state) && e.location?.surah === r.surah &&
       Number.isInteger(e.location.ayah) && e.location.ayah >= r.from && e.location.ayah <= r.to &&
@@ -128,16 +128,32 @@ export function teacherReview(result, outcome, note, now = Date.now()) {
 }
 const dayKey = time => { const d = new Date(time); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 export function progression(sessions, now = Date.now()) {
-  const valid = sessions.filter(isResult);
+  // A repeated attempt ID is one session, even in a restored history.
+  // Keep the last valid record, consistent with saveResult's replacement rule.
+  const byId = new Map();
+  for (const result of sessions.filter(isResult)) {
+    byId.delete(result.id);
+    byId.set(result.id,result);
+  }
+  const valid = [...byId.values()];
   const today = dayKey(now), todaySessions = valid.filter(r => dayKey(r.startedAt) === today);
   const scored = valid.filter(r => r.score !== null);
   const days = new Set(scored.map(r => dayKey(r.startedAt))); let streak = 0; const d = new Date(now);
   if (!days.has(dayKey(d.getTime()))) d.setDate(d.getDate()-1);
   while (days.has(dayKey(d.getTime()))) { streak++; d.setDate(d.getDate()-1); }
   const review = new Map();
-  for (const r of valid) for (const e of r.errors) if (e.state === 'confirmed') {
-    const key = `${r.surah}:${e.location.ayah}:${e.location.word}:${e.errorClass}`;
-    const old = review.get(key); review.set(key, { ...e, count: (old?.count || 0)+1, lastAt: r.endedAt });
+  for (const r of valid) {
+    // Recurrence means the number of sessions with this word/error class,
+    // not the number of checker IDs emitted during one session.
+    const seen = new Set();
+    for (const e of r.errors) if (e.state === 'confirmed') {
+      const key = `${r.surah}:${e.location.ayah}:${e.location.word}:${e.errorClass}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const old = review.get(key);
+      const latest = !old || r.endedAt >= old.lastAt ? e : old;
+      review.set(key, { ...latest, count: (old?.count || 0)+1, lastAt: Math.max(old?.lastAt ?? r.endedAt,r.endedAt) });
+    }
   }
   return { sessions: valid.length, minutes: Math.round(valid.reduce((n,r)=>n+r.durationMs,0)/60000),
     average: scored.length ? Math.round(scored.reduce((n,r)=>n+r.score,0)/scored.length) : null,

@@ -40,3 +40,17 @@ test('older reading-only backup leaves existing local exam data untouched',()=>{
  restoreQuranProgress(s,{reading:{'deen-quran-last':'112'}});
  assert.equal(s.getItem(HISTORY_KEY),'{"version":1,"sessions":[]}');
 });
+
+test('backup refuses an impossible recitation score before restoring any progress',()=>{
+ const source=storage(),target=storage();
+ const attempt=startRemoteAttempt(createRemoteAssignment({surah:112,counts:[4],from:1,to:1}),[4]);
+ const word={surah:112,ayah:1,word:1};
+ attempt.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+ const result=attempt.finish();
+ assert.equal(result.score,25);
+ const raw=JSON.stringify({version:1,sessions:[{...result,score:100}]});
+ target.setItem('deen-quran-last','1');
+ assert.throws(()=>restoreQuranProgress(target,{reading:{'deen-quran-last':'112',[HISTORY_KEY]:raw}}));
+ assert.equal(target.getItem('deen-quran-last'),'1');
+ assert.equal(target.getItem(HISTORY_KEY),null);
+});

@@ -1672,3 +1672,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V210 64852b2 : 8/8 workflows verts, Android compris.
 - Corrige la comptabilisation d'une erreur résolue puis réouverte : elle ne peut pas être simultanément active et autocorrigée. Une confirmation explicitement horodatée au même instant que la résolution (ou plus ancienne) ne réaffiche pas l'accusation ; les confirmations ultérieures restent possibles. Événements non horodatés en ordre d'arrivée, résolution seule sans reconnaissance fictive. Sauvegarde canonique cohérente avec l'état courant. Aucun changement de modèle, d'édition du Coran, ni d'interface inline/CSP.
 - Deux tests Node (quatre classes, événements sans date) et un test Chromium (marquage, correction, répétition, bilan). Shell V211 ; CI à confirmer. Essais acoustiques sur Samsung encore indispensables, aucun taux de précision annoncé. Web/iOS différés sur décision du propriétaire. Aucun test supprimé.
+
+### V212 — Récite toi-même : intégrité du bilan et de la progression
+- V211 8789273 : 8/8 workflows verts, Android compris.
+- Refus des résultats stockés ou restaurés incohérents : note entière limitée à la proportion reconnue, indices limités au total, identifiant non vide. Les statistiques ne comptent qu'une fois chaque tentative et chaque couple mot/classe d'erreur par séance ; date de dernière occurrence exacte même si les séances arrivent dans le désordre. Conservation du détail individuel et des règles de calcul de séance. Aucun changement du modèle ou du microphone.
+- Deux nouveaux tests Node et un test de restauration atomique. Shell V212 ; CI à confirmer. La validation acoustique et les essais physiques restent nécessaires ; aucun changement iOS/Web bêta ni suppression de test.
