@@ -3,6 +3,8 @@ begin;
 create role noor_community_own_write_owner nologin noinherit nobypassrls;
 grant usage on schema noor_community,noor_community_api,auth to noor_community_own_write_owner;
 grant execute on function auth.uid(),noor_community_api.require_member(boolean),noor_community_api.clean_text(text,integer) to noor_community_own_write_owner;
+-- Required by the existing video URL CHECK constraint on post updates.
+grant execute on function noor_community_api.canonical_video_url(text) to noor_community_own_write_owner;
 grant select(id,author_id,status,revision,created_at) on noor_community.posts,noor_community.comments to noor_community_own_write_owner;
 grant update(body,category,status,revision,updated_at,video_reviewed_revision) on noor_community.posts to noor_community_own_write_owner;
 grant update(body,status,revision,updated_at) on noor_community.comments to noor_community_own_write_owner;
