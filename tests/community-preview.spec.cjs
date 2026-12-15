@@ -988,7 +988,15 @@ test('short video links resolve only by consent and never submit automatically',
 test('Meta reader mounts only from trusted isolated HTTPS configuration after consent',async({page})=>{
  const fs=require('node:fs'),path=require('node:path');
  const app='https://noor-app.example',embed='https://noor-reader.example';
- const graph=new Set(['feed-view.mjs','feed-client.mjs','contract.mjs','video-link.mjs','video-mount-controller.mjs','video-player.mjs','video-frame.mjs','meta-reader-frame.mjs']);
+ const graph=new Set(['feed-view.mjs','feed-client.mjs','contract.mjs','video-link.mjs','video-mount-controller.mjs','video-player.mjs','video-frame.mjs','meta-reader-frame.mjs','video-services.mjs','video-resolution-client.mjs','meta-render-client.mjs']);
+ // Fail with the precise missing dependency before Chromium imports the fixture.
+ // Keep serving only the reviewed client modules, never server code or arbitrary paths.
+ for(const name of graph){
+  const source=fs.readFileSync(path.resolve('community',name),'utf8');
+  for(const [,dependency] of source.matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)){
+   expect(graph.has(dependency),name+' requires '+dependency+' in the isolated fixture').toBe(true);
+  }
+ }
  const transfers=[];
  await page.route(app+'/**',async route=>{
   const name=new URL(route.request().url()).pathname.split('/').pop();
