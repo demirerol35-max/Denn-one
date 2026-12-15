@@ -45,6 +45,13 @@ const MOD={
  de:['Private Moderation','Beiträge prüfen','Kommentare prüfen','Keine ausstehenden Inhalte.','Priorität','Manuelle Prüfung','Standard','Genehmigen','Ablehnen','Begründung','Entscheidung bestätigen','Entscheidung gespeichert.','Moderationszugriff nicht verfügbar.','Entscheidung nicht bestätigt. Liste vor einer neuen Entscheidung aktualisieren.','Moderation schließen','Ein Kommentar kann erst nach Genehmigung des Beitrags genehmigt werden.','Meine Moderationsrechte prüfen'],
  ar:['الإشراف الخاص','منشورات للمراجعة','تعليقات للمراجعة','لا يوجد محتوى قيد المراجعة.','أولوية','مراجعة يدوية','عادي','اعتماد','رفض','سبب القرار','تأكيد القرار','تم تسجيل القرار.','الوصول للإشراف غير متاح.','لم يتم تأكيد القرار. حدّث القائمة قبل اتخاذ قرار جديد.','إغلاق الإشراف','لا يمكن اعتماد التعليق قبل اعتماد المنشور.','التحقق من صلاحيات الإشراف']
 };
+const REPORT_MOD={
+ fr:['Signalements à traiter','Ouvert','En cours','Prendre en charge','Clore : résolu','Clore : sans suite','Motif du signalement','Détails du signalement','Contenu signalé','La clôture du signalement ne retire pas automatiquement le contenu et ne sanctionne pas le membre.','Signalement modifié entre-temps. Actualise la file.','Page suivante','Signalement concernant un membre'],
+ en:['Reports to review','Open','In review','Start review','Close: resolved','Close: dismissed','Report reason','Report details','Reported content','Closing a report does not automatically remove content or sanction the member.','Report changed in the meantime. Refresh the queue.','Next page','Member report'],
+ tr:['İncelenecek bildirimler','Açık','İncelemede','İncelemeye başla','Kapat: çözüldü','Kapat: işlem yok','Bildirim nedeni','Bildirim ayrıntıları','Bildirilen içerik','Bildirimi kapatmak içeriği otomatik olarak kaldırmaz veya üyeye yaptırım uygulamaz.','Bildirim değişti. Listeyi yenile.','Sonraki sayfa','Üye bildirimi'],
+ de:['Meldungen prüfen','Offen','In Prüfung','Prüfung beginnen','Schließen: erledigt','Schließen: verworfen','Meldegrund','Meldedetails','Gemeldeter Inhalt','Das Schließen entfernt keine Inhalte und verhängt keine Sanktion automatisch.','Meldung wurde geändert. Liste aktualisieren.','Nächste Seite','Mitgliedsmeldung'],
+ ar:['بلاغات للمراجعة','مفتوح','قيد المراجعة','بدء المراجعة','إغلاق: تمت المعالجة','إغلاق: دون إجراء','سبب البلاغ','تفاصيل البلاغ','المحتوى المبلّغ عنه','إغلاق البلاغ لا يزيل المحتوى تلقائياً ولا يفرض عقوبة على العضو.','تغيّر البلاغ. حدّث القائمة.','الصفحة التالية','بلاغ عن عضو']
+};
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -64,6 +71,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const o=i=>(OWN[lang()]||OWN.fr)[i];
  const e=i=>(EDIT[lang()]||EDIT.fr)[i];
  const m=i=>(MOD[lang()]||MOD.fr)[i];
+ const r=i=>(REPORT_MOD[lang()]||REPORT_MOD.fr)[i];
  function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
@@ -134,11 +142,11 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const myPosts=button(o(0),()=>void showMine('post')),myComments=button(o(1),()=>void showMine('comment'));myPosts.disabled=myComments.disabled=busy;
    pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post,myPosts,myComments,blocked);
    const checkMod=button(m(16),()=>void checkModeration());checkMod.disabled=busy;editor.append(checkMod);
-   if(modScopes.includes('posts')||modScopes.includes('comments'))renderModerationPanel();
+   if(modScopes.some(x=>['posts','comments','reports'].includes(x)))renderModerationPanel();
    if(mine){const panel=make('div',undefined,'card');panel.append(make('h4',o(mine.kind==='post'?0:1)));if(!mine.items.length)panel.append(make('p',o(6)));for(const entry of mine.items){const item=make('div',undefined,'card'),body=make('p',entry.body),state=make('strong',o(8)+' : '+o(2+['pending','approved','rejected','removed'].indexOf(entry.status)));body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(state,body);if(entry.status!=='removed'){const edit=button(e(0),()=>openOwn(mine.kind,entry,false)),withdraw=button(e(1),()=>openOwn(mine.kind,entry,true));edit.disabled=withdraw.disabled=busy;item.append(edit,withdraw);}panel.append(item);}if(mine.next){const nextPage=button(t(6),()=>void showMine(mine.kind,mine.next));nextPage.disabled=busy;panel.append(nextPage);}const closeMine=button(o(7),()=>{mine=null;render();});closeMine.disabled=busy;panel.append(closeMine);editor.append(panel);}
    if(blockedRows!==null){const panel=make('div',undefined,'card');panel.append(make('h4',s(2)));if(!blockedRows.length)panel.append(make('p',s(13)));for(const entry of blockedRows){const row=make('p',entry.pseudonym||s(14));const unblock=button(s(3),()=>openSafety('unblock',null,entry.handle));unblock.disabled=busy;row.append(unblock);panel.append(row);}const close=button(s(21),()=>{blockedRows=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);}return;
   }
-  const d=draft;if(d.kind==='moderate'){renderModerationDecision(d);return;}if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
+  const d=draft;if(d.kind==='moderate'){renderModerationDecision(d);return;}if(d.kind==='reviewReport'){renderReportDecision(d);return;}if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
   if(d.withdraw){const form=make('div',undefined,'card');form.append(make('h4',e(1)),make('p',e(3)));const confirm=button(e(4),()=>void submitOwn(d));confirm.disabled=busy||d.uncertain===true;const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);return;}
   const form=make('div',undefined,'card');
   form.append(make('h4',d.own?e(0):w(d.kind==='post'?4:d.kind==='comment'?5:3)));if(d.own)form.append(make('p',e(2),'note'));
@@ -189,7 +197,8 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  function renderModerationPanel(){
   const panel=make('div',undefined,'card');panel.id='deen-community-moderation';panel.append(make('h4',m(0)));
   for(const [kind,scope,label] of [['post','posts',1],['comment','comments',2]])if(modScopes.includes(scope)){const b=button(m(label),()=>void loadModeration(kind));b.disabled=busy;panel.append(b);}
-  if(modQueue){if(!modQueue.items.length)panel.append(make('p',m(3)));for(const entry of modQueue.items){
+  if(modScopes.includes('reports')){const b=button(r(0),()=>void loadReports());b.disabled=busy;panel.append(b);}
+  if(modQueue?.kind==='report')renderReports(panel);else if(modQueue){if(!modQueue.items.length)panel.append(make('p',m(3)));for(const entry of modQueue.items){
    const item=make('div',undefined,'card'),body=make('p',entry.body);body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
    item.append(make('strong',entry.pseudonym),make('p',m({priority:4,manual:5,standard:6}[entry.queue]),'note'),body);
    for(const [outcome,label] of [['approved',7],['rejected',8]]){
@@ -198,6 +207,51 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    if(entry.kind==='comment'&&entry.parentStatus!=='approved')item.append(make('p',m(15),'note'));panel.append(item);
   }}
   const close=button(m(14),()=>{modScopes=[];modQueue=null;modNotice=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);
+ }
+ function renderReports(panel){
+  if(!modQueue.items.length)panel.append(make('p',m(3)));
+  for(const entry of modQueue.items){
+   const item=make('div',undefined,'card');
+   item.append(make('strong',r(6)+' : '+s(15+COMMUNITY_REPORT_REASONS.indexOf(entry.reason))),make('p',r(entry.status==='open'?1:2)),make('p',m(entry.priority===0?4:6),'note'));
+   if(entry.details){const detail=make('p',r(7)+' : '+entry.details);detail.dir='auto';detail.style.whiteSpace='pre-wrap';detail.style.overflowWrap='anywhere';item.append(detail);}
+   if(entry.body!==null){const body=make('p',r(8)+' : '+entry.body);body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(body);}
+   else item.append(make('p',r(12)));
+   for(const [action,label] of [['reviewing',3],['resolved',4],['dismissed',5]]){
+    if(action==='reviewing'&&entry.status!=='open')continue;
+    const b=button(r(label),()=>{if(busy||draft)return;draft={kind:'reviewReport',entry,action,value:'',preview:null};modNotice=null;notice=null;render();});b.disabled=busy;item.append(b);
+   }
+   panel.append(item);
+  }
+  if(modQueue.next){const b=button(r(11),()=>void loadReports(modQueue.next));b.disabled=busy;panel.append(b);}
+ }
+ function renderReportDecision(d){
+  const form=make('div',undefined,'card');
+  form.append(make('h4',r({reviewing:3,resolved:4,dismissed:5}[d.action])),make('p',r(6)+' : '+s(15+COMMUNITY_REPORT_REASONS.indexOf(d.entry.reason))));
+  if(d.action!=='reviewing')form.append(make('p',r(9),'note'));
+  const label=make('label',m(9)),input=make('textarea');input.id='deen-report-review-reason';label.htmlFor=input.id;input.value=d.value;input.maxLength=2000;input.disabled=busy||d.uncertain===true;input.oninput=()=>{d.value=input.value;};form.append(label,input);
+  const confirm=button(m(10),()=>void submitReportDecision(d));confirm.disabled=busy||d.uncertain===true;
+  const cancel=button(w(11),()=>{draft=null;modNotice=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);
+ }
+ async function loadReports(cursor=null){
+  if(!canWrite||draft||!modScopes.includes('reports'))return;
+  const c=begin();if(!c)return;modQueue=null;
+  try{
+   const result=await api.moderationReports({cursor,signal:c.signal});if(!active(c))return;
+   if(!result.ok){modScopes=[];modNotice=12;message=null;return;}
+   modQueue={kind:'report',items:result.value.items,next:result.value.next};modNotice=null;message=null;
+  }finally{done(c);}
+ }
+ async function submitReportDecision(d){
+  if(!canWrite||draft!==d||busy||d.uncertain||!modScopes.includes('reports'))return;
+  if(!d.value.trim()||[...d.value.trim()].length>1000){notice=12;render();return;}
+  const c=begin();if(!c)return;const owner=sessionKey();let success=false;
+  try{
+   const result=await api.reviewReport({id:d.entry.id,status:d.entry.status,action:d.action,reason:d.value,confirmed:true,signal:c.signal});if(!active(c))return;
+   modQueue=null;message=null;
+   if(!result.ok||result.value!==true){modNotice=13;d.uncertain=true;if(result.code==='access-denied'){modScopes=[];draft=null;modNotice=12;}return;}
+   draft=null;notice=null;modNotice=11;success=true;
+  }finally{done(c);}
+  if(success&&sessionKey()===owner&&!section.hidden){await loadReports();if(sessionKey()===owner&&!section.hidden&&modScopes.includes('reports')){modNotice=11;render();}}
  }
  function renderModerationDecision(d){
   const form=make('div',undefined,'card');form.append(make('h4',m(d.outcome==='approved'?7:8)),make('p',d.entry.body));
@@ -211,7 +265,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   try{
    const result=await api.moderatorScopes(c.signal);if(!active(c))return;
    if(!result.ok){modNotice=12;message=null;return;}
-   modScopes=result.value;message=null;if(!modScopes.includes('posts')&&!modScopes.includes('comments'))modNotice=12;
+   modScopes=result.value;message=null;if(!modScopes.some(x=>['posts','comments','reports'].includes(x)))modNotice=12;
   }finally{done(c);}
  }
  async function loadModeration(kind){

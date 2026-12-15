@@ -118,3 +118,20 @@ test('moderation scope and revision-bound decisions are explicit and fail closed
  assert.deepEqual(await client.reviewContent({kind:'post',id,revision:2,outcome:'approved',reason:' Reviewed ',confirmed:true}),{ok:true,value:true});
  assert.deepEqual(calls,[['my_moderator_scopes',{}],['pending_posts',{page_size:30}],['review_post',{target:id,expected_revision:2,outcome:'approved',reason:'Reviewed'}]]);
 });
+
+test('report review preserves server priority cursor and requires a reason and valid state transition',async()=>{
+ const calls=[];const report={report_id:id,target_type:'post',target_id:id,reason_code:'spam',details:'Test',report_status:'open',content_body:'Example',content_status:'approved',priority:1,created_at:at,reporter_id:'private'};
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:name==='list_reports'?[report]:true};}});
+ const page=await client.moderationReports({cursor:{id,priority:0,createdAt:at}});
+ assert.deepEqual(page.value,{items:[{id,targetType:'post',reason:'spam',details:'Test',status:'open',body:'Example',contentStatus:'approved',priority:1,createdAt:at}],next:null});
+ assert.equal((await client.reviewReport({id,status:'reviewing',action:'reviewing',reason:'Test',confirmed:true})).ok,false);
+ assert.equal((await client.reviewReport({id,status:'open',action:'resolved',reason:'',confirmed:true})).ok,false);
+ assert.equal((await client.reviewReport({id,status:'open',action:'resolved',reason:'Test'})).ok,false);
+ assert.deepEqual(await client.reviewReport({id,status:'open',action:'reviewing',reason:' Reviewed ',confirmed:true}),{ok:true,value:true});
+ assert.deepEqual(await client.reviewReport({id,status:'reviewing',action:'dismissed',reason:'Checked',confirmed:true}),{ok:true,value:true});
+ assert.deepEqual(calls,[['list_reports',{page_size:30,after_priority:0,after_time:at,after_id:id}],['review_report',{target:id,expected_status:'open',next_status:'reviewing',resolution:null,reason:'Reviewed'}],['review_report',{target:id,expected_status:'reviewing',next_status:'closed',resolution:'dismissed',reason:'Checked'}]]);
+});
+test('stale report transitions return false, not a confirmed decision',async()=>{
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async()=>({data:false})});
+ assert.deepEqual(await client.reviewReport({id,status:'open',action:'resolved',reason:'Checked',confirmed:true}),{ok:true,value:false});
+});

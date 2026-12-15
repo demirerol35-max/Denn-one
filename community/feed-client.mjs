@@ -1,6 +1,6 @@
 // Closed pilot client. The SQL API is the authorization boundary.
 // This switch must remain false until the owner approves a deployed pilot.
-import {COMMUNITY_CATEGORIES,COMMUNITY_RULES_VERSION,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft} from './contract.mjs';
+import {COMMUNITY_CATEGORIES,COMMUNITY_RULES_VERSION,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft,COMMUNITY_REPORT_REASONS} from './contract.mjs';
 export const COMMUNITY_PILOT_ENABLED=false;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const date=v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
@@ -75,6 +75,25 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    return checked.ok?call('edit_my_content',{kind,target:id,expected_revision:revision,new_body:checked.value.body,new_category:kind==='post'?checked.value.category:null},data=>{if(data!==revision+1)throw Error('revision');return {revision:data,status:'pending'};},signal):Promise.resolve(checked);
   },
   withdrawOwn:({kind,id,revision,confirmed,signal}={})=>targetKind(kind)&&uuid(id)&&integer(revision)&&revision>=1&&revision<2147483647&&confirmed===true?call('withdraw_my_content',{kind,target:id,expected_revision:revision},data=>{if(data!==revision+1)throw Error('revision');return {revision:data,status:'removed'};},signal):Promise.resolve(fail('invalid-target')),
+  moderationReports:({cursor=null,signal}={})=>{
+   const args=cursor===null?{page_size:30,after_priority:null,after_time:null,after_id:null}:cursor&&[0,1].includes(cursor.priority)&&date(cursor.createdAt)&&uuid(cursor.id)?{page_size:30,after_priority:cursor.priority,after_time:cursor.createdAt,after_id:cursor.id}:null;
+   if(!args)return Promise.resolve(fail('invalid-cursor'));
+   return call('list_reports',args,data=>{
+    if(!Array.isArray(data)||data.length>30)throw Error('reports');
+    const seen=new Set(),items=data.map(r=>{
+     if(!r||!uuid(r.report_id)||seen.has(r.report_id)||!['post','comment','member'].includes(r.target_type)||!COMMUNITY_REPORT_REASONS.includes(r.reason_code)||!['open','reviewing'].includes(r.report_status)||![0,1].includes(r.priority)||!date(r.created_at)||typeof r.details!=='string'||[...r.details].length>500)throw Error('report row');
+     if(r.target_type==='member'?(r.target_id!==null||r.content_body!==null||r.content_status!==null):(!uuid(r.target_id)||typeof r.content_body!=='string'||[...r.content_body].length>(r.target_type==='post'?1500:500)||!['pending','approved','rejected','removed'].includes(r.content_status)))throw Error('report target');
+     seen.add(r.report_id);
+     return {id:r.report_id,targetType:r.target_type,reason:r.reason_code,details:r.details,status:r.report_status,body:r.content_body,contentStatus:r.content_status,priority:r.priority,createdAt:r.created_at};
+    });
+    const last=items.at(-1);return {items,next:items.length===30?{id:last.id,priority:last.priority,createdAt:last.createdAt}:null};
+   },signal);
+  },
+  reviewReport:({id,status,action,reason,confirmed,signal}={})=>{
+   const start=action==='reviewing',close=['resolved','dismissed'].includes(action);
+   if(!uuid(id)||confirmed!==true||!['open','reviewing'].includes(status)||(!start&&!close)||(start&&status!=='open')||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
+   return call('review_report',{target:id,expected_status:status,next_status:start?'reviewing':'closed',resolution:start?null:action,reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('report response');return data;},signal);
+  },
   moderatorScopes:signal=>call('my_moderator_scopes',{},data=>{
    if(!Array.isArray(data)||data.length>4||new Set(data).size!==data.length||data.some(x=>!['posts','comments','reports','discipline'].includes(x)))throw Error('scope');
    return data;

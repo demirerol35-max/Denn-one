@@ -718,3 +718,39 @@ test('private moderation queue requires server scopes and explicit reasoned revi
  await page.evaluate(()=>{window.modFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
  await expect(editor.getByText('Accès de modération indisponible.')).toHaveCount(0);
 });
+
+test('report-only moderator can review and close a report without content sanctions',async({page})=>{
+ await page.route('**/community/report-mod-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/report-mod-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z';
+  const state=window.reportFixture={session:'one',status:'open',calls:[]};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:[]};
+   if(name==='my_moderator_scopes')return {data:['reports']};
+   if(name==='list_reports')return {data:state.status==='closed'?[]:[{report_id:id,target_type:'post',target_id:id,reason_code:'spam',details:'Test',report_status:state.status,content_body:'<b>Example</b>',content_status:'approved',priority:1,created_at:at}]};
+   if(name==='review_report'&&args.expected_status===state.status){state.status=args.next_status;return {data:true};}
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor'),panel=editor.locator('#deen-community-moderation');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();await editor.getByRole('button',{name:'Vérifier mes droits de modération'}).click();
+ await expect(panel.getByRole('button',{name:'Publications à vérifier'})).toHaveCount(0);
+ await panel.getByRole('button',{name:'Signalements à traiter'}).click();await expect(panel.getByText('Contenu signalé : <b>Example</b>')).toBeVisible();await expect(panel.locator('b')).toHaveCount(0);
+ await panel.getByRole('button',{name:'Prendre en charge'}).click();
+ await editor.locator('#deen-report-review-reason').fill('Lecture humaine');
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();
+ await expect(panel.getByText('En cours',{exact:true})).toBeVisible();
+ await panel.getByRole('button',{name:'Clore : résolu'}).click();
+ await expect(editor.getByText('La clôture du signalement ne retire pas automatiquement le contenu et ne sanctionne pas le membre.')).toBeVisible();
+ await editor.locator('#deen-report-review-reason').fill('Vérification terminée');
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();
+ await expect(panel.getByText('Aucun contenu en attente.')).toBeVisible();
+ expect(await page.evaluate(()=>window.reportFixture.calls.filter(([name])=>name==='review_report').length)).toBe(2);
+ expect(await page.evaluate(()=>window.reportFixture.calls.some(([name])=>/sanction|remove_published/.test(name)))).toBe(false);
+ await page.evaluate(()=>{window.reportFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await expect(panel).toHaveCount(0);
+});
