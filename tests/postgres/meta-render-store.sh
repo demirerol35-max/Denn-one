@@ -104,4 +104,47 @@ done
 for pid in "${pids[@]}"; do wait "$pid"; done
 [[ $(grep -hxc 1 "$tmp/"* | awk '{sum+=$1} END{print sum}') == 1 ]]
 [[ $(grep -hxc 0 "$tmp/"* | awk '{sum+=$1} END{print sum}') == 7 ]]
+# Check the shared limit across separate sessions without thousands of queries.
+# Seed only a disposable database's current window just below the cap.
+second=$(psql -X -Atqc "SELECT floor(extract(second FROM clock_timestamp()))::int")
+if (( second >= 45 )); then sleep "$((61-second))"; fi
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+DO $$ BEGIN
+ IF has_table_privilege('meta_ci_browser','community_render_private.global_quota','SELECT')
+ OR has_function_privilege('meta_ci_browser','community_render_private.charge_global(text)','EXECUTE')
+ THEN RAISE EXCEPTION 'global budget is public'; END IF;
+END $$;
+INSERT INTO community_render_private.global_quota(action,bucket,attempts)
+VALUES ('issue',date_trunc('minute',clock_timestamp()),299),
+ ('take',date_trunc('minute',clock_timestamp()),1199)
+ON CONFLICT(action,bucket) DO UPDATE SET attempts=EXCLUDED.attempts;
+INSERT INTO community_render_private.grants VALUES
+ (repeat('7',64),repeat('8',64),'global-take-a',1,repeat('c',64),floor(extract(epoch FROM clock_timestamp())*1000)::bigint+25000),
+ (repeat('8',64),repeat('a',64),'global-take-b',1,repeat('c',64),floor(extract(epoch FROM clock_timestamp())*1000)::bigint+25000);
+SET ROLE meta_ci_server;
+DO $$
+DECLARE exp bigint; n integer;
+BEGIN
+ exp := floor(extract(epoch FROM clock_timestamp())*1000)::bigint+20000;
+ IF NOT community_render_private.issue_grant(repeat('b',64),repeat('7',64),'global-a',1,repeat('c',64),exp)
+ THEN RAISE EXCEPTION 'last global issue denied'; END IF;
+ IF community_render_private.issue_grant(repeat('c',64),repeat('a',64),'global-b',1,repeat('c',64),exp)
+ THEN RAISE EXCEPTION 'global issue bypass via second session'; END IF;
+ SELECT count(*) INTO n FROM community_render_private.take_grant(repeat('7',64),repeat('8',64));
+ IF n<>1 THEN RAISE EXCEPTION 'last global take denied'; END IF;
+ SELECT count(*) INTO n FROM community_render_private.take_grant(repeat('8',64),repeat('a',64));
+ IF n<>0 THEN RAISE EXCEPTION 'global take bypass via second session'; END IF;
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM community_render_private.grants WHERE digest=repeat('8',64))
+ THEN RAISE EXCEPTION 'global quota denial burned grant'; END IF;
+END $$;
+INSERT INTO community_render_private.global_quota VALUES ('issue',date_trunc('minute',clock_timestamp())-interval '5 minutes',1);
+SELECT community_render_private.purge_expired();
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM community_render_private.global_quota WHERE bucket < date_trunc('minute',clock_timestamp())-interval '2 minutes')
+ THEN RAISE EXCEPTION 'global quota purge failed'; END IF;
+END $$;
+SQL
 echo "PostgreSQL Meta grant checks passed"
