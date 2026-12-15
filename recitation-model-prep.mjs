@@ -5,6 +5,15 @@ export const MODEL_RESOURCES=Object.freeze([
  Object.freeze({key:'reference/ref-v2.json',path:'reference/ref-v2.json',bytes:4749281,sha256:'f236384ea91e81ad554ba2777bc4073c3ff41e34120343a8a474571c577b7727'})
 ]);
 export const MODEL_BYTES=MODEL_RESOURCES.reduce((n,r)=>n+r.bytes,0);
+// The pinned all-provider ORT bundle selects the JSEP pair even for WASM.
+export const RUNTIME_CACHE='deen-tilawa-runtime-rc1';
+export const RUNTIME_RESOURCES=Object.freeze([
+ Object.freeze({path:'vendor/tilawa/tilawa.mjs',bytes:1431833,sha256:'4458fbdf2e212f4222704dc7d566d553da61b90fb431596c7808b561d8cf1573',type:'text/javascript'}),
+ Object.freeze({path:'vendor/tilawa/runtime/ort-wasm-simd-threaded.jsep.mjs',bytes:47250,sha256:'7838b4b2e77d6f1a739cd0de800e7f18a089328b365e6af4d416a88a94fd7fd3',type:'text/javascript'}),
+ Object.freeze({path:'vendor/tilawa/runtime/ort-wasm-simd-threaded.jsep.wasm',bytes:29520971,sha256:'5ab8361783822d02a57d1e97cf2514bceb451a628f2b29ae0d7b6e618201ff8f',type:'application/wasm'})
+]);
+export const RUNTIME_BYTES=RUNTIME_RESOURCES.reduce((n,r)=>n+r.bytes,0);
+export const PREPARATION_BYTES=MODEL_BYTES+RUNTIME_BYTES;
 const url=r=>'https://tilawa.models/'+r.key;
 const abort=signal=>{if(signal?.aborted)throw new DOMException('Canceled','AbortError');};
 async function verified(bytes,r,cryptoRef){
@@ -50,4 +59,40 @@ export async function prepareTilawaModel({signal,onProgress=()=>{},cacheStorage=
   complete+=resource.bytes;onProgress(complete,MODEL_BYTES);
  }
  return {modelCached:true,bytes:complete};
+}
+
+// Runtime resources are explicitly prepared, not preloaded on installation.
+// The service worker serves only these exact static paths from this cache.
+export async function prepareTilawaRuntime({baseURL,signal,onProgress=()=>{},cacheStorage=globalThis.caches,cryptoRef=globalThis.crypto,fetchImpl=globalThis.fetch,storage=globalThis.navigator?.storage}={}){
+ abort(signal);
+ if(!cacheStorage?.open||!cryptoRef?.subtle||typeof fetchImpl!=='function')throw Error('storage');
+ const base=new URL('./',baseURL);
+ if(!['https:','http:'].includes(base.protocol)||base.username||base.password||base.search||base.hash)throw Error('runtime');
+ const cache=await cacheStorage.open(RUNTIME_CACHE);
+ let complete=0;
+ for(const resource of RUNTIME_RESOURCES){
+  abort(signal);
+  const target=new URL(resource.path,base).href;
+  const old=await cache.match(target);
+  if(old&&await verified(await old.arrayBuffer(),resource,cryptoRef)){
+   complete+=resource.bytes;onProgress(complete,RUNTIME_BYTES);continue;
+  }
+  if(old)await cache.delete(target);
+  const estimate=await storage?.estimate?.().catch(()=>null);
+  if(Number.isFinite(estimate?.quota)&&Number.isFinite(estimate?.usage)&&estimate.quota-estimate.usage<resource.bytes)throw Error('storage');
+  const response=await fetchImpl(target,{signal,credentials:'omit',redirect:'error',cache:'no-store'});
+  const bytes=await bounded(response,resource.bytes,signal,n=>onProgress(complete+n,RUNTIME_BYTES));
+  if(!await verified(bytes,resource,cryptoRef))throw Error('integrity');
+  abort(signal);
+  await cache.put(target,new Response(bytes,{headers:{'Content-Type':resource.type,'Content-Length':String(bytes.length),'X-Content-Type-Options':'nosniff'}}));
+  abort(signal);
+  complete+=resource.bytes;onProgress(complete,RUNTIME_BYTES);
+ }
+ return {runtimeCached:true,bytes:complete};
+}
+export async function prepareTilawaResources(options={}){
+ const onProgress=options.onProgress||(()=>{});
+ await prepareTilawaModel({...options,onProgress:n=>onProgress(n,PREPARATION_BYTES)});
+ await prepareTilawaRuntime({...options,onProgress:n=>onProgress(MODEL_BYTES+n,PREPARATION_BYTES)});
+ return {modelCached:true,runtimeCached:true,bytes:PREPARATION_BYTES};
 }
