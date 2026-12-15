@@ -63,8 +63,13 @@ export class RecitationAttempt {
     const timeMs = Number.isFinite(event.timeMs) && event.timeMs >= 0 ? event.timeMs : previous?.timeMs || 0;
     if (previous && timeMs < previous.timeMs) return false;
     if (!previous && event.state !== 'confirmed') return false;
+    // An explicitly timestamped duplicate confirmation must not resurrect
+    // an error already corrected at that same instant. Later confirmations
+    // can reopen it. Untimestamped SDK events retain arrival order.
+    if (previous?.state === 'resolved' && event.state === 'confirmed' &&
+        Number.isFinite(event.timeMs) && event.timeMs >= 0 && timeMs === previous.timeMs) return false;
     this.errors.set(event.id, { id: event.id, errorClass: event.errorClass, state: event.state, location, timeMs,
-      selfCorrected: event.state === 'resolved' || !!previous?.selfCorrected });
+      selfCorrected: event.state === 'resolved' });
     return true;
   }
   hint(value) {
@@ -82,7 +87,7 @@ export class RecitationAttempt {
     return { total: this.total, recognized: this.recognized.size, coverage: percentage(this.recognized.size, this.total),
       score: evidence ? percentage(correct, this.total) : null, complete: covered === this.total,
       hints: this.hints.size, errors, activeErrors: active.length,
-      corrections: errors.filter(e => e.selfCorrected && e.state !== 'uncertain').length };
+      corrections: errors.filter(e => e.selfCorrected && e.state === 'resolved').length };
   }
   finish(reason = 'stopped', now = Date.now()) {
     if (!this.finished) this.finished = { id: this.id, surah: this.surah, from: this.from, to: this.to,
@@ -257,7 +262,7 @@ export function sanitizeRecitationBackup(key,raw){
    startedAt:r.startedAt,endedAt:r.endedAt,durationMs:r.durationMs,reason:['stopped','completed','interrupted'].includes(r.reason)?r.reason:'stopped',
    total:r.total,recognized:r.recognized,coverage:percentage(r.recognized,r.total),score:r.score,complete:r.complete===true,hints:r.hints,
    errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true})),
-   activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state!=='uncertain').length,teacher:null};
+   activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state==='resolved').length,teacher:null};
   if(r.remoteAssignment)result.remoteAssignment=assignmentFields(r.remoteAssignment);
   if(r.mode==='teacher'&&r.score!==null&&['validated','review'].includes(r.teacher?.outcome)&&Number.isFinite(r.teacher.reviewedAt))
    result.teacher={outcome:r.teacher.outcome,note:typeof r.teacher.note==='string'?r.teacher.note.slice(0,2000):'',reviewedAt:r.teacher.reviewedAt};

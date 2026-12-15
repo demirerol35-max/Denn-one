@@ -425,3 +425,21 @@ test('V188 a late catalogue cannot stop native playback, explicit Stop still wor
   await page.locator('#surah').evaluate(select=>{select.value='1';select.dispatchEvent(new Event('change'))});
   expect(await stops()).toEqual(['stop','stop']);
 });
+
+test('corrected word stays clear on stale confirmation and reopens only on a later timestamp',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const wrong=state=>issue('repeat','wrong_word',state);
+ await emit(page,{...wrong('confirmed'),timeMs:10});
+ await expect(page.locator('.tilawa-error')).toHaveCount(1);
+ await emit(page,{...wrong('resolved'),timeMs:20});
+ await expect(page.locator('.tilawa-error')).toHaveCount(0);
+ await emit(page,{...wrong('confirmed'),timeMs:20});
+ await emit(page,{...wrong('confirmed'),timeMs:19});
+ await expect(page.locator('.tilawa-error')).toHaveCount(0);
+ await emit(page,{...wrong('confirmed'),timeMs:21});
+ await expect(page.locator('.tilawa-error')).toHaveCount(1);
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-mistake-panel')).toBeVisible();
+ const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
+ expect(last.activeErrors).toBe(1);expect(last.corrections).toBe(0);
+});

@@ -171,3 +171,30 @@ test('a long passage missing one word or carrying a confirmed error cannot round
  attempt.checker(error('resolved',2));
  assert.equal(attempt.finish().score,100);
 });
+
+test('resolved errors ignore same-time replays and a genuinely reopened error is not counted as corrected',()=>{
+ for(const errorClass of ['wrong_word','omitted_word','skipped_passage','added_word']){
+  const a=make('memorization');
+  a.position(event(2));const issue=(state,timeMs)=>({...error(state,timeMs),errorClass});
+  assert.equal(a.checker(issue('confirmed',10)),true);
+  assert.equal(a.summary().activeErrors,1);assert.equal(a.summary().score,0);
+  assert.equal(a.checker(issue('resolved',20)),true);
+  assert.equal(a.summary().corrections,1);assert.equal(a.summary().score,7);
+  assert.equal(a.checker(issue('confirmed',20)),false);
+  assert.equal(a.checker(issue('confirmed',19)),false);
+  assert.equal(a.summary().activeErrors,0);assert.equal(a.summary().corrections,1);
+  assert.equal(a.checker(issue('confirmed',21)),true);
+  assert.equal(a.summary().activeErrors,1);assert.equal(a.summary().corrections,0);
+  assert.equal(a.summary().score,0);
+  a.checker(issue('uncertain',22));assert.equal(a.summary().corrections,0);
+  a.checker(issue('resolved',23));assert.equal(a.summary().corrections,1);
+ }
+});
+test('untimestamped checker events preserve arrival order and no correction invents recognized words',()=>{
+ const a=make();
+ const eventFor=state=>({type:'checker',id:'omission',errorClass:'omitted_word',state,location:ref(2)});
+ a.checker(eventFor('confirmed'));a.checker(eventFor('resolved'));
+ assert.equal(a.summary().recognized,0);assert.equal(a.summary().score,null);
+ assert.equal(a.checker(eventFor('confirmed')),true);
+ assert.equal(a.summary().corrections,0);assert.equal(a.summary().activeErrors,1);
+});

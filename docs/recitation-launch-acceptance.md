@@ -43,3 +43,6 @@ Pour la recette sur téléphone, quitter la rubrique pendant le chargement, puis
 
 ## V210 — préparation du modèle et du runtime
 Délai d'inactivité réseau de 30 secondes par fichier (pas de limite globale si les données progressent), annulation propagée au téléchargement et au lecteur de flux. Les fichiers partiels ne sont pas enregistrés ; les fichiers complets vérifiés par SHA-256 sont conservés et réutilisés à la prochaine tentative. Deux tests Node simulent une réponse bloquée avant les en-têtes ou au milieu du flux, l'annulation et la reprise. La disponibilité réelle sur appareil et les essais R02/R11 restent à constater.
+
+## V211 — cohérence des corrections
+Les événements confirmés, résolus et incertains restent distingués. Une confirmation explicitement horodatée à l'instant de la résolution ou plus ancienne ne réactive pas une erreur corrigée ; une confirmation ultérieure peut la réouvrir. Les événements sans horodatage conservent leur ordre d'arrivée. Une erreur réouverte n'est plus comptée comme autocorrigée ; une résolution seule ne compte pas comme un mot reconnu. Tests Node sur les quatre classes d'erreur et scénario Chromium avec surlignage puis bilan. La précision acoustique et les essais R04/R05/R09 sur matériel restent à vérifier.
