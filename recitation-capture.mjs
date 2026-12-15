@@ -1,7 +1,22 @@
 // One owner per attempt, including while a permission dialog or model load is pending.
 // The pinned Tilawa runtime accepts a prepared stream, so we can stop a track even
 // before listen() resolves and observe permission revocation without a second probe.
+// A hung runtime must not keep audio tracks or the exercise UI hostage.
+// Each cleanup operation has its own bounded wait; late rejections are
+// handled by Promise.race. A timeout is not a successful flush.
+async function boundedCleanup(action,ms) {
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(action).then(()=>true,()=>false),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(false),ms);})
+    ]);
+  } finally { clearTimeout(timer); }
+}
 export class RecitationCapture {
+  constructor({cleanupTimeoutMs=2000}={}) {
+    this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
+  }
   controller = new AbortController();
   get signal() { return this.controller.signal; }
 
@@ -44,12 +59,16 @@ export class RecitationCapture {
   }
 
   releaseInput() {
-    this.stream?.getTracks().forEach(track => {
-      if (track.readyState !== 'ended') track.stop();
-    });
-    this.stream = null;
-    if (this.context && this.context.state !== 'closed') this.context.close().catch(() => {});
-    this.context = null;
+    const stream=this.stream,context=this.context;
+    this.stream=null;
+    this.context=null;
+    // One broken track or AudioContext must not prevent release of the rest.
+    try {
+      stream?.getTracks().forEach(track=>{
+        try { if(track.readyState!=='ended')track.stop(); } catch {}
+      });
+    } catch {}
+    try { if(context&&context.state!=='closed')Promise.resolve(context.close()).catch(()=>{}); } catch {}
   }
 
   close() {
@@ -63,18 +82,16 @@ export class RecitationCapture {
   async drain() {
     // Tilawa's stop flushes pending audio and ends the session. Keep the
     // subscriber attached until the last confirmed events have been delivered.
-    let flushed = true;
-    try {
-      if (!this.mic) this.releaseInput();
-      else await this.mic.stop();
-    } catch { flushed = false; }
+    let flushed=true;
+    const wait=action=>boundedCleanup(action,this.cleanupTimeoutMs);
+    if(this.mic)flushed=await wait(()=>this.mic.stop());
     this.releaseInput();
-    try {
-      if (!['ended','disposed'].includes(this.session?.state)) await this.session?.end();
-    } catch { flushed = false; }
+    if(!['ended','disposed'].includes(this.session?.state)) {
+      if(!await wait(()=>this.session?.end()))flushed=false;
+    }
     try { this.unsubscribe?.(); } catch {}
     try { this.session?.dispose(); } catch {}
-    try { await this.engine?.dispose(); } catch {}
+    await wait(()=>this.engine?.dispose());
     return flushed;
   }
 }

@@ -83,3 +83,38 @@ test('a failed audio setup or drain still releases the microphone',async()=>{
     assert.equal(calls.at(-1),'dispose engine');
   }
 });
+
+test('hung stop cannot retain the microphone or prevent an interrupted result',async()=>{
+  const {capture,devices,Context,calls,track}=fixture();
+  capture.cleanupTimeoutMs=15;
+  const late=Promise.withResolvers();
+  capture.engine.listen=async()=>({stop:()=>late.promise});
+  await capture.listen(assert.fail,devices,Context);
+  assert.equal(await capture.close(),false);
+  assert.equal(track.readyState,'ended');
+  assert.equal(calls.filter(v=>v==='stop track').length,1);
+  assert.ok(calls.includes('dispose engine'));
+  late.reject(Error('late failure'));
+  await Promise.resolve();
+});
+test('hung session end and engine disposal do not block release',async()=>{
+  const {capture,devices,Context,track}=fixture();
+  capture.cleanupTimeoutMs=15;
+  capture.engine.listen=async()=>({async stop(){}});
+  capture.session.end=()=>new Promise(()=>{});
+  capture.engine.dispose=()=>new Promise(()=>{});
+  await capture.listen(assert.fail,devices,Context);
+  assert.equal(await capture.close(),false);
+  assert.equal(track.readyState,'ended');
+  assert.equal(capture.context,null);
+});
+test('a throwing audio context and one broken track do not block other tracks',async()=>{
+  const capture=new RecitationCapture();
+  let stopped=0;
+  capture.stream={getTracks:()=>[{readyState:'live',stop(){throw Error('track');}},{readyState:'live',stop(){stopped++;}}]};
+  capture.context={state:'running',close(){throw Error('context');}};
+  assert.equal(await capture.close(),true);
+  assert.equal(stopped,1);
+  assert.equal(capture.context,null);
+  assert.equal(capture.stream,null);
+});
