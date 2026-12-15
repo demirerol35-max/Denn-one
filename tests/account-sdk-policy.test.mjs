@@ -4,7 +4,11 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../account.js',import.meta.url),'utf8');
 test('Supabase SDK imports use only the reviewed local module',()=>{
  const imports=[...source.matchAll(/import\(['"]([^'"]+)['"]\)/g)].map(m=>m[1]);
- assert.deepEqual(imports,['./vendor/supabase/supabase.mjs']);
+ assert.deepEqual(imports,['./vendor/supabase/supabase.mjs','./community/feed-view.mjs']);
+ const feed=readFileSync(new URL('../community/feed-view.mjs',import.meta.url),'utf8');
+ const dependencies=[...feed.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(m=>m[1]);
+ assert.deepEqual(dependencies,['./feed-client.mjs','./contract.mjs']);
+ assert.doesNotMatch(feed,/import\s*\(/);
 });
 test('authentication uses PKCE and HTTPS backend',()=>{
  assert.match(source,/SUPABASE_URL='https:\/\/[^']+\.supabase\.co'/);
