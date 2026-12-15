@@ -185,3 +185,45 @@ test('directory denial and stale role changes do not become success',async()=>{
  assert.equal((await client.moderatorDirectory()).code,'access-denied');
  assert.deepEqual(await client.setModerator({id,enabled:true,reason:'Test',confirmed:true}),{ok:true,value:false});
 });
+
+test('video submission canonicalizes supported links and requires explicit confirmation',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:id};}});
+ const draft={category:'reminder',body:' Salam ',author_id:id,status:'approved'};
+ for(const videoUrl of ['https://evil.test/video','https://vm.tiktok.com/abc','http://youtu.be/abcdefghijk','https://youtube.com.evil.test/watch?v=abcdefghijk']){
+  assert.equal((await client.createVideoPost({draft,videoUrl,confirmed:true})).ok,false);
+ }
+ assert.equal((await client.createVideoPost({draft,videoUrl:'https://youtu.be/abcdefghijk'})).ok,false);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await client.createVideoPost({draft,videoUrl:'https://youtu.be/abcdefghijk?si=tracking',confirmed:true}),{ok:true,value:{id,status:'pending'}});
+ assert.deepEqual(calls,[['create_video_post',{category:'reminder',body:'Salam',video_url:'https://www.youtube.com/watch?v=abcdefghijk'}]]);
+});
+test('video queue validates canonical links and never copies private fields',async()=>{
+ const video={post_id:id,revision:2,category:'reminder',body:'Salam',pseudonym:'Noor',queue:'manual',created_at:at,video_url:'https://www.instagram.com/reel/Abc_123/',email:'private@example.test'};
+ let data=[video];const calls=[];
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data};}});
+ assert.deepEqual(await client.pendingVideoPosts(),{ok:true,value:[{id,revision:2,category:'reminder',body:'Salam',pseudonym:'Noor',queue:'manual',createdAt:at,videoProvider:'instagram',videoUrl:video.video_url}]});
+ assert.deepEqual(calls,[['pending_video_posts',{page_size:30}]]);
+ for(const rows of [[video,video],[{...video,video_url:video.video_url+'?tracking=1'}],[{...video,video_url:'https://evil.test/'}],[{...video,queue:'standard'}],[{...video,revision:0}]]){
+  data=rows;assert.equal((await client.pendingVideoPosts()).ok,false);
+ }
+});
+test('video approval requires exact revision, canonical URL and manual viewing confirmation',async()=>{
+ const calls=[];let data=null;
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data};}});
+ const input={id,revision:2,videoUrl:'https://www.tiktok.com/@noor/video/1234',outcome:'approved',reason:' Verified ',confirmed:true,videoReviewed:true};
+ for(const changes of [{videoReviewed:false},{videoReviewed:undefined},{confirmed:false},{revision:0},{videoUrl:input.videoUrl+'?x=1'},{reason:' '}])assert.equal((await client.reviewVideoPost({...input,...changes})).ok,false);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await client.reviewVideoPost(input),{ok:true,value:true});
+ assert.deepEqual(calls,[['review_video_post',{target:id,expected_revision:2,expected_video_url:input.videoUrl,outcome:'approved',reason:'Verified',video_reviewed:true}]]);
+ assert.deepEqual(await client.reviewVideoPost({...input,outcome:'rejected',videoReviewed:false}),{ok:true,value:true});
+ data=false;assert.equal((await client.reviewVideoPost(input)).ok,false);
+});
+test('video operations remain closed by default and ambiguous submission is not retried',async()=>{
+ const draft={category:'question',body:'Salam'},videoUrl='https://www.facebook.com/reel/1234';
+ const closed=createCommunityFeedClient({rpc:()=>assert.fail(),sessionKey:()=>assert.fail()});
+ assert.equal((await closed.createVideoPost({draft,videoUrl,confirmed:true})).code,'closed');
+ assert.equal((await closed.pendingVideoPosts()).code,'closed');
+ let count=0;const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async()=>{count++;throw Error('lost response');}});
+ assert.deepEqual(await client.createVideoPost({draft,videoUrl,confirmed:true}),{ok:false,code:'unavailable'});
+ assert.equal(count,1);
+});

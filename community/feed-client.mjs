@@ -1,6 +1,7 @@
 // Closed pilot client. The SQL API is the authorization boundary.
 // This switch must remain false until the owner approves a deployed pilot.
 import {COMMUNITY_CATEGORIES,COMMUNITY_RULES_VERSION,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft,COMMUNITY_REPORT_REASONS} from './contract.mjs';
+import {parseVideoLink} from './video-link.mjs';
 export const COMMUNITY_PILOT_ENABLED=false;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const date=v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
@@ -64,6 +65,30 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
   createPost:({draft,signal}={})=>{
    const checked=validatePostDraft(draft);
    return checked.ok?call('create_post',checked.value,data=>{if(!uuid(data))throw Error('post response');return {id:data,status:'pending'};},signal):Promise.resolve(checked);
+  },
+  // A video is a separate, manually moderated attachment. Parsing is local;
+  // no provider request or playback occurs at submission or queue retrieval.
+  createVideoPost:({draft,videoUrl,confirmed,signal}={})=>{
+   const checked=validatePostDraft(draft),video=parseVideoLink(videoUrl);
+   if(confirmed!==true)return Promise.resolve(fail('invalid-decision'));
+   if(!checked.ok)return Promise.resolve(checked);
+   if(!video.ok)return Promise.resolve(video);
+   return call('create_video_post',{...checked.value,video_url:video.value.url},data=>({id:receipt(data),status:'pending'}),signal);
+  },
+  pendingVideoPosts:signal=>call('pending_video_posts',{page_size:30},data=>{
+   if(!Array.isArray(data)||data.length>30)throw Error('video queue');
+   const seen=new Set();
+   return data.map(r=>{
+    const video=parseVideoLink(r?.video_url);
+    if(!r||!uuid(r.post_id)||seen.has(r.post_id)||!integer(r.revision)||r.revision<1||r.revision>2147483647||!date(r.created_at)||!validatePseudonym(r.pseudonym).ok||!validatePostDraft({category:r.category,body:r.body}).ok||!['manual','priority'].includes(r.queue)||!video.ok||video.value.url!==r.video_url)throw Error('video row');
+    seen.add(r.post_id);
+    return {id:r.post_id,revision:r.revision,category:r.category,body:r.body,pseudonym:r.pseudonym,queue:r.queue,createdAt:r.created_at,videoProvider:video.value.provider,videoUrl:video.value.url};
+   });
+  },signal),
+  reviewVideoPost:({id,revision,videoUrl,outcome,reason,videoReviewed,confirmed,signal}={})=>{
+   const video=parseVideoLink(videoUrl);
+   if(!uuid(id)||!integer(revision)||revision<1||revision>2147483647||!video.ok||video.value.url!==videoUrl||!['approved','rejected'].includes(outcome)||typeof videoReviewed!=='boolean'||(outcome==='approved'&&!videoReviewed)||confirmed!==true||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
+   return call('review_video_post',{target:id,expected_revision:revision,expected_video_url:videoUrl,outcome,reason:reason.trim(),video_reviewed:videoReviewed},data=>{if(data!==null)throw Error('video decision response');return true;},signal);
   },
   createComment:({id,draft,signal}={})=>{
    const checked=validateCommentDraft(draft);
