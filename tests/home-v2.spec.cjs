@@ -1275,3 +1275,18 @@ test('community has a bottom tab, home shortcut and truthful closed-pilot status
  await nav.click();await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
  await expect(nav).toContainText('المجتمع');await expect(page.locator('#deen-community-page-title')).toHaveText('مجتمعنا');
 });
+
+test('opening artwork is optional and preserves dismissal',async({page})=>{
+ await page.clock.install({time:new Date('2026-12-15T12:00:00Z')});
+ await page.clock.pauseAt(new Date('2026-12-15T12:00:01Z'));
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.route('**/noor-opening.webp',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="16"><rect width="9" height="16" fill="green"/></svg>'}));
+ await page.goto('/vision.html',{waitUntil:'domcontentloaded'});
+ const overlay=page.locator('#deen-opening');
+ await expect(overlay).toHaveClass(/deen-opening-artwork-ready/);
+ await expect(overlay.locator('.deen-opening-artwork')).toBeVisible();
+ await expect(overlay.locator('.deen-opening-logo')).toBeHidden();
+ await page.locator('#deen-opening-skip').evaluate(button=>button.click());
+ await page.clock.fastForward(600);
+ await expect(overlay).toHaveCount(0);
+});

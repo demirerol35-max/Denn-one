@@ -42,7 +42,7 @@ dependencies {
 // verified network/offline-cache path; no microphone/runtime replacement.
 val bundleWebShell by tasks.registering(Sync::class) {
     from(rootProject.projectDir.parentFile) {
-        include("*.html", "*.css", "*.js", "*.mjs", "*.webmanifest", "*.svg")
+        include("*.html", "*.css", "*.js", "*.mjs", "*.webmanifest", "*.svg", "noor-opening.webp")
         include("privacy/progress-backup.mjs", "privacy/quran-progress.mjs", "privacy/quran-backup-ui.mjs", "vendor/supabase/supabase.mjs", "data/*.json")
         exclude("service-worker.js")
     }
