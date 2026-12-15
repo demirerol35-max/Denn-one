@@ -1,5 +1,5 @@
 import {COMMUNITY_PILOT_ENABLED,createCommunityFeedClient} from './feed-client.mjs';
-import {COMMUNITY_RULES_VERSION,COMMUNITY_LIMITS,validatePostDraft,validateCommentDraft,validatePseudonym} from './contract.mjs';
+import {COMMUNITY_RULES_VERSION,COMMUNITY_LIMITS,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft,COMMUNITY_REPORT_REASONS} from './contract.mjs';
 // No request, DOM change or preview data in ordinary builds.
 const COPY={
  fr:['Actualiser le fil','Publications des membres','Connecte-toi au compte pour accéder au pilote.','Accès réservé aux membres autorisés ayant accepté les règles.','Aucune publication approuvée.','Impossible de charger le fil. Réessaie.','Voir plus','J’aime','Commentaires','Aucun commentaire approuvé.','Vidéo externe : lecture non encore activée.','Rappels','Questions','Entraide','Demandes de duas','Chargement…'],
@@ -17,6 +17,13 @@ const WRITE={
  de:['Pilotregeln','Respektiere Mitglieder und Quellen. Keine Belästigung, Werbung, unerlaubten Links oder privaten Daten. Beiträge und Kommentare werden moderiert.','Ich akzeptiere die Regeln','Pseudonym wählen','Beitrag schreiben','Kommentar schreiben','Kategorie','Text','Vorschau vor dem Senden','Bestätigen und senden','Bearbeiten','Abbrechen','Ungültiger oder zu langer Text.','Übermittlung bestätigt: Moderation ausstehend.','Pseudonym gespeichert.','Regeln akzeptiert.','Übermittlung nicht bestätigt. Prüfe den Status vor erneutem Senden.','Öffentliches Pseudonym','Zugriff verweigert oder Limit erreicht.'],
  ar:['قواعد النسخة التجريبية','احترم الأعضاء والمصادر. يُمنع التحرش والإعلانات والروابط غير المصرح بها والبيانات الخاصة. تخضع المنشورات والتعليقات للمراجعة.','أوافق على القواعد','اختر اسماً مستعاراً','اكتب منشوراً','اكتب تعليقاً','الفئة','النص','معاينة قبل الإرسال','تأكيد وإرسال','تعديل','إلغاء','النص غير صالح أو طويل جداً.','تم تأكيد الإرسال: بانتظار المراجعة.','تم حفظ الاسم المستعار.','تم قبول القواعد.','لم يتم تأكيد الإرسال. تحقق من حالته قبل إعادة الإرسال.','الاسم المستعار العلني','رُفض الوصول أو تم تجاوز الحد.']
 };
+const SAFETY={
+ fr:['Signaler','Bloquer ce membre','Membres bloqués','Débloquer','Confirmer le blocage','Ce membre et ses contenus seront masqués dans les deux sens.','Confirmer le déblocage','Ce membre pourra de nouveau être visible si les règles du pilote le permettent.','Motif','Précisions facultatives','Signalement enregistré.','Blocage confirmé.','Blocage levé ou déjà absent.','Aucun membre bloqué.','Membre','Harcèlement','Vie privée','Spam','Contenu dangereux','Fausse attribution','Autre','Fermer la liste','Confirmer le signalement'],
+ en:['Report','Block this member','Blocked members','Unblock','Confirm block','You and this member will no longer see each other’s content.','Confirm unblock','This member may be visible again if pilot rules allow it.','Reason','Optional details','Report recorded.','Block confirmed.','Block removed or already absent.','No blocked members.','Member','Harassment','Privacy','Spam','Unsafe content','False attribution','Other','Close list','Confirm report'],
+ tr:['Bildir','Bu üyeyi engelle','Engellenen üyeler','Engeli kaldır','Engellemeyi onayla','Bu üye ve içerikleri karşılıklı olarak gizlenecek.','Engeli kaldırmayı onayla','Pilot kuralları izin verirse bu üye tekrar görünür olabilir.','Neden','İsteğe bağlı ayrıntılar','Bildirim kaydedildi.','Engelleme onaylandı.','Engel kaldırıldı veya zaten yok.','Engellenen üye yok.','Üye','Taciz','Gizlilik','Spam','Tehlikeli içerik','Yanlış atıf','Diğer','Listeyi kapat','Bildirimi onayla'],
+ de:['Melden','Dieses Mitglied blockieren','Blockierte Mitglieder','Blockierung aufheben','Blockierung bestätigen','Die Inhalte beider Mitglieder werden gegenseitig ausgeblendet.','Aufhebung bestätigen','Das Mitglied kann wieder sichtbar sein, sofern die Pilotregeln es erlauben.','Grund','Optionale Details','Meldung erfasst.','Blockierung bestätigt.','Blockierung aufgehoben oder bereits nicht vorhanden.','Keine blockierten Mitglieder.','Mitglied','Belästigung','Privatsphäre','Spam','Gefährliche Inhalte','Falsche Zuschreibung','Sonstiges','Liste schließen','Meldung bestätigen'],
+ ar:['إبلاغ','حظر هذا العضو','الأعضاء المحظورون','إلغاء الحظر','تأكيد الحظر','سيُخفى المحتوى بين العضوين في الاتجاهين.','تأكيد إلغاء الحظر','قد يظهر العضو مجدداً إذا سمحت قواعد النسخة التجريبية.','السبب','تفاصيل اختيارية','تم تسجيل البلاغ.','تم تأكيد الحظر.','أُلغي الحظر أو لم يكن موجوداً.','لا يوجد أعضاء محظورون.','عضو','مضايقة','الخصوصية','رسائل مزعجة','محتوى خطير','نسبة خاطئة','أخرى','إغلاق القائمة','تأكيد البلاغ']
+};
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -28,11 +35,12 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const heading=make('h3'),status=make('p'),editor=make('div'),list=make('div'),refresh=make('button'),more=make('button');editor.id='deen-community-editor';
  status.setAttribute('role','status');refresh.type=more.type='button';refresh.className=more.className='outline';
  root.append(heading,refresh,status,editor,list,more);section.append(root);pilot.hidden=true;
- let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null;
+ let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const t=i=>(COPY[lang()]||COPY.fr)[i];
  const w=i=>(WRITE[lang()]||WRITE.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;render();}
+ const s=i=>(SAFETY[lang()]||SAFETY.fr)[i];
+ function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
   renderEditor();
@@ -49,18 +57,30 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const comment=button(t(8)+' · '+post.commentCount,()=>void showComments(post.id));
    comment.disabled=busy||!!draft;card.append(like,comment);
    if(canWrite){const write=button(w(5),()=>openDraft('comment',post.id));write.disabled=busy||!!draft;card.append(write);}
+   if(canWrite)appendSafety(card,'post',post.id);
    const page=comments.get(post.id);
    if(page){
     if(!page.items.length)card.append(make('p',t(9),'note'));
-    for(const entry of page.items){const p=make('p',entry.pseudonym+' : '+entry.body);p.dir='auto';p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';card.append(p);}
+    for(const entry of page.items){const p=make('p',entry.pseudonym+' : '+entry.body);p.dir='auto';p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';card.append(p);if(canWrite)appendSafety(card,'comment',entry.id);}
     if(page.next){const b=button(t(6),()=>void showComments(post.id,page.next));b.disabled=busy||!!draft;card.append(b);}
    }
    list.append(card);
   }
  }
+ function appendSafety(card,kind,id){
+  const report=button(s(0),()=>openSafety('report',kind,id));
+  const block=button(s(1),()=>openSafety('block',kind,id));
+  report.disabled=block.disabled=busy||!!draft;card.append(report,block);
+ }
+ function openSafety(kind,targetType,target){
+  if(!canWrite||busy||draft)return;
+  draft={kind,targetType,target,reason:COMMUNITY_REPORT_REASONS[0],value:'',preview:kind==='report'?null:true};
+  notice=null;safetyNotice=null;render();
+  editor.querySelector('select,button')?.focus();
+ }
  function openDraft(kind,target=null){
   if(!canWrite||busy||draft)return;
-  draft={kind,target,category:'reminder',value:'',preview:null};notice=null;render();
+  draft={kind,target,category:'reminder',value:'',preview:null};notice=null;safetyNotice=null;render();
   editor.querySelector('input,textarea')?.focus();
  }
  function checkedDraft(d){
@@ -69,6 +89,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  function renderEditor(){
   editor.replaceChildren();
   if(notice!==null){const p=make('p',w(notice),'note');p.setAttribute('role','status');editor.append(p);}
+  if(safetyNotice!==null){const p=make('p',s(safetyNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(needsRules&&eligible){
    const rules=make('div',undefined,'card');
    rules.append(make('h4',w(0)+' · '+COMMUNITY_RULES_VERSION),make('p',w(1)));
@@ -77,9 +98,12 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   if(!canWrite)return;
   if(!draft){
    const pseudonym=button(w(3),()=>openDraft('pseudonym')),post=button(w(4),()=>openDraft('post'));
-   pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post);return;
+   const blocked=button(s(2),()=>void showBlocked());blocked.disabled=busy;
+   pseudonym.disabled=post.disabled=busy;editor.append(pseudonym,post,blocked);
+   if(blockedRows!==null){const panel=make('div',undefined,'card');panel.append(make('h4',s(2)));if(!blockedRows.length)panel.append(make('p',s(13)));for(const entry of blockedRows){const row=make('p',entry.pseudonym||s(14));const unblock=button(s(3),()=>openSafety('unblock',null,entry.handle));unblock.disabled=busy;row.append(unblock);panel.append(row);}const close=button(s(21),()=>{blockedRows=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);}return;
   }
-  const d=draft,form=make('div',undefined,'card');
+  const d=draft;if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
+  const form=make('div',undefined,'card');
   form.append(make('h4',w(d.kind==='post'?4:d.kind==='comment'?5:3)));
   if(d.preview===null){
    if(d.kind==='post'){
@@ -103,6 +127,53 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const edit=button(w(10),()=>{d.preview=null;d.uncertain=false;notice=null;render();});edit.disabled=busy||d.uncertain===true;form.append(edit);
   }
   const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(cancel);editor.append(form);
+ }
+ function renderSafetyDraft(d){
+  const form=make('div',undefined,'card');form.append(make('h4',s(d.kind==='report'?0:d.kind==='block'?4:6)));
+  if(d.kind==='report'){
+   if(d.preview===null){
+    const reasonLabel=make('label',s(8)),select=make('select');select.id='deen-report-reason';reasonLabel.htmlFor=select.id;
+    for(const [i,reason] of COMMUNITY_REPORT_REASONS.entries()){const o=make('option',s(15+i));o.value=reason;select.append(o);}
+    select.value=d.reason;select.disabled=busy;select.onchange=()=>{d.reason=select.value;};
+    const detailLabel=make('label',s(9)),input=make('textarea');input.id='deen-report-detail';detailLabel.htmlFor=input.id;input.value=d.value;input.maxLength=COMMUNITY_LIMITS.report*2;input.dir='auto';input.disabled=busy;input.oninput=()=>{d.value=input.value;};
+    form.append(reasonLabel,select,detailLabel,input);
+    const preview=button(w(8),()=>{const result=validateReportDraft({reason:d.reason,details:d.value});if(!result.ok){notice=12;render();return;}d.preview=result.value;notice=null;render();});preview.disabled=busy;form.append(preview);
+   }else{
+    form.append(make('p',s(15+COMMUNITY_REPORT_REASONS.indexOf(d.preview.reason))));
+    const detail=make('p',d.preview.details);detail.dir='auto';detail.style.whiteSpace='pre-wrap';form.append(detail);
+    const send=button(s(22),()=>void submitSafety(d));send.disabled=busy||d.uncertain===true;form.append(send);
+   }
+  }else{
+   form.append(make('p',s(d.kind==='block'?5:7)));
+   const send=button(s(d.kind==='block'?4:6),()=>void submitSafety(d));send.disabled=busy||d.uncertain===true;form.append(send);
+  }
+  const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(cancel);editor.append(form);
+ }
+ async function showBlocked(){
+  if(!canWrite||draft)return;const c=begin();if(!c)return;
+  try{
+   const result=await api.listBlocked(c.signal);if(!active(c))return;
+   if(!result.ok){blockedRows=null;notice=18;message=null;if(result.code==='access-denied'){canWrite=false;rows=[];next=null;comments.clear();}return;}
+   blockedRows=result.value;message=null;notice=null;safetyNotice=null;
+  }finally{done(c);}
+ }
+ async function submitSafety(d){
+  if(!canWrite||draft!==d||!d.preview||d.uncertain||busy)return;
+  const c=begin();if(!c)return;let refreshFeed=false,refreshBlocked=false;
+  try{
+   const result=await (d.kind==='report'?api.reportContent({kind:d.targetType,id:d.target,draft:d.preview,confirmed:true,signal:c.signal}):d.kind==='block'?api.blockAuthor({kind:d.targetType,id:d.target,confirmed:true,signal:c.signal}):api.unblock({handle:d.target,confirmed:true,signal:c.signal}));
+   if(!active(c))return;
+   if(!result.ok){
+    notice=result.code==='access-denied'||result.code==='rate-limited'?18:16;message=null;
+    if(d.kind!=='report'||result.code==='access-denied'){rows=[];next=null;comments.clear();blockedRows=null;}
+    if(result.code==='access-denied'){canWrite=false;draft=null;}else d.uncertain=true;
+    return;
+   }
+   draft=null;notice=null;safetyNotice=d.kind==='report'?10:d.kind==='block'?11:12;message=null;
+   if(d.kind!=='report'){rows=[];next=null;comments.clear();blockedRows=null;refreshFeed=true;refreshBlocked=d.kind==='unblock';}
+  }finally{done(c);}
+  if(refreshFeed&&!section.hidden&&sessionKey())await load(false);
+  if(refreshBlocked&&!section.hidden&&sessionKey()&&canWrite){const saved=safetyNotice;await showBlocked();safetyNotice=saved;render();}
  }
  async function acceptRules(){
   if(!eligible||!needsRules||busy)return;
@@ -131,11 +202,11 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  async function load(append=false){
   if(busy||section.hidden||draft)return;
   if(!sessionKey()){clear();message=2;render();return;}
-  if(!append){rows=[];next=null;comments.clear();canWrite=false;eligible=false;needsRules=false;draft=null;}
+  if(!append){rows=[];next=null;comments.clear();blockedRows=null;canWrite=false;eligible=false;needsRules=false;draft=null;}
   const c=begin();if(!c)return;
   try{
    const cap=await api.capabilities(c.signal);if(!active(c))return;
-   if(!cap.ok){rows=[];next=null;comments.clear();canWrite=false;message=cap.code==='sign-in'?2:cap.code==='access-denied'?3:5;return;}
+   if(!cap.ok){rows=[];next=null;comments.clear();blockedRows=null;eligible=false;needsRules=false;canWrite=false;message=cap.code==='sign-in'?2:cap.code==='access-denied'?3:5;return;}
    eligible=cap.value.eligible;needsRules=eligible&&cap.value.rulesVersion!==COMMUNITY_RULES_VERSION;
    if(!eligible||needsRules){rows=[];next=null;comments.clear();canWrite=false;message=3;return;}
    canWrite=cap.value.canWrite;

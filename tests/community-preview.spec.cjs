@@ -584,3 +584,41 @@ test('closed pilot composer requires explicit rules acceptance, preview and serv
  await expect(root.locator('article')).toHaveCount(0);
  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test('closed pilot safety actions require confirmation and refresh after blocking',async({page})=>{
+ await page.route('**/community/safety-test-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/safety-test-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z';
+  const state=window.safetyFixture={calls:[],blocked:false,session:'one'};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:state.blocked?[]:[{post_id:id,category:'reminder',body:'Rappel approuvé',pseudonym:'Noor',created_at:at,like_count:0,comment_count:0,liked:false,revision:1,video_provider:null}]};
+   if(name==='report_content')return {data:id};
+   if(name==='block_content_author'){state.blocked=true;return {data:id};}
+   if(name==='list_blocked')return {data:state.blocked?[{block_token:id,pseudonym:'Noor'}]:[]};
+   if(name==='unblock_member'){state.blocked=false;return {data:true};}
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();await expect(root.locator('article')).toHaveCount(1);
+ await root.getByRole('button',{name:'Signaler',exact:true}).click();
+ await editor.locator('#deen-report-reason').selectOption('spam');
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ expect(await page.evaluate(()=>window.safetyFixture.calls.filter(([n])=>n==='report_content').length)).toBe(0);
+ await editor.getByRole('button',{name:'Confirmer le signalement'}).click();await expect(editor.getByRole('status')).toContainText('Signalement enregistré');
+ await root.getByRole('button',{name:'Bloquer ce membre'}).click();
+ expect(await page.evaluate(()=>window.safetyFixture.blocked)).toBe(false);
+ await editor.getByRole('button',{name:'Confirmer le blocage',exact:true}).click();await expect(root.locator('article')).toHaveCount(0);
+ await editor.getByRole('button',{name:'Membres bloqués'}).click();
+ await editor.getByRole('button',{name:'Débloquer',exact:true}).click();
+ await editor.getByRole('button',{name:'Confirmer le déblocage',exact:true}).click();
+ await expect(root.locator('article')).toHaveCount(1);
+ await expect(editor.getByText('Aucun membre bloqué.')).toBeVisible();
+ await page.evaluate(()=>{window.safetyFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
+ await expect(editor.getByText('Aucun membre bloqué.')).toHaveCount(0);
+ await expect(root.locator('article')).toHaveCount(0);
+});

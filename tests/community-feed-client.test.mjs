@@ -69,3 +69,22 @@ test('a late write result from an old session cannot be shown in a new account',
  const pending=client.createComment({id,draft:{body:'Salam'}});
  owner='two';resolve({data:id});assert.deepEqual(await pending,{ok:false,code:'canceled'});
 });
+
+test('safety operations use opaque content identifiers and explicit confirmation',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:name==='list_blocked'?[{block_token:id,pseudonym:'Noor',user_id:'private'}]:name==='unblock_member'?true:id};}});
+ assert.equal((await client.blockAuthor({kind:'post',id})).ok,false);
+ assert.equal((await client.reportContent({kind:'member',id,draft:{reason:'spam'},confirmed:true})).ok,false);
+ assert.equal((await client.reportContent({kind:'comment',id,draft:{reason:'invalid'},confirmed:true})).ok,false);
+ assert.equal(calls.length,0);
+ assert.equal((await client.reportContent({kind:'comment',id,draft:{reason:'spam',details:'  Test  ',author_id:'private'},confirmed:true})).value,id);
+ assert.equal((await client.blockAuthor({kind:'post',id,confirmed:true})).value,id);
+ assert.deepEqual((await client.listBlocked()).value,[{handle:id,pseudonym:'Noor'}]);
+ assert.equal((await client.unblock({handle:id,confirmed:true})).value,true);
+ assert.deepEqual(calls,[['report_content',{kind:'comment',target:id,reason_code:'spam',detail:'Test'}],['block_content_author',{kind:'post',target:id}],['list_blocked',{}],['unblock_member',{handle:id}]]);
+});
+test('blocked list rejects duplicate or malformed opaque handles',async()=>{
+ for(const data of [[{block_token:id,pseudonym:'Noor'},{block_token:id,pseudonym:'Other'}],[{block_token:'invalid',pseudonym:'Noor'}]]){
+  const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async()=>({data})});
+  assert.equal((await client.listBlocked()).ok,false);
+ }
+});

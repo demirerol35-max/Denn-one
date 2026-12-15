@@ -1,11 +1,13 @@
 // Closed pilot client. The SQL API is the authorization boundary.
 // This switch must remain false until the owner approves a deployed pilot.
-import {COMMUNITY_CATEGORIES,COMMUNITY_RULES_VERSION,validatePostDraft,validateCommentDraft,validatePseudonym} from './contract.mjs';
+import {COMMUNITY_CATEGORIES,COMMUNITY_RULES_VERSION,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft} from './contract.mjs';
 export const COMMUNITY_PILOT_ENABLED=false;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const date=v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
 const integer=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const providers=['youtube','tiktok','facebook','instagram'];
+const targetKind=v=>v==='post'||v==='comment';
+const receipt=data=>{if(!uuid(data))throw Error('receipt');return data;};
 const fail=code=>({ok:false,code});
 const pass=value=>({ok:true,value});
 const cursorArgs=(cursor,size)=>cursor===null?{page_size:size,before_time:null,before_id:null}:cursor&&uuid(cursor.id)&&date(cursor.createdAt)?{page_size:size,before_time:cursor.createdAt,before_id:cursor.id}:null;
@@ -67,6 +69,18 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    const checked=validateCommentDraft(draft);
    return uuid(id)&&checked.ok?call('create_comment',{target:id,body:checked.value.body},data=>{if(!uuid(data))throw Error('comment response');return {id:data,status:'pending'};},signal):Promise.resolve(uuid(id)?checked:fail('invalid-target'));
   },
+  reportContent:({kind,id,draft,confirmed,signal}={})=>{
+   const checked=validateReportDraft(draft);
+   if(!targetKind(kind)||!uuid(id)||confirmed!==true)return Promise.resolve(fail('invalid-target'));
+   return checked.ok?call('report_content',{kind,target:id,reason_code:checked.value.reason,detail:checked.value.details},receipt,signal):Promise.resolve(checked);
+  },
+  blockAuthor:({kind,id,confirmed,signal}={})=>targetKind(kind)&&uuid(id)&&confirmed===true?call('block_content_author',{kind,target:id},receipt,signal):Promise.resolve(fail('invalid-target')),
+  listBlocked:signal=>call('list_blocked',{},data=>{
+   if(!Array.isArray(data)||data.length>10000)throw Error('blocked response');
+   const seen=new Set();
+   return data.map(r=>{if(!r||!uuid(r.block_token)||seen.has(r.block_token)||!(r.pseudonym===''||validatePseudonym(r.pseudonym).ok))throw Error('blocked row');seen.add(r.block_token);return {handle:r.block_token,pseudonym:r.pseudonym};});
+  },signal),
+  unblock:({handle,confirmed,signal}={})=>uuid(handle)&&confirmed===true?call('unblock_member',{handle},data=>{if(typeof data!=='boolean')throw Error('unblock response');return data;},signal):Promise.resolve(fail('invalid-target')),
   setLike:({id,desired,signal}={})=>uuid(id)&&typeof desired==='boolean'?call('set_like',{target:id,desired},data=>{if(data!==desired)throw Error('reaction');return data;},signal):Promise.resolve(fail('invalid-reaction'))
  };
 }
