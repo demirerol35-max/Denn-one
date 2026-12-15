@@ -44,6 +44,9 @@ val bundleWebShell by tasks.registering(Sync::class) {
     from(rootProject.projectDir.parentFile) {
         include("*.html", "*.css", "*.js", "*.mjs", "*.webmanifest", "*.svg", "noor-opening.webp")
         include("privacy/progress-backup.mjs", "privacy/quran-progress.mjs", "privacy/quran-backup-ui.mjs", "vendor/supabase/supabase.mjs", "data/*.json")
+        // Only the reviewed client graph, never server, SQL or disconnected previews.
+        include("community/feed-client.mjs", "community/feed-view.mjs", "community/contract.mjs", "community/video-link.mjs")
+        include("community/video-mount-controller.mjs", "community/video-player.mjs", "community/video-frame.mjs", "community/meta-reader-frame.mjs")
         exclude("service-worker.js")
     }
     from(rootProject.projectDir.parentFile.resolve("service-worker.js"))

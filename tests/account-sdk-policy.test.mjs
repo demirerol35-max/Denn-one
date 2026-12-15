@@ -18,3 +18,21 @@ test('authentication uses PKCE and HTTPS backend',()=>{
  assert.match(source,/SUPABASE_URL='https:\/\/[^']+\.supabase\.co'/);
  assert.match(source,/flowType:'pkce'/);
 });
+
+test('reviewed community dependency graph is packaged in Android and cached in the required web shell',()=>{
+ const modules=["community/feed-client.mjs","community/feed-view.mjs","community/contract.mjs","community/video-link.mjs","community/video-mount-controller.mjs","community/video-player.mjs","community/video-frame.mjs","community/meta-reader-frame.mjs"];
+ const gradle=readFileSync(new URL('../android/app/build.gradle.kts',import.meta.url),'utf8');
+ const sw=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+ const required=sw.match(/const required = \[([^\]]+)\]/)?.[1];
+ assert.ok(required);
+ for(const module of modules){
+  assert.ok(gradle.includes('"'+module+'"'),module);
+  assert.ok(required.includes("'./"+module+"'"),module);
+  const source=readFileSync(new URL('../'+module,import.meta.url),'utf8');
+  for(const match of source.matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)){
+   assert.ok(modules.includes('community/'+match[1]),match[1]);
+  }
+ }
+ assert.doesNotMatch(gradle,/"community\/\*\*/);
+ assert.doesNotMatch(gradle,/"community\/(?:server|sql)\//);
+});
