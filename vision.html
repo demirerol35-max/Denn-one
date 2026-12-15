@@ -1821,6 +1821,7 @@ window.addEventListener('beforeunload',()=>{if(pending){const q=Number(localStor
 </script><script type="module" id="deen-tilawa-integration">
 import {RecitationAttempt,saveResult,readHistory,progression,selectPassage,teacherReview,startRemoteAttempt} from './recitation-core.mjs';
 import {RecitationCapture} from './recitation-capture.mjs';
+import {prepareTilawaModel} from './recitation-model-prep.mjs';
 import {mountRemoteExams} from './remote-exams-ui.mjs';
 import {t as studyText,language as studyLanguage} from './recitation-i18n.mjs';
 const studyPanel=document.createElement('details');
@@ -1883,6 +1884,19 @@ const start=document.getElementById('tilawa-try'),stop=document.getElementById('
 const tilawaMode=document.getElementById('tilawa-mode'),mistakePanel=document.getElementById('tilawa-mistake-panel'),mistakeList=document.getElementById('tilawa-mistake-list'),mistakeSummary=document.getElementById('tilawa-mistake-summary'),reviewFirst=document.getElementById('tilawa-review-first');let memoryMode=false,examActive=false,cueAyah=null,sessionMode='reading',memoryFrom=1,memoryTo=1,confirmedMistakes=new Map();const practicePage=document.getElementById('practice-page');const lockedControls=new Map();function lockExamControls(){for(const el of [selector,tilawaMode,examPrompt,document.getElementById('practice-jump-verse'),document.getElementById('tilawa-last-verse')]){if(el){lockedControls.set(el,el.disabled);el.disabled=true}}}function unlockExamControls(){for(const [el,disabled] of lockedControls)el.disabled=disabled;lockedControls.clear()}const classicStart=document.getElementById('practice-start'),classicStop=document.getElementById('practice-stop'),classicReset=document.getElementById('practice-reset');
 let capture=null,loading=false,running=false,lastKey='',stableCount=0,lastPosition='',lastAdvance=0;
 const range=document.getElementById('tilawa-range'),lastInput=document.getElementById('tilawa-last-verse');function syncRange(){range.hidden=tilawaMode.value==='reading';lastInput.max=document.getElementById('practice-jump-verse').max||'7';}tilawaMode.addEventListener('change',syncRange);selector.addEventListener('change',()=>{lastInput.value='';syncRange()});syncRange();let lastStatus=['ready',{}];const say=(key,params={})=>{lastStatus=[key,params];if(key==='failed')params={detail:studyText(params.detail)};status.textContent=studyText(key,params)};say('ready');new MutationObserver(()=>{say(...lastStatus);if(confirmedMistakes.size)renderMistakes()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+const prepareButton=document.createElement('button');prepareButton.type='button';prepareButton.id='tilawa-prepare-model';prepareButton.className='outline';stop.after(prepareButton);
+const labelPrep=()=>{prepareButton.textContent=studyText('prepareModel')};labelPrep();new MutationObserver(labelPrep).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+prepareButton.addEventListener('click',async()=>{
+ if(capture||start.disabled||!canListen())return;
+ const owner=new RecitationCapture();capture=owner;loading=true;start.disabled=true;stop.disabled=false;classicStop?.click();classicStart.disabled=true;prepareButton.disabled=true;
+ say('preparingModel',{n:0});
+ try{
+  await prepareTilawaModel({signal:owner.signal,onProgress:(done,total)=>{if(!owner.signal.aborted)say('preparingModel',{n:Math.round(done/total*100)})}});
+  if(capture!==owner||owner.signal.aborted)return;
+  await end();say('modelCached');
+ }catch(e){if(capture===owner&&!owner.signal.aborted)await end('interrupted',e?.message==='storage'?'modelStorage':'modelUnavailable')}
+ finally{prepareButton.disabled=false}
+});
 const remoteUi=mountRemoteExams({anchor:studyPanel,isBusy:()=>loading||running||start.disabled,getContext:()=>{const surah=Number(selector.value),n=Number(document.getElementById('practice-jump-verse').max);return {surah,counts:Array.from({length:Math.min(286,Math.max(0,n||0))},(_,i)=>window.deenTilawaWordCount?.(surah,i+1)||0)}},onStart:a=>{if(!canListen()||capture||start.disabled||Number(selector.value)!==a.surah)throw Error('invalidAssignment');tilawaMode.value='teacher';tilawaMode.dispatchEvent(new Event('change',{bubbles:true}));examPrompt.value=a.prompt;document.getElementById('practice-jump-verse').value=String(a.from);lastInput.value=String(a.to);nextRemoteAssignment=a;start.click()}});
 function clear(){window.deenTilawaClear?.();window.deenTilawaMemorize?.(0,0,false);practicePage.classList.remove('tilawa-exam-active')}
 const errorKeys=new Set(['wrong_word','omitted_word','skipped_passage','added_word']);const errorLabel=key=>studyText(errorKeys.has(key)?key:'confirmed');
