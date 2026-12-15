@@ -12,6 +12,15 @@ const PLAYBACK_COPY={
  ar:['تشغيل الفيديو','يشارك المشغّل الخارجي بيانات الاتصال مع المنصة.','السماح وعرض المشغّل','إغلاق المشغّل','جارٍ التحقق من المنشور…','تم عرض المشغّل. شغّل الفيديو إذا كان متاحاً.','الفيديو غير متاح أو انتهت صلاحية الإذن.','تشغيل فيسبوك وإنستغرام قيد الإعداد.']
 };
 // No request, DOM change or preview data in ordinary builds.
+// The same-origin authenticated resolution route must be deployed and reviewed
+// before a caller can supply a real resolver. No automatic external requests.
+const RESOLUTION_COPY={
+ fr:['Résoudre le lien court','Cette action transmet le lien à notre serveur pour retrouver la vidéo publique.','Lien direct obtenu. Vérifie-le avant publication.','Impossible de résoudre ce lien. Réessaie ou colle le lien direct.','Limite atteinte. Réessaie plus tard.'],
+ en:['Resolve short link','This sends the link to our server to find the public video.','Direct link found. Check it before publishing.','Unable to resolve this link. Retry or paste the direct link.','Limit reached. Try again later.'],
+ tr:['Kısa bağlantıyı çöz','Bu işlem herkese açık videoyu bulmak için bağlantıyı sunucumuza gönderir.','Doğrudan bağlantı bulundu. Yayımlamadan önce kontrol et.','Bağlantı çözülemedi. Tekrar dene veya doğrudan bağlantıyı yapıştır.','Sınıra ulaşıldı. Daha sonra tekrar dene.'],
+ de:['Kurzlink auflösen','Dabei wird der Link an unseren Server gesendet, um das öffentliche Video zu finden.','Direkter Link gefunden. Prüfe ihn vor der Veröffentlichung.','Link konnte nicht aufgelöst werden. Erneut versuchen oder direkten Link einfügen.','Limit erreicht. Später erneut versuchen.'],
+ ar:['حل الرابط المختصر','يرسل هذا الإجراء الرابط إلى خادمنا للعثور على الفيديو العام.','تم العثور على الرابط المباشر. تحقّق منه قبل النشر.','تعذر حل الرابط. حاول مجدداً أو ألصق الرابط المباشر.','تم بلوغ الحد. حاول لاحقاً.']
+};
 const VIDEO_COPY={
  fr:['Lien vidéo facultatif','YouTube, TikTok, Facebook ou Instagram : utilise un lien public direct.','Lien vidéo invalide ou non pris en charge.','Ce lien court doit être remplacé par le lien direct de la vidéo.','Vidéo à vérifier avant publication','Vidéos à vérifier','Ouvrir la vidéo sur la plateforme externe','L’ouverture transmet des données de connexion à la plateforme.','J’ai visionné la vidéo et vérifié le contenu correspondant à cette révision.','Le lien est joint à la publication ; aucune lecture automatique.'],
  en:['Optional video link','YouTube, TikTok, Facebook or Instagram: use a direct public link.','Invalid or unsupported video link.','Replace this short link with the direct video link.','Video requires review before publication','Videos to review','Open video on external platform','Opening the video shares connection data with the platform.','I watched the video and reviewed the content for this revision.','The link is attached to the post; no automatic playback.'],
@@ -92,7 +101,7 @@ const ADMIN={
  ar:['إدارة المشرفين','ابحث عن اسم مستعار مطابق','بحث','المشرفون الحاليون','تعيين مشرف','إلغاء الدور','تعديل الصلاحيات','المنشورات','التعليقات','البلاغات','الإجراءات التأديبية','تحقق من معرّف الحساب مع العضو قبل تغيير الصلاحيات.','التعيين لا يمنح صلاحيات إشراف افتراضياً.','إلغاء الدور يزيل جميع الصلاحيات.','تم تسجيل التغيير.','لا توجد نتائج.','يلزم دور المؤسس والمصادقة المعززة.','لم يتم تأكيد التغيير. حدّث القائمة قبل قرار جديد.','إغلاق الإدارة','حساب مؤهل','مشرف','الحساب غير مؤهل للتعيين','تتطلب الإجراءات التأديبية صلاحية البلاغات.']
 };
 const ROLE_SCOPES=['posts','comments','reports','discipline'];
-export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED,playbackEnabled=COMMUNITY_PLAYBACK_ENABLED}={}){
+export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED,playbackEnabled=COMMUNITY_PLAYBACK_ENABLED,resolveVideoLink}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
  if(!section||!pilot||doc.getElementById('deen-community-feed'))return null;
@@ -116,6 +125,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const h=i=>(APPEAL[lang()]||APPEAL.fr)[i];
  const a=i=>(ADMIN[lang()]||ADMIN.fr)[i];
  const v=i=>(VIDEO_COPY[lang()]||VIDEO_COPY.fr)[i];
+ const q=i=>(RESOLUTION_COPY[lang()]||RESOLUTION_COPY.fr)[i];
  const p=i=>(PLAYBACK_COPY[lang()]||PLAYBACK_COPY.fr)[i];
  let playback=null;
  function stopPlayback(){
@@ -222,7 +232,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  }
  function openDraft(kind,target=null){
   if(!canWrite||busy||draft)return;
-  draft={kind,target,category:'reminder',value:'',preview:null,videoInput:'',videoPreview:null,videoError:null};notice=null;safetyNotice=null;render();
+  draft={kind,target,category:'reminder',value:'',preview:null,videoInput:'',videoPreview:null,videoError:null,resolutionNotice:null};notice=null;safetyNotice=null;render();
   editor.querySelector('input,textarea')?.focus();
  }
  function checkedDraft(d){
@@ -277,7 +287,12 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    input.oninput=()=>{d.value=input.value;};form.append(label,input);
    if(d.kind==='post'&&!d.own){
     const videoLabel=make('label',v(0)),videoInput=make('input');videoInput.id='deen-community-video-link';videoLabel.htmlFor=videoInput.id;videoInput.type='url';videoInput.dir='ltr';videoInput.autocomplete='off';videoInput.maxLength=2048;videoInput.value=d.videoInput;videoInput.disabled=busy;
-    videoInput.oninput=()=>{d.videoInput=videoInput.value;d.videoError=null;};form.append(videoLabel,videoInput,make('p',v(1),'note'));
+    videoInput.oninput=()=>{d.videoInput=videoInput.value;d.videoError=null;d.resolutionNotice=null;};form.append(videoLabel,videoInput,make('p',v(1),'note'));
+    if(typeof resolveVideoLink==='function'&&d.videoError===3){
+     const resolve=button(q(0),()=>void resolveDraftVideo(d));resolve.disabled=busy;
+     form.append(make('p',q(1),'note'),resolve);
+    }
+    if(d.resolutionNotice!==null){const result=make('p',q(d.resolutionNotice),'note');result.setAttribute('role','status');form.append(result);}
     if(d.videoError!==null){const error=make('p',v(d.videoError),'note');error.setAttribute('role','alert');form.append(error);}
    }
    const preview=button(w(8),()=>{
@@ -688,6 +703,23 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    await load(false);
    if(sessionKey()===owner&&!section.hidden&&canWrite){await showMine(d.kind);if(sessionKey()===owner&&!section.hidden&&canWrite){notice=savedNotice;editNotice=savedEdit;render();}}
   }
+ }
+ async function resolveDraftVideo(d){
+  if(!canWrite||draft!==d||busy||d.preview!==null||typeof resolveVideoLink!=='function')return;
+  const source=d.videoInput.trim(),parsed=parseVideoLink(source);
+  if(parsed.ok||parsed.code!=='video-link-needs-resolution')return;
+  const owner=sessionKey(),c=begin();if(!c)return;
+  try{
+   let response;try{response=await resolveVideoLink(source,{consent:true,signal:c.signal});}catch{response=null;}
+   if(!active(c)||draft!==d||sessionKey()!==owner)return;
+   const canonical=parseVideoLink(response?.value?.url);
+   const expected=/^https:\/\/(?:vm\.tiktok\.com|vt\.tiktok\.com|(?:www\.|m\.)?tiktok\.com)\//i.test(source)?'tiktok':'facebook';
+   if(response?.ok===true&&canonical.ok&&canonical.value.url===response.value.url&&canonical.value.provider===expected){
+    d.videoInput=canonical.value.url;d.videoError=null;d.resolutionNotice=2;
+   }else{d.videoError=3;d.resolutionNotice=response?.code==='video-resolution-rate-limited'?4:3;}
+   // Resolution is never submission: the user must preview and confirm again.
+   message=null;
+  }finally{done(c);}
  }
  async function submitDraft(d){
   if(!canWrite||draft!==d||!d.preview||d.uncertain||busy)return;

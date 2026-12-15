@@ -946,3 +946,41 @@ test('community playback is explicitly gated and tears down on logout',async({pa
  await page.evaluate(()=>{window.playbackFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
  await expect(frame).toHaveCount(0);
 });
+
+test('short video links resolve only by consent and never submit automatically',async({page})=>{
+ await page.route('**/community/short-link-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/short-link-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const state=window.shortLinkFixture={session:'one',calls:[],resolutions:[],answer:'https://www.facebook.com/reel/1234'};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,
+   resolveVideoLink:async(source,{consent})=>{state.resolutions.push([source,consent]);return {ok:true,value:{url:state.answer}};},
+   rpc:async(name,args)=>{
+    state.calls.push([name,args]);
+    if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+    if(name==='list_feed_with_video')return {data:[]};
+    if(name==='create_video_post')return {data:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'};
+    throw Error('unexpected RPC '+name);
+   }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();
+ await editor.getByRole('button',{name:'Écrire une publication'}).click();
+ await editor.locator('#deen-community-draft').fill('Salam');
+ const input=editor.locator('#deen-community-video-link');
+ await input.fill('https://vm.tiktok.com/abc');
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ expect(await page.evaluate(()=>window.shortLinkFixture.resolutions)).toEqual([]);
+ const resolve=editor.getByRole('button',{name:'Résoudre le lien court'});
+ await resolve.click();
+ await expect(editor.getByText('Impossible de résoudre ce lien. Réessaie ou colle le lien direct.')).toBeVisible();
+ await expect(input).toHaveValue('https://vm.tiktok.com/abc');
+ await page.evaluate(()=>window.shortLinkFixture.answer='https://www.tiktok.com/@noor/video/1234');
+ await resolve.click();await expect(input).toHaveValue('https://www.tiktok.com/@noor/video/1234');
+ await expect(editor.getByText('Lien direct obtenu. Vérifie-le avant publication.')).toBeVisible();
+ expect(await page.evaluate(()=>window.shortLinkFixture.calls.filter(([name])=>name==='create_video_post'))).toEqual([]);
+ await editor.getByRole('button',{name:'Aperçu avant envoi'}).click();
+ await editor.getByRole('button',{name:'Confirmer et envoyer'}).click();
+ await expect(editor.getByText('Envoi confirmé : en attente de modération.')).toBeVisible();
+ expect(await page.evaluate(()=>window.shortLinkFixture.calls.filter(([name])=>name==='create_video_post'))).toEqual([['create_video_post',{category:'reminder',body:'Salam',video_url:'https://www.tiktok.com/@noor/video/1234'}]]);
+});
