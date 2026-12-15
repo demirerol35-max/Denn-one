@@ -8,6 +8,9 @@ on:
       - 'community/server/meta-handoff-store.candidate.sql'
       - 'community/server/meta-handoff-store.mjs'
       - 'tests/postgres/meta-handoff-store.sh'
+      - 'community/server/meta-channel-store.candidate.sql'
+      - 'community/server/meta-channel-store.mjs'
+      - 'tests/postgres/meta-channel-store.sh'
       - '.github/workflows/community-meta-postgres.yml'
   pull_request:
     paths:
@@ -17,6 +20,9 @@ on:
       - 'community/server/meta-handoff-store.candidate.sql'
       - 'community/server/meta-handoff-store.mjs'
       - 'tests/postgres/meta-handoff-store.sh'
+      - 'community/server/meta-channel-store.candidate.sql'
+      - 'community/server/meta-channel-store.mjs'
+      - 'tests/postgres/meta-channel-store.sh'
       - '.github/workflows/community-meta-postgres.yml'
   workflow_dispatch:
 permissions:
@@ -57,3 +63,5 @@ jobs:
         run: bash tests/postgres/meta-render-store.sh
       - name: Validate private handoff storage and concurrent claims
         run: bash tests/postgres/meta-handoff-store.sh
+      - name: Validate private channel registry and binding erasure
+        run: bash tests/postgres/meta-channel-store.sh
