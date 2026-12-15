@@ -47,10 +47,10 @@ export function createMetaRenderExchange({enabled=false,appOrigin,service,admit,
     return {ok:true,grant:result.grant,expiresAt:result.expiresAt};
    }
    const result=await service.consume({grant:body.grant,language:body.language,session});
-   if(result?.ok!==true||!result.document)return fail('render-denied');
+   if(result?.ok!==true||!result.document||!result.binding)return fail('render-denied');
    // No grant, session, raw HTML, headers, provider data or locator in the
    // client result. The private handoff contract is a future deployment gate.
-   if(await deliverDocument(result.document,body.channelDigest)!==true)return fail('render-unavailable');
+   if(await deliverDocument(result.document,body.channelDigest,result.binding)!==true)return fail('render-unavailable');
    return {ok:true};
   }catch{return fail('render-unavailable');}
  }

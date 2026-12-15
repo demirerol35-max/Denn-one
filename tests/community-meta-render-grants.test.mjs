@@ -35,6 +35,10 @@ test('wrong session cannot consume, exact session can consume once even concurre
  const results=await Promise.all([f.service.consume({session:args.session,grant:issued.grant}),f.service.consume({session:args.session,grant:issued.grant})]);
  assert.equal(results.filter(r=>r.ok).length,1);assert.equal(f.remote(),1);
  assert.ok(results.find(r=>r.ok).document.body.includes('class="fb-video"'));
+ const binding=results.find(r=>r.ok).binding;
+ assert.equal(binding.id,approved.id);assert.equal(binding.revision,1);assert.equal(binding.expiresAt,130000);
+ assert.match(binding.sessionDigest,/^[0-9a-f]{64}$/);assert.match(binding.keyDigest,/^[0-9a-f]{64}$/);
+ assert.equal(JSON.stringify(binding).includes(args.session),false);
  assert.equal((await f.service.consume({session:args.session,grant:issued.grant})).ok,false);
 });
 test('expiry, removal, changed link or revision prevents remote resolution',async()=>{

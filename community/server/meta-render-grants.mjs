@@ -53,7 +53,7 @@ export function createMetaRenderGrantService({enabled=false,store,authorize,reso
    const current=authorizedPost(latest,record.id,record.revision);
    if(!current||digest(current.key)!==record.keyDigest||record.expiresAt<=now())return fail('render-denied');
    const doc=createMetaEmbedDocument(latest,{enabled:true,online:true,consentKey:current.key,availability,appOrigin,embedOrigin,language});
-   return doc?{ok:true,document:doc}:fail('render-unavailable');
+   return doc?{ok:true,document:doc,binding:{sessionDigest:record.sessionDigest,id:record.id,revision:record.revision,keyDigest:record.keyDigest,expiresAt:record.expiresAt}}:fail('render-unavailable');
   }catch{return fail('render-unavailable');}
  }
  return {issue,consume};

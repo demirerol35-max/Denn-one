@@ -11,8 +11,8 @@ function fixture(overrides={}){
  const routes=createPrivateMetaRenderRoutes({enabled:true,origin,
   allowRequest:async(r,p)=>{calls.push(['admit',p]);return true;},
   authenticate:async token=>{calls.push(['auth',token]);return {sessionId:'session-'+token,eligible:true,rulesAccepted:true};},
-  service:{issue:async a=>{calls.push(['issue',a]);return {ok:true,grant,expiresAt:12345};},consume:async a=>{calls.push(['consume',a]);return {ok:true,document:{...doc,fixture:a.session}};}},
-  createPrivateDelivery:async ({sessionId,channelDigest})=>async d=>{calls.push(['deliver',sessionId,d,channelDigest]);return d.fixture===sessionId;},...overrides});
+  service:{issue:async a=>{calls.push(['issue',a]);return {ok:true,grant,expiresAt:12345};},consume:async a=>{calls.push(['consume',a]);return {ok:true,document:{...doc,fixture:a.session},binding:{id:'post',revision:1,fixture:a.session}};}},
+  createPrivateDelivery:async ({sessionId,channelDigest,binding})=>async d=>{calls.push(['deliver',sessionId,d,channelDigest]);return d.fixture===sessionId&&binding.fixture===sessionId;},...overrides});
  return {routes,calls};
 }
 test('request adapter preserves verified identity and returns no-store JSON',async()=>{
