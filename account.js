@@ -152,15 +152,25 @@
  signOut.addEventListener('click',async()=>{clearPassword();if(client){const {error}=await client.auth.signOut().catch(error=>({error}));if(error)show('Déconnexion impossible. Réessaie.');}});
  // This module is inactive in ordinary builds. Reuse the existing authenticated
  // client, never expose its token, schema or arbitrary RPC to the window.
- void import('./community/feed-view.mjs').then(({mountCommunityFeed})=>mountCommunityFeed({
+ void import('./community/feed-view.mjs').then(({mountCommunityFeed,createCommunityVideoServices})=>{
+  const sessionKey=()=>user&&!recovering?user.id+':'+authRevision:null;
+  const getAccessToken=async owner=>{
+   if(!client||!owner||sessionKey()!==owner)return null;
+   const {data,error}=await client.auth.getSession();
+   const session=data?.session;
+   if(error||sessionKey()!==owner||session?.user?.id!==user?.id||!Number.isFinite(session?.expires_at)||session.expires_at<=Date.now()/1000)return null;
+   return session.access_token;
+  };
+  return mountCommunityFeed({
   doc:document,
-  sessionKey:()=>user&&!recovering?user.id+':'+authRevision:null,
+  sessionKey,
+  ...createCommunityVideoServices({appOrigin:location.origin,sessionKey,getAccessToken}),
   rpc:async(name,args,signal)=>{
    if(!client||!user||recovering)throw Error('community session');
    let query=client.schema('noor_community_api').rpc(name,args);
    if(signal)query=query.abortSignal(signal);
    return await query;
   }
- })).catch(()=>{});
+ });}).catch(()=>{});
  init();
 })();

@@ -2,6 +2,8 @@ import {COMMUNITY_PILOT_ENABLED,createCommunityFeedClient} from './feed-client.m
 import {COMMUNITY_RULES_VERSION,COMMUNITY_LIMITS,validatePostDraft,validateCommentDraft,validatePseudonym,validateReportDraft,COMMUNITY_REPORT_REASONS} from './contract.mjs';
 import {parseVideoLink} from './video-link.mjs';
 import {createVideoMountController} from './video-mount-controller.mjs';
+import {createCommunityVideoServices} from './video-services.mjs';
+export {createCommunityVideoServices};
 // Separate release gate: production CSP and physical playback are not yet approved.
 export const COMMUNITY_PLAYBACK_ENABLED=false;
 const PLAYBACK_COPY={

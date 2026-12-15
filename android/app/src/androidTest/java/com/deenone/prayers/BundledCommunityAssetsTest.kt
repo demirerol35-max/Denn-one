@@ -18,7 +18,10 @@ class BundledCommunityAssetsTest {
             "community/video-mount-controller.mjs",
             "community/video-player.mjs",
             "community/video-frame.mjs",
-            "community/meta-reader-frame.mjs"
+            "community/meta-reader-frame.mjs",
+            "community/video-services.mjs",
+            "community/video-resolution-client.mjs",
+            "community/meta-render-client.mjs"
         )
         expected.forEach { path ->
             assets.open("web/$path").use { stream ->

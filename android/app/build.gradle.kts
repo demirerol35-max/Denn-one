@@ -47,6 +47,7 @@ val bundleWebShell by tasks.registering(Sync::class) {
         // Only the reviewed client graph, never server, SQL or disconnected previews.
         include("community/feed-client.mjs", "community/feed-view.mjs", "community/contract.mjs", "community/video-link.mjs")
         include("community/video-mount-controller.mjs", "community/video-player.mjs", "community/video-frame.mjs", "community/meta-reader-frame.mjs")
+        include("community/video-services.mjs", "community/video-resolution-client.mjs", "community/meta-render-client.mjs")
         exclude("service-worker.js")
     }
     from(rootProject.projectDir.parentFile.resolve("service-worker.js"))
