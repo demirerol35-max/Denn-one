@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MENU_GROUPS,MENU_LABELS,MENU_SHORTCUTS,PRAYER_ROUTE_LABELS,menuRouteGroups} from '../menu-layout.mjs';
 test('every existing route belongs to exactly one menu group',()=>{
- const routes=menuRouteGroups();assert.equal(routes.length,24);assert.equal(new Set(routes).size,24);
- assert.deepEqual([...routes].sort(),['home','quran','self-training','quiz','verse-training','dhikr','calendar','events','arabic','duas','solidarity','prayer','qibla','mosques','account','settings','routine','prayer-learning','prophets','allah-names','qudsi','tasbih','dhikr-routines','dhikr-reminders'].sort());
+ const routes=menuRouteGroups();assert.equal(routes.length,25);assert.equal(new Set(routes).size,25);
+ assert.deepEqual([...routes].sort(),['home','quran','self-training','quiz','verse-training','dhikr','calendar','events','arabic','duas','solidarity','prayer','qibla','mosques','account','settings','routine','prayer-learning','prophets','allah-names','qudsi','tasbih','dhikr-routines','dhikr-reminders','community'].sort());
 });
 test('menu group names and controls are translated in all five languages',()=>{
  const langs=['fr','en','tr','de','ar'];

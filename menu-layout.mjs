@@ -60,6 +60,7 @@ export const MENU_GROUPS=Object.freeze([
       "events",
       "mosques",
       "solidarity",
+      "community",
       "prophets"
     ],
     "labels": {
@@ -88,7 +89,7 @@ export const MENU_GROUPS=Object.freeze([
 export const MENU_LABELS=Object.freeze({"fr":["Menu","Apprendre l’arabe","Fermer"],"en":["Menu","Learn Arabic","Close"],"tr":["Menü","Arapça öğren","Kapat"],"de":["Menü","Arabisch lernen","Schließen"],"ar":["القائمة","تعلم العربية","إغلاق"]});
 export const MENU_SHORTCUTS=Object.freeze([["prayer-schools","essentials","prayer-learning","#deen-prayer-schools",["Écoles de prière","Schools of prayer","Namaz mezhepleri","Gebetsschulen","مذاهب الصلاة"]],["prayer-quiz","study","prayer-learning","#deen-prayer-kids-quiz",["Quiz de prière","Prayer quiz","Namaz bilgi yarışması","Gebetsquiz","اختبار الصلاة"]],["news","discover","home","#deen-discover .discover-news",["Actualités islamiques","Islamic news","İslami haberler","Islamische Nachrichten","الأخبار الإسلامية"]],["live","discover","home","#deen-discover .discover-card[data-kind='live']",["La Mecque et Médine en direct","Makkah and Madinah live","Mekke ve Medine canlı","Mekka und Medina live","مكة والمدينة بث مباشر"]],["prayer-settings","account","prayer","#deen-prayer-settings",["Réglages des horaires et rappels","Prayer time and reminder settings","Namaz vakti ve hatırlatma ayarları","Gebetszeiten- und Erinnerungseinstellungen","إعدادات المواقيت والتذكيرات"]]].map(([id,group,route,target,labels])=>Object.freeze({id,group,route,target,labels:Object.freeze(labels)})));
 export const PRAYER_ROUTE_LABELS=Object.freeze({fr:['Horaires de prière','Qibla'],en:['Prayer times','Qibla'],tr:['Namaz vakitleri','Kıble'],de:['Gebetszeiten','Qibla'],ar:['مواقيت الصلاة','القبلة']});
-export const INDEPENDENT_LABELS=Object.freeze({"prayer-learning":["Apprendre la prière et les ablutions","Learn prayer and ablution","Namaz ve abdest öğren","Gebet und Gebetswaschung lernen","تعلم الصلاة والوضوء"],"prophets":["Histoires des prophètes — Adam, que la paix soit sur lui","Prophet stories — Adam, peace be upon him","Peygamber kıssaları — Âdem (aleyhisselâm)","Prophetengeschichten — Adam, Friede sei mit ihm","قصص الأنبياء — آدم عليه السلام"],"allah-names":["99 noms d’Allah","99 names of Allah","Allah’ın 99 ismi","99 Namen Allahs","أسماء الله الحسنى"],"qudsi":["Hadiths Qudsi","Qudsi hadiths","Kudsî hadisler","Qudsi-Hadithe","الأحاديث القدسية"],"tasbih":["Tasbih guidé","Guided tasbih","Rehberli tesbih","Geführter Tasbih","التسبيح الموجّه"],"dhikr-routines":["Routines de Dhikr","Dhikr routines","Zikir rutinleri","Dhikr-Routinen","روتين الأذكار"],"dhikr-reminders":["Rappels de Dhikr","Dhikr reminders","Zikir hatırlatıcıları","Dhikr-Erinnerungen","تذكيرات الأذكار"]});
+export const INDEPENDENT_LABELS=Object.freeze({"community":["Communauté","Community","Topluluk","Gemeinschaft","المجتمع"],"prayer-learning":["Apprendre la prière et les ablutions","Learn prayer and ablution","Namaz ve abdest öğren","Gebet und Gebetswaschung lernen","تعلم الصلاة والوضوء"],"prophets":["Histoires des prophètes — Adam, que la paix soit sur lui","Prophet stories — Adam, peace be upon him","Peygamber kıssaları — Âdem (aleyhisselâm)","Prophetengeschichten — Adam, Friede sei mit ihm","قصص الأنبياء — آدم عليه السلام"],"allah-names":["99 noms d’Allah","99 names of Allah","Allah’ın 99 ismi","99 Namen Allahs","أسماء الله الحسنى"],"qudsi":["Hadiths Qudsi","Qudsi hadiths","Kudsî hadisler","Qudsi-Hadithe","الأحاديث القدسية"],"tasbih":["Tasbih guidé","Guided tasbih","Rehberli tesbih","Geführter Tasbih","التسبيح الموجّه"],"dhikr-routines":["Routines de Dhikr","Dhikr routines","Zikir rutinleri","Dhikr-Routinen","روتين الأذكار"],"dhikr-reminders":["Rappels de Dhikr","Dhikr reminders","Zikir hatırlatıcıları","Dhikr-Erinnerungen","تذكيرات الأذكار"]});
 export function menuRouteGroups(){return MENU_GROUPS.flatMap(g=>g.routes)}
 export function mountMenuLayout(doc){
  const drawer=doc.getElementById('deen-main-tabs'),bottom=doc.getElementById('deen-bottom-nav');
@@ -108,6 +109,19 @@ export function mountMenuLayout(doc){
  let homeDialog=null;
  let drawerWasOpen=false,drawerPage=null;
  const activePage=()=>doc.querySelector('.page:not([hidden])')?.id||'home';
+ const communityCopy=Object.freeze({
+  fr:['Notre communauté','Pilote en préparation','L’espace de partage sera ouvert après validation du serveur et de la modération. Aucune publication réelle n’est encore disponible.','Aucune donnée communautaire n’est collectée depuis cet écran.'],
+  en:['Our community','Pilot in preparation','The sharing space will open after server and moderation validation. No real posts are available yet.','No community data is collected from this screen.'],
+  tr:['Topluluğumuz','Pilot hazırlık aşamasında','Paylaşım alanı sunucu ve moderasyon doğrulandıktan sonra açılacak. Henüz gerçek gönderi bulunmuyor.','Bu ekrandan topluluk verisi toplanmaz.'],
+  de:['Unsere Gemeinschaft','Pilot in Vorbereitung','Der Austauschbereich öffnet nach Prüfung von Server und Moderation. Es gibt noch keine echten Beiträge.','Auf diesem Bildschirm werden keine Gemeinschaftsdaten erhoben.'],
+  ar:['مجتمعنا','النسخة التجريبية قيد الإعداد','ستُفتح مساحة المشاركة بعد التحقق من الخادم والإشراف. لا توجد منشورات حقيقية بعد.','لا تُجمع بيانات المجتمع من هذه الشاشة.']
+ });
+ const communityShortcut=make('button','card action gold');
+ communityShortcut.id='deen-home-community';communityShortcut.type='button';
+ communityShortcut.style.cssText='width:100%;margin-block:12px;min-height:48px;text-align:start';
+ communityShortcut.onclick=()=>routes.get('community').click();
+ doc.getElementById('home')?.querySelector('#deen-home-universes')?.after(communityShortcut);
+ if(!communityShortcut.isConnected)doc.getElementById('home')?.append(communityShortcut);
  // Headings and proxy buttons are used only inside menus. Original data-tab
  // buttons and their event handlers stay authoritative for navigation and audio.
  function groupPanel(group,mode){
@@ -139,6 +153,12 @@ export function mountMenuLayout(doc){
  drawer.append(grouped);
  function sync(){
   const language=lang(),active=doc.querySelector('.page:not([hidden])')?.id||'home';
+  const community=communityCopy[language]||communityCopy.fr;
+  communityShortcut.textContent=community[0];
+  for(const [i,id] of ['deen-community-page-title','deen-community-status','deen-community-description','deen-community-privacy'].entries()){
+   const node=doc.getElementById(id);if(node&&node.textContent!==community[i])node.textContent=community[i];
+  }
+  const communityTab=routes.get('community');if(communityTab.textContent!==labelFor('community'))communityTab.textContent=labelFor('community');
   for(const group of MENU_GROUPS){
    for(const panel of [grouped.querySelector('[data-menu-group="'+group.id+'"]'),homeDialog?.querySelector('[data-menu-group="'+group.id+'"]')]){
     if(!panel)continue;

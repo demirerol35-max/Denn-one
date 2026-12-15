@@ -57,7 +57,7 @@ for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and b
    await expect(page.locator('#home')).toBeVisible();
   }
  }
- for(const [i,id] of ['home','prayer','quran','arabic'].entries()){
+ for(const [i,id] of ['home','prayer','quran','community'].entries()){
   await page.locator('#deen-bottom-nav button').nth(i).click();await expect(page.locator('#'+id)).toBeVisible();await expect(page.locator('#deen-bottom-nav button').nth(i)).toHaveAttribute('aria-current','page');
  }
  await page.locator('#deen-bottom-nav button').nth(4).click();await expect(page.locator('#deen-main-tabs')).toHaveClass(/deen-menu-open/);
@@ -996,7 +996,7 @@ test('back action closes overlays before page history and returns to Home from a
 
 test('categorized menus expose every route once from Home and inner pages and preserve Back',async({page})=>{
  await openHome(page);await expect(page.locator('#deen-main-tabs')).toHaveAttribute('data-grouped-menu','true');
- const routes=['home','prayer','qibla','quran','arabic','prayer-learning','self-training','quiz','verse-training','duas','allah-names','qudsi','dhikr','tasbih','dhikr-routines','dhikr-reminders','routine','calendar','events','mosques','solidarity','prophets','account','settings'];
+ const routes=['home','prayer','qibla','quran','arabic','prayer-learning','self-training','quiz','verse-training','duas','allah-names','qudsi','dhikr','tasbih','dhikr-routines','dhikr-reminders','routine','calendar','events','mosques','solidarity','community','prophets','account','settings'];
  const menu=page.locator('#deen-bottom-nav button').nth(4);
  await menu.click();const dialog=page.locator('dialog.deen-grouped-home-menu[open]');await expect(dialog).toHaveCount(1);await expect(dialog.locator('[data-menu-group]')).toHaveCount(5);
  expect(await dialog.locator('[data-menu-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.menuRoute))).toEqual(routes);
@@ -1059,7 +1059,7 @@ for(const [group,routes] of [
  ['essential',['home','prayer','qibla','quran','arabic','prayer-learning']],
  ['study',['self-training','quiz','verse-training']],
  ['daily',['duas','allah-names','qudsi','dhikr','tasbih','dhikr-routines','dhikr-reminders','routine']],
- ['discover',['calendar','events','mosques','solidarity','prophets']],
+ ['discover',['calendar','events','mosques','solidarity','community','prophets']],
  ['personal',['account','settings']]
 ])test('V172 landscape route audit: '+group,async({page})=>{
  await page.setViewportSize({width:390,height:844});await openHome(page);
@@ -1257,4 +1257,21 @@ test('V186 independent Dhikr routes preserve counter state and defer native remi
  await expect(page.locator('#duas #deen-tasbih,#duas #deen-dhikr-routines,#duas #deen-dhikr-reminders')).toHaveCount(0);
  await page.locator('#deen-page-back').click();await expect(page.locator('#dhikr-routines')).toBeVisible();
  await page.locator('#deen-page-back').click();await expect(page.locator('#tasbih')).toBeVisible();await expect(panel.locator('output')).toHaveText('1 / 33');
+});
+
+
+test('community has a bottom tab, home shortcut and truthful closed-pilot status',async({page})=>{
+ await openHome(page);
+ const nav=page.locator('#deen-bottom-nav button').nth(3);
+ await expect(nav).toContainText('Communauté');
+ await nav.click();await expect(page.locator('#community')).toBeVisible();
+ await expect(nav).toHaveAttribute('aria-current','page');
+ await expect(page.locator('#deen-community-status')).toHaveText('Pilote en préparation');
+ await expect(page.locator('#deen-community-description')).toContainText('Aucune publication réelle');
+ await page.locator('#deen-bottom-nav button').first().click();
+ await page.locator('#deen-home-community').click();await expect(page.locator('#community')).toBeVisible();
+ await page.locator('#deen-bottom-nav button').last().click();
+ await page.locator('#deen-drawer-groups [data-menu-route="arabic"]').click();await expect(page.locator('#arabic')).toBeVisible();
+ await nav.click();await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
+ await expect(nav).toContainText('المجتمع');await expect(page.locator('#deen-community-page-title')).toHaveText('مجتمعنا');
 });

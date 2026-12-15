@@ -8,7 +8,7 @@ test('all thirteen home universe destinations retain shortcuts and tabs',()=>{
   assert.ok(html.includes('data-tab="'+route+'"'),route+' tab');
  }
 });
-test('bottom navigation retains its destinations and menu trigger',()=>{
- for(const route of ['home','prayer','quran','arabic'])assert.ok(html.includes('data-tab="'+route+'"'),route);
+test('bottom navigation retains its destinations and menu trigger; Arabic remains accessible',()=>{
+ for(const route of ['home','prayer','quran','community','arabic'])assert.ok(html.includes('data-tab="'+route+'"'),route);
  assert.ok(html.includes('id="deen-page-menu"'));
 });
