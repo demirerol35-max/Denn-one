@@ -94,6 +94,26 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    if(!uuid(id)||confirmed!==true||!['open','reviewing'].includes(status)||(!start&&!close)||(start&&status!=='open')||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
    return call('review_report',{target:id,expected_status:status,next_status:start?'reviewing':'closed',resolution:start?null:action,reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('report response');return data;},signal);
   },
+  issueWarning:({reportId,message,confirmed,signal}={})=>{
+   if(!uuid(reportId)||confirmed!==true||typeof message!=='string'||message.length>1000||![...message.trim()].length||[...message.trim()].length>500)return Promise.resolve(fail('invalid-decision'));
+   return call('issue_warning',{target_report:reportId,message:message.trim()},receipt,signal);
+  },
+  proposeSanction:({reportId,kind,durationHours=null,reason,confirmed,signal}={})=>{
+   if(!uuid(reportId)||confirmed!==true||!['temporary','permanent'].includes(kind)||(kind==='temporary'?(!integer(durationHours)||durationHours<1||durationHours>720):durationHours!==null)||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
+   return call('propose_sanction',{target_report:reportId,kind,duration_hours:durationHours,reason:reason.trim()},receipt,signal);
+  },
+  pendingSanctions:signal=>call('pending_sanctions',{page_size:30},data=>{
+   if(!Array.isArray(data)||data.length>30)throw Error('sanctions');
+   const seen=new Set();
+   return data.map(r=>{
+    if(!r||!uuid(r.proposal_id)||seen.has(r.proposal_id)||!uuid(r.report_id)||!(r.pseudonym===''||validatePseudonym(r.pseudonym).ok)||!['temporary','permanent'].includes(r.kind)||(r.kind==='temporary'?(!integer(r.duration_hours)||r.duration_hours<1||r.duration_hours>720):r.duration_hours!==null)||typeof r.reason!=='string'||![...r.reason.trim()].length||[...r.reason].length>1000||!date(r.created_at))throw Error('sanction row');
+    seen.add(r.proposal_id);return {id:r.proposal_id,pseudonym:r.pseudonym,kind:r.kind,durationHours:r.duration_hours,reason:r.reason,createdAt:r.created_at};
+   });
+  },signal),
+  decideSanction:({id,outcome,reason,confirmed,signal}={})=>{
+   if(!uuid(id)||confirmed!==true||!['approved','rejected'].includes(outcome)||typeof reason!=='string'||reason.length>2000||![...reason.trim()].length||[...reason.trim()].length>1000)return Promise.resolve(fail('invalid-decision'));
+   return call('decide_sanction',{target:id,outcome,reason:reason.trim()},data=>{if(typeof data!=='boolean')throw Error('sanction response');return data;},signal);
+  },
   moderatorScopes:signal=>call('my_moderator_scopes',{},data=>{
    if(!Array.isArray(data)||data.length>4||new Set(data).size!==data.length||data.some(x=>!['posts','comments','reports','discipline'].includes(x)))throw Error('scope');
    return data;

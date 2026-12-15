@@ -135,3 +135,21 @@ test('stale report transitions return false, not a confirmed decision',async()=>
  const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async()=>({data:false})});
  assert.deepEqual(await client.reviewReport({id,status:'open',action:'resolved',reason:'Checked',confirmed:true}),{ok:true,value:false});
 });
+
+test('warnings, sanction proposals and independent founder decisions use distinct RPCs',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:name==='pending_sanctions'?[{proposal_id:id,report_id:id,pseudonym:'Noor',kind:'temporary',duration_hours:24,reason:'Review',created_at:at}]:name==='decide_sanction'?true:id};}});
+ assert.equal((await client.issueWarning({reportId:id,message:'Warning'})).ok,false);
+ assert.equal((await client.proposeSanction({reportId:id,kind:'temporary',durationHours:721,reason:'Review',confirmed:true})).ok,false);
+ assert.equal((await client.proposeSanction({reportId:id,kind:'permanent',durationHours:1,reason:'Review',confirmed:true})).ok,false);
+ assert.equal(calls.length,0);
+ assert.equal((await client.issueWarning({reportId:id,message:' Warning ',confirmed:true})).value,id);
+ assert.equal((await client.proposeSanction({reportId:id,kind:'temporary',durationHours:24,reason:' Review ',confirmed:true})).value,id);
+ assert.deepEqual((await client.pendingSanctions()).value,[{id,pseudonym:'Noor',kind:'temporary',durationHours:24,reason:'Review',createdAt:at}]);
+ assert.equal((await client.decideSanction({id,outcome:'approved',reason:'Independent review',confirmed:true})).value,true);
+ assert.deepEqual(calls,[['issue_warning',{target_report:id,message:'Warning'}],['propose_sanction',{target_report:id,kind:'temporary',duration_hours:24,reason:'Review'}],['pending_sanctions',{page_size:30}],['decide_sanction',{target:id,outcome:'approved',reason:'Independent review'}]]);
+});
+test('a denied founder queue and a stale founder decision never imply sanction success',async()=>{
+ const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async name=>name==='pending_sanctions'?{error:{code:'42501'}}:{data:false}});
+ assert.equal((await client.pendingSanctions()).code,'access-denied');
+ assert.deepEqual(await client.decideSanction({id,outcome:'approved',reason:'Review',confirmed:true}),{ok:true,value:false});
+});

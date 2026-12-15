@@ -754,3 +754,41 @@ test('report-only moderator can review and close a report without content sancti
  await page.evaluate(()=>{window.reportFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});
  await expect(panel).toHaveCount(0);
 });
+
+test('discipline proposal requires both scopes and founder authorization remains server-side',async({page})=>{
+ await page.route('**/community/discipline-host.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><section id="community"><div id="deen-community-pilot">Closed</div></section></body></html>'}));
+ await page.goto('/community/discipline-host.html');
+ await page.evaluate(async()=>{
+  const {mountCommunityFeed}=await import('./feed-view.mjs');
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',at='2026-12-15T12:00:00Z';
+  const state=window.disciplineFixture={session:'one',scopes:['reports','discipline'],founder:false,proposed:false,decided:false,calls:[]};
+  mountCommunityFeed({enabled:true,doc:document,sessionKey:()=>state.session,rpc:async(name,args)=>{
+   state.calls.push([name,args]);
+   if(name==='capabilities')return {data:{eligible:true,canWrite:true,rulesVersion:'pilot-1'}};
+   if(name==='list_feed_with_video')return {data:[]};
+   if(name==='my_moderator_scopes')return {data:state.scopes};
+   if(name==='list_reports')return {data:[{report_id:id,target_type:'post',target_id:id,reason_code:'spam',details:'Test',report_status:'reviewing',content_body:'Example',content_status:'approved',priority:1,created_at:at}]};
+   if(name==='issue_warning')return {data:id};
+   if(name==='propose_sanction'){state.proposed=true;return {data:id};}
+   if(name==='pending_sanctions')return state.founder?{data:state.proposed&&!state.decided?[{proposal_id:id,report_id:id,pseudonym:'Noor',kind:'temporary',duration_hours:24,reason:'Review',created_at:at}]:[]}:{error:{code:'42501'}};
+   if(name==='decide_sanction'&&state.founder){state.decided=true;return {data:true};}
+   throw Error('unexpected RPC');
+  }});
+ });
+ const root=page.locator('#deen-community-feed'),editor=root.locator('#deen-community-editor'),panel=editor.locator('#deen-community-moderation');
+ await root.getByRole('button',{name:'Actualiser le fil'}).click();await editor.getByRole('button',{name:'Vérifier mes droits de modération'}).click();
+ await panel.getByRole('button',{name:'Signalements à traiter'}).click();
+ await panel.getByRole('button',{name:'Émettre un avertissement'}).click();await editor.locator('#deen-discipline-reason').fill('Respecter les règles');
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();await expect(editor.getByText('Avertissement enregistré.')).toBeVisible();
+ await panel.getByRole('button',{name:'Proposer une suspension'}).click();
+ await editor.locator('#deen-sanction-duration').fill('24');await editor.locator('#deen-discipline-reason').fill('Review');
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();await expect(editor.getByText('Proposition enregistrée, en attente d’une décision.')).toBeVisible();
+ expect(await page.evaluate(()=>window.disciplineFixture.decided)).toBe(false);
+ await panel.getByRole('button',{name:'Décisions des fondateurs'}).click();await expect(editor.getByText('Accès fondateur avec authentification renforcée requis.')).toBeVisible();
+ await page.evaluate(()=>{window.disciplineFixture.founder=true;});
+ await panel.getByRole('button',{name:'Décisions des fondateurs'}).click();await expect(panel.getByText('Suspension temporaire · 24 heures')).toBeVisible();
+ await panel.getByRole('button',{name:'Confirmer la sanction'}).click();await editor.locator('#deen-discipline-reason').fill('Independent review');
+ await editor.getByRole('button',{name:'Confirmer la décision'}).click();await expect(panel.getByText('Aucun contenu en attente.')).toBeVisible();
+ expect(await page.evaluate(()=>window.disciplineFixture.calls.filter(([name])=>name==='decide_sanction').length)).toBe(1);
+ await page.evaluate(()=>{window.disciplineFixture.session=null;window.dispatchEvent(new Event('deen-auth-state'));});await expect(panel).toHaveCount(0);
+});

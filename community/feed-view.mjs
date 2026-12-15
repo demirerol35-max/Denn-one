@@ -52,6 +52,13 @@ const REPORT_MOD={
  de:['Meldungen prüfen','Offen','In Prüfung','Prüfung beginnen','Schließen: erledigt','Schließen: verworfen','Meldegrund','Meldedetails','Gemeldeter Inhalt','Das Schließen entfernt keine Inhalte und verhängt keine Sanktion automatisch.','Meldung wurde geändert. Liste aktualisieren.','Nächste Seite','Mitgliedsmeldung'],
  ar:['بلاغات للمراجعة','مفتوح','قيد المراجعة','بدء المراجعة','إغلاق: تمت المعالجة','إغلاق: دون إجراء','سبب البلاغ','تفاصيل البلاغ','المحتوى المبلّغ عنه','إغلاق البلاغ لا يزيل المحتوى تلقائياً ولا يفرض عقوبة على العضو.','تغيّر البلاغ. حدّث القائمة.','الصفحة التالية','بلاغ عن عضو']
 };
+const DISC={
+ fr:['Émettre un avertissement','Proposer une suspension','Proposer un bannissement','Durée en heures (1 à 720)','Message de l’avertissement','Cette proposition ne sanctionne pas le membre. Un fondateur indépendant doit décider.','Avertissement enregistré.','Proposition enregistrée, en attente d’une décision.','Décisions des fondateurs','Suspension temporaire','Bannissement permanent','Confirmer la sanction','Refuser la proposition','Accès fondateur avec authentification renforcée requis.','Décision définitive : restreint uniquement l’accès à la communauté.','heures'],
+ en:['Issue warning','Propose suspension','Propose ban','Duration in hours (1 to 720)','Warning message','This proposal does not sanction the member. An independent founder must decide.','Warning recorded.','Proposal recorded, awaiting a decision.','Founder decisions','Temporary suspension','Permanent ban','Confirm sanction','Reject proposal','Founder access with stronger authentication required.','Final decision: restricts community access only.','hours'],
+ tr:['Uyarı ver','Askıya alma öner','Yasaklama öner','Saat cinsinden süre (1–720)','Uyarı mesajı','Bu öneri üyeye yaptırım uygulamaz. Bağımsız bir kurucu karar vermelidir.','Uyarı kaydedildi.','Öneri kaydedildi, karar bekleniyor.','Kurucu kararları','Geçici askıya alma','Kalıcı yasak','Yaptırımı onayla','Öneriyi reddet','Güçlü kimlik doğrulamasıyla kurucu erişimi gerekli.','Kesin karar: yalnızca topluluk erişimini kısıtlar.','saat'],
+ de:['Verwarnung erteilen','Sperre vorschlagen','Ausschluss vorschlagen','Dauer in Stunden (1–720)','Verwarnungstext','Dieser Vorschlag sanktioniert das Mitglied nicht. Ein unabhängiger Gründer muss entscheiden.','Verwarnung gespeichert.','Vorschlag gespeichert, Entscheidung ausstehend.','Gründerentscheidungen','Vorübergehende Sperre','Dauerhafter Ausschluss','Sanktion bestätigen','Vorschlag ablehnen','Gründerzugang mit stärkerer Authentifizierung erforderlich.','Endgültige Entscheidung: beschränkt nur den Gemeinschaftszugang.','Stunden'],
+ ar:['إصدار تحذير','اقتراح تعليق','اقتراح حظر','المدة بالساعات (1 إلى 720)','رسالة التحذير','هذا الاقتراح لا يفرض عقوبة. يجب أن يقرر مؤسس مستقل.','تم تسجيل التحذير.','تم تسجيل الاقتراح بانتظار القرار.','قرارات المؤسسين','تعليق مؤقت','حظر دائم','تأكيد العقوبة','رفض الاقتراح','يلزم وصول المؤسس مع مصادقة معززة.','قرار نهائي: يقيّد الوصول إلى المجتمع فقط.','ساعة']
+};
 export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabled=COMMUNITY_PILOT_ENABLED}={}){
  if(enabled!==true||!doc||typeof rpc!=='function'||typeof sessionKey!=='function')return null;
  const section=doc.getElementById('community'),pilot=doc.getElementById('deen-community-pilot');
@@ -63,7 +70,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const heading=make('h3'),status=make('p'),editor=make('div'),list=make('div'),refresh=make('button'),more=make('button');editor.id='deen-community-editor';
  status.setAttribute('role','status');refresh.type=more.type='button';refresh.className=more.className='outline';
  root.append(heading,refresh,status,editor,list,more);section.append(root);pilot.hidden=true;
- let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null,editNotice=null,modScopes=[],modQueue=null,modNotice=null;
+ let rows=[],next=null,controller=null,canWrite=false,eligible=false,needsRules=false,busy=false,message=null,comments=new Map(),draft=null,notice=null,safetyNotice=null,blockedRows=null,mine=null,editNotice=null,modScopes=[],modQueue=null,modNotice=null,disciplineNotice=null;
  const lang=()=>doc.documentElement.lang.split('-')[0];
  const t=i=>(COPY[lang()]||COPY.fr)[i];
  const w=i=>(WRITE[lang()]||WRITE.fr)[i];
@@ -72,7 +79,8 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
  const e=i=>(EDIT[lang()]||EDIT.fr)[i];
  const m=i=>(MOD[lang()]||MOD.fr)[i];
  const r=i=>(REPORT_MOD[lang()]||REPORT_MOD.fr)[i];
- function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;render();}
+ const g=i=>(DISC[lang()]||DISC.fr)[i];
+ function clear(){controller?.abort();controller=null;rows=[];next=null;canWrite=false;eligible=false;needsRules=false;busy=false;comments.clear();message=null;draft=null;notice=null;safetyNotice=null;blockedRows=null;mine=null;editNotice=null;modScopes=[];modQueue=null;modNotice=null;disciplineNotice=null;render();}
  function button(label,action){const b=make('button',label,'outline');b.type='button';b.onclick=action;return b;}
  function render(){
   renderEditor();
@@ -135,6 +143,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    const accept=button(w(2),()=>void acceptRules());accept.disabled=busy;rules.append(accept);editor.append(rules);return;
   }
   if(!canWrite)return;
+  if(disciplineNotice!==null){const p=make('p',g(disciplineNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(modNotice!==null){const p=make('p',m(modNotice),'note');p.setAttribute('role','status');editor.append(p);}
   if(!draft){
    const pseudonym=button(w(3),()=>openDraft('pseudonym')),post=button(w(4),()=>openDraft('post'));
@@ -146,7 +155,7 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
    if(mine){const panel=make('div',undefined,'card');panel.append(make('h4',o(mine.kind==='post'?0:1)));if(!mine.items.length)panel.append(make('p',o(6)));for(const entry of mine.items){const item=make('div',undefined,'card'),body=make('p',entry.body),state=make('strong',o(8)+' : '+o(2+['pending','approved','rejected','removed'].indexOf(entry.status)));body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';item.append(state,body);if(entry.status!=='removed'){const edit=button(e(0),()=>openOwn(mine.kind,entry,false)),withdraw=button(e(1),()=>openOwn(mine.kind,entry,true));edit.disabled=withdraw.disabled=busy;item.append(edit,withdraw);}panel.append(item);}if(mine.next){const nextPage=button(t(6),()=>void showMine(mine.kind,mine.next));nextPage.disabled=busy;panel.append(nextPage);}const closeMine=button(o(7),()=>{mine=null;render();});closeMine.disabled=busy;panel.append(closeMine);editor.append(panel);}
    if(blockedRows!==null){const panel=make('div',undefined,'card');panel.append(make('h4',s(2)));if(!blockedRows.length)panel.append(make('p',s(13)));for(const entry of blockedRows){const row=make('p',entry.pseudonym||s(14));const unblock=button(s(3),()=>openSafety('unblock',null,entry.handle));unblock.disabled=busy;row.append(unblock);panel.append(row);}const close=button(s(21),()=>{blockedRows=null;render();});close.disabled=busy;panel.append(close);editor.append(panel);}return;
   }
-  const d=draft;if(d.kind==='moderate'){renderModerationDecision(d);return;}if(d.kind==='reviewReport'){renderReportDecision(d);return;}if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
+  const d=draft;if(d.kind==='moderate'){renderModerationDecision(d);return;}if(d.kind==='reviewReport'){renderReportDecision(d);return;}if(d.kind==='discipline'||d.kind==='sanctionDecision'){renderDiscipline(d);return;}if(['report','block','unblock'].includes(d.kind)){renderSafetyDraft(d);return;}
   if(d.withdraw){const form=make('div',undefined,'card');form.append(make('h4',e(1)),make('p',e(3)));const confirm=button(e(4),()=>void submitOwn(d));confirm.disabled=busy||d.uncertain===true;const cancel=button(w(11),()=>{draft=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);return;}
   const form=make('div',undefined,'card');
   form.append(make('h4',d.own?e(0):w(d.kind==='post'?4:d.kind==='comment'?5:3)));if(d.own)form.append(make('p',e(2),'note'));
@@ -198,7 +207,8 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
   const panel=make('div',undefined,'card');panel.id='deen-community-moderation';panel.append(make('h4',m(0)));
   for(const [kind,scope,label] of [['post','posts',1],['comment','comments',2]])if(modScopes.includes(scope)){const b=button(m(label),()=>void loadModeration(kind));b.disabled=busy;panel.append(b);}
   if(modScopes.includes('reports')){const b=button(r(0),()=>void loadReports());b.disabled=busy;panel.append(b);}
-  if(modQueue?.kind==='report')renderReports(panel);else if(modQueue){if(!modQueue.items.length)panel.append(make('p',m(3)));for(const entry of modQueue.items){
+  if(modScopes.includes('discipline')&&modScopes.includes('reports')){const b=button(g(8),()=>void loadSanctions());b.disabled=busy;panel.append(b);}
+  if(modQueue?.kind==='sanction')renderSanctions(panel);else if(modQueue?.kind==='report')renderReports(panel);else if(modQueue){if(!modQueue.items.length)panel.append(make('p',m(3)));for(const entry of modQueue.items){
    const item=make('div',undefined,'card'),body=make('p',entry.body);body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
    item.append(make('strong',entry.pseudonym),make('p',m({priority:4,manual:5,standard:6}[entry.queue]),'note'),body);
    for(const [outcome,label] of [['approved',7],['rejected',8]]){
@@ -220,9 +230,64 @@ export function mountCommunityFeed({doc=globalThis.document,rpc,sessionKey,enabl
     if(action==='reviewing'&&entry.status!=='open')continue;
     const b=button(r(label),()=>{if(busy||draft)return;draft={kind:'reviewReport',entry,action,value:'',preview:null};modNotice=null;notice=null;render();});b.disabled=busy;item.append(b);
    }
+   if(entry.status==='reviewing'&&modScopes.includes('discipline')&&modScopes.includes('reports')){
+    for(const [action,label] of [['warning',0],['temporary',1],['permanent',2]]){
+     const b=button(g(label),()=>{if(busy||draft)return;draft={kind:'discipline',entry,action,value:'',duration:'',preview:null};modNotice=null;notice=null;disciplineNotice=null;render();});b.disabled=busy;item.append(b);
+    }
+   }
    panel.append(item);
   }
   if(modQueue.next){const b=button(r(11),()=>void loadReports(modQueue.next));b.disabled=busy;panel.append(b);}
+ }
+ function renderSanctions(panel){
+  if(!modQueue.items.length)panel.append(make('p',m(3)));
+  for(const entry of modQueue.items){
+   const item=make('div',undefined,'card'),reason=make('p',entry.reason);reason.dir='auto';reason.style.whiteSpace='pre-wrap';
+   item.append(make('strong',entry.pseudonym||s(14)),make('p',g(entry.kind==='temporary'?9:10)+(entry.kind==='temporary'?' · '+entry.durationHours+' '+g(15):'')),reason);
+   for(const [action,label] of [['approved',11],['rejected',12]]){
+    const b=button(g(label),()=>{if(busy||draft)return;draft={kind:'sanctionDecision',entry,action,value:'',preview:null};modNotice=null;notice=null;disciplineNotice=null;render();});b.disabled=busy;item.append(b);
+   }panel.append(item);
+  }
+ }
+ function renderDiscipline(d){
+  const form=make('div',undefined,'card');
+  const founder=d.kind==='sanctionDecision',warning=d.action==='warning';
+  form.append(make('h4',g(founder?(d.action==='approved'?11:12):({warning:0,temporary:1,permanent:2}[d.action]))));
+  if(founder){form.append(make('p',d.entry.pseudonym||s(14)),make('p',g(d.entry.kind==='temporary'?9:10)+(d.entry.kind==='temporary'?' · '+d.entry.durationHours+' '+g(15):'')),make('p',d.entry.reason),make('p',g(14),'note'));}
+  else if(!warning)form.append(make('p',g(5),'note'));
+  if(!founder&&d.action==='temporary'){
+   const label=make('label',g(3)),input=make('input');input.id='deen-sanction-duration';label.htmlFor=input.id;input.type='number';input.min='1';input.max='720';input.step='1';input.value=d.duration;input.disabled=busy||d.uncertain===true;input.oninput=()=>{d.duration=input.value;};form.append(label,input);
+  }
+  const label=make('label',warning?g(4):m(9)),input=make('textarea');input.id='deen-discipline-reason';label.htmlFor=input.id;input.value=d.value;input.maxLength=warning?1000:2000;input.disabled=busy||d.uncertain===true;input.oninput=()=>{d.value=input.value;};form.append(label,input);
+  const confirm=button(m(10),()=>void submitDiscipline(d));confirm.disabled=busy||d.uncertain===true;
+  const cancel=button(w(11),()=>{draft=null;modNotice=null;notice=null;render();});cancel.disabled=busy;form.append(confirm,cancel);editor.append(form);
+ }
+ async function loadSanctions(){
+  if(!canWrite||draft||!modScopes.includes('reports')||!modScopes.includes('discipline'))return;
+  const c=begin();if(!c)return;modQueue=null;disciplineNotice=null;
+  try{
+   // SQL require_founder checks the real founder role and AAL2, not this UI.
+   const result=await api.pendingSanctions(c.signal);if(!active(c))return;
+   if(!result.ok){disciplineNotice=13;message=null;return;}
+   modQueue={kind:'sanction',items:result.value};modNotice=null;message=null;
+  }finally{done(c);}
+ }
+ async function submitDiscipline(d){
+  if(!canWrite||draft!==d||busy||d.uncertain||!modScopes.includes('reports')||!modScopes.includes('discipline'))return;
+  const founder=d.kind==='sanctionDecision',warning=d.action==='warning',duration=Number(d.duration);
+  if(!d.value.trim()||[...d.value.trim()].length>(warning?500:1000)||(!founder&&d.action==='temporary'&&(!Number.isInteger(duration)||duration<1||duration>720))){notice=12;render();return;}
+  const c=begin();if(!c)return;const owner=sessionKey();let success=false;
+  try{
+   const result=await (founder?api.decideSanction({id:d.entry.id,outcome:d.action,reason:d.value,confirmed:true,signal:c.signal}):warning?api.issueWarning({reportId:d.entry.id,message:d.value,confirmed:true,signal:c.signal}):api.proposeSanction({reportId:d.entry.id,kind:d.action,durationHours:d.action==='temporary'?duration:null,reason:d.value,confirmed:true,signal:c.signal}));
+   if(!active(c))return;
+   modQueue=null;message=null;
+   if(!result.ok||(founder&&result.value!==true)){modNotice=13;d.uncertain=true;if(result.code==='access-denied'){draft=null;modScopes=[];modNotice=12;}return;}
+   draft=null;notice=null;modNotice=founder?11:null;disciplineNotice=founder?null:warning?6:7;success=true;
+  }finally{done(c);}
+  if(success&&sessionKey()===owner&&!section.hidden){
+   if(founder)await loadSanctions();else await loadReports();
+   if(sessionKey()===owner&&!section.hidden&&modScopes.includes('reports')&&modScopes.includes('discipline')){modNotice=founder?11:null;disciplineNotice=founder?null:warning?6:7;render();}
+  }
  }
  function renderReportDecision(d){
   const form=make('div',undefined,'card');
