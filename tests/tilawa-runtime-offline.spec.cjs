@@ -5,7 +5,10 @@ const {test,expect}=require('@playwright/test');
 test('prepared Tilawa runtime survives a fresh document with the network disabled',async({page,context})=>{
  test.setTimeout(90000);
  const origin='http://127.0.0.1:8765';
+ let networkCut=false;
+ const blocked=[];
  await context.route('**/*',route=>{
+  if(networkCut){blocked.push(route.request().url());return route.abort('internetdisconnected');}
   if(new URL(route.request().url()).origin===origin)return route.continue();
   return route.abort();
  });
@@ -25,6 +28,7 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  expect(prepared.keys).toEqual(prepared.expected);
  // Close the original document, avoiding a success from the JS module map.
  await page.close();
+ networkCut=true;
  await context.setOffline(true);
  const offline=await context.newPage();
  await offline.goto(origin+'/vision.html');
@@ -40,10 +44,17 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
   const bytes=await response.arrayBuffer();
   const compiled=await WebAssembly.compile(bytes);
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+  // Chromium's navigator.onLine can stay true with network emulation and
+  // intercepted routes. Require a real uncached request to fail instead.
+  let networkBlocked=false;
+  try{const response=await fetch('./tilawa-offline-network-probe.json?fresh='+Date.now(),{cache:'no-store'});networkBlocked=!response.ok;}catch{networkBlocked=true;}
   let queryBlocked=false;
   try{const invalid=await fetch('./'+wasm.path+'?unprepared=1',{cache:'no-store'});queryBlocked=!invalid.ok;}catch{queryBlocked=true;}
-  return {sdk:typeof sdk.createTilawa,loader:typeof loader.default,type,bytes:bytes.byteLength,digest,expected:wasm.sha256,compiled:compiled instanceof WebAssembly.Module,queryBlocked,online:navigator.onLine};
+  return {sdk:typeof sdk.createTilawa,loader:typeof loader.default,type,bytes:bytes.byteLength,digest,expected:wasm.sha256,compiled:compiled instanceof WebAssembly.Module,queryBlocked,networkBlocked};
  });
- expect(result).toMatchObject({sdk:'function',loader:'function',type:'application/wasm',bytes:29520971,compiled:true,queryBlocked:true,online:false});
+ expect(result).toMatchObject({sdk:'function',loader:'function',type:'application/wasm',bytes:29520971,compiled:true,queryBlocked:true,networkBlocked:true});
  expect(result.digest).toBe(result.expected);
+ // The page route must independently block the uncached probe; successful
+ // SDK/WASM imports above are served by the active worker, not a live route.
+ expect(blocked.some(url=>url.includes('/tilawa-offline-network-probe.json?fresh='))).toBe(true);
 });
