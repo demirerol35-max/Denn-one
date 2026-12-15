@@ -55,3 +55,6 @@ La liste des versets à revoir regroupe les points confirmés de l'historique lo
 
 ## V215 — suivi des révisions
 Une priorité historique peut être différée après une séance de mémorisation strictement ultérieure, limitée au verset, complète (tous les mots reconnus), note 100, sans indice, sans événement d'écart et sans interruption. Un nouvel écart confirmé réactive le verset ; l'historique et ses compteurs restent intacts. Ni lecture guidée, ni séance partielle, ni examen, ni résultat incertain ne lèvent cette priorité. Le suivi indicatif ne certifie pas le tajwid. Deux tests couvrent la règle et le parcours simulé. La reconnaissance acoustique reste à vérifier sur appareil.
+
+## V216 — examen surprise ciblé
+Dans la liste de révision, un bouton choisit aléatoirement un verset prioritaire valide de la sourate chargée. Il prépare un examen autonome limité à ce verset, sans démarrer le micro. Le mode examen masque les réponses pendant la récitation et le bilan conserve le passage réellement évalué. Les autres sourates et les coordonnées invalides sont exclues ; aucun résultat n'est créé si la sélection échoue. Tests Node et navigateur. Le tirage n'est pas un dispositif anti-triche et l'évaluation acoustique reste à tester.

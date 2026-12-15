@@ -259,3 +259,14 @@ test('review priority is deferred only by a later clean single-verse memorizatio
  assert.equal(reviewPlan([clean,recurrence,prior])[0].recurrence,2);
  assert.equal(reviewPlan([prior,clean,{...clean,reason:'interrupted'}]).length,1);
 });
+
+test('surprise review exam chooses only valid distinct priorities in the loaded surah',async()=>{
+ const {chooseReviewExam}=await import('../recitation-core.mjs');
+ const rows=[{surah:112,ayah:2},{surah:1,ayah:1},{surah:112,ayah:2},{surah:112,ayah:4},{surah:112,ayah:5},{surah:112,ayah:0}];
+ const options={surah:112,counts:[4,2,4,5]};
+ assert.deepEqual(chooseReviewExam(rows,{...options,random:()=>0}),{surah:112,ayah:2});
+ assert.deepEqual(chooseReviewExam(rows,{...options,random:()=>0.5}),{surah:112,ayah:4});
+ assert.deepEqual(chooseReviewExam(rows,{...options,random:()=>1}),{surah:112,ayah:4});
+ for(const patch of [{surah:113},{counts:[4,0]},{counts:[]},{random:()=>NaN},{random:()=>-1}])
+  assert.equal(chooseReviewExam(rows,{...options,...patch}),null);
+});

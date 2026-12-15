@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam} from './recitation-core.mjs';
 import {t,language} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -11,15 +11,18 @@ export function mountRecitationReview(doc=globalThis.document){
  const tr=(key,params={})=>t(key,params,language());
  let feedback=null;
  function say(key,params={}){feedback=[key,params];status.textContent=tr(key,params);}
- function prepare(row){
+ function prepare(row,exam=false){
   const get=id=>doc.getElementById(id);
   const selector=get('practice-surah'),start=get('tilawa-try'),mode=get('tilawa-mode'),first=get('practice-jump-verse'),last=get('tilawa-last-verse');
-  if(!selector||!start||!mode||!first||!last||start.disabled||selector.disabled||mode.disabled||first.disabled||last.disabled||doc.hidden){say('reviewPlanBusy');return;}
+  const prompt=get('deen-exam-prompt'),classicStop=get('practice-stop');
+  if(!selector||!start||!mode||!first||!last||start.disabled||selector.disabled||mode.disabled||first.disabled||last.disabled||doc.hidden||
+    (classicStop&&!classicStop.disabled)||(exam&&(!prompt||prompt.disabled))){say('reviewPlanBusy');return;}
   if(Number(selector.value)!==row.surah||!Number.isInteger(Number(first.max))||row.ayah>Number(first.max)||!win.deenTilawaWordCount?.(row.surah,row.ayah)){say('reviewPlanSelect',{surah:row.surah});return;}
   if(!win.deenTilawaGoToVerse?.(row.surah,row.ayah)){say('reviewPlanSelect',{surah:row.surah});return;}
-  mode.value='memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
+  mode.value=exam?'exam':'memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
+  if(exam)prompt.value='start';
   first.value=String(row.ayah);last.value=String(row.ayah);
-  say('reviewPlanReady');
+  say(exam?'reviewExamReady':'reviewPlanReady');
  }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
@@ -28,6 +31,18 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('reviewPlanHelp'));
   let rows=[];try{rows=reviewPlan(readHistory(win.localStorage));}catch{}
   if(!rows.length)add('p',tr('reviewPlanEmpty'));
+  if(rows.length){
+   const randomButton=add('button',tr('reviewExamRandom'));randomButton.type='button';randomButton.className='outline';
+   randomButton.addEventListener('click',()=>{
+    const selector=doc.getElementById('practice-surah'),first=doc.getElementById('practice-jump-verse');
+    const surah=Number(selector?.value),n=Number(first?.max);
+    const counts=Number.isInteger(n)&&n>=1&&n<=286?Array.from({length:n},(_,i)=>win.deenTilawaWordCount?.(surah,i+1)||0):[];
+    let current=[];try{current=reviewPlan(readHistory(win.localStorage));}catch{}
+    const row=chooseReviewExam(current,{surah,counts});
+    if(!row){say('reviewExamNoVerse');return;}
+    prepare(row,true);
+   });
+  }
   for(const row of rows){
    const item=add('div','');item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
    add('p',tr('reviewPlanRow',row),item);

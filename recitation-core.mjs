@@ -195,6 +195,18 @@ export function reviewPlan(sessions,{limit=10}={}){
     .sort((a,b)=>b.recurrence-a.recurrence||b.points-a.points||b.lastAt-a.lastAt||a.surah-b.surah||a.ayah-b.ayah).slice(0,n);
 }
 
+// Draw only from visible review priorities in the loaded chapter.
+export function chooseReviewExam(rows,{surah,counts,random=Math.random}={}){
+  if(!Number.isInteger(surah)||surah<1||surah>114||!Array.isArray(counts)||!counts.length||
+     counts.length>286||counts.some(n=>!Number.isInteger(n)||n<1||n>1000))return null;
+  const candidates=[...new Set(rows.filter(r=>r?.surah===surah&&Number.isInteger(r.ayah)&&r.ayah>=1&&r.ayah<=counts.length).map(r=>r.ayah))];
+  if(!candidates.length)return null;
+  const draw=random();
+  if(!Number.isFinite(draw)||draw<0||draw>1)return null;
+  const ayah=candidates[Math.min(candidates.length-1,Math.floor(draw*candidates.length))];
+  return {surah,ayah};
+}
+
 // Portable, user-initiated remote exam exchange. No identity, audio, transcript,
 // device identifiers, server calls or claims of authenticated teacher identity.
 // These JSON packets are not encrypted or signed.

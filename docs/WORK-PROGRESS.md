@@ -1690,3 +1690,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V214 95fcccf : 8/8 workflows verts, Android compris.
 - Une priorité sort de la liste après une mémorisation ciblée strictement ultérieure, complète, sans indice, sans événement d'écart et non interrompue ; un nouvel écart la réactive. L'historique des séances et la récurrence historique sont conservés. Une lecture, un examen ou une séance partielle ne suffisent pas. Pas de certification de tajwid ni de modification du moteur acoustique.
 - Réutilisation de la déduplication des séances, information en cinq langues, un test Node et un test Chromium. Cache V215 ; CI à confirmer. Essais réels sur Samsung, visuel d'ouverture et déploiement communautaire encore à finaliser ; iOS/Web bêta différés. Aucun test supprimé.
+
+### V216 — Récite toi-même : examen surprise sur les priorités
+- V215 3ba1244 : 8/8 workflows verts, Android compris.
+- Bouton examen surprise : tirage parmi les priorités visibles de la sourate chargée, coordonnées vérifiées, choix sans doublon. Prépare le mode examen autonome et le passage d'un verset, aucun micro automatique, aucune sélection forcée d'une autre sourate. Refus si séance active, y compris dictée classique. Les réponses restent masquées pendant l'examen selon le moteur existant. Cinq langues. Aucun changement de modèle, d'édition ou de CSP.
+- Un test Node et un test Chromium (préparation, consentement, masquage, bilan partiel). Cache V216 ; CI à confirmer. Essais réels, communauté et visuel d'ouverture restent à finaliser ; iOS/Web bêta différés. Aucun test supprimé.

@@ -481,3 +481,29 @@ test('a later clean targeted memorization defers a priority without deleting his
  expect(sessions).toHaveLength(2);expect(sessions[0].activeErrors).toBe(1);
  expect(sessions[1]).toMatchObject({from:2,to:2,score:100,recognized:2,total:2,hints:0,activeErrors:0});
 });
+
+test('surprise review exam prepares a bounded masked test without starting the microphone',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...issue('review-word','omitted_word'),location:ref(2,1)});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');
+ await panel.locator('summary').click();
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await panel.getByRole('button',{name:'Examen surprise — versets à revoir'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('start');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.passage)).toEqual({surah:112,fromAyah:2,toAyah:2});
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(2);
+ await emit(page,position(2,1));
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(2);
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
+ expect(last).toMatchObject({mode:'exam',from:2,to:2,recognized:1,total:2,score:50});
+});
