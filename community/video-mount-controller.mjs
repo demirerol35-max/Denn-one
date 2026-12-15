@@ -4,13 +4,14 @@
 // offline, visibility changes, block/removal events, or revision replacement.
 import {videoConsentKey,videoPlaybackPlan,PLAYER_NAMES} from './video-player.mjs';
 import {createOfficialVideoFrame} from './video-frame.mjs';
+import {mountMetaReader} from './meta-reader-frame.mjs';
 import {parseVideoLink} from './video-link.mjs';
 const providers=new Set(Object.keys(PLAYER_NAMES));
 function metadata(value){
  if(!value||typeof value.id!=='string'||!value.id||!Number.isSafeInteger(value.revision)||value.revision<1||!providers.has(value.provider))return null;
  return {id:value.id,revision:value.revision,provider:value.provider};
 }
-export function createVideoMountController({container,enabled=false,authorize,resolveMeta,documentRef=globalThis.document,onChange=()=>{}}={}){
+export function createVideoMountController({container,enabled=false,authorize,resolveMeta,prepareMeta,metaReaderOrigin,appOrigin,documentRef=globalThis.document,onChange=()=>{}}={}){
  let generation=0,active=null,selected=null,record=null,opened=false;
  let state={phase:'closed'};
  const publish=next=>{state=next;onChange({...next});return {...next};};
@@ -20,7 +21,7 @@ export function createVideoMountController({container,enabled=false,authorize,re
  }
  function close(){clear();return publish({phase:'closed'});}
  function setPost(post){close();selected=metadata(post);return {...state};}
- async function open({consent=false,online=false,title}={}){
+ async function open({consent=false,online=false,title,language='fr'}={}){
   clear();
   if(enabled!==true||!container||!selected||typeof authorize!=='function')return publish({phase:'disabled'});
   if(consent!==true)return publish({phase:'consent-required'});
@@ -49,6 +50,17 @@ export function createVideoMountController({container,enabled=false,authorize,re
     return publish({phase:'mounted',provider:plan.provider});
    }
    if(plan.state==='provider-resolution-required'){
+    if(typeof prepareMeta==='function'&&metaReaderOrigin&&appOrigin){
+     const result=await prepareMeta({id:expected.id,revision:expected.revision,consent:true,language,signal:abort.signal});
+     if(!current())return {...state};
+     if(result?.ok!==true){clear();return publish({phase:result?.code==='rate-limited'?'rate-limited':'unavailable',provider:plan.provider});}
+     if(!mountMetaReader({container,documentRef,appOrigin,embedOrigin:metaReaderOrigin,proof:result.proof,title,signal:abort.signal})){
+      clear();return publish({phase:'unavailable',provider:plan.provider});
+     }
+     opened=true;active=null;
+     // POST submission is not evidence that the remote player actually loaded.
+     return publish({phase:'mounted',provider:plan.provider});
+    }
     if(typeof resolveMeta!=='function'){clear();return publish({phase:'meta-pending',provider:plan.provider});}
     const result=await resolveMeta({id:expected.id,revision:expected.revision,consent:true,signal:abort.signal});
     if(!current())return {...state};
