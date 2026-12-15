@@ -69,6 +69,12 @@ export function createCommunityFeedClient({enabled=false,rpc,sessionKey,online=(
    const checked=validateCommentDraft(draft);
    return uuid(id)&&checked.ok?call('create_comment',{target:id,body:checked.value.body},data=>{if(!uuid(data))throw Error('comment response');return {id:data,status:'pending'};},signal):Promise.resolve(uuid(id)?checked:fail('invalid-target'));
   },
+  editOwn:({kind,id,revision,draft,confirmed,signal}={})=>{
+   if(!targetKind(kind)||!uuid(id)||!integer(revision)||revision<1||revision>=2147483647||confirmed!==true)return Promise.resolve(fail('invalid-target'));
+   const checked=kind==='post'?validatePostDraft(draft):validateCommentDraft(draft);
+   return checked.ok?call('edit_my_content',{kind,target:id,expected_revision:revision,new_body:checked.value.body,new_category:kind==='post'?checked.value.category:null},data=>{if(data!==revision+1)throw Error('revision');return {revision:data,status:'pending'};},signal):Promise.resolve(checked);
+  },
+  withdrawOwn:({kind,id,revision,confirmed,signal}={})=>targetKind(kind)&&uuid(id)&&integer(revision)&&revision>=1&&revision<2147483647&&confirmed===true?call('withdraw_my_content',{kind,target:id,expected_revision:revision},data=>{if(data!==revision+1)throw Error('revision');return {revision:data,status:'removed'};},signal):Promise.resolve(fail('invalid-target')),
   myContent:({kind,cursor=null,signal}={})=>{
    const args=cursorArgs(cursor,20);
    if(!targetKind(kind)||!args)return Promise.resolve(fail('invalid-cursor'));

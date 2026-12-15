@@ -97,3 +97,14 @@ test('own content status uses a fixed author-scoped RPC and strips private field
  assert.equal((await client.myContent({kind:'member'})).ok,false);
  assert.equal((await client.myContent({kind:'comment'})).ok,false);
 });
+
+test('author changes require confirmation and exact revision; never send author or approval',async()=>{
+ const calls=[];const client=createCommunityFeedClient({enabled:true,sessionKey:()=>1,rpc:async(name,args)=>{calls.push([name,args]);return {data:args.expected_revision+1};}});
+ assert.equal((await client.editOwn({kind:'post',id,revision:1,draft:{category:'question',body:'Test'}})).ok,false);
+ assert.equal((await client.withdrawOwn({kind:'post',id,revision:0,confirmed:true})).ok,false);
+ assert.equal((await client.editOwn({kind:'post',id,revision:1,draft:{category:'question',body:'https://example.test'},confirmed:true})).ok,false);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await client.editOwn({kind:'post',id,revision:1,draft:{category:'question',body:' New ',status:'approved',author_id:'private'},confirmed:true}),{ok:true,value:{revision:2,status:'pending'}});
+ assert.deepEqual(await client.withdrawOwn({kind:'comment',id,revision:2,confirmed:true}),{ok:true,value:{revision:3,status:'removed'}});
+ assert.deepEqual(calls,[['edit_my_content',{kind:'post',target:id,expected_revision:1,new_body:'New',new_category:'question'}],['withdraw_my_content',{kind:'comment',target:id,expected_revision:2}]]);
+});
