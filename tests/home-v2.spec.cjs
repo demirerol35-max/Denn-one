@@ -1420,3 +1420,18 @@ test('opening fills a tall portrait without stretching the arc or rosette and re
  await overlay.locator('#deen-opening-skip').evaluate(button=>button.click());await page.clock.fastForward(600);await expect(overlay).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>window.openingMessages.filter(m=>m.type==='openingFinished').length)).toBe(1);
 });
+
+for(const [native,language] of [[true,'fr'],[true,'ar'],[false,'fr']])test('V230 toolbar Back follows native shell capability: '+native+' '+language,async({page})=>{
+ await page.addInitScript(native=>Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16) Chrome/145.0'+(native?' DeenOneAndroid/1':'')}),native);
+ await openHome(page,{language});await expect.poll(()=>page.evaluate(()=>typeof window.deenNavigateBack)).toBe('function');
+ await page.locator('#deen-bottom-nav button').nth(1).click();await expect(page.locator('#prayer')).toBeVisible();
+ await page.locator('#deen-bottom-nav button').nth(2).click();await expect(page.locator('#quran')).toBeVisible();
+ if(native){
+  await expect(page.locator('#deen-page-back')).toBeHidden();await expect(page.locator('#deen-page-name')).toBeVisible();
+  await page.locator('#deen-bottom-nav button').nth(4).click();await expect(page.locator('#deen-main-tabs')).toHaveClass(/deen-menu-open/);
+  expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#deen-main-tabs')).not.toHaveClass(/deen-menu-open/);await expect(page.locator('#quran')).toBeVisible();
+  expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#prayer')).toBeVisible();
+  expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#home')).toBeVisible();
+  expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('root');
+ }else{await expect(page.locator('#deen-page-back')).toBeVisible();await page.locator('#deen-page-back').click();await expect(page.locator('#prayer')).toBeVisible();}
+});

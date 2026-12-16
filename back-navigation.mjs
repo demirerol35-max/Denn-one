@@ -4,6 +4,11 @@ export function backDestination(page,depth){
  if(page==='home')return 'root';
  return Number.isSafeInteger(depth)&&depth>0?'history':'home';
 }
+// The native shell appends this explicit marker and dispatches Android Back
+// through deenNavigateBack. Ordinary Android browsers keep the toolbar button.
+export function usesNativeBack(userAgent){
+ return /(?:^|\s)DeenOneAndroid\/1(?:\s|$)/.test(String(userAgent||''));
+}
 export function mountBackNavigation(doc,win){
  const button=doc.getElementById('deen-page-back');if(!button)return;
  let pending=false;
@@ -49,5 +54,9 @@ export function mountBackNavigation(doc,win){
  button.addEventListener('click',navigateBack);
  new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});translate();
  win.deenNavigateBack=navigateBack;
+ if(usesNativeBack(win.navigator.userAgent)){
+  doc.documentElement.dataset.deenNativeBack='true';
+  button.hidden=true;
+ }
 }
 if(typeof document!=='undefined')mountBackNavigation(document,window);
