@@ -1752,3 +1752,5 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 
 ### V228 — suppression du reflet décoratif après capture Samsung
 - V227 : rendu matériel plein écran constaté sur capture, mais double arc en haut et double rosace en bas dus au miroir CSS ; le propriétaire rejette ce rendu. Retrait du miroir. Extension verticale des seuls 12 % supérieurs et 17 % inférieurs de l'illustration, dans leur orientation originale, sans répétition ; les 71 % centraux restent aux proportions originales. Le verset, le logo, le bouton et l'immersion Android sont conservés. Tests de couverture et d'absence de retournement, cache V228. CI et nouvelle recette physique nécessaires. Aucun changement de fichier image ni des autres rubriques.
+
+- Validation V228 7a91d55 : 8/8 workflows push réussis sur le même commit. Android 49770939404 et ses cinq jobs verts ; archive signée 16986172674, non expirée (6 919 582 octets). Recette privée actualisée (A24). Rendu physique de V228 non vérifié, aucune fusion ni publication.

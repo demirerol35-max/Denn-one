@@ -22,3 +22,5 @@ V227 : l'illustration intacte est prolongée visuellement par ses propres bords 
 - V227 93739e3 : CI 8/8 verte, archive de test signée 16984021253. La restauration des barres natives sur matériel, le plein écran et la continuité des motifs restent à vérifier via A21–A23 avant de modifier à nouveau l'illustration.
 
 V228 : la capture réelle V227 montre des motifs réfléchis inacceptables. Le reflet est supprimé au profit de deux tranches décoratives prolongées dans leur orientation d'origine (12 % haut, 17 % bas), sans toucher au centre ni au fichier approuvé. Vérifier la continuité des motifs sur Samsung ; aucun résultat visuel V228 présumé.
+
+- V228 7a91d55 : CI 8/8 verte, archive signée 16986172674. L'absence de miroir est vérifiée par les tests de géométrie ; la continuité esthétique reste à confirmer sur le Samsung du propriétaire.

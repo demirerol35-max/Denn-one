@@ -1,13 +1,12 @@
 # Noor Al-Imene — recette de la bêta privée 1.0
 
-## Candidat de référence — V227 (16 décembre 2026)
-- Commit `93739e370fc360c2cb6e59e9edeb8f4a4f7cbfe6`, branche review/duas-audio-v86.
-- 8/8 workflows push réussis sur ce même commit : Android 49764116215, Home 49764116143, Mushaf éditions 49764116217, dépendances 49764116121, régression 49764116150, récitation 49764116196, Mushaf navigateur 49764116205, offline 49764116189.
-- [APK Android signé V227 pour essais privés](https://github.com/demirerol35-max/Denn-one/actions/runs/49764116215/artifacts/16984021253), archive deen-one-android-tested, 6 919 390 octets, non expirée au contrôle. Les cinq jobs Android, signature, émulateurs API 35/36 et tested-apk réussissent. Extraire app-debug.apk et vérifier SHA256SUMS, validation.json, apk-signature.txt et build-info.txt ; la signature physique et la conservation des données restent à vérifier.
-- Candidat avec ouverture immersive, extension décorative du visuel approuvé, message Iqra, bouton Passer dans l'image, cadran agrandi, icônes Communauté. La communauté réelle reste désactivée. Bêta privée uniquement ; aucune publication ni fusion.
-- V226 : la vidéo utilisateur montre la disparition du flash noir ; V227 reste à vérifier physiquement.
+## Candidat de référence — V228 (16 décembre 2026)
+- Commit `7a91d550927f2cf26688e89900c0994de7a9da98`, branche review/duas-audio-v86.
+- 8/8 workflows push réussis : Android 49770939404, Home 49770939607, Mushaf éditions 49770939559, dépendances 49770939425, régression 49770939343, récitation 49770939330, Mushaf navigateur 49770939535, offline 49770939329.
+- [APK Android signé V228 pour essais privés](https://github.com/demirerol35-max/Denn-one/actions/runs/49770939404/artifacts/16986172674), archive deen-one-android-tested, 6 919 582 octets, non expirée au contrôle. Les cinq jobs Android, signature, émulateurs API 35/36 et tested-apk réussissent. Extraire app-debug.apk et vérifier SHA256SUMS, validation.json, apk-signature.txt et build-info.txt ; la signature physique et la conservation des données restent à vérifier.
+- V227 : plein écran observé sur Samsung, mais effet miroir refusé par le propriétaire. V228 supprime le miroir et prolonge les tranches décoratives sans modifier le centre. La continuité visuelle réelle reste à vérifier. Communauté réelle désactivée ; bêta privée uniquement ; aucune fusion ni publication.
 
-## Recette visuelle de V227 sur Samsung — à effectuer
+## Recette visuelle de V228 sur Samsung — à effectuer
 | ID | Scénario | Résultat attendu | État |
 |---|---|---|---|
 | A15 | Démarrage à froid après arrêt forcé, FR puis AR | Aucun flash noir ; écran système Android suivi du visuel approuvé, Iqra lisible, passage fluide | À faire |
@@ -19,6 +18,7 @@
 | A21 | Démarrage à froid par le lanceur, écran Samsung grand format | Décor jusqu'aux bords sans bandes unies, logo et Iqra non déformés, aucun défilement | À faire |
 | A22 | Passer, disparition automatique, sortie vers écran d'accueil Android pendant l'ouverture | Barres système rétablies, délai de secours maximal de 4,5 s si le pont échoue | À faire |
 | A23 | Lancement par notification Coran ou rappel, retour OAuth | Aucun mode immersif forcé ; destination et navigation préservées | À faire |
+| A24 | Démarrage plein écran sur Samsung | Un seul arc et une seule rosace, aucun effet miroir, logo et Iqra intacts, continuité des bords | À faire |
 
 ## Avant de distribuer une bêta
 1. Conserver la clé persistante configurée selon android-test-signing.md, hors du dépôt, sur un poste administrateur de confiance. La CI V222 a vérifié la signature de test persistante. Comparer les empreintes des deux prochains APK, les codes version, effectuer une vraie mise à jour sans perte. La clé de développement antérieure ne peut pas être récupérée depuis son APK.
