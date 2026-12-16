@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('Noor Al-Imene is the public name while identifiers and backup compatibility are preserved',()=>{
  const manifest=JSON.parse(read('manifest.webmanifest'));assert.equal(manifest.name,'Noor Al-Imene');assert.equal(manifest.short_name,'Noor Al-Imene');assert.equal(manifest.id,'./');assert.equal(manifest.start_url,'./vision.html');
@@ -22,4 +23,21 @@ test('approved opening artwork has a local optional path without changing the ap
  assert.ok(shell.includes("'./noor-opening.webp'"));
  assert.ok(read('android/app/build.gradle.kts').includes('"noor-opening.webp"'));
  assert.ok(read('android/app/src/main/java/com/deenone/prayers/BundledWebContent.kt').includes('"webp" -> "image/webp"'));
+});
+
+test('approved opening artwork bytes and image-only build triggers are checked',t=>{
+ for(const file of ['.github/workflows/android-ci.yml','.github/workflows/home-v2-tests.yml']){
+  const workflow=read(file);
+  assert.equal((workflow.match(/- 'noor-opening\.webp'/g)||[]).length,2,file);
+ }
+ const path=new URL('../noor-opening.webp',import.meta.url);
+ if(!fs.existsSync(path)){
+  t.diagnostic('Approved artwork not yet uploaded; original opening fallback remains in use.');
+  return;
+ }
+ const bytes=fs.readFileSync(path);
+ assert.equal(bytes.length,159328);
+ assert.equal(bytes.toString('ascii',0,4),'RIFF');
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'726b5b23578c3ec5f2f6bf0c799d3105cdb58d47f59ccf2f596e59742b81e7dd');
 });

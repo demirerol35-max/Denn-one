@@ -10,6 +10,8 @@ on:
       - '*.js'
       - '*.css'
       - '*.svg'
+      - 'noor-opening.webp'
+      - 'opening-artwork.js'
       - '*.webmanifest'
       - 'data/*.json'
       - 'privacy/*.mjs'
@@ -28,6 +30,8 @@ on:
       - '*.js'
       - '*.css'
       - '*.svg'
+      - 'noor-opening.webp'
+      - 'opening-artwork.js'
       - '*.webmanifest'
       - 'data/*.json'
       - 'privacy/*.mjs'
@@ -118,6 +122,15 @@ jobs:
         run: gradle --no-daemon --console=plain :app:lintDebug
       - name: Build debug APK
         run: gradle --no-daemon --console=plain :app:assembleDebug
+      - name: Verify approved opening artwork in the APK
+        run: |
+          set -euo pipefail
+          if [[ -f ../noor-opening.webp ]]; then
+            printf '%s  %s\n' '726b5b23578c3ec5f2f6bf0c799d3105cdb58d47f59ccf2f596e59742b81e7dd' '../noor-opening.webp' | sha256sum --check
+            unzip -p app/build/outputs/apk/debug/app-debug.apk assets/web/noor-opening.webp | cmp - ../noor-opening.webp
+          else
+            echo "::warning::Approved opening artwork has not been uploaded. Previous opening screen remains in use."
+          fi
       - name: Build unsigned release bundle (packaging check only)
         run: gradle --no-daemon --console=plain :app:bundleRelease
       - name: Verify internal APK before handing off to the signing job

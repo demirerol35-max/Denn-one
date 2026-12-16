@@ -1714,3 +1714,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V220 — préparation de la recette Android privée
 - V219 0d09c4e : 8/8 workflows verts, Android compris ; archive signée deen-one-android-tested 16944169297 du run 49677181315 disponible. Étapes de signature persistante, intégrité, API 35 et 36 réussies. Référence de bêta actualisée, R01–R14 laissés à faire. Pas de nouveau binaire annoncé pour V220 avant sa propre compilation.
 - Ajoute une vérification d'instrumentation de l'inclusion effective des modules de récitation dans l'APK, de l'entrée UI et du cache statique. Aucun changement de fonctionnalité ni de cache applicatif. La mise à jour physique et la reconnaissance acoustique restent à vérifier ; aucun test supprimé. Communauté non activée et image d'ouverture encore à déposer. iOS/Web bêta différés.
+
+### V221 — verrouillage de l'intégration du visuel d'ouverture approuvé
+- V220 9a5b153 : six workflows réussis au dernier contrôle ; Home en cours et Android en attente. Aucun résultat matériel acquis.
+- Ajoute noor-opening.webp aux déclencheurs push/PR Home et Android, contrôle SHA-256 et inclusion octet pour octet dans l'APK ; test navigateur du fichier réel ou de l'écran de secours en son absence. Aucun test retiré, shell V219 conservé. Fichier optimisé approuvé disponible hors dépôt (159328 octets, 941×1672) ; le transfert binaire via le connecteur reste bloquant. Dépôt manuel à la racine de la branche nécessaire. Ne pas annoncer le nouveau visuel comme actif avant dépôt et compilation vérifiée.

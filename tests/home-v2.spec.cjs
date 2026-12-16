@@ -1290,3 +1290,24 @@ test('opening artwork is optional and preserves dismissal',async({page})=>{
  await page.clock.fastForward(600);
  await expect(overlay).toHaveCount(0);
 });
+
+test('opening uses the real approved artwork when present and retains the original otherwise',async({page})=>{
+ const hasArtwork=require('node:fs').existsSync(require('node:path').resolve(__dirname,'../noor-opening.webp'));
+ await page.clock.install({time:new Date('2026-12-15T12:00:00Z')});
+ await page.clock.pauseAt(new Date('2026-12-15T12:00:01Z'));
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.goto('/vision.html',{waitUntil:'domcontentloaded'});
+ const overlay=page.locator('#deen-opening');
+ if(hasArtwork){
+  await expect(overlay).toHaveClass(/deen-opening-artwork-ready/);
+  const dimensions=await overlay.locator('.deen-opening-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]);
+  expect(dimensions).toEqual([941,1672]);
+  await expect(overlay.locator('.deen-opening-logo')).toBeHidden();
+ }else{
+  await expect(overlay.locator('.deen-opening-artwork')).toHaveCount(0);
+  await expect(overlay.locator('.deen-opening-logo')).toBeVisible();
+ }
+ await page.locator('#deen-opening-skip').evaluate(button=>button.click());
+ await page.clock.fastForward(600);
+ await expect(overlay).toHaveCount(0);
+});
