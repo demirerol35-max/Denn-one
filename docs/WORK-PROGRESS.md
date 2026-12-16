@@ -1727,3 +1727,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V223 — ouverture localisée et recette compacte
 - V222 cb4a28a : 8/8 workflows verts, Android compris ; archive signée disponible (run 49683342374, artefact 16946914788). Actualise la référence de bêta privée.
 - Message Iqra, traduction, référence, libellé du dialogue et bouton dans la langue sauvegardée, repli navigateur si préférence absente/invalide, direction RTL en arabe. Cinq scénarios navigateur portrait/paysage et test statique. Aucun changement de l'illustration, délai, voix, scripts inline ou CSP. Cache V223. CI à confirmer. Essais physiques, communauté et publication restent à finaliser ; iOS/Web bêta différés.
+
+### V224 — message Iqra intégré au visuel d'ouverture
+- Retour utilisateur sur Samsung : le verset apparaissait sous l'image. Le place dans sa zone verte libre, entre le nom et le motif inférieur, avec traduction et référence localisées. Aucune modification du WebP approuvé, pas de nouveau fichier binaire à transférer. Ratio conservé ; bouton Passer séparé ; paysage court avec texte à côté pour lisibilité ; repli original en cas d'erreur.
+- V223 : cinq workflows réussis au premier contrôle ; Home en cours, Android en attente. Le test Intelligent recitation a échoué à l'installation Chromium (dépôt Microsoft APT HTTP 403) ; relance demandée. Aucun test désactivé. Assertions de géométrie mises à jour pour le nouveau comportement, test du repli ajouté. Cache V224, scripts inline/CSP inchangés. CI et recette sur téléphone à confirmer.

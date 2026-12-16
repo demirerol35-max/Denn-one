@@ -19,6 +19,9 @@ test('approved opening artwork has a local optional path and a shared compact ap
  assert.ok(html.includes('src="./deen-one-icon.svg"'));
  assert.ok(script.includes("image.src='./noor-opening.webp'"));
  assert.ok(script.includes("image.addEventListener('error'"));
+ assert.ok(script.includes("stage.append(verse)"));
+ assert.ok(html.includes("aspect-ratio:941/1672"));
+ assert.match(html,/\.deen-opening-artwork-message\{[^}]*top:74%/);
  assert.ok(script.includes("overlay.isConnected"));
  assert.ok(shell.includes("'./noor-opening.webp'"));
  assert.ok(read('android/app/build.gradle.kts').includes('"noor-opening.webp"'));

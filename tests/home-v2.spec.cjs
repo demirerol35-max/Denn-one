@@ -1308,7 +1308,9 @@ test('opening uses the real approved artwork when present and retains the origin
   await expect(overlay.locator('#deen-opening-translation')).toBeVisible();
   await expect(overlay.locator('#deen-opening-reference')).toBeVisible();
   const bounds=await overlay.evaluate(el=>({image:el.querySelector('.deen-opening-artwork').getBoundingClientRect().toJSON(),message:el.querySelector('#deen-opening-hint').getBoundingClientRect().toJSON()}));
-  expect(bounds.image.bottom<=bounds.message.top+1||bounds.image.right<=bounds.message.left+1).toBe(true);
+  expect(bounds.message.top).toBeGreaterThan(bounds.image.top+bounds.image.height*.64);
+  expect(bounds.message.bottom).toBeLessThan(bounds.image.top+bounds.image.height*.85);
+  await expect(overlay.locator('.deen-opening-stage .deen-opening-artwork-message #deen-opening-hint')).toBeVisible();
  }else{
   await expect(overlay.locator('.deen-opening-artwork')).toHaveCount(0);
   await expect(overlay.locator('.deen-opening-logo')).toBeVisible();
@@ -1345,9 +1347,33 @@ for(const [lang,translation,skipLabel,viewport] of [
  });
  expect(bounds.image.width).toBeGreaterThan(0);
  expect(bounds.image.height).toBeGreaterThan(0);
- const separated=bounds.image.bottom<=bounds.message.top+1||bounds.image.right<=bounds.message.left+1||bounds.image.left>=bounds.message.right-1;
- expect(separated).toBe(true);
+ if(viewport.height>viewport.width){
+  expect(bounds.message.top).toBeGreaterThan(bounds.image.top+bounds.image.height*.64);
+  expect(bounds.message.bottom).toBeLessThan(bounds.image.top+bounds.image.height*.85);
+  expect(bounds.message.left).toBeGreaterThanOrEqual(bounds.image.left-1);
+  expect(bounds.message.right).toBeLessThanOrEqual(bounds.image.right+1);
+ }else{
+  const separated=bounds.image.right<=bounds.message.left+1||bounds.image.left>=bounds.message.right-1;
+  expect(separated).toBe(true);
+ }
+ await expect(overlay.locator('.deen-opening-artwork-message #deen-opening-translation')).toBeVisible();
  expect(bounds.skip.bottom).toBeLessThanOrEqual(viewport.height+1);
+ await overlay.locator('#deen-opening-skip').evaluate(button=>button.click());
+ await page.clock.fastForward(600);
+ await expect(overlay).toHaveCount(0);
+});
+
+test('unavailable approved artwork preserves original Iqra message and dismissal',async({page})=>{
+ await page.clock.install({time:new Date('2026-12-15T12:00:00Z')});
+ await page.clock.pauseAt(new Date('2026-12-15T12:00:01Z'));
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.route('**/noor-opening.webp',route=>route.fulfill({status:404,body:''}));
+ await page.goto('/vision.html',{waitUntil:'domcontentloaded'});
+ const overlay=page.locator('#deen-opening');
+ await expect(overlay.locator('.deen-opening-stage')).toHaveCount(0);
+ await expect(overlay.locator('.deen-opening-logo')).toBeVisible();
+ await expect(overlay.locator('.deen-opening-inner #deen-opening-hint')).toBeVisible();
+ await expect(overlay.locator('.deen-opening-inner #deen-opening-translation')).toBeVisible();
  await overlay.locator('#deen-opening-skip').evaluate(button=>button.click());
  await page.clock.fastForward(600);
  await expect(overlay).toHaveCount(0);

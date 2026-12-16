@@ -24,15 +24,22 @@
  if(message){message.textContent=translation;message.lang=lang;message.dir=lang==='ar'?'rtl':'auto';}
  if(ref)ref.textContent=reference;
  if(skip)skip.textContent=skipLabel;
+ const stage=document.createElement('div');stage.className='deen-opening-stage';
  const image=document.createElement('img');
  image.className='deen-opening-artwork';
  image.alt='Noor Al-Imene — نور الإيمان';
  image.decoding='async';
  const current=()=>overlay.isConnected&&!overlay.classList.contains('deen-opening-done');
  image.addEventListener('load',()=>{
-  if(current()&&image.naturalWidth>0&&image.naturalHeight>0)overlay.classList.add('deen-opening-artwork-ready');
+  if(!current()||image.naturalWidth<=0||image.naturalHeight<=0)return;
+  // Reuse the localized text nodes; do not bake text into the approved image.
+  const verse=document.createElement('div');verse.className='deen-opening-artwork-message';
+  for(const id of ['deen-opening-hint','deen-opening-translation','deen-opening-reference']){
+   const node=document.getElementById(id);if(node)verse.append(node);
+  }
+  stage.append(verse);overlay.classList.add('deen-opening-artwork-ready');
  },{once:true});
- image.addEventListener('error',()=>{image.remove();},{once:true});
- overlay.prepend(image);
+ image.addEventListener('error',()=>{stage.remove();},{once:true});
+ stage.append(image);overlay.prepend(stage);
  image.src='./noor-opening.webp';
 })();
