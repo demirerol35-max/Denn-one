@@ -1390,3 +1390,20 @@ for(const [language,heading] of [['fr','Horaires de prière'],['ar','مواقي�
  await expect(page.locator('#deen-home-universes .deen-universe-trigger').nth(4).locator('[data-people-icon="true"]')).toHaveCount(1);
  await page.locator('#deen-bottom-nav button').nth(3).click();await expect(page.locator('#community')).toBeVisible();
 });
+
+test('V227 fills a tall portrait with decorative edges and keeps skip inside the original artwork',async({page})=>{
+ await page.setViewportSize({width:412,height:892});
+ await page.clock.install({time:new Date('2026-12-16T09:00:00Z')});
+ await page.clock.pauseAt(new Date('2026-12-16T09:00:01Z'));
+ await page.addInitScript(()=>{window.openingMessages=[];window.DeenOneAndroid={postMessage:s=>window.openingMessages.push(JSON.parse(s))};});
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.route('**/noor-opening.webp',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="941" height="1672"><rect width="941" height="1672" fill="green"/></svg>'}));
+ await page.goto('/vision.html',{waitUntil:'domcontentloaded'});
+ const overlay=page.locator('#deen-opening');await expect(overlay).toHaveClass(/deen-opening-artwork-ready/);
+ const b=await overlay.evaluate(el=>{const stage=el.querySelector('.deen-opening-stage'),im=el.querySelector('.deen-opening-artwork'),skip=el.querySelector('#deen-opening-skip');return {overlay:el.getBoundingClientRect().toJSON(),image:im.getBoundingClientRect().toJSON(),skip:skip.getBoundingClientRect().toJSON(),top:getComputedStyle(stage,'::before').backgroundImage,bottom:getComputedStyle(stage,'::after').backgroundImage,overflow:getComputedStyle(el).overflow};});
+ expect(b.overlay.height).toBeCloseTo(892,0);expect(b.image.width/b.image.height).toBeCloseTo(941/1672,2);
+ expect(b.top).toContain('noor-opening.webp');expect(b.bottom).toContain('noor-opening.webp');expect(b.overflow).toBe('hidden');
+ expect(b.skip.top).toBeGreaterThan(b.image.top);expect(b.skip.bottom).toBeLessThanOrEqual(b.image.bottom);
+ await overlay.locator('#deen-opening-skip').evaluate(button=>button.click());await page.clock.fastForward(600);await expect(overlay).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>window.openingMessages.filter(m=>m.type==='openingFinished').length)).toBe(1);
+});

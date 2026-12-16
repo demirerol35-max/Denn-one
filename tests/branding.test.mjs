@@ -81,3 +81,16 @@ test('home polish script is packaged in the offline shell',()=>{
  assert.ok(read('vision.html').includes('src="./home-polish.js"'));
  assert.ok(read('service-worker.js').includes("'./home-polish.js'"));
 });
+
+test('immersive opening uses the approved artwork as decorative edge extensions and always restores Android bars',()=>{
+ const html=read('vision.html'),script=read('opening-artwork.js');
+ assert.ok(html.includes('background-size:100% auto;transform:scaleY(-1)'));
+ assert.ok(html.includes('overflow:hidden;isolation:isolate'));
+ assert.ok(script.includes('if(controls)stage.append(controls)'));
+ assert.ok(script.includes("type:'openingFinished'"));
+ const native=read('android/app/src/main/java/com/deenone/prayers/MainActivity.kt');
+ assert.ok(native.includes('controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())'));
+ assert.ok(native.includes('root.postDelayed({ finishOpeningImmersive() }, 4500L)'));
+ assert.ok(native.includes('override fun onPause() {\n        finishOpeningImmersive()'));
+ assert.ok(native.includes('if (type == "openingFinished")'));
+});

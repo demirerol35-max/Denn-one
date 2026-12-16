@@ -16,3 +16,5 @@ V224 — retour sur capture Samsung : le verset, sa traduction et sa référence
 
 
 V225 : fenêtre Android, WebView et fond d'ouverture alignés ; préchargement du WebP, repli borné à 600 ms, visuel agrandi sans recadrage et bouton discret. CI 8/8 sur c5e8664. V226 : cadran 94–126 px, section Horaires de prière et icônes Communauté avec personnes, cinq langues. Android dda4ecd réussi ; les trois régressions sont vertes sur le correctif de tests 554cf80. Le rendu physique n'est pas présumé réussi ; voir A15–A20 dans BETA-ACCEPTANCE.md.
+
+V227 : l'illustration intacte est prolongée visuellement par ses propres bords décoratifs en portrait et un fond flouté. Passer est dans le visuel ; les barres système sont temporairement masquées au lancement Android et rétablies à la disparition du visuel, à la sortie, à l'erreur ou après 4,5 secondes au maximum. Aucun changement de texte, d'audio ou de droits. Validation physique et CI à confirmer.

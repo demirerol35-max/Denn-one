@@ -3,7 +3,17 @@
 // Do not change the existing session, Skip or automatic dismissal behavior.
 (function(){
  const overlay=document.getElementById('deen-opening');
- if(!overlay||document.documentElement.classList.contains('deen-opening-seen')||overlay.classList.contains('deen-opening-done'))return;
+ // Only release the temporary native immersive opening; never request it from the web.
+ let notified=false;
+ function notifyOpeningFinished(){
+  if(notified)return;notified=true;
+  try{window.DeenOneAndroid?.postMessage(JSON.stringify({type:'openingFinished'}));}catch{}
+ }
+ if(!overlay||document.documentElement.classList.contains('deen-opening-seen')||overlay.classList.contains('deen-opening-done')){notifyOpeningFinished();return;}
+ // Wait until the existing fade-out has removed the overlay, avoiding a resize mid-fade.
+ const removal=new MutationObserver(()=>{if(!overlay.isConnected){removal.disconnect();notifyOpeningFinished();}});
+ if(overlay.parentNode)removal.observe(overlay.parentNode,{childList:true});
+
  // A saved in-app language takes precedence over the browser's locale.
  // Keep the original localized fallback when no supported preference exists.
  let lang;try{lang=localStorage.getItem('deen-app-language');}catch{}
@@ -38,7 +48,9 @@
   for(const id of ['deen-opening-hint','deen-opening-translation','deen-opening-reference']){
    const node=document.getElementById(id);if(node)verse.append(node);
   }
-  stage.append(verse);overlay.classList.add('deen-opening-artwork-ready');
+  stage.append(verse);
+  const controls=overlay.querySelector('.deen-opening-inner');if(controls)stage.append(controls);
+  overlay.classList.add('deen-opening-artwork-ready');
  },{once:true});
  image.addEventListener('error',()=>{stage.remove();if(current())overlay.classList.add('deen-opening-artwork-fallback');},{once:true});
  stage.append(image);overlay.prepend(stage);

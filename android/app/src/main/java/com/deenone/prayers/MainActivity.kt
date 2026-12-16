@@ -42,6 +42,17 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var offlineNotice: View
     private var mainPageFailed = false
+    private var openingImmersive = false
+
+    private fun finishOpeningImmersive() {
+        if (!openingImmersive) return
+        openingImmersive = false
+        if (!::webView.isInitialized || isDestroyed) return
+        val root = webView.parent as? View ?: webView
+        androidx.core.view.WindowCompat.getInsetsController(window, root)
+            .show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        androidx.core.view.ViewCompat.requestApplyInsets(root)
+    }
     private val locationSlot = PermissionRequestSlot<Pair<String, GeolocationPermissions.Callback>>()
     private val microphoneSlot = PermissionRequestSlot<PermissionRequest>()
     private val microphoneRequestCode = 1403
@@ -179,10 +190,12 @@ class MainActivity : Activity() {
                 ) {
                     if (request.isForMainFrame && ::offlineNotice.isInitialized) {
                         mainPageFailed = true
+                        finishOpeningImmersive()
                         offlineNotice.visibility = View.VISIBLE
                     }
                 }
                 override fun onPageFinished(view: WebView, url: String) {
+                    if (!isTrustedPrayerPage()) finishOpeningImmersive()
                     if (::offlineNotice.isInitialized &&
                         isTrustedPrayerPage() &&
                         !mainPageFailed) {
@@ -245,8 +258,21 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         root.addView(offlineNotice, FrameLayout.LayoutParams(-1, -1))
-        installSafeWindowInsets(this, root)
+        // Only a fresh launcher start may temporarily hide system bars.
+        openingImmersive = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN &&
+            intent?.getBooleanExtra("openQuran", false) != true &&
+            intent?.getBooleanExtra("openDhikr", false) != true &&
+            intent?.getBooleanExtra("openEvents", false) != true
+        installSafeWindowInsets(this, root) { openingImmersive }
         setContentView(root)
+        if (openingImmersive) {
+            val controller = androidx.core.view.WindowCompat.getInsetsController(window, root)
+            controller.systemBarsBehavior =
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            // Independent escape hatch, even when the page, image or bridge fails.
+            root.postDelayed({ finishOpeningImmersive() }, 4500L)
+        }
         androidx.core.view.ViewCompat.requestApplyInsets(root)
         // Only the trusted Noor Al-Imene HTTPS origin can send native schedule messages.
         // This avoids exposing a broad JavascriptInterface to arbitrary pages.
@@ -266,6 +292,10 @@ class MainActivity : Activity() {
                 if (!isTrustedPrayerPage()) return@addWebMessageListener
                 val request = runCatching { JSONObject(message.data ?: "") }.getOrNull()
                 val type = request?.optString("type")
+                if (type == "openingFinished") {
+                    finishOpeningImmersive()
+                    return@addWebMessageListener
+                }
                 val success = when (type) {
                     "notificationLanguage" -> {
                         val lang = request.optString("language")
@@ -850,6 +880,11 @@ class MainActivity : Activity() {
                 false
             )
         }
+    }
+
+    override fun onPause() {
+        finishOpeningImmersive()
+        super.onPause()
     }
 
     override fun onResume() {
