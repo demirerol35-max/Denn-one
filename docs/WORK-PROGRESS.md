@@ -1777,3 +1777,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V235 — progression quotidienne de la sourate et protection des exercices
 - V234 e6233fb : huit workflows push verts, Android compris (49810457796).
 - Compteur et barre par sourate chargée, distincts de l'objectif global : seuls les versets ciblés répondant aux règles de V218 aujourd'hui sont comptés, sans doublons. Le prochain verset utilise la même fonction de calcul. Rafraîchissement après chargement du texte, historique et changement de langue. Le bouton de prochain verset et l'examen surprise refusent de préparer un autre passage pendant l'écoute ou le chargement, avant toute sélection. Test Node et Chromium de progression et non-interférence avec un exercice actif. Cinq langues, cache V235 ; pas de changement du moteur micro, de Media3, de l'accueil ou de l'ouverture. CI et recette réelle à confirmer.
+
+### V236 — point de référence visuel du 17 décembre 2026
+- V235 (68a654c) a passé les huit workflows, dont Android 49815957538. Branche de test conservée pour la signature persistante.
+- Référence examinée avant intervention : noor-opening.webp, dominant #052F1C, halo #194B29, or #F8D265, reflets ivoire, arche et rosace. Aucune retouche du logo ni de l’ouverture.
+- Captures Chromium de départ des 25 routes, du menu, des raccourcis, des actualités et du quiz enfant, avec données de démonstration. Ajout du rendu des sept RemoteViews aux tests sur émulateur pour pouvoir comparer les widgets avant et après. La collecte de dons reste inactive.
