@@ -1718,3 +1718,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V221 — verrouillage de l'intégration du visuel d'ouverture approuvé
 - V220 9a5b153 : six workflows réussis au dernier contrôle ; Home en cours et Android en attente. Aucun résultat matériel acquis.
 - Ajoute noor-opening.webp aux déclencheurs push/PR Home et Android, contrôle SHA-256 et inclusion octet pour octet dans l'APK ; test navigateur du fichier réel ou de l'écran de secours en son absence. Aucun test retiré, shell V219 conservé. Fichier optimisé approuvé disponible hors dépôt (159328 octets, 941×1672) ; le transfert binaire via le connecteur reste bloquant. Dépôt manuel à la racine de la branche nécessaire. Ne pas annoncer le nouveau visuel comme actif avant dépôt et compilation vérifiée.
+
+### V222 — identité Noor Al-Imene et message Iqra
+- Le propriétaire a déposé noor-opening.webp au commit 85c3a68, taille conforme 159328 octets. Régression complète verte au contrôle ; Home et Android encore en cours.
+- Rétablit le verset arabe Al-Alaq 96:1, traduction et référence visibles avec l'illustration approuvée, sans modifier ses pixels ni le délai/Skip. Mise en page séparée sans chevauchement en portrait/paysage. Pas de voix automatique.
+- Adaptation vectorielle du symbole or sur émeraude : icône web et Android, pictogramme de notification monochrome, accueil, compte, sept widgets et aperçu web Noor Royal. Identifiants, compte et sauvegardes inchangés ; aucune modification des scripts inline/CSP. Cache V222. Tests de cohérence et navigateur renforcés. iOS natif, fiches magasins, cadran Wear OS natif et validation visuelle matérielle restent à faire ; CI à confirmer.

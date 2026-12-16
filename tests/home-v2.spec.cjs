@@ -1303,6 +1303,12 @@ test('opening uses the real approved artwork when present and retains the origin
   const dimensions=await overlay.locator('.deen-opening-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]);
   expect(dimensions).toEqual([941,1672]);
   await expect(overlay.locator('.deen-opening-logo')).toBeHidden();
+  await expect(overlay.locator('#deen-opening-hint')).toBeVisible();
+  await expect(overlay.locator('#deen-opening-hint')).toHaveText('اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ');
+  await expect(overlay.locator('#deen-opening-translation')).toBeVisible();
+  await expect(overlay.locator('#deen-opening-reference')).toBeVisible();
+  const bounds=await overlay.evaluate(el=>({image:el.querySelector('.deen-opening-artwork').getBoundingClientRect().toJSON(),message:el.querySelector('#deen-opening-hint').getBoundingClientRect().toJSON()}));
+  expect(bounds.image.bottom<=bounds.message.top+1||bounds.image.right<=bounds.message.left+1).toBe(true);
  }else{
   await expect(overlay.locator('.deen-opening-artwork')).toHaveCount(0);
   await expect(overlay.locator('.deen-opening-logo')).toBeVisible();

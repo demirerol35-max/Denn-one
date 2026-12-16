@@ -11,7 +11,7 @@ test('Noor Al-Imene is the public name while identifiers and backup compatibilit
  assert.ok(read('ios/README.md').includes('CFBundleDisplayName'));
 });
 
-test('approved opening artwork has a local optional path without changing the app icon',()=>{
+test('approved opening artwork has a local optional path and a shared compact app icon',()=>{
  const html=read('vision.html'),script=read('opening-artwork.js'),shell=read('service-worker.js');
  assert.ok(html.includes('src="./opening-artwork.js"'));
  assert.ok(html.includes('object-fit:contain'));
@@ -40,4 +40,15 @@ test('approved opening artwork bytes and image-only build triggers are checked',
  assert.equal(bytes.toString('ascii',0,4),'RIFF');
  assert.equal(bytes.toString('ascii',8,12),'WEBP');
  assert.equal(createHash('sha256').update(bytes).digest('hex'),'726b5b23578c3ec5f2f6bf0c799d3105cdb58d47f59ccf2f596e59742b81e7dd');
+});
+
+test('Noor emblem paths are shared between the web and native launcher and notifications',()=>{
+ const icon=read('deen-one-icon.svg'),native=read('android/app/src/main/res/drawable/deen_one_launcher.xml'),notification=read('android/app/src/main/res/drawable/deen_one_notification.xml');
+ assert.doesNotMatch(icon,/<text\b|Deen One/);
+ const paths=[...icon.matchAll(/<g fill="url\(#gold\)">([\s\S]*?)<\/g>/g)][0][1].matchAll(/<path d="([^"]+)"/g);
+ for(const [,d] of paths){assert.ok(native.includes('android:pathData="'+d+'"'));assert.ok(notification.includes('android:pathData="'+d+'"'));}
+ assert.match(read('vision.html'),/noor-brand-label"><img class="noor-brand-mark"/);
+ assert.match(read('watch.html'),/class="brand"><img src="\.\/deen-one-icon\.svg"/);
+ for(const name of ['prayer_widget','prayer_widget_horizontal','prayer_widget_next','prayer_widget_royal','widget_daily_hijri','widget_daily_reflection','widget_daily_verse'])
+  assert.match(read('android/app/src/main/res/layout/'+name+'.xml'),/android:src="@drawable\/deen_one_launcher"/);
 });

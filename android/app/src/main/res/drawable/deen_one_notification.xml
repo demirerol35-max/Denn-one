@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android notification icons are monochrome: a simplified Deen One arch and open Quran. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M2,13 L2,9 Q2,6 6,4 L12,0.8 L18,4 Q22,6 22,9 L22,13 L20.5,13 L20.5,9 Q20.5,7 17,5.3 L12,2.6 L7,5.3 Q3.5,7 3.5,9 L3.5,13 Z"/>
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M4,13.8 Q8,12.4 12,15 Q16,12.4 20,13.8 L20,19.5 Q15.8,18.5 12,22 Q8.2,18.5 4,19.5 Z"/>
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M11.3,15 L12.7,15 L12.7,21 L11.3,21 Z"/>
+<!-- Android status-bar notification symbol must be monochrome. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+ <path android:fillColor="#FFFFFFFF" android:pathData="M100,356 C61,260 122,209 194,174 Q238,152 256,110 Q274,152 318,174 C390,209 451,260 412,356 C426,275 377,234 308,198 Q271,177 256,146 Q241,177 204,198 C135,234 86,275 100,356Z"/>
+ <path android:fillColor="#FFFFFFFF" android:pathData="M274,210 A42,42 0 1,0 300,272 A36,36 0 1,1 274,210Z"/>
+ <path android:fillColor="#FFFFFFFF" android:pathData="M286,218 L291,232 L306,232 L294,241 L299,255 L286,246 L273,255 L278,241 L266,232 L281,232Z"/>
+ <path android:fillColor="#FFFFFFFF" android:pathData="M256,321 Q222,285 169,286 L139,328 Q213,328 256,371 Q299,328 373,328 L343,286 Q290,285 256,321Z"/>
+ <path android:fillColor="#FFFFFFFF" android:pathData="M153,300 L145,300 L114,354 Q199,353 246,385 L250,377 Q202,340 132,343Z M359,300 L367,300 L398,354 Q313,353 266,385 L262,377 Q310,340 380,343Z"/>
 </vector>
