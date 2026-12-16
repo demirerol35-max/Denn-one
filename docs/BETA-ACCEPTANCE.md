@@ -1,13 +1,13 @@
 # Noor Al-Imene — recette de la bêta privée 1.0
 
-## Candidat de référence — V226 (16 décembre 2026)
-- APK issu de `dda4ecdb113cd50aa0ad9b1a4866f40cbe0477f3`, branche review/duas-audio-v86. Correctif de tests uniquement `554cf80da0585ca6a7bab04335b88d73d3174551`, sans modification du code embarqué.
-- V226 : Android 49752871896, Mushaf éditions 49752871912, dépendances 49752871848, Mushaf navigateur 49752871816 et offline 49752871834 réussis. Les trois workflows initialement rouges (assertion de cache V225 obsolète) ont réussi sur le correctif : régression 49753526519, récitation 49753526524, Home 49753526491. Ne pas présenter ces résultats comme huit workflows verts d'un même commit.
-- [APK Android signé V226 pour essais privés](https://github.com/demirerol35-max/Denn-one/actions/runs/49752871896/artifacts/16977828342), archive deen-one-android-tested, 6 917 214 octets, non expirée au contrôle. Jobs Android, signature, émulateurs API 35/36 et tested-apk réussis. Extraire app-debug.apk et vérifier SHA256SUMS, validation.json, apk-signature.txt et build-info.txt ; la signature physique et la conservation des données restent à vérifier.
-- V226 inclut l'ouverture Iqra intégrée, l'harmonisation native/Web de V225, le cadran agrandi, le titre des prières et les icônes Communauté. La communauté réelle reste désactivée, le candidat n'est pas destiné à une publication publique.
-- V225 c5e8664 reste une référence de CI 8/8 sur un même commit. Le candidat V226 ne doit pas être fusionné sur la seule base de ce bilan réparti.
+## Candidat de référence — V227 (16 décembre 2026)
+- Commit `93739e370fc360c2cb6e59e9edeb8f4a4f7cbfe6`, branche review/duas-audio-v86.
+- 8/8 workflows push réussis sur ce même commit : Android 49764116215, Home 49764116143, Mushaf éditions 49764116217, dépendances 49764116121, régression 49764116150, récitation 49764116196, Mushaf navigateur 49764116205, offline 49764116189.
+- [APK Android signé V227 pour essais privés](https://github.com/demirerol35-max/Denn-one/actions/runs/49764116215/artifacts/16984021253), archive deen-one-android-tested, 6 919 390 octets, non expirée au contrôle. Les cinq jobs Android, signature, émulateurs API 35/36 et tested-apk réussissent. Extraire app-debug.apk et vérifier SHA256SUMS, validation.json, apk-signature.txt et build-info.txt ; la signature physique et la conservation des données restent à vérifier.
+- Candidat avec ouverture immersive, extension décorative du visuel approuvé, message Iqra, bouton Passer dans l'image, cadran agrandi, icônes Communauté. La communauté réelle reste désactivée. Bêta privée uniquement ; aucune publication ni fusion.
+- V226 : la vidéo utilisateur montre la disparition du flash noir ; V227 reste à vérifier physiquement.
 
-## Recette visuelle de V226 sur Samsung — à effectuer
+## Recette visuelle de V227 sur Samsung — à effectuer
 | ID | Scénario | Résultat attendu | État |
 |---|---|---|---|
 | A15 | Démarrage à froid après arrêt forcé, FR puis AR | Aucun flash noir ; écran système Android suivi du visuel approuvé, Iqra lisible, passage fluide | À faire |
@@ -16,6 +16,9 @@
 | A18 | Accueil, horloge mixte/analogique/numérique | Cadran agrandi, carte compacte, dates lisibles, préférence conservée | À faire |
 | A19 | Accueil, prochaine prière et changement de langue | Titre distinct, décompte cohérent, aucun doublon ni mélange de langues | À faire |
 | A20 | Icônes Communauté, navigation, retour | Icône personnes, accès au pilote non activé sans promesse de publications réelles | À faire |
+| A21 | Démarrage à froid par le lanceur, écran Samsung grand format | Décor jusqu'aux bords sans bandes unies, logo et Iqra non déformés, aucun défilement | À faire |
+| A22 | Passer, disparition automatique, sortie vers écran d'accueil Android pendant l'ouverture | Barres système rétablies, délai de secours maximal de 4,5 s si le pont échoue | À faire |
+| A23 | Lancement par notification Coran ou rappel, retour OAuth | Aucun mode immersif forcé ; destination et navigation préservées | À faire |
 
 ## Avant de distribuer une bêta
 1. Conserver la clé persistante configurée selon android-test-signing.md, hors du dépôt, sur un poste administrateur de confiance. La CI V222 a vérifié la signature de test persistante. Comparer les empreintes des deux prochains APK, les codes version, effectuer une vraie mise à jour sans perte. La clé de développement antérieure ne peut pas être récupérée depuis son APK.
