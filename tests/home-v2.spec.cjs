@@ -1355,6 +1355,7 @@ for(const [lang,translation,skipLabel,viewport] of [
  }else{
   const separated=bounds.image.right<=bounds.message.left+1||bounds.image.left>=bounds.message.right-1;
   expect(separated).toBe(true);
+  expect(bounds.skip.top).toBeGreaterThanOrEqual(bounds.message.bottom-1);
  }
  await expect(overlay.locator('.deen-opening-artwork-message #deen-opening-translation')).toBeVisible();
  expect(bounds.skip.bottom).toBeLessThanOrEqual(viewport.height+1);
