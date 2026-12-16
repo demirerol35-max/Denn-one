@@ -67,3 +67,6 @@ Objectif local réglable de 1 à 10 versets (3 par défaut). Le compteur dédupl
 
 ## V219 — calendrier des sept derniers jours
 Le panneau d'objectif affiche sept dates calendaires locales, aujourd'hui inclus, avec nombres de versets travaillés, barres de progression et jours actifs/objectif atteint. Les règles de V218 sont communes au compteur quotidien et hebdomadaire ; un verset ne compte qu'une fois par jour mais peut être retravaillé un autre jour. Comparaison explicite avec le réglage actuel, pas un historique des anciens objectifs ni un total de versets mémorisés à vie. Navigation de dates sans soustraction fixe de 24 h. Cinq langues, tests Node et navigateur. Recette réelle nécessaire.
+
+## Candidat de recette V219
+Les huit workflows du commit 0d09c4eee81bcd0e9ae817e6a33248b9657d3f72 ont réussi. L'archive Android signée pour les essais est disponible dans le run 49677181315, artefact 16944169297. Tous les états matériels R01–R14 restent à faire. Pour la première séance de recette : vérifier l'accès sans compte, choisir Al-Ikhlâs, tester une lecture correcte puis une omission, répéter en mémorisation ciblée, vérifier le bilan et le calendrier. Tester séparément l'examen masqué, l'arrêt du micro et le fonctionnement en mode avion après préparation. Ne pas confondre les événements simulés de CI avec une mesure de la précision vocale.

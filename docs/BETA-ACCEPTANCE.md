@@ -1,13 +1,14 @@
 # Noor Al-Imene — recette de la bêta privée 1.0
 
 ## Candidat de référence
-- V160, commit `3824e7e85fad846b413b132ec9b95ceabf54faf3`, branche review/duas-audio-v86.
-- 8/8 workflows GitHub réussis : Home 49176442853, Android 49176442830, Mushaf éditions 49176442873, dépendances 49176442771, régression 49176442809, récitation 49176442859, Mushaf navigateur 49176442860, offline 49176442899.
-- [APK Android testé (archive de développement)](https://github.com/demirerol35-max/Denn-one/actions/runs/49176442830/artifacts/16702413373). Ne pas installer au-dessus d'un certificat différent ; la CI ne garantit pas la migration. Ce lien désigne V160 et non V161.
-- V161 ajoute la migration du livre ; attendre ses propres résultats avant de déclarer cette version validée.
+- V219, commit `0d09c4eee81bcd0e9ae817e6a33248b9657d3f72`, branche review/duas-audio-v86.
+- 8/8 workflows GitHub réussis : Home 49677181325, Android 49677181315, Mushaf éditions 49677181206, dépendances 49677181215, régression 49677181190, récitation 49677181224, Mushaf navigateur 49677181331, offline 49677181185.
+- [APK Android signé pour les essais privés](https://github.com/demirerol35-max/Denn-one/actions/runs/49677181315/artifacts/16944169297), archive deen-one-android-tested, non expirée lors du contrôle, environ 6,75 Mo. Les étapes de vérification de signature persistante, manifeste et préservation de l'archive ont réussi ; tests d'émulateur API 35 et 36 réussis.
+- Extraire app-debug.apk et vérifier SHA256SUMS, validation.json, apk-signature.txt et build-info.txt. Comparer le certificat à l'installation actuelle et conserver une sauvegarde vérifiée. Aucune migration physique constatée. Ne pas utiliser noor-android-ci-only ni le bundle release non signé pour installer la bêta.
+- La V219 inclut les révisions personnalisées, examens surprises, bilan autonome, objectifs quotidiens et suivi sur sept jours. Le logo d'ouverture approuvé reste à déposer et la communauté n'est pas activée en production. La distribution reste un essai privé, pas une publication publique.
 
 ## Avant de distribuer une bêta
-1. Configurer la clé persistante selon android-test-signing.md, hors du dépôt, sur un poste administrateur de confiance. Comparer les empreintes des deux prochains APK, les codes version, effectuer une vraie mise à jour sans perte. La clé de développement antérieure ne peut pas être récupérée depuis son APK.
+1. Conserver la clé persistante configurée selon android-test-signing.md, hors du dépôt, sur un poste administrateur de confiance. La CI V219 a vérifié la signature de test persistante. Comparer les empreintes des deux prochains APK, les codes version, effectuer une vraie mise à jour sans perte. La clé de développement antérieure ne peut pas être récupérée depuis son APK.
 2. Exporter une sauvegarde privée chiffrée. À partir de V162, utiliser « Vérifier sans restaurer » sur le fichier réellement enregistré ; le contrôle déchiffre et valide les entrées sans écriture. Vérifier aussi la restauration dans un environnement de test séparé, car cette vérification n'en garantit pas le succès. Les sauvegardes V161 couvrent les clés explicitement autorisées (Coran, favoris de duas, récitation et page/taille du livre). Ne pas promettre la récupération du carnet, des téléchargements, des comptes, des réglages système ou de toutes les préférences.
 3. Ne pas distribuer comme version de production un APK debug, même validé sur émulateur.
 
