@@ -1436,3 +1436,39 @@ for(const [native,language] of [[true,'fr'],[true,'ar'],[false,'fr']])test('V230
   expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('root');
  }else{await expect(page.locator('#deen-page-back')).toBeVisible();await page.locator('#deen-page-back').click();await expect(page.locator('#prayer')).toBeVisible();}
 });
+
+for(const [language,account,mosques] of [
+ ['fr','Mon compte','Mosquées proches'],['en','My account','Nearby mosques'],
+ ['tr','Hesabım','Yakındaki camiler'],['de','Mein Konto','Moscheen in der Nähe'],
+ ['ar','حسابي','المساجد القريبة']
+])test('Noor layout, family activities, localized calendar and menu: '+language,async({page})=>{
+ await openHome(page,{language,now:'2026-12-17T10:16:00Z'});
+ const quick=page.locator('.noor-quick');
+ await expect(quick.locator('button')).toHaveCount(4);
+ await quick.locator('button').nth(2).click();
+ const family=page.locator('#noor-family[open]');
+ await expect(family.locator('.noor-family-links button')).toHaveCount(4);
+ await family.locator('.noor-family-links button').first().click();
+ await expect(page.locator('#deen-prayer-kids-quiz')).toHaveAttribute('open','');
+ await expect(page.locator('#deen-prayer-kids-quiz summary')).toBeInViewport();
+ await page.locator('#deen-bottom-nav button').first().click();
+ await page.locator('#noor-support').click();
+ await expect(page.locator('#solidarity')).toBeVisible();
+ await expect(page.locator('#solidarity :is(input,form,iframe)')).toHaveCount(0);
+ await page.locator('#deen-bottom-nav button').last().click();
+ const drawer=page.locator('#deen-drawer-groups');
+ await expect(drawer.locator('[data-menu-route=mosques]')).toHaveText(mosques);
+ await drawer.locator('input[type=search]').fill(account);
+ await expect(drawer.locator('[data-menu-route=account]')).toBeVisible();
+ await expect(drawer.locator('[data-menu-route=mosques]')).toBeHidden();
+ await drawer.locator('[data-menu-route=account]').click();
+ await expect(page.locator('#deen-page-name')).toHaveText(account);
+ await page.locator('#deen-bottom-nav button').last().click();
+ await expect(drawer.locator('input[type=search]')).toHaveValue('');
+ await drawer.locator('[data-menu-route=calendar]').click();
+ if(language==='ar')await expect(page.locator('#month')).toContainText('رجب');
+ await expect(page.locator('#calendar-grid .today small')).toBeVisible();
+ expect(await page.locator('#calendar-grid .today').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:320,height:740});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

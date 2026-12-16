@@ -8,6 +8,9 @@ const words = {
   ar: ["رتّل بنفسك", "الأدعية", "الأطفال", "الأخبار", "ادعم نور الإيمان", "التبرع اختياري · جمع التبرعات متوقف", "العودة إلى الأعلى", "المراجعة", "الميكروفون", "تعلّم", "اختصارات"]
 };
 const paths = {
+  story:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+  letters:'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm2 6q-3 6 8 3l-1-3m-3 6v.2',
+  prayer:'M4 21V11Q4 7 12 3q8 4 8 8v10H4m5 0v-6q0-2 3-4 3 2 3 4v6',
   voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8',
   duas:'M3 19V9a1.5 1.5 0 0 1 3 0v5l-1-2q2-2 4 1l2 3v5H5zM21 19V9a1.5 1.5 0 0 0-3 0v5l1-2q-2-2-4 1l-2 3v5h6zM12 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
   kids:'M4 13a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9 12v1m6-1v1m-6 3q3 3 6 0M12 5Q17 2 12 2T11 8',
@@ -47,7 +50,33 @@ function action(label,icon,route,selector){
 }
 const quick=make('nav','noor-quick');
 quick.append(action(0,'voice','self-training'),action(1,'duas','duas'),
-  action(2,'kids','prayer-learning','#deen-prayer-kids-quiz'),action(3,'news',null,'#deen-discover .discover-news'));
+  action(2,'kids'),action(3,'news',null,'#deen-discover .discover-news'));
+const familyDialog=$('#noor-family'),kids=quick.children[2];
+kids.setAttribute('aria-haspopup','dialog');
+kids.setAttribute('aria-controls',familyDialog.id);
+const familyLinks=make('nav','noor-family-links');
+familyDialog.querySelector('h2').after(familyLinks);
+const activities=[
+  ['#deen-prayer-kids-quiz','prayer-learning','kids'],
+  ['#deen-adam-book','prophets','story'],
+  ['#deen-arabic-course','arabic','letters'],
+  ['#deen-prayer-learning','prayer-learning','prayer']
+];
+for(const [target,route,icon] of activities){
+  const button=make('button','noor-action');
+  button.type='button';
+  button.append(glyph(icon),make('span','noor-label'));
+  button.onclick=()=>{
+    familyDialog.close();
+    $('[data-tab="'+route+'"]').click();
+    jump($(target));
+  };
+  familyLinks.append(button);
+}
+kids.onclick=()=>{
+  $('.deen-universe-trigger[aria-controls="noor-family"]').click();
+  familyDialog.addEventListener('close',()=>{if(!$('#home').hidden)kids.focus()},{once:true});
+};
 const support=action(4,'heart','solidarity'),status=make('small','noor-status');
 support.id='noor-support';status.dataset.noorLabel=5;support.append(status);
 const reflection=$('#deen-daily-reflection'),prayers=$('#home .prayer-home');
@@ -70,7 +99,15 @@ $('#deen-prayer-learning').before(family);
 const topButton=action(6,'top',null,null);
 topButton.id='noor-up';topButton.hidden=true;
 topButton.onclick=()=>jump($('.page:not([hidden])'));
-document.body.append(topButton);
+$('#deen-page-toolbar').append(topButton);
+const settingsIndex=make('nav','noor-settings-links');
+const settingsTargets=['[data-i18n=appLanguage]','[data-i18n=appearanceTitle]','#settings-access-title',
+  '[data-i18n=settingsMore6]','#settings-privacy-title','#settings-test-title'];
+for(const selector of settingsTargets){
+  const link=make('button','noor-action');
+  link.type='button';link.onclick=()=>jump($('#settings '+selector));settingsIndex.append(link);
+}
+$('#settings .section-title').after(settingsIndex);
 function updateUp(){
   topButton.hidden=window.scrollY<innerHeight || !$('#duas:not([hidden]),#allah-names:not([hidden]),#qudsi:not([hidden]),#settings:not([hidden]),#events:not([hidden])');
 }
@@ -82,8 +119,14 @@ profile.prepend(avatar);
 function updateLanguage(){
   const labels=words[document.documentElement.lang.split('-')[0]]||words.fr;
   for(const el of document.querySelectorAll('[data-noor-label]'))el.textContent=labels[el.dataset.noorLabel];
-  for(const nav of [quick,family,practice])nav.setAttribute('aria-label',labels[10]);
+  for(const [i,[selector]] of activities.entries()){
+    familyLinks.children[i].lastChild.textContent=$(selector+' > summary').textContent;
+  }
+  for(const [i,selector] of settingsTargets.entries()){
+    settingsIndex.children[i].textContent=$('#settings '+selector).textContent.replace(/^[^\p{L}\p{N}]+/u,'');
+  }
+  for(const nav of [quick,family,practice,familyLinks,settingsIndex])nav.setAttribute('aria-label',labels[10]);
   topButton.setAttribute('aria-label',labels[6]);
 }
 updateLanguage();
-new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+new MutationObserver(()=>queueMicrotask(updateLanguage)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

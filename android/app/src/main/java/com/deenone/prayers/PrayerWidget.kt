@@ -174,7 +174,7 @@ open class PrayerWidget(private val layout: Int = R.layout.prayer_widget) : AppW
                 views.setString(R.id.widget_clock, "setTimeZone", location?.timezone ?: java.time.ZoneId.systemDefault().id)
             }
             if (layout == R.layout.prayer_widget_royal) {
-                views.setImageViewBitmap(R.id.widget_compass, compass(location?.qibla, fg))
+                views.setImageViewBitmap(R.id.widget_compass, compass(location?.qibla, palette.accent))
             }
             textIds.forEach { views.setTextColor(it, fg) }
             views.setTextColor(R.id.widget_title, palette.accent)

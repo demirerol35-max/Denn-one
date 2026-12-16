@@ -24,10 +24,10 @@ data class WidgetStyle(val theme: Int = 0, val opacity: Int = 100, val pattern: 
 data class WidgetPalette(val top: Int, val bottom: Int, val foreground: Int, val accent: Int, val muted: Int) {
     companion object {
         fun forTheme(theme: Int): WidgetPalette = when (theme) {
-            1 -> WidgetPalette(0xFF29313E.toInt(),0xFF141922.toInt(),0xFFF7F8FB.toInt(),0xFFA8E7D2.toInt(),0xFFD4DCE9.toInt())
-            2 -> WidgetPalette(0xFFFFFCF1.toInt(),0xFFE7E0CE.toInt(),0xFF173B32.toInt(),0xFF105E48.toInt(),0xFF405A52.toInt())
+            1 -> WidgetPalette(0xFF102D22.toInt(),0xFF071C15.toInt(),0xFFF7F8FB.toInt(),0xFFFFDC88.toInt(),0xFFBFD2C5.toInt())
+            2 -> WidgetPalette(0xFFFFFCF1.toInt(),0xFFE7E0CE.toInt(),0xFF173B32.toInt(),0xFF785111.toInt(),0xFF405A52.toInt())
             3 -> WidgetPalette(0xFF792A40.toInt(),0xFF381321.toInt(),0xFFFFF0D8.toInt(),0xFFFFD886.toInt(),0xFFEBD0C7.toInt())
-            else -> WidgetPalette(0xFF175849.toInt(),0xFF082D29.toInt(),0xFFFFF1D2.toInt(),0xFFF6D488.toInt(),0xFFD0E4D9.toInt())
+            else -> WidgetPalette(0xFF104B32.toInt(),0xFF052F1C.toInt(),0xFFFFF7DF.toInt(),0xFFF8D265.toInt(),0xFFD7EBD9.toInt())
         }
     }
 }
@@ -66,7 +66,28 @@ object WidgetArtwork {
         paint.color = alpha(p.accent,s.alpha()*12/100)
         paint.style = android.graphics.Paint.Style.STROKE
         paint.strokeWidth = 1.2f
-        if (s.pattern == 1) {
+        if (s.pattern == 0) {
+            // Petals stay at the edges, clear of the main text. Draw at the
+            // actual aspect ratio using the same fixed-size bitmap as before.
+            val radius = minOf(w, h) * .44f
+            val petal = android.graphics.Path().apply {
+                moveTo(0f, -radius)
+                cubicTo(-radius*.24f,-radius*.78f,-radius*.5f,-radius*.63f,0f,-radius*.12f)
+                cubicTo(radius*.5f,-radius*.63f,radius*.24f,-radius*.78f,0f,-radius)
+                close()
+            }
+            paint.strokeWidth = .85f
+            paint.color = alpha(p.accent,s.alpha()*20/100)
+            for (corner in 0..1) {
+                c.save()
+                if (corner == 0) c.translate(w*.99f, h*.02f) else c.translate(w*.01f, h*.98f)
+                repeat(8) {
+                    c.drawPath(petal,paint)
+                    c.rotate(45f)
+                }
+                c.restore()
+            }
+        } else if (s.pattern == 1) {
             val spacing = minOf(w,h)*.40f
             var x = -spacing
             while (x < w + spacing) {

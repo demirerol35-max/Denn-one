@@ -17,6 +17,10 @@ class PrayerWidgetSettings : Activity() {
         val original = WidgetStyle.read(this,id)
         fun dp(n: Int) = (n * resources.displayMetrics.density + .5f).toInt()
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20),dp(20),dp(20),dp(20)) }
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val colors = WidgetPalette.forTheme(if (night) 1 else 2)
+        val accent = android.content.res.ColorStateList.valueOf(colors.accent)
         val localized = PrayerAlarms.localizedContext(this)
         val language = localized.resources.configuration.locales[0].language
         panel.layoutDirection = if (language == "ar") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -34,18 +38,18 @@ class PrayerWidgetSettings : Activity() {
             "ar" -> listOf("معرض الخلفيات","زخرفة هندسية","هلال","أفق","زمردي كلاسيكي","أقواس ذهبية","زخرفة زمردية","ليلة مرصعة بالنجوم","هلال ليلي","زخرفة عاجية","أفق عاجي","أقواس ياقوتية","أفق ياقوتي","اختيار الخلفية لا يغير العتامة أو حجم النص.")
             else -> listOf("Background gallery","Lattice","Crescent","Horizon","Classic emerald","Golden arches","Emerald lattice","Starry night","Night crescent","Ivory lattice","Ivory horizon","Ruby arches","Ruby horizon","Choosing a background does not change opacity or text size.")
         }
-        fun heading(text: String) = TextView(this).apply { this.text=text; textSize=16f; setPadding(0,dp(14),0,dp(4));setTypeface(null,android.graphics.Typeface.BOLD) }
-        panel.addView(TextView(this).apply { text=labels[0]; textSize=24f;setTypeface(null,android.graphics.Typeface.BOLD) })
+        fun heading(text: String) = TextView(this).apply { this.text=text; setTextColor(colors.accent); textSize=16f; setPadding(0,dp(14),0,dp(4));setTypeface(null,android.graphics.Typeface.BOLD) }
+        panel.addView(TextView(this).apply { text=labels[0]; setTextColor(colors.foreground); textSize=24f;setTypeface(android.graphics.Typeface.SERIF,android.graphics.Typeface.BOLD) })
         fun choices(values: List<String>, start: Int, selected: Int): RadioGroup = RadioGroup(this).apply {
             orientation=RadioGroup.VERTICAL
-            values.forEachIndexed { index, label -> addView(RadioButton(this@PrayerWidgetSettings).apply { this.id=start+index;text=label;minHeight=dp(44) }) }
+            values.forEachIndexed { index, label -> addView(RadioButton(this@PrayerWidgetSettings).apply { this.id=start+index;text=label;minHeight=dp(48);setTextColor(colors.foreground);buttonTintList=accent }) }
             check(start+selected)
         }
         val themes=choices(labels.subList(1,5),100,original.theme)
         val patterns=choices(labels.subList(6,9)+galleryLabels.subList(1,4),200,original.pattern)
         val sizes=choices(labels.subList(11,14),300,original.textScale)
         val opacityLabel=heading("")
-        val opacity=SeekBar(this).apply {max=100;progress=original.opacity}
+        val opacity=SeekBar(this).apply {max=100;progress=original.opacity;thumbTintList=accent;progressTintList=accent}
         panel.addView(heading(labels[14]))
         val opts=manager.getAppWidgetOptions(id)
         val defaultWidth=when(info.initialLayout){R.layout.prayer_widget_next->130;R.layout.prayer_widget,R.layout.widget_daily_hijri->160;else->300}
@@ -57,7 +61,7 @@ class PrayerWidgetSettings : Activity() {
         val preview=FrameLayout(this)
         panel.addView(preview,LinearLayout.LayoutParams(previewWidth,previewHeight).apply{gravity=android.view.Gravity.CENTER_HORIZONTAL})
         panel.addView(heading(galleryLabels[0]))
-        val galleryHint=TextView(this).apply{text=galleryLabels[13];textSize=13f}
+        val galleryHint=TextView(this).apply{text=galleryLabels[13];textSize=13f;setTextColor(colors.muted)}
         panel.addView(galleryHint)
         val gallery=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         val tiles=mutableListOf<LinearLayout>()
@@ -80,7 +84,7 @@ class PrayerWidgetSettings : Activity() {
                 }
                 tile.addView(img,LinearLayout.LayoutParams(-1,dp(64)))
                 tile.addView(TextView(this).apply{
-                    text=name;textSize=12f;gravity=android.view.Gravity.CENTER
+                    text=name;textSize=12f;setTextColor(colors.foreground);gravity=android.view.Gravity.CENTER
                     minHeight=dp(42);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },LinearLayout.LayoutParams(-1,-2))
                 tile.setOnClickListener{themes.check(100+preset.theme);patterns.check(200+preset.pattern)}
@@ -102,7 +106,7 @@ class PrayerWidgetSettings : Activity() {
                 tile.background=android.graphics.drawable.GradientDrawable().apply{
                     cornerRadius=dp(10).toFloat()
                     setColor(android.graphics.Color.TRANSPARENT)
-                    setStroke(dp(if(active)2 else 1),if(active)0xFFB89A56.toInt() else 0x33888888)
+                    setStroke(dp(if(active)2 else 1),if(active)colors.accent else 0x33888888)
                 }
             }
             preview.removeAllViews()
@@ -115,9 +119,9 @@ class PrayerWidgetSettings : Activity() {
             override fun onStartTrackingTouch(bar:SeekBar?){}
             override fun onStopTrackingTouch(bar:SeekBar?){}
         })
-        panel.addView(Button(this).apply{text=labels[15];setOnClickListener{WidgetStyle.write(this@PrayerWidgetSettings,id,current());PrayerWidget.refresh(this@PrayerWidgetSettings);finish()}})
-        panel.addView(Button(this).apply{text=labels[16];setOnClickListener{finish()}})
-        val scroll = ScrollView(this).apply { addView(panel) }
+        panel.addView(Button(this).apply{text=labels[15];isAllCaps=false;setTextColor(0xFFFFF2C6.toInt());backgroundTintList=android.content.res.ColorStateList.valueOf(0xFF104B32.toInt());setOnClickListener{WidgetStyle.write(this@PrayerWidgetSettings,id,current());PrayerWidget.refresh(this@PrayerWidgetSettings);finish()}})
+        panel.addView(Button(this).apply{text=labels[16];isAllCaps=false;setTextColor(colors.foreground);backgroundTintList=android.content.res.ColorStateList.valueOf(colors.bottom);setOnClickListener{finish()}})
+        val scroll = ScrollView(this).apply { setBackgroundColor(colors.top); addView(panel) }
         installSafeWindowInsets(this, scroll)
         setContentView(scroll)
         androidx.core.view.ViewCompat.requestApplyInsets(scroll)

@@ -88,8 +88,8 @@ html body #deen-bottom-nav {background:var(--n-night);color:#e4ede3;box-shadow:0
 html body #deen-bottom-nav button {border:none;border-radius:13px;gap:4px;color:inherit;min-height:48px;box-shadow:none}
 html body #deen-bottom-nav button[aria-current=page] {background:#ffe5a112;color:var(--n-gold);box-shadow:inset 0 2px var(--n-gold);text-decoration:none}
 #deen-bottom-nav button span:last-child {overflow-wrap:anywhere;font-weight:550}
-#noor-up:not([hidden]) {display:grid;place-items:center;position:fixed;inset:auto 12px calc(81px + env(safe-area-inset-bottom,0px)) auto;z-index:36;background:var(--n-green);color:var(--n-bright);padding:10px;border:1px solid #cea756;border-radius:50%}
-html[dir=rtl] #noor-up {left:12px;right:auto}
+#noor-up:not([hidden]) {display:grid;place-items:center;flex:none;background:var(--n-green);color:var(--n-bright);padding:10px;border:1px solid #cea756;border-radius:50%}
+#deen-page-toolbar:has(#noor-up:not([hidden]))::after {display:none}
 /* Home */
 #home #deen-welcome {margin-block:0 10px!important}
 #home #deen-welcome-title {font:600 1.35rem/1.35 var(--n-serif);color:var(--n-ink)}
@@ -239,3 +239,119 @@ html body #quran .quran-mini-controls #quran-play-toggle {background:linear-grad
 #self-training #deen-recite-engine>small {color:var(--n-muted)!important;opacity:1!important}
 #prayer #prayer-list .card {display:flex;flex-direction:column;justify-content:space-between}
 #prayer #prayer-list .card small {line-height:1.35}
+/* Invocations, dhikr and reference collections */
+#duas #deen-duas-tools {background:var(--n-card);color:var(--n-ink);grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-color:var(--n-line);box-shadow:var(--n-shadow);padding:14px}
+#deen-duas-tools label:not(.deen-dua-toggle) {display:flex;flex-direction:column;justify-content:space-between}
+#deen-duas-tools label :is(input:not([type=checkbox]),select) {font-size:.92rem;padding-inline:8px;background:var(--n-soft)}
+#deen-duas-tools .deen-dua-toggle {font-size:.825rem}
+#deen-duas-tools .deen-dua-toggle input {width:20px;min-height:20px;margin:0}
+#deen-duas-tools .note:empty {display:none}
+#duas .deen-dua-entry {border-block-start:2px solid #cca451;margin-block:14px}
+#duas .deen-dua-topic {color:var(--n-gilt);font-weight:650;opacity:1}
+#duas .deen-dua-entry h3 {font:600 1.15rem/1.4 var(--n-serif);margin:5px 0}
+#duas .deen-dua-entry .arabic {background:var(--n-soft);color:var(--n-ink);border-radius:14px;padding:12px}
+#duas .deen-dua-entry .outline {font-size:.85rem;padding:10px;margin-block:4px}
+#duas .deen-dua-entry .deen-dua-open-verse {background:var(--n-green);color:#fff;border-color:#947032}
+#duas .deen-dua-entry .deen-dua-favorite[aria-pressed=true] {color:var(--n-bright);background:var(--n-green)}
+#duas .deen-dhikr-panel {border:1px solid var(--n-line);background:var(--n-soft)}
+#dhikr .counter {padding:22px 14px}
+#dhikr #dhikr-text {margin:16px 0 10px}
+#dhikr #count,#deen-tasbih .deen-tasbih-count {
+  display:grid;place-content:center;box-sizing:border-box;min-width:0;width:min(48vw,190px);aspect-ratio:1;line-height:1.2;
+  margin:12px auto 24px;border:2px solid #dcb151;border-radius:50%;box-shadow:0 0 0 5px var(--n-soft),0 0 0 6px #c0994970;
+  color:#ffe39a;background:var(--n-medallion) center/125% no-repeat,var(--n-panel);font-variant-numeric:tabular-nums
+}
+#dhikr #count {font-size:clamp(2rem,9vw,3rem)}
+#dhikr #count-add {min-height:56px;min-width:44%}
+#deen-tasbih .deen-tasbih-count {font-size:1.65rem;direction:ltr}
+#deen-tasbih .deen-tasbih-add {background:var(--n-panel)!important;border-color:#d6af57!important}
+body .page :is(.deen-tasbih,.deen-routines,.deen-dhikr-reminders) {background:var(--n-card);border-color:var(--n-line);border-radius:18px;color:var(--n-ink)}
+.page .deen-routine-group {border-color:var(--n-line)}
+.page .deen-routine-entry {background:var(--n-soft);border-radius:14px}
+.page .deen-routine-entry:has(input:checked) {border-inline-start:3px solid var(--n-gilt)}
+.page :is(.deen-allah-names,.deen-tasbih,.deen-routines,.deen-dhikr-reminders)>summary {color:var(--n-ink);font:600 1.08rem/1.5 var(--n-serif)}
+.page :is(.deen-allah-names,.deen-tasbih,.deen-routines,.deen-dhikr-reminders)[open]>summary {border-bottom:1px solid var(--n-line);padding-block:5px 12px;margin-bottom:12px}
+#allah-names .deen-allah-name {background:var(--n-soft);border-color:var(--n-line);border-radius:18px;padding:16px}
+#allah-names .deen-allah-name h3 {color:var(--n-ink);line-height:1.8}
+#allah-names .deen-allah-name-latin {color:var(--n-gilt);font:600 1.06rem/1.5 var(--n-serif)}
+#allah-names .deen-allah-name a {color:var(--n-accent)}
+#allah-names .deen-allah-name p {margin-block:5px}
+#qudsi .deen-qudsi-card {background:var(--n-soft);border-color:var(--n-line);border-inline-start-color:#c49c50;border-radius:15px}
+#qudsi .deen-qudsi-card h3 {font:600 1.22rem/1.45 var(--n-serif)}
+#qudsi .deen-qudsi-card a {color:var(--n-accent)}
+/* Family, prayer lessons, illustrated stories */
+#noor-family {background:var(--n-card);color:var(--n-ink);border:1px solid #bb954d;border-radius:21px;padding:18px}
+#noor-family h2 {font:600 1.45rem var(--n-serif);margin:8px 0 22px}
+.noor-family-links {display:grid;gap:8px}
+#noor-family .noor-action {display:flex;align-items:center;text-align:start;gap:12px;min-height:57px}
+#noor-family .noor-action .noor-icon {color:var(--n-gilt)}
+#noor-family .noor-action:first-child {background:var(--n-panel);color:var(--n-bright)}
+#noor-family .noor-action:first-child .noor-icon {color:var(--n-gold)}
+#prayer-learning .deen-lesson-card,#prayer-learning .deen-school-card {border-color:var(--n-line);background:var(--n-soft)}
+#prayer-learning .deen-lesson-card h3 {font:600 1.2rem/1.5 var(--n-serif)}
+#prayer-learning .deen-lesson-diagram {border-radius:18px;max-height:200px}
+#prayer-learning .deen-lesson-nav button:not(:disabled):nth-child(2),#prophets #deen-book-next:not(:disabled) {background:var(--n-green);color:white}
+#prayer-learning #deen-prayer-kids-quiz {border-top:3px solid #c7a048}
+#prayer-learning .deen-quiz-area {border:0;padding:0}
+#prayer-learning .deen-quiz-area h3 {padding:18px;font:600 1.16rem/1.5 var(--n-serif);color:var(--n-bright);border-radius:17px;background:var(--n-medallion) right -60px center/150px no-repeat,var(--n-panel)}
+#prayer-learning .deen-kids-options button {min-height:54px;border-radius:17px}
+#prayer-learning .deen-kids-options button[data-correct=true] {border:2px solid var(--n-accent);background:var(--n-green);color:white}
+#prayer-learning .deen-kids-options button:disabled:not([data-correct=true]) {opacity:.72}
+#arabic #alphabet-grid {gap:8px}
+#arabic #alphabet-grid button {border-radius:13px;border:1px solid var(--n-line);background:var(--n-soft);color:var(--n-ink)}
+#arabic #alphabet-grid button[aria-pressed=true] {background:var(--n-green);color:var(--n-bright);border-color:#ceaa59}
+#prophets #deen-adam-book {border-color:var(--n-line);padding:10px}
+#prophets #deen-adam-book>summary {background:var(--n-panel);color:var(--n-bright);border-radius:14px;padding:15px;font:600 1.06rem/1.5 var(--n-serif)}
+#prophets #deen-adam-book>summary::marker {color:var(--n-gold)}
+#prophets .deen-prophet-art {border-radius:18px;border:1px solid #cba958}
+#prophets .deen-prophet-story,#prophets .deen-book-reflection {border:1px solid var(--n-line);border-inline-start:3px solid #caa24f;border-radius:15px;background:var(--n-soft)}
+#prophets .deen-book-body {font:500 1.08rem/1.85 var(--n-serif)}
+/* Community, support, news and profile */
+:is(#community,#solidarity) .card.gold {padding:0 18px 18px;overflow:hidden}
+:is(#community,#solidarity) .card.gold h3 {
+  background:var(--n-medallion) right -62px center/160px no-repeat,var(--n-panel);color:var(--n-bright);
+  font:600 1.3rem/1.45 var(--n-serif);padding:25px 22px;margin:0 -18px 18px;border-bottom:1px solid #ccaa55
+}
+:is(#community,#solidarity) .card.gold p {line-height:1.7}
+#solidarity .pill,#community #deen-community-privacy {display:block;border-radius:14px;color:var(--n-ink);background:var(--n-soft);padding:12px;font-size:.88rem;margin-block-end:0}
+#home .deen-discover {background:var(--n-card);color:var(--n-ink);border:1px solid var(--n-line);padding:14px}
+#home #deen-discover-heading {font:600 1.2rem/1.4 var(--n-serif)}
+#home .discover-news>summary {background:var(--n-soft);color:var(--n-ink);border-color:var(--n-line)}
+#home .discover-article {border-color:var(--n-line);border-radius:17px;background:var(--n-card)}
+#home .discover-article h3 {font:600 1.16rem/1.45 var(--n-serif)}
+#home .discover-kicker,#home .discover-featured {color:var(--n-gilt)}
+#home .discover-article .discover-read {background:var(--n-green);color:#fff}
+#home .discover-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+#home .discover-filters :is(select,input) {width:100%;margin-top:5px}
+#home .discover-card button {background:#fff1;color:#fff4d8;border-color:#c49c50}
+#home .discover-reader {background:var(--n-card);color:var(--n-ink);border-color:var(--n-line)}
+#account #deen-account {max-width:510px;margin:auto;border-top:3px solid #d4ae55}
+#account #deen-account>div:not([hidden]) {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important}
+#account #deen-account>div :is(input,#deen-account-google,#deen-account-password-toggle,#deen-account-reset) {grid-column:1/-1;width:100%;margin:0}
+#account #deen-account #deen-account-signin {min-height:50px}
+#settings .card:has(>#deen-profile-edit[hidden]):has(>#deen-profile-panel[hidden]) {display:none}
+#settings .noor-settings-links {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;margin-block:10px 16px}
+#settings .noor-settings-links .noor-action {font-size:.86rem;text-align:start}
+#settings>.card>h3 {font:600 1.15rem/1.5 var(--n-serif);color:var(--n-ink);margin-block:14px 8px}
+#settings>.card>h3:first-child {margin-top:0}
+#settings>.card .card {box-shadow:none;padding:12px;border-radius:14px}
+#settings>.card details.card {padding-block:6px}
+#settings :is(#app-language,#app-theme) {width:100%;background:var(--n-soft)}
+#settings hr {border:none;border-top:1px solid var(--n-line);margin-block:18px}
+@media(min-width:700px) {
+  #duas #deen-duas-tools {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #duas:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  #duas #deen-duas-tools,#duas .card:not(.deen-dua-entry) {grid-column:1/-1}
+  #duas .deen-dua-entry {margin:0}
+  #qudsi .deen-qudsi-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#home .noor-quick .noor-action {hyphens:auto}
+#deen-tasbih .deen-tasbih-body {gap:8px}
+#deen-tasbih .deen-tasbih-count {width:clamp(112px,17vh,155px);margin:7px auto 10px;padding:8px}
+#deen-duas-tools .deen-dua-toggle:last-of-type {grid-column:1;grid-row:3}
+#deen-duas-tools button {grid-column:1/-1;grid-row:4;min-height:44px}
+@media(min-width:700px) {
+  #deen-duas-tools .deen-dua-toggle:last-of-type {grid-column:auto;grid-row:auto}
+  #deen-duas-tools button {grid-column:3/5;grid-row:2}
+}
+#noor-family .noor-family-links .noor-action {width:100%;white-space:normal;overflow-wrap:anywhere}

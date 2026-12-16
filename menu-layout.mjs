@@ -103,7 +103,11 @@ export function mountMenuLayout(doc){
  const words=()=>MENU_LABELS[lang()]||MENU_LABELS.fr;
  const prayerWords=()=>PRAYER_ROUTE_LABELS[lang()]||PRAYER_ROUTE_LABELS.fr;
  const independentLabel=route=>INDEPENDENT_LABELS[route]?.[({fr:0,en:1,tr:2,de:3,ar:4})[lang()]??0];
- const labelFor=route=>route==='prayer'?prayerWords()[0]:route==='qibla'?prayerWords()[1]:route==='arabic'?words()[1]:independentLabel(route)||routes.get(route).textContent.trim();
+ const extraLabels={
+  account:['Mon compte','My account','Hesabım','Mein Konto','حسابي'],
+  mosques:['Mosquées proches','Nearby mosques','Yakındaki camiler','Moscheen in der Nähe','المساجد القريبة']
+ };
+ const labelFor=route=>extraLabels[route]?.[({fr:0,en:1,tr:2,de:3,ar:4})[lang()]??0]||(route==='prayer'?prayerWords()[0]:route==='qibla'?prayerWords()[1]:route==='arabic'?words()[1]:independentLabel(route)||routes.get(route).textContent.trim());
  const menuSearch={
   fr:['Rechercher une rubrique','Aucune rubrique trouvée','Solidarité et dons'],
   en:['Find a section','No sections found','Solidarity and donations'],
