@@ -1379,3 +1379,14 @@ test('unavailable approved artwork preserves original Iqra message and dismissal
  await page.clock.fastForward(600);
  await expect(overlay).toHaveCount(0);
 });
+
+for(const [language,heading] of [['fr','Horaires de prière'],['ar','مواقيت الصلاة']])test('V226 compact clock and community icon: '+language,async({page})=>{
+ await page.setViewportSize({width:360,height:800});await openHome(page,{language});
+ const face=page.locator('#home .makkah-clock-face');await expect(face).toBeVisible();
+ expect((await face.boundingBox()).width).toBeGreaterThanOrEqual(94);
+ const bounds=await page.locator('.makkah-clock-card').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));expect(bounds.scroll).toBeLessThanOrEqual(bounds.width+1);
+ await expect(page.locator('#deen-home-prayer-heading')).toContainText(heading);
+ await expect(page.locator('#deen-bottom-nav button').nth(3).locator('[data-people-icon="true"] svg circle')).toHaveCount(1);
+ await expect(page.locator('#deen-home-universes .deen-universe-trigger').nth(4).locator('[data-people-icon="true"]')).toHaveCount(1);
+ await page.locator('#deen-bottom-nav button').nth(3).click();await expect(page.locator('#community')).toBeVisible();
+});

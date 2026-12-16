@@ -7,13 +7,17 @@ body>header .hero .bismillah{margin:0;color:#e8cf91}
 #home #deen-welcome-title{font-size:clamp(20px,5vw,25px)!important;color:var(--text,#153e33)}
 html[data-theme="dark"] #home #deen-welcome-title{color:#f3f5ef}
 html:is([data-palette="royal"],[data-palette="red"]) #home #deen-welcome-title{color:var(--palette-accent)}
-#home .makkah-clock-card{background:linear-gradient(120deg,#0b4639,#17624e);color:#fff;justify-content:flex-start;padding:20px 16px;gap:18px;border-color:#b99a50}
+#home .makkah-clock-card{background:linear-gradient(120deg,#0b4639,#17624e);color:#fff;justify-content:flex-start;padding:12px 12px;gap:12px;border-color:#b99a50}
 #home .makkah-clock-info strong{color:#fff}
 #home .makkah-clock-info span:not(.makkah-eyebrow),#home .makkah-calendar-link{color:#e6f2ec}
 #home .makkah-clock-info .makkah-eyebrow,#home .makkah-clock-info .makkah-hijri{color:#f2d89a}
 #home .makkah-clock-info small{color:#d8e9df}
 #home .makkah-clock-info>small{display:none}
-#home .makkah-clock-face{width:80px;height:80px}
+#home .makkah-clock-face{width:clamp(94px,30vw,126px);height:clamp(94px,30vw,126px);box-sizing:border-box}
+#home .makkah-clock-info{gap:3px;flex:1;min-width:0}
+#home .makkah-clock-info strong{font-size:clamp(22px,6.6vw,36px);letter-spacing:0;white-space:nowrap}
+#home .makkah-calendar-link{padding-block:3px;min-height:32px}
+#home .makkah-clock-info :is(.makkah-eyebrow,.makkah-hijri){overflow-wrap:anywhere}
 html:is([data-palette="royal"],[data-palette="red"]) #home .makkah-clock-card{background:linear-gradient(120deg,var(--palette-card),var(--palette-bg))}
 /* Transparent custom cards follow the foreground of the user's chosen theme. */
 #home[data-card-opacity]:not([data-card-opacity="100"]) .makkah-clock-info :is(strong,span,small,a){color:inherit}
@@ -37,7 +41,7 @@ html:is([data-palette="royal"],[data-palette="red"]) #deen-home-universes .deen-
 html:is([data-palette="royal"],[data-palette="red"]) #deen-home-universes .deen-universe-count{color:var(--palette-accent)}
 #deen-bottom-nav button[aria-current="page"]{text-decoration:none;background:#ffffff0d;border-radius:12px;box-shadow:inset 0 2px var(--palette-accent,#e2c47f)}
 #deen-bottom-nav button:focus-visible{outline:2px solid #e2c47f;outline-offset:-3px}
-@media(max-width:360px){#home .makkah-clock-card{padding:16px 12px;gap:12px}#home .makkah-clock-face{width:64px;height:64px}#home .prayer-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){#home .makkah-clock-card{padding:10px 8px;gap:9px}#home .makkah-clock-face{width:94px;height:94px}#home .prayer-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:700px){#deen-home-universes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 body:not(.deen-inside-page)>header{padding-bottom:18px}
 body:not(.deen-inside-page)>main{margin-top:18px;padding-bottom:24px}
@@ -65,3 +69,8 @@ body:not(.deen-inside-page)>main{margin-top:18px;padding-bottom:24px}
 
 /* V148 — Qibla reference mode and unavailable state. */
 .deen-qibla-mode{width:fit-content;max-width:100%;margin:12px auto 8px;padding:8px 12px;border:1px solid #b89a56;border-radius:20px;text-align:center;font-size:.85rem;font-weight:600;overflow-wrap:anywhere}.qibla-card[data-qibla-mode="unavailable"] .qibla-needle{visibility:hidden}.qibla-card[data-qibla-mode="sensor"] .deen-qibla-mode{border-width:2px}.qibla-card[data-qibla-mode="unavailable"] .qibla-dial{opacity:.7}
+
+/* V226 — keep digital-only preference centered; hide empty countdowns. */
+#home .makkah-clock-card[data-clock-style="digital"] .makkah-clock-info{align-items:center;text-align:center}
+#home .makkah-clock-card[data-clock-style="digital"] .makkah-calendar-link{align-self:center}
+#home #home-prayer-countdown[hidden]{display:none}
