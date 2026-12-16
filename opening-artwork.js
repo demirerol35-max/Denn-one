@@ -29,6 +29,7 @@
  image.className='deen-opening-artwork';
  image.alt='Noor Al-Imene — نور الإيمان';
  image.decoding='async';
+ image.fetchPriority='high';
  const current=()=>overlay.isConnected&&!overlay.classList.contains('deen-opening-done');
  image.addEventListener('load',()=>{
   if(!current()||image.naturalWidth<=0||image.naturalHeight<=0)return;
@@ -39,7 +40,7 @@
   }
   stage.append(verse);overlay.classList.add('deen-opening-artwork-ready');
  },{once:true});
- image.addEventListener('error',()=>{stage.remove();},{once:true});
+ image.addEventListener('error',()=>{stage.remove();if(current())overlay.classList.add('deen-opening-artwork-fallback');},{once:true});
  stage.append(image);overlay.prepend(stage);
  image.src='./noor-opening.webp';
 })();

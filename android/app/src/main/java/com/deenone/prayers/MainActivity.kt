@@ -88,6 +88,8 @@ class MainActivity : Activity() {
         PrayerAlarms.ensureChannel(this)
         val bundledWeb = BundledWebContent(this).also { it.installWorkerHandler() }
         webView = WebView(this).apply {
+            // Match the opening artwork while the first web frame is loading.
+            setBackgroundColor(android.graphics.Color.rgb(6, 59, 44))
             settings.javaScriptEnabled = true
             settings.userAgentString = settings.userAgentString + " DeenOneAndroid/1"
             settings.domStorageEnabled = true
@@ -222,7 +224,9 @@ class MainActivity : Activity() {
                 }
             }
         }
-        val root = FrameLayout(this)
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.rgb(6, 59, 44))
+        }
         root.addView(webView, FrameLayout.LayoutParams(-1, -1))
         offlineNotice = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

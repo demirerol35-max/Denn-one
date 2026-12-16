@@ -63,3 +63,13 @@ test('opening honors the saved app language without inline CSP changes',()=>{
  assert.ok(script.includes("overlay.dir=lang==='ar'?'rtl':'ltr'"));
  assert.ok(script.includes("overlay.setAttribute('aria-label',dialogLabel)"));
 });
+
+test('opening keeps native and web loading colors aligned and preserves a bounded fallback',()=>{
+ const html=read('vision.html'),script=read('opening-artwork.js');
+ assert.ok(html.includes('rel="preload" as="image" href="./noor-opening.webp"'));
+ assert.ok(html.includes('deen-opening-fallback-reveal 0s .6s both'));
+ assert.ok(script.includes("overlay.classList.add('deen-opening-artwork-fallback')"));
+ assert.ok(read('android/app/src/main/res/values/styles.xml').includes('name="android:windowBackground">#063B2C'));
+ assert.ok(read('android/app/src/main/java/com/deenone/prayers/MainActivity.kt').includes('setBackgroundColor(android.graphics.Color.rgb(6, 59, 44))'));
+ assert.ok(read('service-worker.js').includes('deen-one-shell-v225'));
+});
