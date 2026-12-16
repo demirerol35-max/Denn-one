@@ -2,7 +2,7 @@
 (()=>{
  const labels={fr:'Horaires de prière',en:'Prayer times',tr:'Namaz vakitleri',de:'Gebetszeiten',ar:'مواقيت الصلاة'};
  const heading=document.getElementById('deen-home-prayer-heading');
- function translate(){if(heading)heading.textContent='🕌 '+(labels[document.documentElement.lang.split('-')[0]]||labels.fr);}
+ function translate(){if(heading)heading.textContent=(labels[document.documentElement.lang.split('-')[0]]||labels.fr);}
  translate();
  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const ns='http://www.w3.org/2000/svg';

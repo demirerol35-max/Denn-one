@@ -1,0 +1,89 @@
+// The existing router owns history, audio and Android back. Jump to the original
+// controls in place, including the review panel, children's quiz and local news.
+const words = {
+  fr: ["Récite toi-même", "Invocations", "Enfants", "Actualités", "Soutenir Noor Al-Imene", "Dons facultatifs · Collecte inactive", "Retour en haut", "Révisions", "Micro", "Apprendre", "Raccourcis"],
+  en: ["Recite yourself", "Supplications", "Children", "News", "Support Noor Al-Imene", "Optional donations · Collection inactive", "Back to top", "Review", "Microphone", "Learn", "Shortcuts"],
+  tr: ["Kendin oku", "Dualar", "Çocuklar", "Haberler", "Noor Al-Imene’ye destek ol", "Bağış isteğe bağlıdır · Şu anda kapalı", "Başa dön", "Tekrar", "Mikrofon", "Öğren", "Kısayollar"],
+  de: ["Selbst rezitieren", "Bittgebete", "Kinder", "Nachrichten", "Noor Al-Imene unterstützen", "Freiwillige Spenden · Derzeit inaktiv", "Nach oben", "Wiederholen", "Mikrofon", "Lernen", "Schnellzugriff"],
+  ar: ["رتّل بنفسك", "الأدعية", "الأطفال", "الأخبار", "ادعم نور الإيمان", "التبرع اختياري · جمع التبرعات متوقف", "العودة إلى الأعلى", "المراجعة", "الميكروفون", "تعلّم", "اختصارات"]
+};
+const paths = {
+  voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8',
+  duas:'M3 19V9a1.5 1.5 0 0 1 3 0v5l-1-2q2-2 4 1l2 3v5H5zM21 19V9a1.5 1.5 0 0 0-3 0v5l1-2q-2-2-4 1l-2 3v5h6zM12 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
+  kids:'M4 13a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9 12v1m6-1v1m-6 3q3 3 6 0M12 5Q17 2 12 2T11 8',
+  news:'M5 21h14a2 2 0 0 0 2-2V7h-4M3 19V3h14v16a2 2 0 0 0 2 2M3 19q0 2 2 2M7 7h6v4H7zM7 15h6M7 18h4',
+  heart:'M12 21 3.8 12A5.6 5.6 0 0 1 12 4.5 5.6 5.6 0 0 1 20.2 12Z',
+  top:'M5 14l7-7 7 7M12 7v14M5 3h14',
+  person:'M5 21v-2a7 6 0 0 1 14 0v2M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0'
+};
+const $=selector=>document.querySelector(selector);
+const make=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
+function glyph(name){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('class','noor-icon');path.setAttribute('d',paths[name]);svg.append(path);
+  return svg;
+}
+function jump(node){
+  if(!node)return;
+  if(node.matches('details'))node.open=true;
+  const target=node.querySelector(':scope > summary')||node;
+  if(!target.matches('input,button,select,summary,[tabindex]'))target.tabIndex=-1;
+  requestAnimationFrame(()=>{
+    target.focus({preventScroll:true});
+    node.scrollIntoView({block:'start',behavior:'instant'});
+  });
+}
+function action(label,icon,route,selector){
+  const button=make('button','noor-action'),span=make('span','noor-label');
+  button.type='button';span.dataset.noorLabel=label;
+  if(icon)button.append(glyph(icon));
+  button.append(span);
+  button.onclick=()=>{
+    if(route)$('[data-tab="'+route+'"]')?.click();
+    if(selector)jump($(selector));
+  };
+  return button;
+}
+const quick=make('nav','noor-quick');
+quick.append(action(0,'voice','self-training'),action(1,'duas','duas'),
+  action(2,'kids','prayer-learning','#deen-prayer-kids-quiz'),action(3,'news',null,'#deen-discover .discover-news'));
+const support=action(4,'heart','solidarity'),status=make('small','noor-status');
+support.id='noor-support';status.dataset.noorLabel=5;support.append(status);
+const reflection=$('#deen-daily-reflection'),prayers=$('#home .prayer-home');
+function arrange(){
+  const anchor=prayers.hidden?$('#home .makkah-clock-card'):prayers;
+  if(anchor.nextElementSibling!==quick)anchor.after(quick);
+  if(reflection&&quick.nextElementSibling!==reflection)quick.after(reflection);
+  const community=$('#deen-home-community');
+  if(community&&community.nextElementSibling!==support)community.after(support);
+}
+arrange();
+new MutationObserver(arrange).observe($('#home'),{childList:true});
+new MutationObserver(arrange).observe(prayers,{attributes:true,attributeFilter:['hidden']});
+const practice=make('nav','noor-jumps');
+practice.append(action(8,'voice',null,'#deen-recite-engine'),action(7,null,null,'#deen-review-plan'));
+$('.practice-head').after(practice);
+const family=make('nav','noor-jumps');
+family.append(action(9,null,null,'#deen-prayer-learning'),action(2,'kids',null,'#deen-prayer-kids-quiz'));
+$('#deen-prayer-learning').before(family);
+const topButton=action(6,'top',null,null);
+topButton.id='noor-up';topButton.hidden=true;
+topButton.onclick=()=>jump($('.page:not([hidden])'));
+document.body.append(topButton);
+function updateUp(){
+  topButton.hidden=window.scrollY<innerHeight || !$('#duas:not([hidden]),#allah-names:not([hidden]),#qudsi:not([hidden]),#settings:not([hidden]),#events:not([hidden])');
+}
+addEventListener('scroll',updateUp,{passive:true});
+const profile=$('#deen-account-shortcut');
+const avatar=make('span','noor-avatar');avatar.append(glyph('person'));
+if(profile.firstChild?.nodeType===Node.TEXT_NODE)profile.firstChild.remove();
+profile.prepend(avatar);
+function updateLanguage(){
+  const labels=words[document.documentElement.lang.split('-')[0]]||words.fr;
+  for(const el of document.querySelectorAll('[data-noor-label]'))el.textContent=labels[el.dataset.noorLabel];
+  for(const nav of [quick,family,practice])nav.setAttribute('aria-label',labels[10]);
+  topButton.setAttribute('aria-label',labels[6]);
+}
+updateLanguage();
+new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

@@ -104,6 +104,40 @@ export function mountMenuLayout(doc){
  const prayerWords=()=>PRAYER_ROUTE_LABELS[lang()]||PRAYER_ROUTE_LABELS.fr;
  const independentLabel=route=>INDEPENDENT_LABELS[route]?.[({fr:0,en:1,tr:2,de:3,ar:4})[lang()]??0];
  const labelFor=route=>route==='prayer'?prayerWords()[0]:route==='qibla'?prayerWords()[1]:route==='arabic'?words()[1]:independentLabel(route)||routes.get(route).textContent.trim();
+ const menuSearch={
+  fr:['Rechercher une rubrique','Aucune rubrique trouvée','Solidarité et dons'],
+  en:['Find a section','No sections found','Solidarity and donations'],
+  de:['Bereich suchen','Kein Bereich gefunden','Hilfe und Spenden'],
+  tr:['Bölüm ara','Bölüm bulunamadı','Dayanışma ve bağış'],
+  ar:['ابحث عن قسم','لم يُعثر على أقسام','التضامن والتبرعات']
+ };
+ const searchWords=()=>menuSearch[lang()]||menuSearch.fr;
+ const clean=label=>label.replace(/^[^\p{L}\p{N}]+/u,'');
+ function addSearch(list){
+  const field=make('input','noor-menu-search'),empty=make('p','noor-menu-empty');
+  field.type='search';empty.setAttribute('role','status');empty.hidden=true;
+  list.prepend(field);list.append(empty);
+  field.addEventListener('input',()=>filterMenu(list));
+ }
+ function filterMenu(list){
+  const field=list.querySelector('.noor-menu-search'),empty=list.querySelector('.noor-menu-empty');
+  const [hint,none]=searchWords();
+  field.placeholder=hint;field.setAttribute('aria-label',hint);
+  const normalize=text=>text.toLocaleLowerCase(lang()).normalize('NFD').replace(/\p{M}/gu,'');
+  const terms=normalize(field.value.trim()).split(/\s+/);
+  let count=0;
+  for(const panel of list.querySelectorAll('.deen-menu-group')){
+   const heading=panel.querySelector('h3').textContent;
+   let visible=0;
+   for(const b of panel.querySelectorAll('.deen-menu-route')){
+    const name=normalize(heading+' '+b.textContent);
+    b.hidden=!terms.every(term=>name.includes(term));
+    if(!b.hidden)visible++;
+   }
+   count+=visible;panel.hidden=!visible;
+  }
+  empty.textContent=none;empty.hidden=!!count;
+ }
  const shortcutLabel=entry=>entry.labels[({fr:0,en:1,tr:2,de:3,ar:4})[lang()]??0];
  const make=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n};
  let homeDialog=null;
@@ -150,7 +184,7 @@ export function mountMenuLayout(doc){
  }
  const grouped=make('div','deen-menu-groups');grouped.id='deen-drawer-groups';
  for(const group of MENU_GROUPS)grouped.append(groupPanel(group,'drawer'));
- drawer.append(grouped);
+ addSearch(grouped);drawer.append(grouped);
  function sync(){
   const language=lang(),active=doc.querySelector('.page:not([hidden])')?.id||'home';
   const community=communityCopy[language]||communityCopy.fr;
@@ -164,11 +198,12 @@ export function mountMenuLayout(doc){
     if(!panel)continue;
     panel.querySelector('h3').textContent=group.labels[language]||group.labels.fr;
     for(const b of panel.querySelectorAll('[data-menu-route]')){
-     const route=b.dataset.menuRoute;b.textContent=labelFor(route);b.setAttribute('aria-current',route===active?'page':'false');
+     const route=b.dataset.menuRoute;b.textContent=route==='solidarity'?searchWords()[2]:clean(labelFor(route));b.setAttribute('aria-current',route===active?'page':'false');
     }
     for(const b of panel.querySelectorAll('[data-menu-shortcut]'))b.textContent=shortcutLabel(MENU_SHORTCUTS.find(entry=>entry.id===b.dataset.menuShortcut));
    }
   }
+  filterMenu(grouped);if(homeDialog)filterMenu(homeDialog.querySelector('.deen-menu-groups'));
   if(homeDialog){homeDialog.querySelector('h2').textContent=words()[0];homeDialog.querySelector(':scope > button').setAttribute('aria-label',words()[2])}
   // The Arabic course and the new independent pages have explicit labels.
   const arabic=routes.get('arabic');if(arabic.textContent!==words()[1])arabic.textContent=words()[1];
@@ -181,11 +216,16 @@ export function mountMenuLayout(doc){
    const label=labelFor(route),original=routes.get(route),title=doc.getElementById(titleId);
    if(original.textContent!==label)original.textContent=label;if(title&&title.textContent!==label)title.textContent=label;
   }
-  if(['arabic','prayer','qibla',...Object.keys(INDEPENDENT_LABELS)].includes(active)){const heading=doc.getElementById('deen-page-name'),label=labelFor(active);if(heading)heading.textContent=label;doc.title=label+' · Noor Al-Imene'}
+  if(active!=='home'){
+   const heading=doc.getElementById('deen-page-name');
+   const label=active==='solidarity'?searchWords()[2]:clean(labelFor(active));
+   if(heading&&heading.textContent!==label)heading.textContent=label;
+   doc.title=label+' · Noor Al-Imene';
+  }
  }
  function drawerState(){
   const open=drawer.classList.contains('deen-menu-open'),page=activePage();
-  if(open&&!drawerWasOpen)drawerPage=page;
+  if(open&&!drawerWasOpen){drawerPage=page;grouped.querySelector('.noor-menu-search').value='';}
   const restoreFocus=!open&&drawerWasOpen&&drawerPage===page;
   drawerWasOpen=open;grouped.hidden=!open;sync();
   // Existing focus trap sees the visible proxy buttons; move focus away from
@@ -206,7 +246,7 @@ export function mountMenuLayout(doc){
   dialog.setAttribute('aria-labelledby','deen-grouped-menu-title');
   const close=make('button');close.type='button';close.textContent='×';close.onclick=()=>dialog.close();
   const title=make('h2');title.id='deen-grouped-menu-title';dialog.append(close,title);
-  const list=make('div','deen-menu-groups');for(const group of MENU_GROUPS)list.append(groupPanel(group,'home'));dialog.append(list);
+  const list=make('div','deen-menu-groups');for(const group of MENU_GROUPS)list.append(groupPanel(group,'home'));addSearch(list);dialog.append(list);
   doc.body.append(dialog);sync();
   dialog.addEventListener('close',()=>{dialog.remove();if(homeDialog===dialog)homeDialog=null;if(!doc.getElementById('home')?.hidden)menuButton.focus()},{once:true});
   dialog.showModal();

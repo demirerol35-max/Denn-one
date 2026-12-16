@@ -1782,3 +1782,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V235 (68a654c) a passé les huit workflows, dont Android 49815957538. Branche de test conservée pour la signature persistante.
 - Référence examinée avant intervention : noor-opening.webp, dominant #052F1C, halo #194B29, or #F8D265, reflets ivoire, arche et rosace. Aucune retouche du logo ni de l’ouverture.
 - Captures Chromium de départ des 25 routes, du menu, des raccourcis, des actualités et du quiz enfant, avec données de démonstration. Ajout du rendu des sept RemoteViews aux tests sur émulateur pour pouvoir comparer les widgets avant et après. La collecte de dons reste inactive.
+
+### V237 — identité, accès directs, prière, calendrier et lecture
+- Palette de l’ouverture, rosace vectorielle décorative, marque officielle inchangée, un seul titre visible par page, retour Web et iOS orienté selon la langue. Le geste Android reste prioritaire. Le menu filtrable garde les 25 destinations et les cinq liens internes.
+- Horaires rapprochés de l’horloge, raccourcis vers la récitation, les invocations, le quiz enfants et les actualités. Soutien relié au statut existant sans collecte. Les commandes de raccourcis réutilisent les routes et les contrôles d’origine.
+- Six horaires compacts, calendrier corrigé pour la date du jour, cadran Qibla, barre audio, accès au micro sans déclenchement et au suivi. Les nouveaux fichiers sont requis en cache hors ligne. Contrôle visuel Chromium FR clair et AR sombre. 527 tests Node réussis et empreintes CSP vérifiées. Recette des appareils et CI à suivre.
