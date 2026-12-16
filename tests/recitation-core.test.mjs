@@ -321,3 +321,13 @@ test('weekly memorization uses seven local calendar dates and distinct verses pe
  assert.equal(weeklyVerseProgress(rows,{target:1,now}).reachedDays,3);
  assert.equal(weeklyVerseProgress([],{now}).days.length,7);
 });
+
+test('review scope filters before ranking limit so loaded surah priorities are not excluded by other chapters',async()=>{
+ const {reviewPlan,chooseReviewExam}=await import('../recitation-core.mjs');
+ const a=make();a.checker(error());const base=a.finish('stopped',200);
+ const other=Array.from({length:11},(_,i)=>({...base,id:'other-'+i,surah:i+1,startedAt:300+i,endedAt:400+i,errors:base.errors.map(e=>({...e,location:{...e.location,surah:i+1}}))}));
+ const sessions=[base,...other];assert.equal(reviewPlan(sessions).some(r=>r.surah===112),false);
+ const scoped=reviewPlan(sessions,{surah:112});assert.equal(scoped.length,1);assert.equal(scoped[0].surah,112);
+ assert.deepEqual(chooseReviewExam(scoped,{surah:112,counts:[4,2,4,5],random:()=>0}),{surah:112,ayah:scoped[0].ayah});
+ assert.deepEqual(reviewPlan(sessions,{surah:114}),[]);assert.deepEqual(reviewPlan(sessions,{surah:0}),[]);
+});

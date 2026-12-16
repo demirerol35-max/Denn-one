@@ -223,7 +223,8 @@ export function examProgress(sessions,{surah=null}={}){
 
 // A review recommendation is based on historical confirmed events, not
 // a diagnosis of a learner's current ability. Group distinct points by verse.
-export function reviewPlan(sessions,{limit=10}={}){
+export function reviewPlan(sessions,{limit=10,surah=null}={}){
+  if(surah!==null&&(!Number.isInteger(surah)||surah<1||surah>114))return [];
   const n=Number.isInteger(limit)?Math.max(0,Math.min(30,limit)):10;
   const valid=distinctSessions(sessions);
   const practiced=new Map();
@@ -246,7 +247,7 @@ export function reviewPlan(sessions,{limit=10}={}){
     row.lastAt=Math.max(row.lastAt,item.lastAt);
     grouped.set(key,row);
   }
-  return [...grouped.values()].filter(row=>(practiced.get(row.surah+':'+row.ayah)??-Infinity)<=row.lastAt)
+  return [...grouped.values()].filter(row=>(surah===null||row.surah===surah)&&(practiced.get(row.surah+':'+row.ayah)??-Infinity)<=row.lastAt)
     .sort((a,b)=>b.recurrence-a.recurrence||b.points-a.points||b.lastAt-a.lastAt||a.surah-b.surah||a.ayah-b.ayah).slice(0,n);
 }
 

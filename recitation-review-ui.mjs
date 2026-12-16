@@ -9,7 +9,8 @@ export function mountRecitationReview(doc=globalThis.document){
  const heading=doc.createElement('summary'),body=doc.createElement('div'),status=doc.createElement('p');
  status.setAttribute('role','status');panel.append(heading,body,status);anchor.before(panel);
  const tr=(key,params={})=>t(key,params,language());
- let feedback=null;
+ let feedback=null,scope='all';
+ const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
  function say(key,params={}){feedback=[key,params];status.textContent=tr(key,params);}
  function prepare(row,exam=false){
   const get=id=>doc.getElementById(id);
@@ -34,7 +35,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const add=(tag,value,parent=body)=>{const el=doc.createElement(tag);el.textContent=value;parent.append(el);return el;};
   add('p',tr('reviewPlanHelp'));
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
-  const rows=reviewPlan(sessions),exams=examProgress(sessions);
+  const rows=reviewPlan(sessions,scope==='current'?{surah:loadedSurah()}:{}),exams=examProgress(sessions);
   const goal=add('div','');goal.id='deen-daily-verse-goal';
   goal.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';
   add('h3',tr('dailyVerseGoalTitle'),goal);
@@ -79,14 +80,18 @@ export function mountRecitationReview(doc=globalThis.document){
   if(exams.average!==null)add('p',tr('examProgressScores',exams),summary);
   else add('p',tr('examProgressEmpty'),summary);
   add('p',tr('examProgressNote'),summary);
-  if(!rows.length)add('p',tr('reviewPlanEmpty'));
+  const filterLabel=add('label',tr('reviewScopeLabel'));
+  const filter=doc.createElement('select');filter.id='deen-review-scope';filter.dataset.reviewFocus='scope';filterLabel.htmlFor=filter.id;body.append(filter);
+  for(const [value,key] of [['all','reviewScopeAll'],['current','reviewScopeCurrent']]){const option=doc.createElement('option');option.value=value;option.textContent=tr(key,{surah:loadedSurah()});filter.append(option);}
+  filter.value=scope;filter.addEventListener('change',()=>{scope=filter.value;render();});
+  if(!rows.length)add('p',tr(scope==='current'?'reviewScopeEmpty':'reviewPlanEmpty'));
   if(rows.length){
    const randomButton=add('button',tr('reviewExamRandom'));randomButton.type='button';randomButton.className='outline';randomButton.dataset.reviewFocus='random-exam';
    randomButton.addEventListener('click',()=>{
     const selector=doc.getElementById('practice-surah'),first=doc.getElementById('practice-jump-verse');
     const surah=Number(selector?.value),n=Number(first?.max);
     const counts=Number.isInteger(n)&&n>=1&&n<=286?Array.from({length:n},(_,i)=>win.deenTilawaWordCount?.(surah,i+1)||0):[];
-    let current=[];try{current=reviewPlan(readHistory(win.localStorage));}catch{}
+    let current=[];try{current=reviewPlan(readHistory(win.localStorage),{surah,limit:30});}catch{}
     const row=chooseReviewExam(current,{surah,counts});
     if(!row){say('reviewExamNoVerse');return;}
     prepare(row,true);
@@ -105,6 +110,7 @@ export function mountRecitationReview(doc=globalThis.document){
   }
  }
  panel.addEventListener('toggle',()=>{if(panel.open)render();});
+ doc.getElementById('practice-surah')?.addEventListener('change',()=>{if(panel.open)render();});
  win.addEventListener('storage',e=>{if(panel.open&&(e.key===null||['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY].includes(e.key)))render();});
  doc.addEventListener('visibilitychange',()=>{if(panel.open&&!doc.hidden)render();});
  // Refresh across local midnight even if the panel stays open.

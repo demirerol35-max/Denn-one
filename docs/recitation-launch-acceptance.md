@@ -73,3 +73,6 @@ Les huit workflows du commit 0d09c4eee81bcd0e9ae817e6a33248b9657d3f72 ont réuss
 
 ## V232 — accessibilité du suivi local
 Le panneau d'objectif et de révision préserve le focus lors des actualisations, y compris les changements de langue et de stockage, et utilise les libellés historiques des cinq langues pour suivre les enregistrements locaux. Test navigateur ciblé. Aucun résultat acoustique ou matériel présumé ; R09/R12 restent à constater sur appareil.
+
+## V233 — révisions par sourate
+Le panneau peut filtrer les priorités sur la sourate sélectionnée ou toutes les sourates. Le tirage d'examen surprise est limité à la sourate chargée, après filtrage avant la limite de classement. Le filtre ne modifie ni l'historique ni les statistiques et ne démarre pas le micro. Tests unitaires et navigateur ; R08/R09 restent à confirmer sur matériel.

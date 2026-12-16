@@ -1765,3 +1765,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 
 ### V232 — Récite toi-même : suivi local et accessibilité
 - Reprise des priorités fonctionnelles après V231 (8/8 workflows verts). Le panneau de révision conserve le focus clavier sur objectif quotidien, examen surprise ou verset après actualisation ; si la tâche disparaît, focus sur le titre du panneau. Pas de défilement imposé. L'observation de l'historique ne dépend plus de sa langue au moment du montage. Une suppression globale du stockage reçue d'un autre onglet actualise également le panneau. Test Chromium focus, changement FR/AR, réinitialisation de la préférence. Cache V232 ; aucune modification de l'ouverture, de l'accueil, du micro ou de la reconnaissance vocale. CI et recette réelle à confirmer.
+
+### V233 — filtre de révision par sourate
+- V232 : six workflows verts au contrôle, y compris régression complète après relance du job Chromium (403 APT externe) ; Home en cours et Android en attente. Aucun test retiré.
+- Récite toi-même : filtre Toutes les sourates / Sourate sélectionnée dans les versets prioritaires, cinq langues, sans modification de l'historique ni des statistiques générales. Filtrage avant classement et limite, afin que les erreurs d'autres sourates ne masquent pas celles de la sourate chargée. Examen surprise tiré parmi jusqu'à 30 priorités de cette sourate, jamais démarré automatiquement. Test unitaire et navigateur. Cache V233. Aucun changement de l'ouverture, du microphone, Tilawa ou Media3. CI et recette réelle à confirmer.

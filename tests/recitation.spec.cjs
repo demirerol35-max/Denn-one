@@ -586,3 +586,15 @@ test('seven-day memorization view uses the current target and updates from local
  await page.evaluate(()=>{document.documentElement.lang='fr';document.documentElement.dir='ltr';});
  await expect(panel).toHaveAttribute('dir','ltr');await expect(select).toBeFocused();
  });
+
+test('personal review can filter priorities to the loaded chapter without changing the saved history',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...issue('review-word','omitted_word'),location:ref(2,1)});await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await page.evaluate(()=>{const key='deen-recitation-history-v1',data=JSON.parse(localStorage.getItem(key)),r=data.sessions[0];data.sessions.push({...r,id:'other-chapter',surah:1,errors:r.errors.map(e=>({...e,location:{...e.location,surah:1}}))});localStorage.setItem(key,JSON.stringify(data));});
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ await expect(panel).toContainText('Sourate 1, verset 2');await expect(panel).toContainText('Sourate 112, verset 2');
+ await panel.locator('#deen-review-scope').selectOption('current');await expect(panel).not.toContainText('Sourate 1, verset 2');await expect(panel).toContainText('Sourate 112, verset 2');
+ await panel.getByRole('button',{name:'Examen surprise — versets à revoir'}).click();await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await panel.locator('#deen-review-scope').selectOption('all');await expect(panel).toContainText('Sourate 1, verset 2');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.length)).toBe(2);
+});
