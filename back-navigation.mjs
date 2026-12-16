@@ -57,6 +57,9 @@ export function mountBackNavigation(doc,win){
  if(usesNativeBack(win.navigator.userAgent)){
   doc.documentElement.dataset.deenNativeBack='true';
   button.hidden=true;
+  // The reader toolbar has display overrides, including important declarations.
+  // An inline important declaration preserves the native-only visibility rule.
+  button.style.setProperty('display','none','important');
  }
 }
 if(typeof document!=='undefined')mountBackNavigation(document,window);

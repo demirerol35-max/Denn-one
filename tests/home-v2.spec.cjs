@@ -1412,7 +1412,8 @@ test('opening fills a tall portrait without stretching the arc or rosette and re
  expect(geometry.stageTop).toBeCloseTo(0,0);expect(geometry.stageBottom).toBeCloseTo(geometry.viewport,0);
  expect(geometry.beforeTop).toBeCloseTo(geometry.stageWidth*1140/941,0);
  expect(geometry.afterHeight).toBeCloseTo(geometry.stageWidth*282/941,0);
- expect(geometry.afterSize).toBe('100% auto');expect(geometry.afterBottom).toBe(0);
+ // Chromium serializes the default auto second dimension as a single value.
+ expect(geometry.afterSize).toMatch(/^100%(?: auto)?$/);expect(geometry.afterBottom).toBe(0);
  expect(geometry.beforeTop+geometry.beforeHeight+geometry.afterHeight).toBeCloseTo(geometry.stageHeight,0);
  expect(geometry.messageTop).toBeGreaterThanOrEqual(geometry.stageTop+geometry.beforeTop-1);
  expect(geometry.messageBottom).toBeLessThanOrEqual(geometry.stageBottom-geometry.afterHeight+1);
@@ -1427,7 +1428,7 @@ for(const [native,language] of [[true,'fr'],[true,'ar'],[false,'fr']])test('V230
  await page.locator('#deen-bottom-nav button').nth(1).click();await expect(page.locator('#prayer')).toBeVisible();
  await page.locator('#deen-bottom-nav button').nth(2).click();await expect(page.locator('#quran')).toBeVisible();
  if(native){
-  await expect(page.locator('#deen-page-back')).toBeHidden();await expect(page.locator('#deen-page-name')).toBeVisible();
+  await expect(page.locator('#deen-page-back')).toBeHidden();await expect(page.locator('#deen-page-back')).toHaveCSS('display','none');await expect(page.locator('#deen-page-name')).toBeVisible();
   await page.locator('#deen-bottom-nav button').nth(4).click();await expect(page.locator('#deen-main-tabs')).toHaveClass(/deen-menu-open/);
   expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#deen-main-tabs')).not.toHaveClass(/deen-menu-open/);await expect(page.locator('#quran')).toBeVisible();
   expect(await page.evaluate(()=>window.deenNavigateBack())).toBe('handled');await expect(page.locator('#prayer')).toBeVisible();
