@@ -1,12 +1,12 @@
 # Noor Al-Imene — recette de la bêta privée 1.0
 
-## Candidat de référence — V228 (16 décembre 2026)
-- Commit `7a91d550927f2cf26688e89900c0994de7a9da98`, branche review/duas-audio-v86.
-- 8/8 workflows push réussis : Android 49770939404, Home 49770939607, Mushaf éditions 49770939559, dépendances 49770939425, régression 49770939343, récitation 49770939330, Mushaf navigateur 49770939535, offline 49770939329.
-- [APK Android signé V228 pour essais privés](https://github.com/demirerol35-max/Denn-one/actions/runs/49770939404/artifacts/16986172674), archive deen-one-android-tested, 6 919 582 octets, non expirée au contrôle. Les cinq jobs Android, signature, émulateurs API 35/36 et tested-apk réussissent. Extraire app-debug.apk et vérifier SHA256SUMS, validation.json, apk-signature.txt et build-info.txt ; la signature physique et la conservation des données restent à vérifier.
-- V227 : plein écran observé sur Samsung, mais effet miroir refusé par le propriétaire. V228 supprime le miroir et prolonge les tranches décoratives sans modifier le centre. La continuité visuelle réelle reste à vérifier. Communauté réelle désactivée ; bêta privée uniquement ; aucune fusion ni publication.
+## Candidat de référence — V231 (16 décembre 2026)
+- Commit `862bc9c98add922fbc357517af1a20f74ada7111`, branche review/duas-audio-v86.
+- 8/8 workflows push réussis : Android 49777369706, Home 49777369748, Mushaf éditions 49777369480, dépendances 49777369707, régression 49777369423, récitation 49777369490, Mushaf navigateur 49777369561, offline 49777369636.
+- [APK Android signé V231 pour essais privés](https://github.com/demirerol35-max/Denn-one/actions/runs/49777369706/artifacts/16990000900), archive deen-one-android-tested, 6 920 073 octets, non expirée au contrôle. Les cinq jobs Android, signature, émulateurs API 35/36 et tested-apk réussissent. Extraire app-debug.apk et vérifier SHA256SUMS, validation.json, apk-signature.txt et build-info.txt ; la signature physique et la conservation des données restent à vérifier.
+- V227 et V228 refusées visuellement ; V229 préserve les proportions des ornements et adapte la zone du verset. V230/V231 masquent le retour de la barre des rubriques uniquement sur Android natif et corrigent les trois échecs Chromium. Rendu réel de V231 et geste système à vérifier. Communauté réelle désactivée ; bêta privée uniquement ; aucune fusion ni publication.
 
-## Recette visuelle de V228 sur Samsung — à effectuer
+## Recette visuelle de V231 sur Samsung — à effectuer
 | ID | Scénario | Résultat attendu | État |
 |---|---|---|---|
 | A15 | Démarrage à froid après arrêt forcé, FR puis AR | Aucun flash noir ; écran système Android suivi du visuel approuvé, Iqra lisible, passage fluide | À faire |
@@ -19,6 +19,8 @@
 | A22 | Passer, disparition automatique, sortie vers écran d'accueil Android pendant l'ouverture | Barres système rétablies, délai de secours maximal de 4,5 s si le pont échoue | À faire |
 | A23 | Lancement par notification Coran ou rappel, retour OAuth | Aucun mode immersif forcé ; destination et navigation préservées | À faire |
 | A24 | Démarrage plein écran sur Samsung | Un seul arc et une seule rosace, aucun effet miroir, logo et Iqra intacts, continuité des bords | À faire |
+| A25 | Navigation Android avec geste/bouton système, FR et AR, Coran et autres rubriques | Bouton Retour supérieur absent, titre visible, menus fermés en premier, retour à la rubrique précédente puis Accueil | À faire |
+| A26 | Web mobile et iPhone | Bouton Retour visible et fonctionnel ; aucune dépendance au geste Android | À faire |
 
 ## Avant de distribuer une bêta
 1. Conserver la clé persistante configurée selon android-test-signing.md, hors du dépôt, sur un poste administrateur de confiance. La CI V222 a vérifié la signature de test persistante. Comparer les empreintes des deux prochains APK, les codes version, effectuer une vraie mise à jour sans perte. La clé de développement antérieure ne peut pas être récupérée depuis son APK.

@@ -26,3 +26,5 @@ V228 : la capture réelle V227 montre des motifs réfléchis inacceptables. Le r
 - V228 7a91d55 : CI 8/8 verte, archive signée 16986172674. L'absence de miroir est vérifiée par les tests de géométrie ; la continuité esthétique reste à confirmer sur le Samsung du propriétaire.
 
 V229 : V228 est refusée après test Samsung car les motifs décoratifs sont étirés. Les deux extrémités retrouvent leur échelle uniforme ; seule la zone verte du verset (lignes 1140–1390 de l'original) est extensible. Les tests contrôlent la hauteur de la rosace, la géométrie du centre et le remplissage de l'écran. Aucun changement du WebP approuvé, validation visuelle physique à refaire.
+
+- V231 862bc9c : CI 8/8 verte, archive signée 16990000900. Les corrections V229 sont conservées et les assertions de géométrie passent. L'apparence physique n'est pas encore validée ; ne pas assimiler les résultats Chromium à une validation esthétique.
