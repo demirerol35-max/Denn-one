@@ -71,5 +71,13 @@ test('opening keeps native and web loading colors aligned and preserves a bounde
  assert.ok(script.includes("overlay.classList.add('deen-opening-artwork-fallback')"));
  assert.ok(read('android/app/src/main/res/values/styles.xml').includes('name="android:windowBackground">#063B2C'));
  assert.ok(read('android/app/src/main/java/com/deenone/prayers/MainActivity.kt').includes('setBackgroundColor(android.graphics.Color.rgb(6, 59, 44))'));
- assert.ok(read('service-worker.js').includes('deen-one-shell-v225'));
+ const shell=read('service-worker.js');
+ const cacheVersion=shell.match(/const CACHE = 'deen-one-shell-v(\d+)'/);
+ assert.ok(cacheVersion && Number(cacheVersion[1])>=225,'Opening refinements require cache V225 or newer');
+ for(const asset of ['opening-artwork.js','noor-opening.webp'])assert.ok(shell.includes("'./"+asset+"'"),asset+' must be cached');
+});
+
+test('home polish script is packaged in the offline shell',()=>{
+ assert.ok(read('vision.html').includes('src="./home-polish.js"'));
+ assert.ok(read('service-worker.js').includes("'./home-polish.js'"));
 });
