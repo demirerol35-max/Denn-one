@@ -1773,3 +1773,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V234 — prochain verset de mémorisation
 - V233 37c9117 : 8/8 workflows verts, Android compris (49781868483).
 - Ajoute au suivi quotidien un bouton « Préparer le prochain verset » : sélection du premier verset de la sourate chargée non encore compté aujourd'hui, selon les règles de V218. Vérification des ressources et de l'historique au clic, passage borné à un seul verset, aucune activation automatique du micro. Message explicite si toute la sourate a été travaillée aujourd'hui. Cinq langues, tests Node et Chromium. Cache V234. Aucune modification du visuel d'ouverture, de l'accueil, de Tilawa ou de Media3. CI et recette physique à confirmer.
+
+### V235 — progression quotidienne de la sourate et protection des exercices
+- V234 e6233fb : huit workflows push verts, Android compris (49810457796).
+- Compteur et barre par sourate chargée, distincts de l'objectif global : seuls les versets ciblés répondant aux règles de V218 aujourd'hui sont comptés, sans doublons. Le prochain verset utilise la même fonction de calcul. Rafraîchissement après chargement du texte, historique et changement de langue. Le bouton de prochain verset et l'examen surprise refusent de préparer un autre passage pendant l'écoute ou le chargement, avant toute sélection. Test Node et Chromium de progression et non-interférence avec un exercice actif. Cinq langues, cache V235 ; pas de changement du moteur micro, de Media3, de l'accueil ou de l'ouverture. CI et recette réelle à confirmer.

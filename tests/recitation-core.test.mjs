@@ -344,3 +344,13 @@ test('daily next verse skips only qualifying practice today in the loaded surah'
  assert.equal(nextDailyVerse([first],{...opts,counts:[4]}),null);
  assert.equal(nextDailyVerse([first],{...opts,counts:[4,0]}),null);
 });
+
+test('daily chapter progress reports only distinct qualifying verses within loaded bounds',async()=>{
+ const {dailySurahProgress}=await import('../recitation-core.mjs');
+ const now=new Date(2026,11,16,12).getTime(),a=new RecitationAttempt({surah:112,counts:[4,2],from:1,to:1,mode:'memorization',now:now-2000,id:'chapter-progress'});
+ for(const word of [1,2,3,4])a.position(event(word));const first=a.finish('stopped',now-1000);
+ const opts={surah:112,counts:[4,2],now};
+ assert.deepEqual(dailySurahProgress([first,{...first,id:'repeat'},{...first,id:'other',surah:1}],opts),{surah:112,total:2,done:1,remaining:1,verses:[{ayah:1,done:true},{ayah:2,done:false}]});
+ assert.equal(dailySurahProgress([first],{...opts,counts:[4,0]}),null);
+ assert.equal(dailySurahProgress([first],{...opts,now:now+86400000}).done,0);
+});

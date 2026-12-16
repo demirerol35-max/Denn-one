@@ -79,3 +79,6 @@ Le panneau peut filtrer les priorités sur la sourate sélectionnée ou toutes l
 
 ## V234 — prochain verset de l'objectif quotidien
 Le bouton propose le premier verset non compté aujourd'hui dans la sourate chargée, selon les règles de mémorisation ciblée de V218, et prépare un exercice borné. Aucun démarrage automatique du micro ; les ressources sont contrôlées au clic. Tous les versets déjà comptés : message invitant à choisir une autre sourate ou à réviser librement. Tests Node et navigateur, cinq langues. Ce suivi ne certifie pas la mémorisation ni le tajwid. R07/R09 restent à confirmer sur matériel.
+
+## V235 — progression quotidienne de la sourate chargée
+Le compteur spécifique à la sourate et la suggestion suivante partagent les mêmes critères que l'objectif quotidien. Les commandes de préparation n'altèrent pas une séance active ; le test Chromium vérifie la stabilité du passage et l'absence de nouvelle demande micro. La progression ne signifie pas une mémorisation définitive. R07/R09/R10 restent à vérifier physiquement.

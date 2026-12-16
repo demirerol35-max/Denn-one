@@ -610,3 +610,14 @@ test('daily next verse prepares a fresh target without starting the microphone',
  const after=await page.evaluate(()=>window.tilawaFixture.requested);await next.click();await expect(page.locator('#practice-jump-verse')).toHaveValue('2');await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(after);
 });
+
+test('daily chapter progress updates and next verse cannot replace a live exercise',async({page})=>{
+ await openPractice(page);const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const next=panel.getByRole('button',{name:'Préparer le prochain verset'}),count=panel.locator('#deen-daily-surah-count');
+ await expect(count).toContainText('0 / 4');await next.click();await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ const before=await page.evaluate(()=>({requested:window.tilawaFixture.requested,passage:window.tilawaFixture.passage}));
+ await next.click();await expect(panel.getByRole('status')).toContainText('Termine d’abord la séance en cours.');
+ expect(await page.evaluate(()=>({requested:window.tilawaFixture.requested,passage:window.tilawaFixture.passage}))).toEqual(before);
+ for(const word of [1,2,3,4])await emit(page,position(1,word));await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(count).toContainText('1 / 4');
+ await next.click();await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+});

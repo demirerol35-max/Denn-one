@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -15,9 +15,13 @@ export function mountRecitationReview(doc=globalThis.document){
   const surah=loadedSurah(),n=Number(doc.getElementById('practice-jump-verse')?.max);
   const counts=Number.isInteger(n)&&n>=1&&n<=286?Array.from({length:n},(_,i)=>win.deenTilawaWordCount?.(surah,i+1)||0):[];
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
-  return {surah,counts,row:nextDailyVerse(sessions,{surah,counts})};
+  return {surah,counts,row:nextDailyVerse(sessions,{surah,counts}),progress:dailySurahProgress(sessions,{surah,counts})};
  }
  function say(key,params={}){feedback=[key,params];status.textContent=tr(key,params);}
+ function exerciseBusy(){
+  const start=doc.getElementById('tilawa-try'),classicStop=doc.getElementById('practice-stop');
+  return !start||start.disabled||doc.hidden||Boolean(classicStop&&!classicStop.disabled);
+ }
  function prepare(row,exam=false){
   const get=id=>doc.getElementById(id);
   const selector=get('practice-surah'),start=get('tilawa-try'),mode=get('tilawa-mode'),first=get('practice-jump-verse'),last=get('tilawa-last-verse');
@@ -64,9 +68,16 @@ export function mountRecitationReview(doc=globalThis.document){
   const suggestion=add('div','',goal);suggestion.id='deen-daily-verse-suggestion';
   const next=add('button',tr('dailyNextVerse'),suggestion);next.type='button';next.className='outline';next.dataset.reviewFocus='daily-next';
   add('p',tr('dailyNextHelp'),suggestion);
+  const chapter=dailySuggestion().progress;
+  if(chapter){
+   const chapterSummary=add('p',tr('dailySurahCount',chapter),suggestion);chapterSummary.id='deen-daily-surah-count';
+   const chapterBar=doc.createElement('progress');chapterBar.max=chapter.total;chapterBar.value=chapter.done;chapterBar.style.width='100%';
+   chapterBar.setAttribute('aria-label',tr('dailySurahCount',chapter));suggestion.append(chapterBar);
+  }
   // Resolve at the explicit click rather than using potentially stale history
   // or verse counts while an asynchronous chapter load is in progress.
   next.addEventListener('click',()=>{
+   if(exerciseBusy()){say('reviewPlanBusy');return;}
    const candidate=dailySuggestion();
    if(!candidate.counts.length||candidate.counts.some(n=>!Number.isInteger(n)||n<1||n>1000)){
     say('reviewPlanSelect',{surah:candidate.surah});return;
@@ -107,6 +118,7 @@ export function mountRecitationReview(doc=globalThis.document){
   if(rows.length){
    const randomButton=add('button',tr('reviewExamRandom'));randomButton.type='button';randomButton.className='outline';randomButton.dataset.reviewFocus='random-exam';
    randomButton.addEventListener('click',()=>{
+    if(exerciseBusy()){say('reviewPlanBusy');return;}
     const selector=doc.getElementById('practice-surah'),first=doc.getElementById('practice-jump-verse');
     const surah=Number(selector?.value),n=Number(first?.max);
     const counts=Number.isInteger(n)&&n>=1&&n<=286?Array.from({length:n},(_,i)=>win.deenTilawaWordCount?.(surah,i+1)||0):[];
@@ -130,6 +142,12 @@ export function mountRecitationReview(doc=globalThis.document){
  }
  panel.addEventListener('toggle',()=>{if(panel.open)render();});
  doc.getElementById('practice-surah')?.addEventListener('change',()=>{if(panel.open)render();});
+ // The chapter text is loaded asynchronously; refresh once its verse limit
+ // or word tree changes, without observing the review panel itself.
+ const verseInput=doc.getElementById('practice-jump-verse'),versePage=doc.getElementById('practice-page');
+ const chapterObserver=new win.MutationObserver(()=>{if(panel.open)render();});
+ if(verseInput)chapterObserver.observe(verseInput,{attributes:true,attributeFilter:['max']});
+ if(versePage)chapterObserver.observe(versePage,{childList:true,subtree:false});
  win.addEventListener('storage',e=>{if(panel.open&&(e.key===null||['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY].includes(e.key)))render();});
  doc.addEventListener('visibilitychange',()=>{if(panel.open&&!doc.hidden)render();});
  // Refresh across local midnight even if the panel stays open.
