@@ -1403,6 +1403,10 @@ test('V227 fills a tall portrait with decorative edges and keeps skip inside the
  const b=await overlay.evaluate(el=>{const stage=el.querySelector('.deen-opening-stage'),im=el.querySelector('.deen-opening-artwork'),skip=el.querySelector('#deen-opening-skip');return {overlay:el.getBoundingClientRect().toJSON(),image:im.getBoundingClientRect().toJSON(),skip:skip.getBoundingClientRect().toJSON(),top:getComputedStyle(stage,'::before').backgroundImage,bottom:getComputedStyle(stage,'::after').backgroundImage,overflow:getComputedStyle(el).overflow};});
  expect(b.overlay.height).toBeCloseTo(892,0);expect(b.image.width/b.image.height).toBeCloseTo(941/1672,2);
  expect(b.top).toContain('noor-opening.webp');expect(b.bottom).toContain('noor-opening.webp');expect(b.overflow).toBe('hidden');
+ const edgeGeometry=await overlay.locator('.deen-opening-stage').evaluate(stage=>{const before=getComputedStyle(stage,'::before'),after=getComputedStyle(stage,'::after'),r=stage.getBoundingClientRect();return {beforeHeight:parseFloat(before.height),beforeBottom:parseFloat(before.bottom),afterHeight:parseFloat(after.height),afterTop:parseFloat(after.top),beforeTransform:before.transform,afterTransform:after.transform,stageHeight:r.height,stageTop:r.top,stageBottom:r.bottom,viewport:innerHeight};});
+ expect(edgeGeometry.beforeTransform).toBe('none');expect(edgeGeometry.afterTransform).toBe('none');
+ expect(edgeGeometry.stageTop+edgeGeometry.stageHeight-edgeGeometry.beforeBottom-edgeGeometry.beforeHeight).toBeCloseTo(0,0);
+ expect(edgeGeometry.stageTop+edgeGeometry.afterTop+edgeGeometry.afterHeight).toBeCloseTo(edgeGeometry.viewport,0);
  expect(b.skip.top).toBeGreaterThan(b.image.top);expect(b.skip.bottom).toBeLessThanOrEqual(b.image.bottom);
  await overlay.locator('#deen-opening-skip').evaluate(button=>button.click());await page.clock.fastForward(600);await expect(overlay).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>window.openingMessages.filter(m=>m.type==='openingFinished').length)).toBe(1);

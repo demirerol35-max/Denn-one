@@ -20,3 +20,5 @@ V225 : fenêtre Android, WebView et fond d'ouverture alignés ; préchargement d
 V227 : l'illustration intacte est prolongée visuellement par ses propres bords décoratifs en portrait et un fond flouté. Passer est dans le visuel ; les barres système sont temporairement masquées au lancement Android et rétablies à la disparition du visuel, à la sortie, à l'erreur ou après 4,5 secondes au maximum. Aucun changement de texte, d'audio ou de droits. Validation physique et CI à confirmer.
 
 - V227 93739e3 : CI 8/8 verte, archive de test signée 16984021253. La restauration des barres natives sur matériel, le plein écran et la continuité des motifs restent à vérifier via A21–A23 avant de modifier à nouveau l'illustration.
+
+V228 : la capture réelle V227 montre des motifs réfléchis inacceptables. Le reflet est supprimé au profit de deux tranches décoratives prolongées dans leur orientation d'origine (12 % haut, 17 % bas), sans toucher au centre ni au fichier approuvé. Vérifier la continuité des motifs sur Samsung ; aucun résultat visuel V228 présumé.
