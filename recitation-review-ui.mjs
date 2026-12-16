@@ -1,5 +1,5 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress} from './recitation-core.mjs';
-import {t,language} from './recitation-i18n.mjs';
+import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
  if(!anchor||doc.getElementById('deen-review-plan'))return;
@@ -26,6 +26,10 @@ export function mountRecitationReview(doc=globalThis.document){
  }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
+  // Refreshes can follow a local save, language change or midnight. Retain the
+  // focused control if it still exists; if its review task vanished, use the heading.
+  const active=doc.activeElement;
+  const focusKey=body.contains(active)?active.dataset.reviewFocus:null;
   body.replaceChildren();
   const add=(tag,value,parent=body)=>{const el=doc.createElement(tag);el.textContent=value;parent.append(el);return el;};
   add('p',tr('reviewPlanHelp'));
@@ -37,7 +41,7 @@ export function mountRecitationReview(doc=globalThis.document){
   let target=3;try{target=readDailyVerseGoal(win.localStorage);}catch{}
   const daily=dailyVerseProgress(sessions,{target});
   const label=add('label',tr('dailyVerseGoalLabel'),goal);
-  const select=doc.createElement('select');select.id='deen-daily-verse-target';
+  const select=doc.createElement('select');select.id='deen-daily-verse-target';select.dataset.reviewFocus='daily-target';
   label.htmlFor=select.id;goal.append(select);
   for(let n=1;n<=10;n++){const option=doc.createElement('option');option.value=String(n);option.textContent=String(n);select.append(option);}
   select.value=String(target);
@@ -77,7 +81,7 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('examProgressNote'),summary);
   if(!rows.length)add('p',tr('reviewPlanEmpty'));
   if(rows.length){
-   const randomButton=add('button',tr('reviewExamRandom'));randomButton.type='button';randomButton.className='outline';
+   const randomButton=add('button',tr('reviewExamRandom'));randomButton.type='button';randomButton.className='outline';randomButton.dataset.reviewFocus='random-exam';
    randomButton.addEventListener('click',()=>{
     const selector=doc.getElementById('practice-surah'),first=doc.getElementById('practice-jump-verse');
     const surah=Number(selector?.value),n=Number(first?.max);
@@ -91,19 +95,24 @@ export function mountRecitationReview(doc=globalThis.document){
   for(const row of rows){
    const item=add('div','');item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
    add('p',tr('reviewPlanRow',row),item);
-   const button=add('button',tr('reviewPlanPrepare'),item);button.type='button';button.className='outline';
+   const button=add('button',tr('reviewPlanPrepare'),item);button.type='button';button.className='outline';button.dataset.reviewFocus='verse-'+row.surah+'-'+row.ayah;
    button.addEventListener('click',()=>prepare(row));
   }
   if(feedback)status.textContent=tr(...feedback);
+  if(focusKey&&panel.open){
+   const next=Array.from(body.querySelectorAll('[data-review-focus]')).find(el=>el.dataset.reviewFocus===focusKey);
+   (next||heading).focus({preventScroll:true});
+  }
  }
  panel.addEventListener('toggle',()=>{if(panel.open)render();});
- win.addEventListener('storage',e=>{if(panel.open&&['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY].includes(e.key))render();});
+ win.addEventListener('storage',e=>{if(panel.open&&(e.key===null||['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY].includes(e.key)))render();});
  doc.addEventListener('visibilitychange',()=>{if(panel.open&&!doc.hidden)render();});
  // Refresh across local midnight even if the panel stays open.
  let displayedDay=new Date().toDateString();
  win.setInterval(()=>{const day=new Date().toDateString();if(day!==displayedDay){displayedDay=day;if(panel.open)render();}},30000);
  // The existing history is rendered after saving a session on this device.
- const history=Array.from(doc.querySelectorAll('details.practice-details')).find(el=>el!==panel&&el.querySelector('summary')?.textContent===tr('history'));
+ const historyLabels=new Set(LANGUAGES.map(lang=>t('history',{},lang)));
+ const history=Array.from(doc.querySelectorAll('details.practice-details')).find(el=>el!==panel&&historyLabels.has(el.querySelector(':scope > summary')?.textContent));
  if(history)new win.MutationObserver(()=>{if(panel.open)render();}).observe(history,{childList:true,subtree:true});
  new win.MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
  render();

@@ -70,3 +70,6 @@ Le panneau d'objectif affiche sept dates calendaires locales, aujourd'hui inclus
 
 ## Candidat de recette V219
 Les huit workflows du commit 0d09c4eee81bcd0e9ae817e6a33248b9657d3f72 ont réussi. L'archive Android signée pour les essais est disponible dans le run 49677181315, artefact 16944169297. Tous les états matériels R01–R14 restent à faire. Pour la première séance de recette : vérifier l'accès sans compte, choisir Al-Ikhlâs, tester une lecture correcte puis une omission, répéter en mémorisation ciblée, vérifier le bilan et le calendrier. Tester séparément l'examen masqué, l'arrêt du micro et le fonctionnement en mode avion après préparation. Ne pas confondre les événements simulés de CI avec une mesure de la précision vocale.
+
+## V232 — accessibilité du suivi local
+Le panneau d'objectif et de révision préserve le focus lors des actualisations, y compris les changements de langue et de stockage, et utilise les libellés historiques des cinq langues pour suivre les enregistrements locaux. Test navigateur ciblé. Aucun résultat acoustique ou matériel présumé ; R09/R12 restent à constater sur appareil.

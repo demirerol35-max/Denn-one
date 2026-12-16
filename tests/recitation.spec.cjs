@@ -573,3 +573,16 @@ test('seven-day memorization view uses the current target and updates from local
  await expect(week.locator('[data-today="true"]')).toContainText('1 / 2');
  await expect(week).toContainText('objectif atteint 0 jour(s) sur 7');
 });
+
+ test('review goal keeps keyboard focus and refreshes when local history is cleared or language changes',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const select=panel.locator('#deen-daily-verse-target');await select.focus();await select.selectOption('4');
+ await expect(select).toBeFocused();await expect(select).toHaveValue('4');
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+ await expect(panel).toHaveAttribute('dir','rtl');await expect(select).toBeFocused();await expect(select).toHaveValue('4');
+ await page.evaluate(()=>{localStorage.removeItem('deen-recitation-daily-verse-goal-v1');window.dispatchEvent(new StorageEvent('storage',{key:null}));});
+ await expect(select).toHaveValue('3');await expect(select).toBeFocused();
+ await page.evaluate(()=>{document.documentElement.lang='fr';document.documentElement.dir='ltr';});
+ await expect(panel).toHaveAttribute('dir','ltr');await expect(select).toBeFocused();
+ });
