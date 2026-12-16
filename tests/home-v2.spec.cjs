@@ -1317,3 +1317,38 @@ test('opening uses the real approved artwork when present and retains the origin
  await page.clock.fastForward(600);
  await expect(overlay).toHaveCount(0);
 });
+
+for(const [lang,translation,skipLabel,viewport] of [
+ ['fr','Lis, au nom de ton Seigneur qui a créé.','Passer',{width:320,height:568}],
+ ['en','Read in the name of your Lord who created.','Skip',{width:360,height:640}],
+ ['tr','Yaratan Rabbinin adıyla oku!','Geç',{width:412,height:915}],
+ ['de','Lies im Namen deines Herrn, Der erschaffen hat.','Überspringen',{width:568,height:320}],
+ ['ar','اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ','تخطي',{width:568,height:320}]
+])test('opening honors saved language and fits mobile viewport: '+lang,async({page})=>{
+ await page.setViewportSize(viewport);
+ await page.clock.install({time:new Date('2026-12-15T12:00:00Z')});
+ await page.clock.pauseAt(new Date('2026-12-15T12:00:01Z'));
+ await page.addInitScript(lang=>localStorage.setItem('deen-app-language',lang),lang);
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.route('**/noor-opening.webp',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="941" height="1672"><rect width="941" height="1672" fill="green"/></svg>'}));
+ await page.goto('/vision.html',{waitUntil:'domcontentloaded'});
+ const overlay=page.locator('#deen-opening');
+ await expect(overlay).toHaveClass(/deen-opening-artwork-ready/);
+ await expect(overlay).toHaveAttribute('lang',lang);
+ await expect(overlay).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+ await expect(overlay.locator('#deen-opening-translation')).toContainText(translation);
+ await expect(overlay.locator('#deen-opening-skip')).toHaveText(skipLabel);
+ await expect(overlay.locator('#deen-opening-skip')).toBeInViewport();
+ const bounds=await overlay.evaluate(el=>{
+  const rect=sel=>el.querySelector(sel).getBoundingClientRect().toJSON();
+  return {image:rect('.deen-opening-artwork'),message:rect('#deen-opening-hint'),skip:rect('#deen-opening-skip')};
+ });
+ expect(bounds.image.width).toBeGreaterThan(0);
+ expect(bounds.image.height).toBeGreaterThan(0);
+ const separated=bounds.image.bottom<=bounds.message.top+1||bounds.image.right<=bounds.message.left+1||bounds.image.left>=bounds.message.right-1;
+ expect(separated).toBe(true);
+ expect(bounds.skip.bottom).toBeLessThanOrEqual(viewport.height+1);
+ await overlay.locator('#deen-opening-skip').evaluate(button=>button.click());
+ await page.clock.fastForward(600);
+ await expect(overlay).toHaveCount(0);
+});

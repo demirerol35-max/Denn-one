@@ -52,3 +52,11 @@ test('Noor emblem paths are shared between the web and native launcher and notif
  for(const name of ['prayer_widget','prayer_widget_horizontal','prayer_widget_next','prayer_widget_royal','widget_daily_hijri','widget_daily_reflection','widget_daily_verse'])
   assert.match(read('android/app/src/main/res/layout/'+name+'.xml'),/android:src="@drawable\/deen_one_launcher"/);
 });
+
+test('opening honors the saved app language without inline CSP changes',()=>{
+ const script=read('opening-artwork.js');
+ assert.ok(script.includes("localStorage.getItem('deen-app-language')"));
+ assert.ok(script.includes("Object.hasOwn(copy,lang)"));
+ assert.ok(script.includes("overlay.dir=lang==='ar'?'rtl':'ltr'"));
+ assert.ok(script.includes("overlay.setAttribute('aria-label',dialogLabel)"));
+});

@@ -1723,3 +1723,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Le propriétaire a déposé noor-opening.webp au commit 85c3a68, taille conforme 159328 octets. Régression complète verte au contrôle ; Home et Android encore en cours.
 - Rétablit le verset arabe Al-Alaq 96:1, traduction et référence visibles avec l'illustration approuvée, sans modifier ses pixels ni le délai/Skip. Mise en page séparée sans chevauchement en portrait/paysage. Pas de voix automatique.
 - Adaptation vectorielle du symbole or sur émeraude : icône web et Android, pictogramme de notification monochrome, accueil, compte, sept widgets et aperçu web Noor Royal. Identifiants, compte et sauvegardes inchangés ; aucune modification des scripts inline/CSP. Cache V222. Tests de cohérence et navigateur renforcés. iOS natif, fiches magasins, cadran Wear OS natif et validation visuelle matérielle restent à faire ; CI à confirmer.
+
+### V223 — ouverture localisée et recette compacte
+- V222 cb4a28a : 8/8 workflows verts, Android compris ; archive signée disponible (run 49683342374, artefact 16946914788). Actualise la référence de bêta privée.
+- Message Iqra, traduction, référence, libellé du dialogue et bouton dans la langue sauvegardée, repli navigateur si préférence absente/invalide, direction RTL en arabe. Cinq scénarios navigateur portrait/paysage et test statique. Aucun changement de l'illustration, délai, voix, scripts inline ou CSP. Cache V223. CI à confirmer. Essais physiques, communauté et publication restent à finaliser ; iOS/Web bêta différés.
