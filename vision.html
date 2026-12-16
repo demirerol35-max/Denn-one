@@ -302,16 +302,20 @@ html:has(#deen-opening:not(.deen-opening-done)):not(.deen-opening-seen),html:has
 #deen-opening.deen-opening-artwork-fallback .deen-opening-inner{visibility:visible}
 .deen-opening-artwork{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #deen-opening.deen-opening-artwork-ready{background:#063b2c;flex-direction:column;padding:0;gap:0}
-/* Soft backdrop for wider viewports; portrait edge slices preserve a single motif. */
+/* Soft backdrop for wider viewports; portrait preserves both decorative ends. */
 #deen-opening.deen-opening-artwork-ready::before{content:'';position:absolute;inset:-20px;background:#063b2c url('./noor-opening.webp') center/cover no-repeat;filter:blur(16px);z-index:0;pointer-events:none}
 #deen-opening.deen-opening-artwork-ready .deen-opening-stage{display:block;position:relative;z-index:1;flex:0 0 auto;container-type:inline-size;width:min(100%,calc(100dvh*.562799));aspect-ratio:941/1672}
 #deen-opening.deen-opening-artwork-ready .deen-opening-inner{position:absolute;z-index:2;inset-inline:0;bottom:max(8px,env(safe-area-inset-bottom));width:100%;margin-inline:auto;padding:0;max-height:none;overflow:visible}
 @media (orientation:portrait){
- /* Only extend decorative edge slices, in their original orientation.
-    The central 71% (lanterns, logo and verse) keeps its exact proportions. */
- #deen-opening.deen-opening-artwork-ready .deen-opening-stage::before,#deen-opening.deen-opening-artwork-ready .deen-opening-stage::after{content:'';position:absolute;inset-inline:0;--opening-edge:max(0px,calc((100dvh - 177.683315cqw)/2));background-image:url('./noor-opening.webp');background-repeat:no-repeat;pointer-events:none}
- #deen-opening.deen-opening-artwork-ready .deen-opening-stage::before{bottom:88%;height:calc(12% + var(--opening-edge));background-size:100% 833.333333%;background-position:center top}
- #deen-opening.deen-opening-artwork-ready .deen-opening-stage::after{top:83%;height:calc(17% + var(--opening-edge));background-size:100% 588.235294%;background-position:center bottom}
+ /* Source 941 x 1672: preserve rows 0–1140 and 1390–1672 at their natural
+    aspect ratio. Only the green verse area (1140–1390) absorbs extra height. */
+ #deen-opening.deen-opening-artwork-ready .deen-opening-stage{height:100%;aspect-ratio:auto}
+ #deen-opening.deen-opening-artwork-ready .deen-opening-artwork{position:relative;z-index:0;height:auto;aspect-ratio:941/1672}
+ #deen-opening.deen-opening-artwork-ready .deen-opening-stage::before,#deen-opening.deen-opening-artwork-ready .deen-opening-stage::after{content:'';position:absolute;inset-inline:0;z-index:1;background-image:url('./noor-opening.webp');background-repeat:no-repeat;pointer-events:none}
+ #deen-opening.deen-opening-artwork-ready .deen-opening-stage::before{top:121.147715cqw;bottom:29.968119cqw;background-size:100% 668.8%;background-position:center 80.168776%}
+ #deen-opening.deen-opening-artwork-ready .deen-opening-stage::after{bottom:0;height:29.968119cqw;background-size:100% auto;background-position:center bottom}
+ #deen-opening.deen-opening-artwork-ready .deen-opening-artwork-message{z-index:2;top:calc(50% + 45.589798cqw)}
+ #deen-opening.deen-opening-artwork-ready .deen-opening-inner{z-index:3}
 }
 #deen-opening.deen-opening-artwork-ready .deen-opening-logo,#deen-opening.deen-opening-artwork-ready .deen-opening-name{display:none}
 .deen-opening-artwork-message{position:absolute;z-index:1;top:74%;left:50%;transform:translate(-50%,-50%);width:92%;display:flex;flex-direction:column;align-items:center;text-align:center;text-shadow:0 1px 5px #00241e,0 1px 2px #00241e;pointer-events:none}

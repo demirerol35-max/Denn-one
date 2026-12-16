@@ -24,3 +24,5 @@ V227 : l'illustration intacte est prolongée visuellement par ses propres bords 
 V228 : la capture réelle V227 montre des motifs réfléchis inacceptables. Le reflet est supprimé au profit de deux tranches décoratives prolongées dans leur orientation d'origine (12 % haut, 17 % bas), sans toucher au centre ni au fichier approuvé. Vérifier la continuité des motifs sur Samsung ; aucun résultat visuel V228 présumé.
 
 - V228 7a91d55 : CI 8/8 verte, archive signée 16986172674. L'absence de miroir est vérifiée par les tests de géométrie ; la continuité esthétique reste à confirmer sur le Samsung du propriétaire.
+
+V229 : V228 est refusée après test Samsung car les motifs décoratifs sont étirés. Les deux extrémités retrouvent leur échelle uniforme ; seule la zone verte du verset (lignes 1140–1390 de l'original) est extensible. Les tests contrôlent la hauteur de la rosace, la géométrie du centre et le remplissage de l'écran. Aucun changement du WebP approuvé, validation visuelle physique à refaire.

@@ -84,8 +84,10 @@ test('home polish script is packaged in the offline shell',()=>{
 
 test('immersive opening uses the approved artwork as decorative edge extensions and always restores Android bars',()=>{
  const html=read('vision.html'),script=read('opening-artwork.js');
- assert.ok(html.includes('bottom:88%;height:calc(12% + var(--opening-edge));background-size:100% 833.333333%'));
- assert.ok(html.includes('top:83%;height:calc(17% + var(--opening-edge));background-size:100% 588.235294%'));
+ assert.ok(html.includes('top:121.147715cqw;bottom:29.968119cqw;background-size:100% 668.8%'));
+ assert.ok(html.includes('bottom:0;height:29.968119cqw;background-size:100% auto'));
+ assert.ok(html.includes('z-index:0;height:auto;aspect-ratio:941/1672'));
+ assert.ok(html.includes('z-index:2;top:calc(50% + 45.589798cqw)'));
  assert.doesNotMatch(html,/\.deen-opening-stage::[^{}]+\{[^}]*scaleY\(-1\)/);
  assert.ok(html.includes('overflow:hidden;isolation:isolate'));
  assert.ok(script.includes('if(controls)stage.append(controls)'));
