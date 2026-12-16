@@ -331,3 +331,16 @@ test('review scope filters before ranking limit so loaded surah priorities are n
  assert.deepEqual(chooseReviewExam(scoped,{surah:112,counts:[4,2,4,5],random:()=>0}),{surah:112,ayah:scoped[0].ayah});
  assert.deepEqual(reviewPlan(sessions,{surah:114}),[]);assert.deepEqual(reviewPlan(sessions,{surah:0}),[]);
 });
+
+test('daily next verse skips only qualifying practice today in the loaded surah',async()=>{
+ const {nextDailyVerse}=await import('../recitation-core.mjs');
+ const now=new Date(2026,11,16,12).getTime();
+ const a=new RecitationAttempt({surah:112,counts:[4,2],from:1,to:1,mode:'memorization',now:now-2000,id:'daily-next'});
+ for(const word of [1,2,3,4])a.position(event(word));const first=a.finish('stopped',now-1000);
+ const opts={surah:112,counts:[4,2],now};
+ assert.deepEqual(nextDailyVerse([],opts),{surah:112,ayah:1});
+ assert.deepEqual(nextDailyVerse([first],opts),{surah:112,ayah:2});
+ for(const patch of [{reason:'interrupted'},{mode:'exam'},{hints:1,score:75},{startedAt:now-86402000,endedAt:now-86401000},{endedAt:now+1},{surah:1}])assert.deepEqual(nextDailyVerse([{...first,...patch}],opts),{surah:112,ayah:1});
+ assert.equal(nextDailyVerse([first],{...opts,counts:[4]}),null);
+ assert.equal(nextDailyVerse([first],{...opts,counts:[4,0]}),null);
+});

@@ -1769,3 +1769,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V233 — filtre de révision par sourate
 - V232 : six workflows verts au contrôle, y compris régression complète après relance du job Chromium (403 APT externe) ; Home en cours et Android en attente. Aucun test retiré.
 - Récite toi-même : filtre Toutes les sourates / Sourate sélectionnée dans les versets prioritaires, cinq langues, sans modification de l'historique ni des statistiques générales. Filtrage avant classement et limite, afin que les erreurs d'autres sourates ne masquent pas celles de la sourate chargée. Examen surprise tiré parmi jusqu'à 30 priorités de cette sourate, jamais démarré automatiquement. Test unitaire et navigateur. Cache V233. Aucun changement de l'ouverture, du microphone, Tilawa ou Media3. CI et recette réelle à confirmer.
+
+### V234 — prochain verset de mémorisation
+- V233 37c9117 : 8/8 workflows verts, Android compris (49781868483).
+- Ajoute au suivi quotidien un bouton « Préparer le prochain verset » : sélection du premier verset de la sourate chargée non encore compté aujourd'hui, selon les règles de V218. Vérification des ressources et de l'historique au clic, passage borné à un seul verset, aucune activation automatique du micro. Message explicite si toute la sourate a été travaillée aujourd'hui. Cinq langues, tests Node et Chromium. Cache V234. Aucune modification du visuel d'ouverture, de l'accueil, de Tilawa ou de Media3. CI et recette physique à confirmer.

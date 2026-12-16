@@ -1,6 +1,9 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ dailyNextVerse: ["Préparer le prochain verset","Prepare the next verse","Sonraki ayeti hazırla","Nächsten Vers vorbereiten","إعداد الآية التالية"],
+ dailyNextHelp: ["Propose le premier verset de la sourate chargée qui n’a pas encore compté dans ton objectif aujourd’hui. Le microphone ne démarre pas automatiquement.","Suggests the first verse in the loaded surah not yet counted toward today’s goal. The microphone does not start automatically.","Yüklü surede bugünkü hedefe henüz sayılmamış ilk ayeti önerir. Mikrofon otomatik başlamaz.","Schlägt den ersten Vers der geladenen Sure vor, der heute noch nicht zum Ziel zählt. Das Mikrofon startet nicht automatisch.","يقترح أول آية في السورة المحملة لم تُحتسب ضمن هدف اليوم بعد. لا يعمل الميكروفون تلقائيًا."],
+ dailyNextComplete: ["Tous les versets de cette sourate ont déjà compté aujourd’hui. Tu peux choisir une autre sourate ou continuer à réviser librement.","All verses in this surah have already counted today. Choose another surah or continue reviewing freely.","Bu surenin tüm ayetleri bugün sayıldı. Başka bir sure seçebilir veya serbestçe tekrar edebilirsin.","Alle Verse dieser Sure wurden heute bereits gezählt. Wähle eine andere Sure oder wiederhole frei weiter.","احتُسبت جميع آيات هذه السورة اليوم. يمكنك اختيار سورة أخرى أو مواصلة المراجعة بحرية."],
  reviewScopeLabel: ["Filtrer les versets à revoir","Filter verses to review","Tekrar ayetlerini filtrele","Wiederholungsverse filtern","تصفية آيات المراجعة"],
  reviewScopeAll: ["Toutes les sourates","All surahs","Tüm sureler","Alle Suren","جميع السور"],
  reviewScopeCurrent: ["Sourate sélectionnée ({surah})","Selected surah ({surah})","Seçili sure ({surah})","Ausgewählte Sure ({surah})","السورة المحددة ({surah})"],

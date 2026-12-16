@@ -76,3 +76,6 @@ Le panneau d'objectif et de révision préserve le focus lors des actualisations
 
 ## V233 — révisions par sourate
 Le panneau peut filtrer les priorités sur la sourate sélectionnée ou toutes les sourates. Le tirage d'examen surprise est limité à la sourate chargée, après filtrage avant la limite de classement. Le filtre ne modifie ni l'historique ni les statistiques et ne démarre pas le micro. Tests unitaires et navigateur ; R08/R09 restent à confirmer sur matériel.
+
+## V234 — prochain verset de l'objectif quotidien
+Le bouton propose le premier verset non compté aujourd'hui dans la sourate chargée, selon les règles de mémorisation ciblée de V218, et prépare un exercice borné. Aucun démarrage automatique du micro ; les ressources sont contrôlées au clic. Tous les versets déjà comptés : message invitant à choisir une autre sourate ou à réviser librement. Tests Node et navigateur, cinq langues. Ce suivi ne certifie pas la mémorisation ni le tajwid. R07/R09 restent à confirmer sur matériel.

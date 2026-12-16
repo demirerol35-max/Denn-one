@@ -196,6 +196,15 @@ export function dailyVerseProgress(sessions,{target=3,now=Date.now()}={}){
   const done=completedVerseDays(sessions,now).get(dayKey(now))?.size??0;
   return {target,done,remaining:Math.max(0,target-done),percent:Math.min(100,Math.floor(100*done/target)),reached:done>=target};
 }
+// Suggest the first verse not already counted today, within the loaded text.
+// This is a practice suggestion, not a claim that earlier verses are memorized.
+export function nextDailyVerse(sessions,{surah,counts,now=Date.now()}={}){
+  if(!Number.isInteger(surah)||surah<1||surah>114||!Array.isArray(counts)||!counts.length||
+     counts.length>286||counts.some(n=>!Number.isInteger(n)||n<1||n>1000))return null;
+  const done=completedVerseDays(sessions,now).get(dayKey(now))||new Set();
+  for(let ayah=1;ayah<=counts.length;ayah++)if(!done.has(surah+':'+ayah))return {surah,ayah};
+  return null;
+}
 // Seven local calendar days, including today. Calendar arithmetic avoids
 // incorrectly crossing dates during a daylight-saving transition.
 export function weeklyVerseProgress(sessions,{target=3,now=Date.now()}={}){

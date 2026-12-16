@@ -598,3 +598,15 @@ test('personal review can filter priorities to the loaded chapter without changi
  await panel.locator('#deen-review-scope').selectOption('all');await expect(panel).toContainText('Sourate 1, verset 2');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.length)).toBe(2);
 });
+
+test('daily next verse prepares a fresh target without starting the microphone',async({page})=>{
+ await openPractice(page);const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const next=panel.getByRole('button',{name:'Préparer le prochain verset'});
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);await next.click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');await expect(page.locator('#practice-jump-verse')).toHaveValue('1');await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ for(const word of [1,2,3,4])await emit(page,position(1,word));await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const after=await page.evaluate(()=>window.tilawaFixture.requested);await next.click();await expect(page.locator('#practice-jump-verse')).toHaveValue('2');await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(after);
+});

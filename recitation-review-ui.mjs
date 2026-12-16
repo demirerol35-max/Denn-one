@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -11,6 +11,12 @@ export function mountRecitationReview(doc=globalThis.document){
  const tr=(key,params={})=>t(key,params,language());
  let feedback=null,scope='all';
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
+ function dailySuggestion(){
+  const surah=loadedSurah(),n=Number(doc.getElementById('practice-jump-verse')?.max);
+  const counts=Number.isInteger(n)&&n>=1&&n<=286?Array.from({length:n},(_,i)=>win.deenTilawaWordCount?.(surah,i+1)||0):[];
+  let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
+  return {surah,counts,row:nextDailyVerse(sessions,{surah,counts})};
+ }
  function say(key,params={}){feedback=[key,params];status.textContent=tr(key,params);}
  function prepare(row,exam=false){
   const get=id=>doc.getElementById(id);
@@ -55,6 +61,19 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('dailyVerseGoalCount',daily),goal);
   if(daily.reached)add('p',tr('dailyVerseGoalReached'),goal);
   add('p',tr('dailyVerseGoalHelp'),goal);
+  const suggestion=add('div','',goal);suggestion.id='deen-daily-verse-suggestion';
+  const next=add('button',tr('dailyNextVerse'),suggestion);next.type='button';next.className='outline';next.dataset.reviewFocus='daily-next';
+  add('p',tr('dailyNextHelp'),suggestion);
+  // Resolve at the explicit click rather than using potentially stale history
+  // or verse counts while an asynchronous chapter load is in progress.
+  next.addEventListener('click',()=>{
+   const candidate=dailySuggestion();
+   if(!candidate.counts.length||candidate.counts.some(n=>!Number.isInteger(n)||n<1||n>1000)){
+    say('reviewPlanSelect',{surah:candidate.surah});return;
+   }
+   if(!candidate.row){say('dailyNextComplete');return;}
+   prepare(candidate.row);
+  });
   const week=weeklyVerseProgress(sessions,{target});
   const calendar=add('div','');calendar.id='deen-weekly-verse-progress';
   calendar.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
