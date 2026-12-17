@@ -529,3 +529,28 @@ test('coach defers a priority after later clean targeted memorization',async()=>
  const cfg={surah:112,counts:[4,2,4,5]};
  assert.equal(recitationCoach([r,clean.finish('stopped',400)],cfg),null);
 });
+
+test('spaced review advances only on due calendar days and caps at 30 days',async()=>{
+ const {spacedVerseReview}=await import('../recitation-core.mjs');
+ const date=d=>new Date(2026,0,d,12).getTime();
+ const clean=(d,id)=>{const a=new RecitationAttempt({surah:112,counts:[4,2,4,5],from:1,to:1,mode:'memorization',now:date(d)-1000,id});for(const w of [1,2,3,4])a.position(event(w));return a.finish('stopped',date(d));};
+ const cfg={surah:112,counts:[4,2,4,5]};
+ const rows=[clean(1,'a'),clean(1,'b'),clean(2,'c'),clean(3,'early')];
+ assert.deepEqual(spacedVerseReview(rows,{...cfg,now:date(3)}),[{surah:112,ayah:1,level:2,dueDay:'2026-01-05',due:false}]);
+ assert.equal(spacedVerseReview(rows,{...cfg,now:date(5)})[0].due,true);
+ const advanced=[...rows,clean(5,'d'),clean(12,'e'),clean(26,'f'),clean(56,'g')];
+ assert.deepEqual(spacedVerseReview(advanced,{...cfg,now:date(56)})[0],{surah:112,ayah:1,level:5,dueDay:'2026-03-27',due:false});
+});
+test('confirmed difficulties reset spaced review; uncertain and partial attempts do not',async()=>{
+ const {spacedVerseReview}=await import('../recitation-core.mjs');
+ const date=d=>new Date(2026,0,d,12).getTime();
+ const create=(d,id)=>new RecitationAttempt({surah:112,counts:[4,2,4,5],from:1,to:1,mode:'memorization',now:date(d)-1000,id});
+ const a=create(1,'clean');for(const w of [1,2,3,4])a.position(event(w));const clean=a.finish('stopped',date(1));
+ const b=create(2,'uncertain');b.position(event(1));b.checker(error());b.checker(error('uncertain',2));const neutral=b.finish('stopped',date(2));
+ const c=create(3,'difficulty');c.position(event(1));c.checker(error());const failed=c.finish('stopped',date(3));
+ const cfg={surah:112,counts:[4,2,4,5],now:date(3)};
+ assert.equal(spacedVerseReview([clean,neutral],cfg)[0].level,1);
+ assert.deepEqual(spacedVerseReview([failed,clean,neutral,clean],cfg),[{surah:112,ayah:1,level:0,dueDay:'2026-01-03',due:true}]);
+ assert.equal(spacedVerseReview([clean,failed],{...cfg,now:date(2)})[0].level,1);
+ assert.deepEqual(spacedVerseReview([{...failed,reason:'interrupted'}],cfg),[]);
+});

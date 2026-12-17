@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -67,6 +67,34 @@ export function mountRecitationReview(doc=globalThis.document){
     if(!current||current.surah!==advice.surah||current.ayah!==advice.ayah||current.errorClass!==advice.errorClass){
      render();say('coachChanged');return;
     }
+    prepare(current);
+   });
+  }
+  const spaced=add('div','');spaced.id='deen-spaced-review';
+  spaced.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('spacedTitle'),spaced);
+  add('p',tr('spacedHelp'),spaced);
+  const schedule=()=>{
+   const {surah,counts}=dailySuggestion();
+   let history=[];try{history=readHistory(win.localStorage);}catch{}
+   return spacedVerseReview(history,{surah,counts});
+  };
+  const scheduled=schedule(),due=scheduled.filter(row=>row.due);
+  add('p',tr('spacedCount',{due:due.length,total:scheduled.length}),spaced);
+  if(!scheduled.length)add('p',tr('spacedEmpty'),spaced);
+  else if(!due.length){
+   const next=scheduled[0];
+   const [y,m,d]=next.dueDay.split('-').map(Number);
+   const date=new Intl.DateTimeFormat(language(),{dateStyle:'medium'}).format(new Date(y,m-1,d,12));
+   add('p',tr('spacedNext',{ayah:next.ayah,date}),spaced);
+  }
+  for(const row of due.slice(0,5)){
+   const button=add('button',tr('spacedPrepare',row),spaced);
+   button.type='button';button.className='outline';button.dataset.reviewFocus='spaced-'+row.surah+'-'+row.ayah;
+   button.addEventListener('click',()=>{
+    if(exerciseBusy()){say('reviewPlanBusy');return;}
+    const current=schedule().find(item=>item.due&&item.surah===row.surah&&item.ayah===row.ayah);
+    if(!current){render();say('coachChanged');return;}
     prepare(current);
    });
   }

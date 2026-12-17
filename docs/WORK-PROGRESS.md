@@ -1889,3 +1889,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V250 f340fdd : huit workflows push vérifiés verts, récitation 50046041638 et Android 50046041608 inclus.
 - Ajoute un coach au plan de révision : sur la sourate chargée, priorité non résolue issue des séances évaluées non interrompues, avec classe de signalement confirmée la plus fréquente (une occurrence par séance et par classe). Vérifie les coordonnées et le total des mots. Conseils distincts pour substitution, omission, ajout, saut. Prépare un verset à la demande sans micro automatique, revalide le conseil avant action. Une séance ciblée ultérieure sans écart peut retirer la priorité. Cinq langues; deux tests Node et un parcours Chromium; cache V251.
 - Coach déterministe hors ligne, pas de modèle génératif ni d'évaluation du Tajwid. Aucun changement de modèle acoustique, texte coranique ou logo; pas de fusion. CI V251 à confirmer.
+
+
+### V252 — répétition espacée locale
+- V251 289c784 : huit workflows push vérifiés verts, récitation 50050437138 et Android 50050437885 inclus.
+- Calendrier reconstruit à partir des 200 séances locales conservées, par verset ciblé de la sourate chargée. Réussites sans indice ni signalement : 1, 3, 7, 14, 30 jours; répétition anticipée ne reporte pas l'échéance. Faute confirmée ou indice remet à réviser aujourd'hui; séance partielle sans difficulté confirmée, incertitude et autocorrection neutres. Dates calendaires locales, séances futures/interrompues exclues, dédoublonnage par identifiant. Liste de cinq versets dus et prochaine échéance, préparation explicite sans micro. Cinq langues; deux tests Node et un parcours Chromium; cache V252.
+- Heuristique pédagogique, non certification; historique limité à 200 séances, pas encore de calendrier persistant séparé ni notifications. Aucun changement de modèle acoustique, texte coranique, logo ou design global. Pas de fusion. CI V252 à confirmer.

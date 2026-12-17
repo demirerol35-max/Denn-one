@@ -705,3 +705,26 @@ test('personal coach recommends a targeted exercise without starting the microph
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+test('spaced review schedules a clean targeted verse and prepares a difficult one without opening the mic',async({page})=>{
+ await openPractice(page);
+ await page.locator('#tilawa-mode').selectOption('memorization');
+ await page.locator('#practice-jump-verse').fill('1');await page.locator('#tilawa-last-verse').fill('1');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ for(const word of [1,2,3,4])await emit(page,position(1,word));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const spaced=panel.locator('#deen-spaced-review');
+ await expect(spaced).toContainText('0 à réviser maintenant');
+ await expect(spaced).toContainText('Prochaine révision : verset 1');
+ await page.locator('#practice-jump-verse').fill('2');await page.locator('#tilawa-last-verse').fill('2');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));await emit(page,{...issue('spaced-omit','omitted_word'),location:ref(2,2)});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(spaced).toContainText('1 à réviser maintenant');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await spaced.getByRole('button',{name:'Réviser le verset 2'}).click();
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});

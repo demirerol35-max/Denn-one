@@ -503,3 +503,34 @@ export function recitationCoach(sessions,{surah,counts}={}){
  if(!errorClass)return null;
  return {surah,ayah:row.ayah,errorClass,sessions:frequency.get(errorClass)};
 }
+
+// Rebuild a conservative review schedule from the retained local history.
+// Calendar days, not 24-hour durations, preserve local dates across DST.
+// A clean early repetition does not move the due date or advance the level.
+export function spacedVerseReview(sessions,{surah,counts,now=Date.now()}={}){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
+    !Array.isArray(counts)||!counts.length||counts.length>286||
+    counts.some(n=>!Number.isInteger(n)||n<1||n>1000)||
+    !Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return [];
+ const intervals=[1,3,7,14,30],states=new Map(),today=dayKey(now);
+ const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.mode==='memorization'&&
+    r.from===r.to&&r.to<=counts.length&&r.total===counts[r.from-1]&&
+    r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime())&&
+    r.score!==null&&['stopped','completed'].includes(r.reason)&&
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)))
+    .sort((a,b)=>a.endedAt-b.endedAt||a.startedAt-b.startedAt||a.id.localeCompare(b.id));
+ for(const r of valid){
+  const ayah=r.from,day=dayKey(r.endedAt),previous=states.get(ayah);
+  const difficult=r.hints>0||r.errors.some(e=>e.state==='confirmed');
+  const clean=r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
+  if(difficult){states.set(ayah,{level:0,dueDay:day});continue;}
+  // Partial attempts, uncertain flags and self-corrections are neutral:
+  // they neither advance nor erase the existing review schedule.
+  if(!clean||previous&&day<previous.dueDay)continue;
+  const level=Math.min(intervals.length,(previous?.level??0)+1);
+  const next=new Date(r.endedAt);next.setHours(12,0,0,0);next.setDate(next.getDate()+intervals[level-1]);
+  states.set(ayah,{level,dueDay:dayKey(next.getTime())});
+ }
+ return [...states].map(([ayah,row])=>({surah,ayah,...row,due:row.dueDay<=today}))
+    .sort((a,b)=>a.dueDay.localeCompare(b.dueDay)||a.ayah-b.ayah);
+}
