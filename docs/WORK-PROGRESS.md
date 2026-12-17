@@ -1947,3 +1947,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V259 3cafc2c : huit workflows push verts vérifiés avant reprise, récitation 50103921197 et Android 50103921192 inclus.
 - Point de contrôle compact par sourate : référence des nombres de mots, transitions encore prioritaires, fréquence, dernière difficulté et watermark chronologique. Les priorités survivent à l'éviction des 200 séances; une réussite conserve un watermark même sans priorité, évitant de rejouer des erreurs anciennes. Écriture locale dans l'historique existant et sauvegarde privée validée. Migration des séances compatibles encore conservées via références Hafiz. Les compteurs et moyennes demeurent limités à l'historique récent.
 - Les examens adaptatifs et exercices ciblés utilisent les priorités durables. Pas d'audio sauvegardé, de mesure des hésitations ni de diagnostic acoustique. Cinq langues; deux tests Node, cache V260. CI à confirmer, pas de fusion.
+
+
+### V261 — programme quotidien personnalisé
+- V260 81c7907 : huit workflows push verts vérifiés avant reprise, récitation 50108517954 et Android 50108518003 inclus.
+- Programme de la sourate chargée, maximum quatre exercices : jusqu'à deux révisions dues, un enchaînement difficile, une correction ciblée selon disponibilité, puis nouveaux versets dans la limite de l'objectif restant et un court examen autonome si des acquis sont disponibles. Déduplication des départs, priorité aux références chargées, pas de deuxième examen autonome propre proposé le même jour. Les tâches sont recalculées depuis les séances et points de contrôle, pas un calendrier figé ou une certification.
+- Préparation explicite avec contrôles existants, sans activation automatique du microphone; cinq langues, deux tests Node et un scénario Chromium, cache V261. CI à confirmer. Pas de fusion. Pas encore de programme inter-sourates ni de notification quotidienne.

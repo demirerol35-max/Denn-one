@@ -919,3 +919,66 @@ export function readContinuationProgress(storage,options={}){
  try{checkpoint=normalizeTransitionCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.transitions).find(r=>r.surah===options.surah);}catch{}
  return continuationProgress(readHistory(storage),options,checkpoint);
 }
+
+
+// A bounded, live daily suggestion for the loaded reference. No new history
+// key and no artificial completion: existing exercise evidence drives it.
+export function dailyTrainingPlan(sessions,{surah,counts,learned=[],scheduled=[],transitions=[],target=3,now=Date.now()}={}){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||!validHafizCounts(counts)||
+    !Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
+    !Array.isArray(learned)||!Array.isArray(scheduled)||!Array.isArray(transitions))return null;
+ const n=counts.length,validAyah=a=>Number.isInteger(a)&&a>=1&&a<=n;
+ const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.to<=n&&r.endedAt<=now&&
+    r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
+ const today=dayKey(now),known=new Set(learned.filter(validAyah));
+ const goal=dailyVerseProgress(sessions,{target,now});
+ const done=completedVerseDays(valid,now).get(today)||new Set();
+ const tasks=[],used=new Set();
+ const add=(kind,ayah,exam=false,cueAyah=null,endAyah=ayah)=>{
+  if(tasks.length>=4||!validAyah(ayah)||used.has(ayah))return;
+  used.add(ayah);
+  tasks.push({kind,surah,ayah,endAyah,mode:exam?'exam':'memorization',...(cueAyah===null?{}:{cueAyah})});
+ };
+ const due=scheduled.filter(r=>r?.surah===surah&&validAyah(r.ayah)&&validDateKey(r.dueDay)&&r.dueDay<=today)
+   .sort((a,b)=>a.dueDay.localeCompare(b.dueDay)||a.ayah-b.ayah);
+ for(const r of due.slice(0,2))add('review',r.ayah);
+ const transition=transitions.filter(r=>r?.surah===surah&&validAyah(r.ayah)&&r.ayah>1&&r.cueAyah===r.ayah-1&&
+   Number.isInteger(r.recurrence)&&r.recurrence>0&&Number.isFinite(r.lastAt)&&r.lastAt<=now)
+   .sort((a,b)=>b.recurrence-a.recurrence||b.lastAt-a.lastAt||a.ayah-b.ayah).find(r=>!used.has(r.ayah));
+ if(transition)add('transition',transition.ayah,true,transition.cueAyah);
+ const priority=reviewPlan(valid.filter(r=>r.mode!=='reading'),{surah,limit:30}).find(r=>!used.has(r.ayah)&&!done.has(surah+':'+r.ayah));
+ if(priority)add('repair',priority.ayah);
+ const remaining=Math.max(0,goal.remaining-tasks.filter(r=>r.mode==='memorization').length);
+ let added=0;
+ for(let a=1;a<=n&&added<remaining&&tasks.length<4;a++){
+  if(known.has(a)||used.has(a)||done.has(surah+':'+a))continue;
+  add('learn',a);added++;
+ }
+ // A short autonomous exam only when there is prior memorization evidence.
+ // Do not suggest a second clean exam on the same local day.
+ const tested=valid.some(r=>r.mode==='exam'&&r.cueAyah==null&&r.score!==null&&
+   ['stopped','completed'].includes(r.reason)&&cleanContinuation(r)&&dayKey(r.endedAt)===today);
+ if(!tested&&tasks.length<4){
+  const first=[...known].sort((a,b)=>a-b).find(a=>!used.has(a));
+  if(first!=null){
+   let end=first;while(end<n&&end<first+2&&known.has(end+1)&&!used.has(end+1))end++;
+   add('exam',first,true,null,end);
+  }
+ }
+ return {surah,day:today,target:goal.target,done:goal.done,remaining:goal.remaining,tasks};
+}
+export function readDailyTrainingPlan(storage,{surah,counts,now=Date.now(),target}={}){
+ const sessions=readHistory(storage),options={surah,counts,now};
+ let hafiz,spaced,transitions;
+ try{
+  const data=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
+  hafiz=normalizeHafizCheckpoints(data?.hafiz).find(r=>r.surah===surah);
+  spaced=normalizeSpacedCheckpoints(data?.spaced).find(r=>r.surah===surah);
+  transitions=normalizeTransitionCheckpoints(data?.transitions).find(r=>r.surah===surah);
+ }catch{}
+ const state=advanceHafiz(sessions,options,hafiz);
+ return dailyTrainingPlan(sessions,{...options,target:target??readDailyVerseGoal(storage),learned:state?.learned??[],
+  scheduled:spacedRows(advanceSpaced(sessions,options,spaced),now),
+  transitions:continuationProgress(sessions,options,transitions).priorities});
+}

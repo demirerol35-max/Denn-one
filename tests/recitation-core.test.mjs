@@ -816,3 +816,33 @@ test('transition backup validates compact entries and retains empty watermarks',
  assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([row,row])));
  assert.deepEqual(JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,wrap([{...row,entries:[]}]))).transitions[0].entries,[]);
 });
+
+
+test('daily training prioritizes due reviews and transitions, bounds tasks and respects the daily goal',async()=>{
+ const {dailyTrainingPlan}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],now=new Date(2026,0,5,12).getTime(),cfg={surah:112,counts,now,target:3};
+ const scheduled=[{surah:112,ayah:2,dueDay:'2026-01-05'},{surah:112,ayah:1,dueDay:'2026-01-04'},{surah:112,ayah:4,dueDay:'2026-01-06'}];
+ const transitions=[{surah:112,ayah:3,cueAyah:2,recurrence:2,lastAt:now-100}];
+ const plan=dailyTrainingPlan([],{...cfg,scheduled,transitions});
+ assert.deepEqual(plan.tasks.map(r=>[r.kind,r.ayah]),[['review',1],['review',2],['transition',3],['learn',4]]);
+ assert.equal(plan.tasks[2].cueAyah,2);
+ assert.equal(plan.tasks[2].mode,'exam');
+ assert.deepEqual(dailyTrainingPlan([],{...cfg,target:1}).tasks.map(r=>r.ayah),[1]);
+ assert.deepEqual(dailyTrainingPlan([],{...cfg,learned:[1,2,3,4]}).tasks,[{kind:'exam',surah:112,ayah:1,endAyah:3,mode:'exam'}]);
+ assert.equal(dailyTrainingPlan([],{...cfg,counts:[0]}),null);
+});
+test('daily training updates from a clean local session and does not suggest already learned verses as new',async()=>{
+ const {readDailyTrainingPlan}=await import('../recitation-core.mjs');
+ const s=storage(),counts=[4,2,4,5],now=new Date(2026,0,5,12).getTime(),cfg={surah:112,counts,now,target:1};
+ assert.deepEqual(readDailyTrainingPlan(s,cfg).tasks.map(r=>r.kind),['learn']);
+ const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:now-1000,id:'daily-training'});
+ for(const w of [1,2,3,4])a.position(event(w));
+ assert.equal(saveResult(s,a.finish('stopped',now)),true);
+ const plan=readDailyTrainingPlan(s,cfg);
+ assert.equal(plan.remaining,0);
+ assert.deepEqual(plan.tasks.map(r=>[r.kind,r.ayah]),[['exam',1]]);
+ const b=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'exam',now:now+100,id:'daily-training-exam'});
+ for(const w of [1,2,3,4])b.position(event(w));
+ assert.equal(saveResult(s,b.finish('stopped',now+200)),true);
+ assert.deepEqual(readDailyTrainingPlan(s,{...cfg,now:now+200}).tasks,[]);
+});

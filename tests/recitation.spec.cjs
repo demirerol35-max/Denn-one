@@ -829,3 +829,23 @@ test('continuation report offers a targeted retry and clears it after a clean pr
  await expect(report).toContainText('Aucun enchaînement prioritaire');
  await expect(report).toContainText('2 continuation(s) · 2 évaluée(s) · 1 complète(s)');
 });
+
+
+test('daily training prepares a suggested verse without microphone and refreshes after success',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const training=panel.locator('#deen-daily-training');
+ await expect(training).toContainText('Mémorisation · verset 1');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await training.getByRole('button',{name:'Préparer le verset 1',exact:true}).click();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ for(const word of [1,2,3,4])await emit(page,position(1,word));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(training).not.toContainText('Mémorisation · verset 1');
+ await expect(training).toContainText('Mémorisation · verset 2');
+ await expect(training).toContainText('1 / 3');
+});

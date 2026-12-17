@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -50,6 +50,32 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('reviewPlanHelp'));
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   const rows=reviewPlan(sessions,scope==='current'?{surah:loadedSurah()}:{}),exams=examProgress(sessions);
+
+  const training=add('div','');training.id='deen-daily-training';
+  training.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:8px 0';
+  add('h3',tr('trainingTitle'),training);
+  add('p',tr('trainingHelp'),training);
+  const getTraining=()=>{
+   const {surah,counts}=dailySuggestion();
+   try{return readDailyTrainingPlan(win.localStorage,{surah,counts});}catch{return null;}
+  };
+  const trainingPlan=getTraining();
+  if(trainingPlan){
+   add('p',tr('dailyVerseGoalCount',trainingPlan),training);
+   if(!trainingPlan.tasks.length)add('p',tr('trainingEmpty'),training);
+   for(const task of trainingPlan.tasks){
+    const item=add('div','',training);item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+    add('p',tr('training_'+task.kind,task),item);
+    const button=add('button',tr('trainingPrepare',task),item);
+    button.type='button';button.className='outline';button.dataset.reviewFocus='training-'+task.kind+'-'+task.ayah;
+    button.addEventListener('click',()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const current=getTraining()?.tasks.find(r=>r.kind===task.kind&&r.surah===task.surah&&r.ayah===task.ayah&&r.endAyah===task.endAyah&&r.cueAyah===task.cueAyah);
+     if(!current){render();say('coachChanged');return;}
+     prepare(current,current.mode==='exam');
+    });
+   }
+  }else add('p',tr('trainingUnavailable'),training);
   const coach=add('div','');coach.id='deen-recitation-coach';
   coach.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('coachTitle'),coach);
