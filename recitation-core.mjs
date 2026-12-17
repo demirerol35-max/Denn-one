@@ -63,10 +63,10 @@ export class RecitationAttempt {
     const timeMs = Number.isFinite(event.timeMs) && event.timeMs >= 0 ? event.timeMs : previous?.timeMs || 0;
     if (previous && timeMs < previous.timeMs) return false;
     if (!previous && event.state !== 'confirmed') return false;
-    // An explicitly timestamped duplicate confirmation must not resurrect
-    // an error already corrected at that same instant. Later confirmations
-    // can reopen it. Untimestamped SDK events retain arrival order.
-    if (previous?.state === 'resolved' && event.state === 'confirmed' &&
+    // A duplicate confirmation or uncertainty at the same timestamp must
+    // not undo an already recorded correction. Later events can reopen it.
+    // Untimestamped SDK events retain arrival order.
+    if (previous?.state === 'resolved' && event.state !== 'resolved' &&
         Number.isFinite(event.timeMs) && event.timeMs >= 0 && timeMs === previous.timeMs) return false;
     this.errors.set(event.id, { id: event.id, errorClass: event.errorClass, state: event.state, location, timeMs,
       selfCorrected: event.state === 'resolved' });
