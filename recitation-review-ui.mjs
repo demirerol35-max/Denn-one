@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,continuationProgress} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -306,6 +306,32 @@ export function mountRecitationReview(doc=globalThis.document){
    if(!row){say('reviewPlanSelect',{surah});return;}
    prepare({...row,adaptive:true},true);
   });
+
+  const transitions=add('div','',summary);transitions.id='deen-continuation-progress';
+  transitions.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('transitionTitle'),transitions);
+  add('p',tr('transitionHelp'),transitions);
+  const transitionData=()=>{
+   const {surah,counts}=dailySuggestion();
+   let history=[];try{history=readHistory(win.localStorage);}catch{}
+   return continuationProgress(history,{surah,counts});
+  };
+  const report=transitionData();
+  add('p',tr('transitionCounts',report),transitions);
+  if(report.average!==null)add('p',tr('examProgressScores',report),transitions);
+  if(!report.priorities.length)add('p',tr('transitionEmpty'),transitions);
+  for(const row of report.priorities.slice(0,5)){
+   const item=add('div','',transitions);item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+   add('p',tr('transitionRow',row),item);
+   const button=add('button',tr('transitionRetry',row),item);
+   button.type='button';button.className='outline';button.dataset.reviewFocus='transition-'+row.surah+'-'+row.ayah;
+   button.addEventListener('click',()=>{
+    if(exerciseBusy()){say('reviewPlanBusy');return;}
+    const current=transitionData().priorities.find(r=>r.surah===row.surah&&r.ayah===row.ayah);
+    if(!current){render();say('coachChanged');return;}
+    prepare({...current,endAyah:current.ayah,adaptive:true},true);
+   });
+  }
   const filterLabel=add('label',tr('reviewScopeLabel'));
   const filter=doc.createElement('select');filter.id='deen-review-scope';filter.dataset.reviewFocus='scope';filterLabel.htmlFor=filter.id;body.append(filter);
   for(const [value,key] of [['all','reviewScopeAll'],['current','reviewScopeCurrent']]){const option=doc.createElement('option');option.value=value;option.textContent=tr(key,{surah:loadedSurah()});filter.append(option);}

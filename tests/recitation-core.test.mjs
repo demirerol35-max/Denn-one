@@ -750,3 +750,28 @@ test('adaptive continuation prioritizes saved difficult targets and excludes inc
  assert.equal(saveResult(s,a.finish('stopped',200)),true);
  assert.deepEqual(readAdaptiveExam(s,{surah:112,counts,continuation:true,now:1000,random:()=>0}),{surah:112,ayah:3,endAyah:3,personalized:true,cueAyah:2});
 });
+
+
+test('continuation report isolates opening errors and clears a priority only after a clean prompted retry',async()=>{
+ const {continuationProgress}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts,now:10000};
+ const attempt=(id,now,from=2,to=3,cueAyah=from-1)=>new RecitationAttempt({surah:112,counts,from,to,cueAyah,mode:'exam',now,id});
+ const pos=(a,ayah,word)=>a.position({type:'position',state:'locked',expected:ref(word,ayah),observed:[{word:ref(word,ayah)}]});
+ const issueAt=(a,ayah,word,kind='wrong_word',state='confirmed')=>a.checker({...error(state),errorClass:kind,location:ref(word,ayah)});
+ const a=attempt('first',100);pos(a,2,1);issueAt(a,2,2);
+ const bad=a.finish('stopped',200);
+ const b=attempt('second',300);pos(b,2,1);issueAt(b,2,1);const again=b.finish('stopped',400);
+ const c=attempt('later-word',500);pos(c,2,1);issueAt(c,3,1);const later=c.finish('stopped',600);
+ const d=attempt('added',700);pos(d,2,1);issueAt(d,2,1,'added_word');const added=d.finish('stopped',800);
+ const e=attempt('uncertain',900);pos(e,2,1);issueAt(e,2,1,'wrong_word','uncertain');const uncertain=e.finish('stopped',1000);
+ const rows=[bad,again,later,added,uncertain,{...bad,id:'interrupted',reason:'interrupted'},{...bad,id:'teacher',mode:'teacher'},bad];
+ const report=continuationProgress(rows,cfg);
+ assert.equal(report.attempts,6);assert.equal(report.assessed,5);
+ assert.deepEqual(report.priorities,[{surah:112,ayah:2,cueAyah:1,recurrence:2,lastAt:400}]);
+ const full=attempt('clean',1100,2,2);pos(full,2,1);pos(full,2,2);
+ const clean=full.finish('stopped',1200);
+ assert.equal(continuationProgress([...rows,{...clean,cueAyah:null}],cfg).priorities.length,1);
+ assert.equal(continuationProgress([...rows,clean],cfg).priorities.length,0);
+ assert.equal(continuationProgress([...rows,clean],cfg).clean,1);
+ assert.deepEqual(continuationProgress(rows,{...cfg,counts:[4,3,4,5]}).priorities,[]);
+});

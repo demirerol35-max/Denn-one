@@ -1935,3 +1935,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V257 b55fb96 : sept workflows push verts à la vérification initiale; compilation Android et API 35 réussies, API 36 encore en cours à ce moment.
 - Nouvelle action de continuation : tirage adaptatif parmi les versets 2 à N, amorce sur le verset précédent, cible de 1 à 3 versets. Réutilise le moteur d'examen existant, exclut l'amorce du comptage et de la note, masque la cible au démarrage manuel. Aucune modification du modèle acoustique. La réussite avec amorce ne valide pas un examen Hafiz sans indice.
 - Cinq langues; deux tests Node et un scénario Chromium, cache V258. CI à confirmer. Pas de fusion. Suite : résultats détaillés des examens de continuation et suivi des transitions difficiles.
+
+
+### V259 — bilan des continuations et enchaînements
+- V257 b55fb96 et V258 6388128 : huit workflows push verts chacun, Android inclus (50095668921 et 50099553862).
+- Bilan de la sourate chargée : tentatives de continuation, évaluations, réussites sans écart, moyenne et dernier résultat. Priorités de transition uniquement sur les deux premiers mots du verset cible avec écart confirmé (hors ajout de mot), une occurrence par tentative. Un examen propre avec même amorce retire la priorité. Aucune inférence depuis silence, interruption, hésitation, erreurs plus loin ou signaux incertains; indicateurs pédagogiques, pas de mesure acoustique ni de tajwid.
+- Préparation d'un nouvel examen ciblé avec amorce, sans microphone automatique; priorités pondérées dans les examens adaptatifs de continuation. Fondé sur les 200 séances conservées (pas encore de points de contrôle de transitions durables). Cinq langues; un test Node et un scénario Chromium. Cache V259, CI à confirmer. Pas de fusion.

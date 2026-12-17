@@ -806,3 +806,26 @@ test('adaptive continuation displays an unscored cue and masks the following tar
  const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
  expect(last).toMatchObject({mode:'exam',cueAyah:1,from:2,to:2,recognized:2,total:2,score:100});
 });
+
+
+test('continuation report offers a targeted retry and clears it after a clean prompted exam',async({page})=>{
+ await openPractice(page);
+ await page.locator('#tilawa-mode').selectOption('exam');
+ await page.locator('#deen-exam-prompt').selectOption('continue');
+ await page.locator('#practice-jump-verse').fill('1');await page.locator('#tilawa-last-verse').fill('2');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));
+ await emit(page,{...issue('transition-error','omitted_word'),location:ref(2,2)});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const report=panel.locator('#deen-continuation-progress');
+ await expect(report).toContainText('Versets 1 → 2');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await report.getByRole('button',{name:'Retravailler l’enchaînement 1 → 2'}).click();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(report).toContainText('Aucun enchaînement prioritaire');
+ await expect(report).toContainText('2 continuation(s) · 2 évaluée(s) · 1 complète(s)');
+});

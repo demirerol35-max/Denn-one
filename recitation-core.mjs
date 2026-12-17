@@ -795,6 +795,7 @@ export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[
   else add(row.ayah,1);
  }
  for(const row of reviewPlan(valid,{surah,limit:30}))add(row.ayah,4+Math.min(6,row.recurrence));
+ if(continuation)for(const row of continuationProgress(valid,{surah,counts,now}).priorities)add(row.ayah,Math.min(10,4+row.recurrence));
  const personalized=weights.size>0;
  if(!personalized)for(let a=min;a<=n;a++)add(a,1);
  const candidates=[...weights].sort((a,b)=>a[0]-b[0]);
@@ -823,4 +824,34 @@ export function readAdaptiveExam(storage,options={}){
  const state=advanceHafiz(sessions,options,checkpoint);
  const scheduled=spacedRows(advanceSpaced(sessions,options,spaced),options.now);
  return chooseAdaptiveExam(sessions,{...options,learned:state?.learned??[],scheduled});
+}
+
+
+// A transition is a hypothesis from a prompted continuation exam, not a
+// measured pause, a pronunciation diagnosis or an inferred acoustic event.
+// Only confirmed omissions/skips/wrong words at the first two target words
+// count; silence, added words, hints alone and uncertain events do not.
+export function continuationProgress(sessions,{surah,counts,now=Date.now()}={}){
+ const empty={attempts:0,assessed:0,clean:0,average:null,latest:null,priorities:[]};
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
+    !validHafizCounts(counts)||!Number.isFinite(now))return empty;
+ const attempts=distinctSessions(sessions).filter(r=>r.surah===surah&&r.mode==='exam'&&
+    Number.isInteger(r.cueAyah)&&r.cueAyah>=1&&r.cueAyah===r.from-1&&r.to<=counts.length&&
+    r.endedAt<=now&&r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
+ const assessed=attempts.filter(r=>r.score!==null&&['stopped','completed'].includes(r.reason)).sort(compareHafiz);
+ const priorities=new Map();
+ let clean=0;
+ for(const r of assessed){
+  const success=r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
+  if(success){clean++;priorities.delete(r.from);continue;}
+  if(!r.errors.some(e=>e.state==='confirmed'&&e.errorClass!=='added_word'&&
+      e.location.ayah===r.from&&e.location.word<=2))continue;
+  const previous=priorities.get(r.from);
+  priorities.set(r.from,{surah,ayah:r.from,cueAyah:r.cueAyah,recurrence:(previous?.recurrence??0)+1,lastAt:r.endedAt});
+ }
+ return {attempts:attempts.length,assessed:assessed.length,clean,
+  average:assessed.length?Math.round(assessed.reduce((n,r)=>n+r.score,0)/assessed.length):null,
+  latest:assessed.at(-1)?.score??null,
+  priorities:[...priorities.values()].sort((a,b)=>b.recurrence-a.recurrence||b.lastAt-a.lastAt||a.ayah-b.ayah)};
 }
