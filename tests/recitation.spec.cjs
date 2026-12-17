@@ -969,13 +969,17 @@ test('beta feedback requires explicit preview and excludes identity and raw even
  const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
  const beta=panel.locator('#deen-beta-diagnostic'),preview=beta.locator('#deen-beta-preview');
  await expect(preview).toBeHidden();
+ await expect(beta.getByRole('button',{name:'Copier le rapport',includeHidden:true})).toBeHidden();
+ await expect(beta.getByRole('button',{name:'Effacer l’aperçu',includeHidden:true})).toBeHidden();
  await beta.locator('#deen-beta-issue').selectOption('tracking_loss');
  await beta.locator('#deen-beta-condition').selectOption('quiet');
  await beta.getByRole('button',{name:'Préparer le rapport'}).click();
  await expect(preview).toBeVisible();
+ await expect(beta.getByRole('button',{name:'Copier le rapport'})).toBeVisible();
  const raw=await preview.inputValue(),report=JSON.parse(raw);
  expect(report).toMatchObject({kind:'recitation-beta-feedback',issue:'tracking_loss',condition:'quiet',session:{surah:112,recognized:1,confirmed:1}});
  expect(raw).not.toMatch(/private-flag|startedAt|endedAt|timeMs/);
  await beta.getByRole('button',{name:'Effacer l’aperçu'}).click();
  await expect(preview).toBeHidden();await expect(preview).toHaveValue('');
+ await expect(beta.getByRole('button',{name:'Copier le rapport',includeHidden:true})).toBeHidden();
 });

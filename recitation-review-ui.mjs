@@ -256,7 +256,16 @@ export function mountRecitationReview(doc=globalThis.document){
    beta.append(preview);
    const copy=add('button',tr('betaCopy'),beta);copy.type='button';copy.className='outline';copy.hidden=true;
    const clear=add('button',tr('betaClear'),beta);clear.type='button';clear.className='outline';clear.hidden=true;
-   const reset=()=>{preview.value='';preview.hidden=true;copy.hidden=true;clear.hidden=true;};
+   // The app theme sets display on form controls; hidden alone can be overridden.
+   const showPreview=visible=>{
+    for(const element of [preview,copy,clear]){
+     element.hidden=!visible;
+     if(visible)element.style.removeProperty('display');
+     else element.style.setProperty('display','none','important');
+    }
+   };
+   const reset=()=>{preview.value='';showPreview(false);};
+   reset();
    issue.addEventListener('change',reset);condition.addEventListener('change',reset);clear.addEventListener('click',reset);
    generate.addEventListener('click',()=>{
     if(exerciseBusy()){say('reviewPlanBusy');return;}
@@ -264,7 +273,7 @@ export function mountRecitationReview(doc=globalThis.document){
     if(!latest||latest.id!==recent.id||latest.endedAt!==recent.endedAt){render();say('coachChanged');return;}
     const report=createBetaDiagnostic(latest,{issue:issue.value,condition:condition.value});
     if(!report){say('betaUnavailable');return;}
-    preview.value=JSON.stringify(report,null,2);preview.hidden=false;copy.hidden=false;clear.hidden=false;
+    preview.value=JSON.stringify(report,null,2);showPreview(true);
    });
    copy.addEventListener('click',async()=>{
     if(!preview.value||exerciseBusy())return;
