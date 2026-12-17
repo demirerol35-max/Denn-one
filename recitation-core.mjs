@@ -445,7 +445,7 @@ export function sanitizeRecitationBackup(key,raw){
 
 // Text-only practice suggestions from the already loaded chapter. Never
 // change the Quran display, infer a speech error or evaluate tajwid.
-export function similarVerseOpenings(verses,{limit=12}={}){
+export function similarVerseOpenings(verses,{limit=12,priorities=[]}={}){
  if(!Array.isArray(verses)||verses.length>286||
     !Number.isInteger(limit)||limit<1||limit>30)return [];
  const normalize=word=>word.normalize('NFKC').replace(/[\p{M}\u0640\u06D6-\u06ED]/gu,'').trim();
@@ -468,5 +468,14 @@ export function similarVerseOpenings(verses,{limit=12}={}){
   }
   group.push({ayah:i+1,words});groups.set(key,group);
  }
- return rows.sort((a,b)=>b.common-a.common||a.first-b.first||a.second-b.second).slice(0,limit);
+ // Use unresolved review priorities from the existing local planner. Rank
+ // before applying the display limit so difficult pairs are not hidden.
+ const priority=new Map();
+ if(Array.isArray(priorities))for(const row of priorities){
+  if(Number.isInteger(row?.ayah)&&row.ayah>=1&&row.ayah<=verses.length&&
+     Number.isInteger(row.recurrence)&&row.recurrence>0&&row.recurrence<=200)
+   priority.set(row.ayah,Math.max(priority.get(row.ayah)||0,row.recurrence));
+ }
+ const recurrence=pair=>Math.max(priority.get(pair.first)||0,priority.get(pair.second)||0);
+ return rows.sort((a,b)=>recurrence(b)-recurrence(a)||b.common-a.common||a.first-b.first||a.second-b.second).slice(0,limit);
 }

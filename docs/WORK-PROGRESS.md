@@ -1877,3 +1877,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V249 — entraînement aux versets similaires
 - V248.1 9f1d301 : trois workflows déclenchés et réussis (régression, récitation et accueil); les cinq autres non déclenchés par le changement de tests seul.
 - Ajoute au panneau de révision une recherche locale explicite des versets de la sourate chargée partageant au moins deux mots initiaux sans signes vocaliques et ayant des continuations distinctes. Maximum 12 paires, références seulement, préparation ciblée de chaque verset sans microphone automatique. Cinq langues; aucun changement au texte coranique, au moteur acoustique ou à l'ouverture. Ne prétend pas détecter les confusions vocales ni couvrir les ressemblances inter-sourates. Deux tests Node et un parcours Chromium, cache V249. CI à confirmer, aucune fusion.
+
+
+### V250 — révision adaptative des versets similaires
+- V249 a51e929 : huit workflows push vérifiés verts, récitation 50041660733 et Android 50041660591 inclus.
+- Les paires contenant un verset encore prioritaire selon le plan de révision local remontent avant la limite de 12 paires, par récurrence; les paires ne sont jamais inventées à partir de l'historique. Libellé de priorité et bouton d'examen aléatoire sur chaque paire (un des deux versets, pas de démarrage micro). Cinq langues; un test Node supplémentaire et extension du parcours Chromium. Cache V250.
+- Ne prouve pas une confusion acoustique, ni une amélioration du modèle. Pas de modification du logo, du texte coranique ou du moteur, ni fusion. CI V250 à confirmer.

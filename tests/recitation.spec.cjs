@@ -678,4 +678,13 @@ test('similar openings prepare a targeted exercise from the loaded chapter witho
  await expect(page.locator('#practice-jump-verse')).toHaveValue('4');
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('4');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ // A random examination must select one verse of the displayed pair and
+ // leave microphone activation to the user.
+ await similar.getByRole('button',{name:'Examen aléatoire sur cette paire'}).first().click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ const first=await page.locator('#practice-jump-verse').inputValue();
+ expect(['3','4']).toContain(first);
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue(first);
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('start');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });

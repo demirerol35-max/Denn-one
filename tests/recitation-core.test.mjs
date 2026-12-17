@@ -498,3 +498,11 @@ test('similar openings ignore identical verses, contained prefixes and malformed
  assert.deepEqual(similarVerseOpenings(Array(287).fill(a)),[]);
  assert.deepEqual(similarVerseOpenings([a],{limit:0}),[]);
 });
+
+test('similar verse priorities rank before the display limit and never fabricate pairs',async()=>{
+ const {similarVerseOpenings}=await import('../recitation-core.mjs');
+ const verses=[['من','شر','حاسد'],['من','شر','غاسق'],['من','شر','النفاثات'],['قل','هو','الله']];
+ assert.deepEqual(similarVerseOpenings(verses,{limit:1}),[{first:1,second:2,common:2}]);
+ assert.deepEqual(similarVerseOpenings(verses,{limit:1,priorities:[{ayah:3,recurrence:2}]}),[{first:1,second:3,common:2}]);
+ assert.deepEqual(similarVerseOpenings(verses,{limit:1,priorities:[{ayah:4,recurrence:10},{ayah:3,recurrence:-1},{ayah:2,recurrence:Infinity}]}),[{first:1,second:2,common:2}]);
+});

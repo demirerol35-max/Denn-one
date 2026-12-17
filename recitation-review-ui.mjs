@@ -106,15 +106,27 @@ export function mountRecitationReview(doc=globalThis.document){
       verses.length!==max||verses.some((v,i)=>!v.length||v.length!==win.deenTilawaWordCount?.(surah,i+1))){
     say('reviewPlanSelect',{surah});return;
    }
-   const pairs=similarVerseOpenings(verses);
+   let current=[];try{current=reviewPlan(readHistory(win.localStorage),{surah,limit:30});}catch{}
+   const priority=new Set(current.map(row=>row.ayah));
+   const pairs=similarVerseOpenings(verses,{priorities:current});
    if(!pairs.length){add('p',tr('similarEmpty'),matches);return;}
    for(const pair of pairs){
     const item=add('div','',matches);item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
     add('p',tr('similarPair',pair),item);
+    if(priority.has(pair.first)||priority.has(pair.second))add('p',tr('similarPriority'),item);
     for(const ayah of [pair.first,pair.second]){
      const button=add('button',tr('similarPrepare',{ayah}),item);button.type='button';button.className='outline';
      button.addEventListener('click',()=>prepare({surah,ayah}));
     }
+    const exam=add('button',tr('similarExam'),item);exam.type='button';exam.className='outline';
+    exam.addEventListener('click',()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     if(loadedSurah()!==surah){say('reviewPlanSelect',{surah});return;}
+     const counts=verses.map((_,i)=>win.deenTilawaWordCount?.(surah,i+1)||0);
+     const row=chooseReviewExam([pair.first,pair.second].map(ayah=>({surah,ayah})),{surah,counts});
+     if(!row){say('reviewPlanSelect',{surah});return;}
+     prepare(row,true);
+    });
    }
   });
   const week=weeklyVerseProgress(sessions,{target});

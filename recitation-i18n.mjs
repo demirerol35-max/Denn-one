@@ -1,6 +1,8 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ similarPriority: ["Priorité de révision selon ton historique local.","Review priority from your local history.","Yerel geçmişine göre tekrar önceliği.","Wiederholungspriorität aus deinem lokalen Verlauf.","أولوية مراجعة وفق سجلك المحلي."],
+ similarExam: ["Examen aléatoire sur cette paire","Random self-test on this pair","Bu çiftle rastgele sınav","Zufälliger Selbsttest zu diesem Paar","اختبار عشوائي في هذا الزوج"],
  similarTitle: ["Versets aux débuts similaires","Verses with similar openings","Benzer başlangıçlı ayetler","Verse mit ähnlichem Anfang","آيات ذات بدايات متشابهة"],
  similarHelp: ["Repère les versets de la sourate chargée ayant au moins deux mots initiaux identiques et des suites différentes. Comparaison du texte sans signes vocaliques, pas de diagnostic vocal.","Find verses in the loaded surah with at least two matching opening words and different continuations. Text comparison without vowel marks, not a speech diagnosis.","Yüklü surede en az iki aynı başlangıç kelimesi ve farklı devamı olan ayetleri bulur. Harekeler olmadan metin karşılaştırmasıdır, ses değerlendirmesi değildir.","Findet Verse der geladenen Sure mit mindestens zwei gleichen Anfangswörtern und unterschiedlicher Fortsetzung. Textvergleich ohne Vokalzeichen, keine Sprachanalyse.","يعثر على الآيات في السورة المحملة التي تتطابق في كلمتين على الأقل من بدايتها وتختلف في تتمتها. مقارنة نصية دون حركات وليست تشخيصًا صوتيًا."],
  similarScan: ["Rechercher les débuts similaires","Find similar openings","Benzer başlangıçları bul","Ähnliche Anfänge finden","البحث عن البدايات المتشابهة"],
