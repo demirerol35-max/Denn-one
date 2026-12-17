@@ -982,3 +982,68 @@ export function readDailyTrainingPlan(storage,{surah,counts,now=Date.now(),targe
   scheduled:spacedRows(advanceSpaced(sessions,options,spaced),now),
   transitions:continuationProgress(sessions,options,transitions).priorities});
 }
+
+
+// Global recommendations use only verified-length local references.
+// Opening another chapter is a separate user action, not a microphone action.
+export function readGlobalTrainingPlan(storage,{current=null,target,now=Date.now()}={}){
+ if(!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ const sessions=readHistory(storage),today=dayKey(now);
+ const goal=dailyVerseProgress(sessions,{target:target??readDailyVerseGoal(storage),now});
+ let hafiz=[],spaced=[],transitions=[],unavailable=false;
+ try{
+  const data=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
+  hafiz=normalizeHafizCheckpoints(data?.hafiz);
+  spaced=normalizeSpacedCheckpoints(data?.spaced);
+  transitions=normalizeTransitionCheckpoints(data?.transitions);
+ }catch{unavailable=true;}
+ const refs=new Map(),conflicts=new Set();
+ const validRefCounts=(surah,counts)=>Number.isInteger(surah)&&surah>=1&&surah<=114&&validHafizCounts(counts)&&counts.length===HAFIZ_VERSE_TOTALS[surah-1];
+ for(const row of [...hafiz,...spaced,...transitions]){
+  if(row.last.endedAt>now||!validRefCounts(row.surah,row.counts))continue;
+  const previous=refs.get(row.surah);
+  if(previous&&previous.some((v,i)=>v!==row.counts[i]))conflicts.add(row.surah);
+  else refs.set(row.surah,row.counts);
+ }
+ const currentValid=validRefCounts(current?.surah,current?.counts);
+ if(currentValid){refs.set(current.surah,current.counts);conflicts.delete(current.surah);}
+ for(const surah of conflicts)refs.delete(surah);
+ const evidence=new Set(sessions.filter(r=>r.mode!=='reading'&&r.endedAt<=now&&r.score!==null&&
+   ['stopped','completed'].includes(r.reason)).map(r=>r.surah));
+ const pending=[...new Set([...evidence,...conflicts])].filter(surah=>!refs.has(surah)).sort((a,b)=>a-b);
+ const candidates=[];
+ for(const [surah,counts] of refs){
+  const options={surah,counts,now};
+  const known=advanceHafiz(sessions,options,hafiz.find(r=>r.surah===surah))?.learned??[];
+  const schedule=spacedRows(advanceSpaced(sessions,options,spaced.find(r=>r.surah===surah)),now);
+  const priorities=continuationProgress(sessions,options,transitions.find(r=>r.surah===surah)).priorities;
+  const plan=dailyTrainingPlan(sessions,{...options,target:goal.target,learned:known,scheduled:schedule,transitions:priorities});
+  for(const task of plan?.tasks??[]){
+   const due=schedule.find(r=>r.ayah===task.ayah&&r.due);
+   const transition=priorities.find(r=>r.ayah===task.ayah);
+   candidates.push({task,dueDay:due?.dueDay??'',recurrence:transition?.recurrence??0,lastAt:transition?.lastAt??0});
+  }
+ }
+ const tasks=[],used=new Set();
+ const add=task=>{
+  const keys=Array.from({length:task.endAyah-task.ayah+1},(_,i)=>task.surah+':'+(task.ayah+i));
+  if(tasks.length>=4||keys.some(k=>used.has(k)))return false;
+  keys.forEach(k=>used.add(k));tasks.push(task);return true;
+ };
+ const ordered=(kind,compare)=>candidates.filter(r=>r.task.kind===kind).sort((a,b)=>compare(a,b)||a.task.surah-b.task.surah||a.task.ayah-b.task.ayah);
+ let reviewed=0;
+ for(const row of ordered('review',(a,b)=>a.dueDay.localeCompare(b.dueDay)))if(reviewed<2&&add(row.task))reviewed++;
+ for(const row of ordered('transition',(a,b)=>b.recurrence-a.recurrence||b.lastAt-a.lastAt))if(add(row.task))break;
+ for(const row of ordered('repair',()=>0))if(add(row.task))break;
+ const remaining=Math.max(0,goal.remaining-tasks.filter(r=>r.mode==='memorization').length);
+ let learned=0;
+ // Continue the selected chapter first; no guessed word counts for new chapters.
+ for(const row of ordered('learn',(a,b)=>Number(b.task.surah===current?.surah)-Number(a.task.surah===current?.surah))){
+  if(learned>=remaining||tasks.length>=4)break;
+  if(add(row.task))learned++;
+ }
+ const tested=sessions.some(r=>r.mode==='exam'&&r.cueAyah==null&&r.endedAt<=now&&
+  ['stopped','completed'].includes(r.reason)&&cleanContinuation(r)&&dayKey(r.endedAt)===today);
+ if(!tested)for(const row of ordered('exam',(a,b)=>Number(b.task.surah===current?.surah)-Number(a.task.surah===current?.surah)))if(add(row.task))break;
+ return {...goal,day:today,tasks,referenceChapters:refs.size,pending,unavailable};
+}

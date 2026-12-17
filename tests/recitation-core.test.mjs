@@ -846,3 +846,33 @@ test('daily training updates from a clean local session and does not suggest alr
  assert.equal(saveResult(s,b.finish('stopped',now+200)),true);
  assert.deepEqual(readDailyTrainingPlan(s,{...cfg,now:now+200}).tasks,[]);
 });
+
+
+test('global daily plan merges due reviews across chapters within one goal and excludes unknown references',async()=>{
+ const {readGlobalTrainingPlan}=await import('../recitation-core.mjs');
+ const s=storage(),now=new Date(2026,0,5,12).getTime();
+ const last={startedAt:100,endedAt:200,id:'global-review'};
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],spaced:[
+  {surah:112,counts:[4,2,4,5],entries:[[1,1,'2026-01-05']],last},
+  {surah:113,counts:[4,4,4,4,4],entries:[[2,1,'2026-01-03']],last},
+  {surah:114,counts:[1],entries:[[1,1,'2026-01-01']],last}
+ ],transitions:[{surah:112,counts:[4,2,4,5],entries:[[3,2,200]],last}]}));
+ const plan=readGlobalTrainingPlan(s,{current:{surah:112,counts:[4,2,4,5]},target:3,now});
+ assert.equal(plan.referenceChapters,2);
+ assert.deepEqual(plan.tasks.map(r=>[r.kind,r.surah,r.ayah]),[['review',113,2],['review',112,1],['transition',112,3],['learn',112,2]]);
+ assert.equal(plan.tasks[2].cueAyah,2);
+ assert.ok(plan.tasks.length<=4);
+ assert.equal(plan.tasks.some(r=>r.surah===114),false);
+});
+test('global daily plan does not guess references and respects the selected reference on conflict',async()=>{
+ const {readGlobalTrainingPlan}=await import('../recitation-core.mjs');
+ const s=storage(),now=1000,last={startedAt:100,endedAt:200,id:'conflicting'};
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],
+  spaced:[{surah:112,counts:[4,2,4,5],entries:[[1,1,'2026-01-01']],last}],
+  transitions:[{surah:112,counts:[5,2,4,5],entries:[[2,1,200]],last}]}));
+ const blocked=readGlobalTrainingPlan(s,{now});
+ assert.equal(blocked.referenceChapters,0);assert.deepEqual(blocked.pending,[112]);assert.deepEqual(blocked.tasks,[]);
+ const live=readGlobalTrainingPlan(s,{now,current:{surah:112,counts:[4,2,4,5]},target:1});
+ assert.equal(live.referenceChapters,1);assert.deepEqual(live.pending,[]);
+ assert.equal(live.tasks.some(r=>r.kind==='transition'),false);
+});

@@ -849,3 +849,21 @@ test('daily training prepares a suggested verse without microphone and refreshes
  await expect(training).toContainText('Mémorisation · verset 2');
  await expect(training).toContainText('1 / 3');
 });
+
+
+test('global training opens another chapter explicitly without requesting the microphone',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>{
+  const now=Date.now()-1000;
+  localStorage.setItem('deen-recitation-history-v1',JSON.stringify({version:1,sessions:[],spaced:[
+   {surah:113,counts:[4,4,4,4,4],entries:[[2,1,'2020-01-01']],last:{startedAt:now-1,endedAt:now,id:'global-browser'}}
+  ]}));
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const global=panel.locator('#deen-global-training');
+ await expect(global).toContainText('Révision due · verset 2');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await global.getByRole('button',{name:'Ouvrir la sourate 113',exact:true}).click();
+ await expect(page.locator('#practice-surah')).toHaveValue('113');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});
