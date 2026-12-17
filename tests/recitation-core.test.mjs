@@ -554,3 +554,27 @@ test('confirmed difficulties reset spaced review; uncertain and partial attempts
  assert.equal(spacedVerseReview([clean,failed],{...cfg,now:date(2)})[0].level,1);
  assert.deepEqual(spacedVerseReview([{...failed,reason:'interrupted'}],cfg),[]);
 });
+
+
+test('Hafiz plan progresses from individual verses to blocks and a chapter exam',async()=>{
+ const {hafizChapterPlan}=await import('../recitation-core.mjs');
+ const counts=[1,1,1,1,1,1],cfg={surah:112,counts,now:10000};
+ let id=0;
+ const clean=(from,to,mode)=>{
+  const a=new RecitationAttempt({surah:112,counts,from,to,mode,now:++id*100,id:'hafiz-'+id});
+  for(let ayah=from;ayah<=to;ayah++)a.position({type:'position',state:'locked',expected:{surah:112,ayah,word:1},observed:[{word:{surah:112,ayah,word:1},confidence:1}]});
+  return a.finish('stopped',id*100+10);
+ };
+ const rows=[];
+ assert.deepEqual(hafizChapterPlan(rows,cfg).next,{from:1,to:1,mode:'memorization'});
+ rows.push(clean(1,6,'exam')); // no premature credit
+ for(let a=1;a<=6;a++)rows.push(clean(a,a,'memorization'));
+ assert.deepEqual(hafizChapterPlan(rows,cfg).next,{from:1,to:5,mode:'exam'});
+ rows.push(clean(1,5,'exam'),clean(6,6,'exam'));
+ assert.equal(hafizChapterPlan(rows,cfg).stage,'chapter');
+ rows.push(clean(1,6,'exam'));
+ assert.equal(hafizChapterPlan(rows,cfg).stage,'review');
+ const bad=clean(2,2,'memorization');rows.push({...bad,hints:1,score:0});
+ assert.deepEqual(hafizChapterPlan(rows,cfg).next,{from:2,to:2,mode:'memorization'});
+ assert.equal(hafizChapterPlan(rows,{...cfg,counts:[0]}),null);
+});
