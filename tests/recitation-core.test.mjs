@@ -717,3 +717,36 @@ test('adaptive exam avoids repeating the latest clean start when alternatives ex
  assert.equal(readAdaptiveExam(s,cfg).personalized,true);
  assert.equal(readAdaptiveExam(s,cfg).ayah,1);
 });
+
+
+test('adaptive continuation chooses a valid preceding cue and scores only the target range',async()=>{
+ const {chooseAdaptiveExam}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts,continuation:true,now:1000,random:()=>0};
+ const first=chooseAdaptiveExam([],{...cfg,learned:[1,2,3,4]});
+ assert.deepEqual(first,{surah:112,ayah:2,endAyah:4,personalized:true,cueAyah:1});
+ assert.deepEqual(chooseAdaptiveExam([],{...cfg,random:()=>1}),{surah:112,ayah:4,endAyah:4,personalized:false,cueAyah:3});
+ assert.equal(chooseAdaptiveExam([],{...cfg,learned:[1]}).ayah,2);
+ assert.equal(chooseAdaptiveExam([],{...cfg,counts:[1]}),null);
+ const passage=selectPassage({surah:112,counts,from:first.cueAyah,to:first.endAyah,mode:'exam',prompt:'continue'});
+ assert.deepEqual(passage,{surah:112,from:2,to:4,mode:'exam',cueAyah:1});
+ const attempt=new RecitationAttempt({...passage,counts,now:100,id:'continuation'});
+ assert.equal(attempt.total,11);
+ assert.equal(attempt.position(event(1)),null);
+ assert.equal(attempt.summary().recognized,0);
+ for(let ayah=2;ayah<=4;ayah++)for(let word=1;word<=counts[ayah-1];word++){
+  const ref={surah:112,ayah,word};attempt.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+ }
+ const result=attempt.finish('stopped',200);
+ assert.equal(result.score,100);
+ assert.equal(result.cueAyah,1);
+});
+test('adaptive continuation prioritizes saved difficult targets and excludes incompatible schedules',async()=>{
+ const {readAdaptiveExam}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],s=storage();
+ const a=new RecitationAttempt({surah:112,counts,from:3,to:3,mode:'memorization',now:100,id:'continuation-priority'});
+ const r={surah:112,ayah:3,word:1};
+ a.position({type:'position',state:'locked',expected:r,observed:[{word:r}]});
+ a.checker({...error(),location:r});
+ assert.equal(saveResult(s,a.finish('stopped',200)),true);
+ assert.deepEqual(readAdaptiveExam(s,{surah:112,counts,continuation:true,now:1000,random:()=>0}),{surah:112,ayah:3,endAyah:3,personalized:true,cueAyah:2});
+});

@@ -29,12 +29,15 @@ export function mountRecitationReview(doc=globalThis.document){
   if(!selector||!start||!mode||!first||!last||start.disabled||selector.disabled||mode.disabled||first.disabled||last.disabled||doc.hidden||
     (classicStop&&!classicStop.disabled)||(exam&&(!prompt||prompt.disabled))){say('reviewPlanBusy');return;}
   const end=row.endAyah??row.ayah;
+  const continuation=exam&&row.cueAyah!=null;
+  if(continuation&&(!Number.isInteger(row.cueAyah)||row.cueAyah<1||row.cueAyah!==row.ayah-1||!win.deenTilawaWordCount?.(row.surah,row.cueAyah))){say('reviewPlanSelect',{surah:row.surah});return;}
+  const beginning=continuation?row.cueAyah:row.ayah;
   if(Number(selector.value)!==row.surah||!Number.isInteger(Number(first.max))||!Number.isInteger(row.ayah)||!Number.isInteger(end)||row.ayah<1||end<row.ayah||end>Number(first.max)||!win.deenTilawaWordCount?.(row.surah,row.ayah)||!win.deenTilawaWordCount?.(row.surah,end)){say('reviewPlanSelect',{surah:row.surah});return;}
-  if(!win.deenTilawaGoToVerse?.(row.surah,row.ayah)){say('reviewPlanSelect',{surah:row.surah});return;}
+  if(!win.deenTilawaGoToVerse?.(row.surah,beginning)){say('reviewPlanSelect',{surah:row.surah});return;}
   mode.value=exam?'exam':'memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
-  if(exam)prompt.value='start';
-  first.value=String(row.ayah);last.value=String(end);
-  say(row.adaptive?'adaptiveExamReady':row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
+  if(exam)prompt.value=continuation?'continue':'start';
+  first.value=String(beginning);last.value=String(end);
+  say(continuation?'continuationReady':row.adaptive?'adaptiveExamReady':row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
  }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
@@ -289,6 +292,17 @@ export function mountRecitationReview(doc=globalThis.document){
    if(exerciseBusy()){say('reviewPlanBusy');return;}
    const {surah,counts}=dailySuggestion();
    let row;try{row=readAdaptiveExam(win.localStorage,{surah,counts});}catch{}
+   if(!row){say('reviewPlanSelect',{surah});return;}
+   prepare({...row,adaptive:true},true);
+  });
+
+  add('p',tr('continuationHelp'),adaptive);
+  const continueButton=add('button',tr('continuationPrepare'),adaptive);
+  continueButton.type='button';continueButton.className='outline';continueButton.dataset.reviewFocus='continuation-exam';
+  continueButton.addEventListener('click',()=>{
+   if(exerciseBusy()){say('reviewPlanBusy');return;}
+   const {surah,counts}=dailySuggestion();
+   let row;try{row=readAdaptiveExam(win.localStorage,{surah,counts,continuation:true});}catch{}
    if(!row){say('reviewPlanSelect',{surah});return;}
    prepare({...row,adaptive:true},true);
   });

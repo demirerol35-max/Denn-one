@@ -1929,3 +1929,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V256 cc0a08f : les huit workflows push vérifiés verts avant reprise (récitation 50089500077, Android 50089499798).
 - Tirage pondéré dans la sourate chargée à partir des priorités validées, révisions dues et acquis Hafiz compatibles. Passage contigu de 1 à 3 versets, sans dépasser le référentiel; aléatoire si aucune preuve locale; évite de répéter immédiatement un départ réussi si une alternative existe. L'examen utilise le moteur masqué existant et demande un démarrage manuel. Le départ est sélectionné à la préparation et visible dans les réglages, pas un examen secret ou une certification.
 - Cinq langues; deux tests Node et un scénario Chromium, cache V257. CI à confirmer. Aucune modification du modèle acoustique, du texte coranique ou des contrôles Android. Pas de fusion. Suite : épreuves de continuation avec amorce et tableau de résultats ciblés.
+
+
+### V258 — examen adaptatif de continuation
+- V257 b55fb96 : sept workflows push verts à la vérification initiale; compilation Android et API 35 réussies, API 36 encore en cours à ce moment.
+- Nouvelle action de continuation : tirage adaptatif parmi les versets 2 à N, amorce sur le verset précédent, cible de 1 à 3 versets. Réutilise le moteur d'examen existant, exclut l'amorce du comptage et de la note, masque la cible au démarrage manuel. Aucune modification du modèle acoustique. La réussite avec amorce ne valide pas un examen Hafiz sans indice.
+- Cinq langues; deux tests Node et un scénario Chromium, cache V258. CI à confirmer. Pas de fusion. Suite : résultats détaillés des examens de continuation et suivi des transitions difficiles.

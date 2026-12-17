@@ -782,3 +782,27 @@ test('adaptive exam prepares a bounded masked passage without opening the microp
  await page.locator('#tilawa-stop').click();
  await expect(page.locator('#tilawa-try')).toBeEnabled();
 });
+
+
+test('adaptive continuation displays an unscored cue and masks the following target',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,position(2,1));
+ await emit(page,{...issue('continuation-priority','omitted_word'),location:ref(2,2)});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await panel.getByRole('button',{name:'Préparer un examen de continuation'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('continue');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.passage)).toEqual({surah:112,fromAyah:2,toAyah:2});
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(2);
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
+ expect(last).toMatchObject({mode:'exam',cueAyah:1,from:2,to:2,recognized:2,total:2,score:100});
+});

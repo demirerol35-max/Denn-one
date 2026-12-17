@@ -773,12 +773,13 @@ export function readHafizOverview(storage,{now=Date.now(),current=null}={}){
 // Adaptive self-exam: use only the loaded reference. The draw takes place
 // on explicit preparation; the existing exam engine masks the passage
 // when the user starts. This is practice, not certification or a secret test.
-export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[],now=Date.now(),random=Math.random}={}){
+export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[],continuation=false,now=Date.now(),random=Math.random}={}){
  if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
     !validHafizCounts(counts)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
-    !Array.isArray(learned)||!Array.isArray(scheduled)||typeof random!=='function')return null;
- const n=counts.length;
- const inRange=a=>Number.isInteger(a)&&a>=1&&a<=n;
+    !Array.isArray(learned)||!Array.isArray(scheduled)||typeof continuation!=='boolean'||typeof random!=='function')return null;
+ const n=counts.length,min=continuation?2:1;
+ if(n<min)return null;
+ const inRange=a=>Number.isInteger(a)&&a>=min&&a<=n;
  const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.to<=n&&r.endedAt<=now&&
     r.score!==null&&['stopped','completed'].includes(r.reason)&&
     r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
@@ -795,7 +796,7 @@ export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[
  }
  for(const row of reviewPlan(valid,{surah,limit:30}))add(row.ayah,4+Math.min(6,row.recurrence));
  const personalized=weights.size>0;
- if(!personalized)for(let a=1;a<=n;a++)add(a,1);
+ if(!personalized)for(let a=min;a<=n;a++)add(a,1);
  const candidates=[...weights].sort((a,b)=>a[0]-b[0]);
  // Avoid an immediate repeat of a clean autonomous exam when another
  // candidate exists, without dropping an unresolved difficult start.
@@ -808,7 +809,8 @@ export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[
  for(const [a,weight] of pool){if(remaining<weight){ayah=a;break;}remaining-=weight;}
  let endAyah=ayah;
  while(endAyah<n&&endAyah<ayah+2&&weights.has(endAyah+1))endAyah++;
- return {surah,ayah,endAyah,personalized};
+ // The preceding verse is an unscored cue, not part of the target range.
+ return {surah,ayah,endAyah,personalized,...(continuation?{cueAyah:ayah-1}:{})};
 }
 export function readAdaptiveExam(storage,options={}){
  const sessions=readHistory(storage);
