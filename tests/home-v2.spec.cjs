@@ -1467,6 +1467,8 @@ for(const [language,account,mosques] of [
  await expect(drawer.locator('input[type=search]')).toHaveValue('');
  await drawer.locator('[data-menu-route=calendar]').click();
  if(language==='ar')await expect(page.locator('#month')).toContainText('رجب');
+ const labels={fr:'méthode 12',en:'method 12',de:'Methode 12',tr:'yöntem 12',ar:'فرنسا'};
+ await expect(page.locator('#prayer-method option[value="12"]')).toContainText(labels[language]);
  await expect(page.locator('#calendar-grid .today small')).toBeVisible();
  expect(await page.locator('#calendar-grid .today').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await page.setViewportSize({width:320,height:740});

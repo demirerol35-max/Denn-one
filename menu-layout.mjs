@@ -192,6 +192,7 @@ export function mountMenuLayout(doc){
  function sync(){
   const language=lang(),active=doc.querySelector('.page:not([hidden])')?.id||'home';
   const community=communityCopy[language]||communityCopy.fr;
+  if(closeDrawer){closeDrawer.title=words()[2];closeDrawer.setAttribute('aria-label',words()[2])}
   communityShortcut.textContent=community[0];
   for(const [i,id] of ['deen-community-page-title','deen-community-status','deen-community-description','deen-community-privacy'].entries()){
    const node=doc.getElementById(id);if(node&&node.textContent!==community[i])node.textContent=community[i];

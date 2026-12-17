@@ -96,7 +96,7 @@ $('.practice-head').after(practice);
 const family=make('nav','noor-jumps');
 family.append(action(9,null,null,'#deen-prayer-learning'),action(2,'kids',null,'#deen-prayer-kids-quiz'));
 $('#deen-prayer-learning').before(family);
-const topButton=action(6,'top',null,null);
+const topButton=action(6,'top');
 topButton.id='noor-up';topButton.hidden=true;
 topButton.onclick=()=>jump($('.page:not([hidden])'));
 $('#deen-page-toolbar').append(topButton);
