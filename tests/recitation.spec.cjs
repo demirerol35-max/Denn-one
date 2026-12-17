@@ -728,3 +728,17 @@ test('spaced review schedules a clean targeted verse and prepares a difficult on
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+
+test('Hafiz pathway prepares the first verse without activating the microphone',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const hafiz=panel.locator('#deen-hafiz-path');
+ await expect(hafiz).toContainText('0/4 versets');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await hafiz.getByRole('button',{name:'Préparer mon étape Hafiz'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});
