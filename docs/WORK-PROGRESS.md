@@ -1917,3 +1917,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Deux tests Node et un parcours Chromium ajoutés, cache V255. CI à confirmer; aucune fusion. Suite : révisions espacées durables et examens à départ aléatoire.
 
 - Ajustement V255 avant validation : ouverture du tableau de bord par bouton accessible (aria-expanded), sans ajouter un second summary au panneau de révision existant ; conserve les sélecteurs des anciens tests.
+
+
+### V256 — révisions espacées durables
+- V255 aa83ffb : quatre workflows du correctif vérifiés verts, récitation 50083048039, régression 50083047936, accueil 50083047917 et Android 50083047820. Android API 35 initialement en échec sur délai WebView; relance réussie API 35 et 36. APK signé non distribué.
+- Le calendrier par verset (1, 3, 7, 14, 30 jours) est désormais conservé dans le même enregistrement local que l'historique et inclus dans la sauvegarde privée validée. Points de contrôle compacts par sourate, avec référence des nombres de mots et dernier événement traité. Réussites anticipées sans report; difficultés confirmées remettent à réviser; incertitudes neutres. Migration compatible à partir des séances encore présentes et des références Hafiz.
+- Compteur global des versets dus et des sourates concernées; préparation ciblée existante dans la sourate chargée. Pas de notification système, pas de synchronisation cloud automatique, pas de récupération des séances effacées avant migration. Cinq langues; deux tests Node ajoutés, cache V256. CI à confirmer. Pas de changement du moteur acoustique ni du texte coranique.

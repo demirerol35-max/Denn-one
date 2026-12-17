@@ -163,6 +163,7 @@ export function saveResult(storage, result) {
   try {
     const raw=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
     const hafiz=normalizeHafizCheckpoints(raw?.hafiz);
+    const spaced=normalizeSpacedCheckpoints(raw?.spaced);
     const sessions = readHistory(storage).filter(r => r.id !== result.id); sessions.push(result);
     const counts=hafizAttemptCounts.get(result);
     if(counts&&['memorization','exam'].includes(result.mode)){
@@ -173,7 +174,14 @@ export function saveResult(storage, result) {
       if(index<0)hafiz.push(state);else hafiz[index]=state;
      }
     }
-    storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, sessions: sessions.slice(-200),...(hafiz.length?{hafiz}:{}) })); return true;
+    const references=hafiz.map(row=>({surah:row.surah,counts:row.counts}));
+    if(counts&&result.mode==='memorization'){
+     const index=references.findIndex(r=>r.surah===result.surah);
+     const entry={surah:result.surah,counts};
+     if(index<0)references.push(entry);else references[index]=entry;
+    }
+    const updatedSpaced=updateSpacedCheckpoints(spaced,sessions,references);
+    storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, sessions: sessions.slice(-200),...(hafiz.length?{hafiz}:{}),...(updatedSpaced.length?{spaced:updatedSpaced}:{}) })); return true;
   } catch { return false; }
 }
 export function teacherReview(result, outcome, note, now = Date.now()) {
@@ -454,7 +462,8 @@ export function sanitizeRecitationBackup(key,raw){
   return result;
  });
  const hafiz=normalizeHafizCheckpoints(data.hafiz);
- return JSON.stringify({version:1,sessions,...(hafiz.length?{hafiz}:{})});
+ const spaced=normalizeSpacedCheckpoints(data.spaced);
+ return JSON.stringify({version:1,sessions,...(hafiz.length?{hafiz}:{}),...(spaced.length?{spaced}:{})});
 }
 
 
@@ -522,34 +531,98 @@ export function recitationCoach(sessions,{surah,counts}={}){
 // Rebuild a conservative review schedule from the retained local history.
 // Calendar days, not 24-hour durations, preserve local dates across DST.
 // A clean early repetition does not move the due date or advance the level.
-export function spacedVerseReview(sessions,{surah,counts,now=Date.now()}={}){
- if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
-    !Array.isArray(counts)||!counts.length||counts.length>286||
-    counts.some(n=>!Number.isInteger(n)||n<1||n>1000)||
-    !Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return [];
- const intervals=[1,3,7,14,30],states=new Map(),today=dayKey(now);
+
+const SPACED_INTERVALS=[1,3,7,14,30];
+const validDateKey=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&
+ Number.isFinite(Date.parse(value+'T12:00:00Z'))&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;
+function normalizeSpacedCheckpoints(value){
+ if(value===undefined)return [];
+ if(!Array.isArray(value)||value.length>114)throw Error('Invalid spaced checkpoints');
+ const seen=new Set();
+ return value.map(row=>{
+  if(!row||!Number.isInteger(row.surah)||row.surah<1||row.surah>114||seen.has(row.surah)||
+     !validHafizCounts(row.counts)||!Array.isArray(row.entries)||row.entries.length>row.counts.length||
+     !row.last||!Number.isFinite(new Date(row.last.endedAt).getTime())||
+     !Number.isFinite(row.last.startedAt)||row.last.endedAt<row.last.startedAt||
+     typeof row.last.id!=='string'||!row.last.id.length||row.last.id.length>160)
+   throw Error('Invalid spaced checkpoint');
+  seen.add(row.surah);
+  const entries=row.entries.map((entry,i)=>{
+   if(!Array.isArray(entry)||entry.length!==3||!Number.isInteger(entry[0])||entry[0]<1||entry[0]>row.counts.length||
+      i>0&&entry[0]<=row.entries[i-1][0]||!Number.isInteger(entry[1])||entry[1]<0||entry[1]>5||!validDateKey(entry[2]))
+    throw Error('Invalid spaced entry');
+   return [...entry];
+  });
+  return {surah:row.surah,counts:[...row.counts],entries,last:{endedAt:row.last.endedAt,startedAt:row.last.startedAt,id:row.last.id}};
+ }).sort((a,b)=>a.surah-b.surah);
+}
+function advanceSpaced(sessions,{surah,counts,now=Date.now()}={},checkpoint){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||!validHafizCounts(counts)||
+    !Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ const previous=checkpoint?.surah===surah&&checkpoint.last.endedAt<=now&&
+  checkpoint.counts.length===counts.length&&checkpoint.counts.every((v,i)=>v===counts[i])?checkpoint:null;
+ const states=new Map((previous?.entries??[]).map(([ayah,level,dueDay])=>[ayah,{level,dueDay}]));
+ let last=previous?.last??null;
  const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.mode==='memorization'&&
     r.from===r.to&&r.to<=counts.length&&r.total===counts[r.from-1]&&
     r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime())&&
     r.score!==null&&['stopped','completed'].includes(r.reason)&&
-    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)))
-    .sort((a,b)=>a.endedAt-b.endedAt||a.startedAt-b.startedAt||a.id.localeCompare(b.id));
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to))).sort(compareHafiz);
  for(const r of valid){
-  const ayah=r.from,day=dayKey(r.endedAt),previous=states.get(ayah);
+  if(last&&compareHafiz(r,last)<=0)continue;
+  const ayah=r.from,day=dayKey(r.endedAt),prior=states.get(ayah);
   const difficult=r.hints>0||r.errors.some(e=>e.state==='confirmed');
   const clean=r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
+  if(!difficult&&!clean)continue;
+  if(!validDateKey(day))continue;
+  last={endedAt:r.endedAt,startedAt:r.startedAt,id:r.id};
   if(difficult){states.set(ayah,{level:0,dueDay:day});continue;}
-  // Partial attempts, uncertain flags and self-corrections are neutral:
-  // they neither advance nor erase the existing review schedule.
-  if(!clean||previous&&day<previous.dueDay)continue;
-  const level=Math.min(intervals.length,(previous?.level??0)+1);
-  const next=new Date(r.endedAt);next.setHours(12,0,0,0);next.setDate(next.getDate()+intervals[level-1]);
-  states.set(ayah,{level,dueDay:dayKey(next.getTime())});
+  if(prior&&day<prior.dueDay)continue;
+  const level=Math.min(SPACED_INTERVALS.length,(prior?.level??0)+1);
+  const next=new Date(r.endedAt);next.setHours(12,0,0,0);next.setDate(next.getDate()+SPACED_INTERVALS[level-1]);
+  const dueDay=dayKey(next.getTime());if(validDateKey(dueDay))states.set(ayah,{level,dueDay});
  }
- return [...states].map(([ayah,row])=>({surah,ayah,...row,due:row.dueDay<=today}))
+ return {surah,counts:[...counts],entries:[...states].sort((a,b)=>a[0]-b[0]).map(([a,r])=>[a,r.level,r.dueDay]),last};
+}
+function spacedRows(state,now=Date.now()){
+ if(!state)return [];
+ const today=dayKey(now);
+ return state.entries.map(([ayah,level,dueDay])=>({surah:state.surah,ayah,level,dueDay,due:dueDay<=today}))
     .sort((a,b)=>a.dueDay.localeCompare(b.dueDay)||a.ayah-b.ayah);
 }
-
+function updateSpacedCheckpoints(old,sessions,references,now=Date.now()){
+ const map=new Map(old.map(row=>[row.surah,row]));
+ // Existing references are sufficient to preserve schedules before history eviction.
+ const refs=new Map(old.map(row=>[row.surah,row.counts]));
+ for(const row of references)if(validHafizCounts(row.counts))refs.set(row.surah,row.counts);
+ for(const [surah,counts] of refs){
+  if(!sessions.some(r=>r.surah===surah&&r.mode==='memorization'&&r.from===r.to))continue;
+  const previous=map.get(surah);
+  const state=advanceSpaced(sessions,{surah,counts,now},previous);
+  if(state?.last&&state.entries.length)map.set(surah,state);
+ }
+ return [...map.values()].sort((a,b)=>a.surah-b.surah);
+}
+export function spacedVerseReview(sessions,options={}){
+ return spacedRows(advanceSpaced(sessions,options),options.now);
+}
+export function readSpacedVerseReview(storage,options={}){
+ let previous;
+ try{previous=normalizeSpacedCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.spaced).find(r=>r.surah===options.surah);}catch{}
+ return spacedRows(advanceSpaced(readHistory(storage),options,previous),options.now);
+}
+export function readSpacedOverview(storage,{now=Date.now(),current=null}={}){
+ let old=[];
+ try{old=normalizeSpacedCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.spaced);}catch{}
+ const sessions=readHistory(storage),refs=new Map(old.filter(r=>r.last.endedAt<=now).map(r=>[r.surah,r.counts]));
+ if(current&&validHafizCounts(current.counts)&&Number.isInteger(current.surah)&&current.surah>=1&&current.surah<=114)refs.set(current.surah,current.counts);
+ const rows=[];
+ for(const [surah,counts] of refs){
+  if(counts.length!==HAFIZ_VERSE_TOTALS[surah-1])continue;
+  rows.push(...spacedRows(advanceSpaced(sessions,{surah,counts,now},old.find(r=>r.surah===surah)),now));
+ }
+ return {total:rows.length,due:rows.filter(r=>r.due).length,chapters:new Set(rows.filter(r=>r.due).map(r=>r.surah)).size};
+}
 
 // Hafiz: conservative chapter milestones reconstructed from retained attempts.
 // This measures local exercise evidence, not certified memorization or tajwid.
@@ -667,8 +740,13 @@ export function migrateHafizHistory(storage,{now=Date.now(),current=null}={}){
    if(state?.last)map.set(surah,state);
   }
   const hafiz=[...map.values()].sort((a,b)=>a.surah-b.surah);
-  if(JSON.stringify(old)===JSON.stringify(hafiz))return false;
-  storage.setItem(HISTORY_KEY,JSON.stringify({...data,hafiz}));
+  const oldSpaced=normalizeSpacedCheckpoints(data.spaced);
+  // Passive migration must not replace a schedule with a different reference.
+  const refs=hafiz.filter(row=>!oldSpaced.some(s=>s.surah===row.surah&&
+    (s.counts.length!==row.counts.length||s.counts.some((v,i)=>v!==row.counts[i]))));
+  const spaced=updateSpacedCheckpoints(oldSpaced,sessions,refs,now);
+  if(JSON.stringify(old)===JSON.stringify(hafiz)&&JSON.stringify(oldSpaced)===JSON.stringify(spaced))return false;
+  storage.setItem(HISTORY_KEY,JSON.stringify({...data,...(hafiz.length?{hafiz}:{}),...(spaced.length?{spaced}:{})}));
   return true;
  }catch{return false;}
 }

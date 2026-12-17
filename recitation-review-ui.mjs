@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -146,10 +146,11 @@ export function mountRecitationReview(doc=globalThis.document){
   spaced.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('spacedTitle'),spaced);
   add('p',tr('spacedHelp'),spaced);
+  add('p',tr('spacedDurable'),spaced);
+  try{const all=readSpacedOverview(win.localStorage,{current:dailySuggestion()});add('p',tr('spacedGlobal',all),spaced);}catch{}
   const schedule=()=>{
    const {surah,counts}=dailySuggestion();
-   let history=[];try{history=readHistory(win.localStorage);}catch{}
-   return spacedVerseReview(history,{surah,counts});
+   try{return readSpacedVerseReview(win.localStorage,{surah,counts});}catch{return [];}
   };
   const scheduled=schedule(),due=scheduled.filter(row=>row.due);
   add('p',tr('spacedCount',{due:due.length,total:scheduled.length}),spaced);

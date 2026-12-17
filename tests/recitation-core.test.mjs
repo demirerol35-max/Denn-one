@@ -649,3 +649,38 @@ test('Hafiz overview ignores incompatible verse totals and future checkpoints',a
  assert.equal(readHafizOverview(s,{now:500}).learned,0);
  assert.equal(readHafizOverview(s,{now:1000}).complete,1);
 });
+
+
+test('durable spaced review survives eviction, backup and subsequent difficulty',async()=>{
+ const {readSpacedVerseReview,readSpacedOverview,sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const s=storage(),counts=[4,2,4,5],cfg={surah:112,counts};
+ const day=d=>new Date(2026,0,d,12).getTime();
+ const makeTarget=(d,id)=>new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:day(d)-1000,id});
+ const clean=(d,id)=>{const a=makeTarget(d,id);for(const w of [1,2,3,4])a.position(event(w));return a.finish('stopped',day(d));};
+ assert.equal(saveResult(s,clean(1,'first')),true);
+ assert.equal(saveResult(s,clean(2,'second')),true);
+ for(let i=0;i<205;i++){
+  const a=new RecitationAttempt({surah:113,counts:[1],mode:'reading',now:day(3)+i,id:'other-'+i});
+  const ref={surah:113,ayah:1,word:1};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+  assert.equal(saveResult(s,a.finish('stopped',day(3)+i+1)),true);
+ }
+ assert.equal(readHistory(s).some(r=>r.surah===112),false);
+ assert.deepEqual(readSpacedVerseReview(s,{...cfg,now:day(5)}),[{surah:112,ayah:1,level:2,dueDay:'2026-01-05',due:true}]);
+ assert.deepEqual(readSpacedOverview(s,{now:day(5)}),{total:1,due:1,chapters:1});
+ const restored=storage();restored.setItem(HISTORY_KEY,sanitizeRecitationBackup(HISTORY_KEY,s.getItem(HISTORY_KEY)));
+ assert.equal(readSpacedVerseReview(restored,{...cfg,now:day(5)})[0].level,2);
+ assert.deepEqual(readSpacedVerseReview(restored,{...cfg,counts:[5,2,4,5],now:day(5)}),[]);
+ const bad=makeTarget(5,'difficulty');bad.position(event(1));bad.checker(error());
+ assert.equal(saveResult(restored,bad.finish('stopped',day(5))),true);
+ assert.equal(readSpacedVerseReview(restored,{...cfg,now:day(5)})[0].level,0);
+});
+test('spaced checkpoint validation rejects impossible dates and strips unknown fields',async()=>{
+ const {sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const row={surah:112,counts:[4,2,4,5],entries:[[1,1,'2026-01-02']],last:{startedAt:1,endedAt:2,id:'x',audio:'no'},secret:'no'};
+ const wrap=spaced=>JSON.stringify({version:1,sessions:[],spaced});
+ const safe=JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,wrap([row]))).spaced[0];
+ assert.equal(safe.secret,undefined);assert.equal(safe.last.audio,undefined);
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([{...row,entries:[[1,1,'2026-02-30']]}])));
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([{...row,entries:[[1,6,'2026-01-02']]}])));
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([row,row])));
+});
