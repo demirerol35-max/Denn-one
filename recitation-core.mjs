@@ -39,11 +39,24 @@ export class RecitationAttempt {
     Object.assign(this, { surah, counts: [...counts], from, to, mode, cueAyah, id, startedAt: now });
     this.remoteAssignment = remoteAssignment ? Object.freeze(remoteAssignment) : null;
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
+    this.lastPositionTimeMs = -Infinity;
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
   }
   locate(ref) { return validRef(ref, this.surah, this.counts, this.from, this.to); }
   position(event) {
-    if (this.finished || event?.type !== 'position' || event.state !== 'locked' || event.hold || event.spanHold) return null;
+    if (this.finished || event?.type !== 'position' ||
+        !['locked','lost','ambiguous','acquiring'].includes(event.state)) return null;
+    // The pinned Tilawa SDK timestamps events in audio milliseconds. A newer
+    // loss/hold is still a position event: an older lock must not reveal or
+    // count a word after it. Equal-frame events and real later repetitions
+    // are allowed; never order by Quran coordinates. Legacy events without
+    // a timestamp retain arrival-order compatibility.
+    if (event.timeMs !== undefined) {
+      if (!Number.isFinite(event.timeMs) || event.timeMs < 0 ||
+          event.timeMs < this.lastPositionTimeMs) return null;
+      this.lastPositionTimeMs = event.timeMs;
+    }
+    if (event.state !== 'locked' || event.hold || event.spanHold) return null;
     const observed = this.locate(event.observed?.[0]?.word);
     if (!observed) return null;
     if (this.mode !== 'reading') {

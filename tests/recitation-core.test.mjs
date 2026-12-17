@@ -354,3 +354,43 @@ test('daily chapter progress reports only distinct qualifying verses within load
  assert.equal(dailySurahProgress([first],{...opts,counts:[4,0]}),null);
  assert.equal(dailySurahProgress([first],{...opts,now:now+86400000}).done,0);
 });
+
+test('out-of-order position events cannot reveal or inflate a previous word',()=>{
+ const a=make();
+ assert.deepEqual(a.position(event(3,{timeMs:300})),ref(3));
+ assert.equal(a.position(event(2,{timeMs:200})),null);
+ assert.deepEqual(a.lastPosition,ref(3));
+ assert.equal(a.summary().recognized,1);
+});
+test('a later loss, ambiguity, acquisition or hold invalidates earlier locked events',()=>{
+ for(const patch of [{state:'lost'},{state:'ambiguous'},{state:'acquiring'},{hold:'start'},{spanHold:true}]){
+  const a=make();
+  a.position(event(1,{timeMs:100}));
+  assert.equal(a.position(event(2,{timeMs:300,...patch})),null);
+  assert.equal(a.position(event(2,{timeMs:200})),null);
+  assert.equal(a.summary().recognized,1);
+  assert.deepEqual(a.position(event(2,{timeMs:400})),ref(2));
+ }
+});
+test('valid later repetition and equal-frame words are not mistaken for stale callbacks',()=>{
+ const a=make();
+ for(const [word,timeMs] of [[2,100],[3,100],[1,200],[2,300]])assert.deepEqual(a.position(event(word,{timeMs})),ref(word));
+ assert.equal(a.summary().recognized,3);
+ assert.deepEqual(a.lastPosition,ref(2));
+});
+test('invalid timestamps and unknown position states do not advance the ordering watermark',()=>{
+ const a=make();
+ for(const timeMs of [-1,NaN,Infinity,'100',null])assert.equal(a.position(event(1,{timeMs})),null);
+ assert.equal(a.position(event(1,{timeMs:10000,state:'unknown'})),null);
+ assert.deepEqual(a.position(event(2,{timeMs:0})),ref(2));
+ assert.deepEqual(a.position(event(3)),ref(3));
+ assert.deepEqual(a.position(event(4,{timeMs:1})),ref(4));
+});
+test('position and checker timestamps are independent during delayed error correction',()=>{
+ const a=make();
+ a.position(event(1,{timeMs:500}));
+ assert.equal(a.checker(error('confirmed',100)),true);
+ assert.equal(a.checker(error('resolved',200)),true);
+ assert.equal(a.summary().corrections,1);
+ assert.deepEqual(a.position(event(2,{timeMs:600})),ref(2));
+});

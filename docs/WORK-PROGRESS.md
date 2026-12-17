@@ -1849,3 +1849,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V244 db4265a : huit workflows push vérifiés réussis, dont récitation 50010089457 et Android 50010089166.
 - Empêche une demande de permission ou un chargement après fermeture; protège les pistes tardives contre une exception isolée; limite les attentes de nettoyage des handles Tilawa arrivant après annulation; déduplique les interruptions. Six nouveaux tests de capture. Cache V245. Aucun changement de modèle, Mushaf, logo ou design.
 - Validation Node et CI à confirmer sur V245; essais vocaux et physiques toujours nécessaires.
+
+
+### V246 — suivi mot à mot, ordre des événements audio
+- V245 7e580cd : 8/8 workflows push vérifiés verts, récitation 50014063847 et Android 50014063995 inclus.
+- Audit du SDK Tilawa épinglé : événements position horodatés en millisecondes audio et états locked/lost/ambiguous/acquiring. Le suivi refuse les positions obsolètes, y compris après perte de suivi ou suspension plus récente; ne bloque ni répétitions ultérieures ni événements de même trame. Horodatages du checker indépendants; compatibilité des événements non horodatés conservée. Cinq nouveaux tests Node. Cache V246.
+- Ne modifie pas le modèle acoustique, le texte du Coran, le logo ni le design. CI de V246 à confirmer, corpus vocal réel et validation Tajwid restent nécessaires. Branche isolée, pas de fusion ni APK distribué.
