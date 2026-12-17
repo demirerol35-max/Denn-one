@@ -1895,3 +1895,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V251 289c784 : huit workflows push vérifiés verts, récitation 50050437138 et Android 50050437885 inclus.
 - Calendrier reconstruit à partir des 200 séances locales conservées, par verset ciblé de la sourate chargée. Réussites sans indice ni signalement : 1, 3, 7, 14, 30 jours; répétition anticipée ne reporte pas l'échéance. Faute confirmée ou indice remet à réviser aujourd'hui; séance partielle sans difficulté confirmée, incertitude et autocorrection neutres. Dates calendaires locales, séances futures/interrompues exclues, dédoublonnage par identifiant. Liste de cinq versets dus et prochaine échéance, préparation explicite sans micro. Cinq langues; deux tests Node et un parcours Chromium; cache V252.
 - Heuristique pédagogique, non certification; historique limité à 200 séances, pas encore de calendrier persistant séparé ni notifications. Aucun changement de modèle acoustique, texte coranique, logo ou design global. Pas de fusion. CI V252 à confirmer.
+
+
+### V253 — parcours Hafiz, première étape
+- V252 2405cfd : huit workflows push vérifiés verts avant reprise.
+- Parcours local sur la sourate chargée : exercices individuels sans indice ni signalement, examens par blocs de cinq versets maximum, puis examen complet (une seule épreuve si la sourate tient dans un bloc). Les difficultés confirmées ou indices réouvrent les étapes concernées ; séances interrompues, futures ou non évaluées exclues.
+- Indicateur fondé sur les 200 séances conservées, pas un registre permanent du Coran entier ni une certification de mémorisation/Tajwid. Aucun changement de modèle acoustique ou de texte coranique. Préparation explicite sans activation micro. Cinq langues. Test Node et scénario Chromium ajoutés, cache V253. CI à confirmer. Prochaine étape : suivi durable inter-sourates, épreuves à départ aléatoire et révisions à long terme. Pas de fusion.
