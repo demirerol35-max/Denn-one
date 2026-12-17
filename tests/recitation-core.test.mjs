@@ -1016,3 +1016,23 @@ test('Noor coach prioritizes due spaced review before new learning',async()=>{
  assert.deepEqual(advice.task,{kind:'due',surah:112,ayah:1,endAyah:1,mode:'memorization',dueCount:1});
  assert.equal(advice.trend,null);
 });
+
+
+test('self-assessment is optional and cannot change score or replay checkpoints',async()=>{
+ const {setSelfAssessment,readNoorCoach,sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],s=storage(),now=Date.now()-10000;
+ const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now,id:'rated'});
+ for(const w of [1,2,3,4])a.position(event(w));
+ const r=a.finish('stopped',now+1000);assert.ok(saveResult(s,r));
+ const before=JSON.parse(s.getItem(HISTORY_KEY)),target={id:r.id,endedAt:r.endedAt,surah:r.surah};
+ assert.equal(setSelfAssessment(s,target,'free text'),false);
+ assert.equal(setSelfAssessment(s,{...target,id:'wrong'},'hard'),false);
+ assert.ok(setSelfAssessment(s,target,'hard'));
+ const after=JSON.parse(s.getItem(HISTORY_KEY));
+ assert.deepEqual(after,{...before,sessions:[{...before.sessions[0],selfAssessment:'hard'}]});
+ assert.equal(readHistory(s)[0].score,100);
+ assert.equal(JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,s.getItem(HISTORY_KEY))).sessions[0].selfAssessment,'hard');
+ const advice=readNoorCoach(s,{surah:112,counts,now:now+1001});
+ assert.equal(advice.task.kind,'self');assert.equal(advice.task.ayah,1);
+ assert.ok(setSelfAssessment(s,target,null));assert.deepEqual(JSON.parse(s.getItem(HISTORY_KEY)),before);
+});

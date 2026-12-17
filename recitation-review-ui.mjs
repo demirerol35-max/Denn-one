@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -240,6 +240,25 @@ export function mountRecitationReview(doc=globalThis.document){
     add('p',tr('noorTrend',{...trend,change:Math.abs(trend.delta)}),noor);
     add('p',tr(trend.delta>0?'noorTrendUp':trend.delta<0?'noorTrendDown':'noorTrendStable'),noor);
    }else add('p',tr('noorTrendEmpty'),noor);
+   if(noorAdvice.assessment){
+    const rating=noorAdvice.assessment;
+    const assessment=add('div','',noor);assessment.id='deen-noor-assessment';
+    add('h4',tr('selfTitle'),assessment);add('p',tr('selfHelp',{ayah:rating.ayah}),assessment);
+    const label=add('label',tr('selfLabel'),assessment);label.htmlFor='deen-self-assessment';
+    const select=doc.createElement('select');select.id='deen-self-assessment';select.dataset.reviewFocus='noor-self-rating';
+    for(const value of ['',...SELF_ASSESSMENTS]){
+     const option=doc.createElement('option');option.value=value;option.textContent=tr(value?'self_'+value:'self_none');select.append(option);
+    }
+    select.value=rating.value??'';assessment.append(select);
+    const save=add('button',tr('selfSave'),assessment);save.type='button';save.className='outline';save.dataset.reviewFocus='noor-self-save';
+    save.addEventListener('click',()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const fresh=getNoor()?.assessment;
+     if(!fresh||fresh.id!==rating.id||fresh.endedAt!==rating.endedAt){render();say('coachChanged');return;}
+     if(!setSelfAssessment(win.localStorage,{id:rating.id,endedAt:rating.endedAt,surah:noorAdvice.surah},select.value||null)){say('saveFailed');return;}
+     say('selfSaved');render();
+    });
+   }
    if(noorAdvice.task){
     const task=noorAdvice.task;
     add('p',tr('noorReason_'+task.kind,task),noor);

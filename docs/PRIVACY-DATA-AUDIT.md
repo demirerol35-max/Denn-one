@@ -32,3 +32,5 @@ Périmètre : lecture ciblée du code de la branche review/duas-audio-v86, base 
 - V268 : aperçu facultatif d'un rapport de séance personnelle déjà stockée; export manuel vers presse-papiers seulement après action explicite. Passage, catégories et positions restent potentiellement sensibles; pas de promesse d'anonymat absolu. Aucun nouvel enregistrement, audio, identité, identifiant stable, date absolue ni transmission automatique. Exclut enseignant.
 
 - V270 : trace de diagnostic armée explicitement pour une seule séance personnelle de lecture/mémorisation, mémoire volatile, jusqu'à 500 changements avec temps audio relatifs et coordonnées. Pas d'enregistrement audio additionnel, d'identifiants, de date absolue, de stockage, de réseau ni d'export automatique. Aperçu et copie explicites; abandon/interruption/arrière-plan/départ/nouvelle tentative effacent la trace. Les coordonnées restent potentiellement sensibles.
+
+- V272 : autoévaluation facultative à trois niveaux du dernier exercice personnel ciblé, stockée dans l'historique local existant et sauvegarde privée validée. Effaçable; ne change ni score ni acquis; aucune transmission ou nouvelle donnée audio.

@@ -1022,3 +1022,23 @@ test('Noor coach explains a suggested exercise and never starts the microphone',
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+
+test('Noor coach accepts subjective feedback without changing the engine score',async({page})=>{
+ await openPractice(page);
+ await page.locator('#tilawa-mode').selectOption('memorization');
+ await page.locator('#practice-jump-verse').fill('1');await page.locator('#tilawa-last-verse').fill('1');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ for(const word of [1,2,3,4])await emit(page,position(1,word));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const coach=panel.locator('#deen-noor-coach');
+ await coach.locator('#deen-self-assessment').selectOption('hard');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await coach.getByRole('button',{name:'Enregistrer mon ressenti'}).click();
+ await expect(coach.locator('#deen-self-assessment')).toHaveValue('hard');
+ await expect(coach).toContainText('Tu as indiqué que le verset 1 mérite encore du travail');
+ const result=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
+ expect(result).toMatchObject({score:100,selfAssessment:'hard'});
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});

@@ -191,6 +191,7 @@ function isResult(r) {
     Number.isInteger(r.total) && r.total > 0 && Number.isInteger(r.recognized) && r.recognized >= 0 && r.recognized <= r.total &&
     (r.score === null || Number.isInteger(r.score) && r.score >= 0 && r.score <= percentage(r.recognized,r.total)) &&
     (r.tracking===undefined||validTracking(r.tracking)) &&
+    (r.selfAssessment===undefined||(selfAssessmentEligible(r)&&SELF_ASSESSMENTS.includes(r.selfAssessment))) &&
     (r.remoteAssignment == null || (r.mode==='teacher' && validAssignment(r.remoteAssignment) && matchingRange(r.remoteAssignment,r))) &&
     Number.isInteger(r.hints) && r.hints >= 0 && r.hints <= r.total && Array.isArray(r.errors) && r.errors.length <= 2000 &&
     r.errors.every(e => e && typeof e.id === 'string' && ERROR_CLASSES.includes(e.errorClass) &&
@@ -509,6 +510,7 @@ export function sanitizeRecitationBackup(key,raw){
    errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true})),
    activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state==='resolved').length,teacher:null};
   if(r.tracking&&r.mode!=='teacher')result.tracking={recoveries:r.tracking.recoveries,longestMs:r.tracking.longestMs};
+  if(r.selfAssessment!==undefined)result.selfAssessment=r.selfAssessment;
   if(r.remoteAssignment)result.remoteAssignment=assignmentFields(r.remoteAssignment);
   if(r.mode==='teacher'&&r.score!==null&&['validated','review'].includes(r.teacher?.outcome)&&Number.isFinite(r.teacher.reviewedAt))
    result.teacher={outcome:r.teacher.outcome,note:typeof r.teacher.note==='string'?r.teacher.note.slice(0,2000):'',reviewedAt:r.teacher.reviewedAt};
@@ -1239,6 +1241,11 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
  const trend=earlier?{previous:earlier.score,current:latest.score,delta:latest.score-earlier.score,from:latest.from,to:latest.to}:null;
  // A clean later targeted attempt already defers a historical difficulty.
  const difficulty=recitationCoach(personal,{surah,counts});
+ const targeted=personal.filter(selfAssessmentEligible);
+ const assessment=targeted.at(-1);
+ const byVerse=new Map(targeted.map(r=>[r.from,r]));
+ const selfPriority=[...byVerse.values()].filter(r=>['hard','medium'].includes(r.selfAssessment))
+  .sort((a,b)=>Number(b.selfAssessment==='hard')-Number(a.selfAssessment==='hard')||compareHafiz(b,a))[0];
  const due=readSpacedVerseReview(storage,{surah,counts,now})?.filter(r=>r.due)??[];
  const transitions=readContinuationProgress(storage,{surah,counts,now})?.priorities??[];
  let task=null;
@@ -1250,10 +1257,37 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
   task={kind:'transition',surah,ayah:row.ayah,endAyah:row.ayah,mode:'exam',cueAyah:row.cueAyah,recurrence:row.recurrence};
  }else if(difficulty){
   task={kind:'repair',surah,ayah:difficulty.ayah,endAyah:difficulty.ayah,mode:'memorization',errorClass:difficulty.errorClass,sessions:difficulty.sessions};
+ }else if(selfPriority){
+  task={kind:'self',surah,ayah:selfPriority.from,endAyah:selfPriority.to,mode:'memorization',rating:selfPriority.selfAssessment};
  }else{
   const plan=readDailyTrainingPlan(storage,{surah,counts,now});
   const next=plan?.tasks.find(r=>r.kind==='learn'||r.kind==='exam');
   if(next)task={...next};
  }
- return {surah,trend,task,assessed:personal.length};
+ return {surah,trend,task,assessed:personal.length,assessment:assessment?{id:assessment.id,endedAt:assessment.endedAt,ayah:assessment.from,value:assessment.selfAssessment??null}:null};
+}
+
+
+// Optional subjective confidence, only for a saved single-verse memorization
+// attempt. Never changes machine score, checkpoints, or verified progress.
+export const SELF_ASSESSMENTS=Object.freeze(['hard','medium','confident']);
+function selfAssessmentEligible(r){
+ return r.mode==='memorization'&&r.from===r.to&&r.score!==null&&
+  ['stopped','completed'].includes(r.reason);
+}
+export function setSelfAssessment(storage,{id,endedAt,surah},value){
+ if(value!==null&&!SELF_ASSESSMENTS.includes(value))return false;
+ try{
+  const raw=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
+  if(raw?.version!==1||!Array.isArray(raw.sessions)||raw.sessions.length>200)return false;
+  const last=distinctSessions(readHistory(storage)).filter(r=>r.surah===surah&&selfAssessmentEligible(r)&&r.endedAt<=Date.now()).sort(compareHafiz).at(-1);
+  if(!last||last.id!==id||last.endedAt!==endedAt)return false;
+  const index=raw.sessions.findLastIndex(r=>isResult(r)&&r.id===id&&r.endedAt===endedAt&&r.surah===surah);
+  if(index<0)return false;
+  const next={...raw.sessions[index]};
+  if(value===null)delete next.selfAssessment;else next.selfAssessment=value;
+  raw.sessions[index]=next;
+  // Do not call saveResult: rating a past session must never replay it.
+  storage.setItem(HISTORY_KEY,JSON.stringify(raw));return true;
+ }catch{return false;}
 }
