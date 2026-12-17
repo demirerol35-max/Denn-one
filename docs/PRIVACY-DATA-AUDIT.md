@@ -26,3 +26,5 @@ Périmètre : lecture ciblée du code de la branche review/duas-audio-v86, base 
 - Rappel de mémorisation V263 : `deen-recitation-reminder-v1` contient uniquement activation, heure locale et jour de masquage. Préférence propre à l'appareil, exclue de l'export de progression. Rappel visuel lorsque l'application est ouverte; aucun envoi réseau ni ordonnanceur natif ajouté.
 
 - V264 : préférence Android privée `deen_training_reminders` (activation, heure, langue et jour envoyé); canal de notification séparé, rappel générique sans accès à l'historique, audio, compte ou réseau. Hors export de progression. Pont réservé à l'origine HTTPS et au chemin de confiance.
+
+- V265 : deux agrégats facultatifs de diagnostic du suivi (nombre de reprises après incertitude signalée, durée maximale) dans la séance locale existante; export privé validé, pas de trace temporelle détaillée ni audio, pas de partage dans le bilan enseignant. Ne mesure pas la fluidité humaine ou le tajwid.

@@ -42,6 +42,8 @@ export class RecitationAttempt {
     this.remoteAssignment = remoteAssignment ? Object.freeze(remoteAssignment) : null;
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
     this.lastPositionTimeMs = -Infinity;
+    this.trackingLocked=false; this.trackingGap=null; this.trackingObserved=false;
+    this.trackingRecoveries=0; this.trackingLongestMs=0;
     this.unseenWithdrawals = new Map();
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
   }
@@ -59,13 +61,33 @@ export class RecitationAttempt {
           event.timeMs < this.lastPositionTimeMs) return null;
       this.lastPositionTimeMs = event.timeMs;
     }
-    if (event.state !== 'locked' || event.hold || event.spanHold) return null;
+    if (event.state !== 'locked' || event.hold || event.spanHold) {
+      // Only explicit, timestamped tracker uncertainty after a valid lock.
+      // No inference from elapsed wall-clock time, silence or missing events.
+      if(this.trackingLocked&&this.trackingGap===null&&Number.isFinite(event.timeMs)&&event.timeMs<=86400000)
+        this.trackingGap=event.timeMs;
+      return null;
+    }
     const observed = this.locate(event.observed?.[0]?.word);
     if (!observed) return null;
     if (this.mode !== 'reading') {
       const expected = this.locate(event.expected);
       if (!expected || keyOf(expected) !== keyOf(observed)) return null;
     }
+    if(Number.isFinite(event.timeMs)&&event.timeMs<=86400000){
+      this.trackingObserved=true;
+      if(this.trackingGap!==null){
+        const elapsed=Math.round(event.timeMs-this.trackingGap);
+        if(elapsed>=1500){
+          this.trackingRecoveries=Math.min(100000,this.trackingRecoveries+1);
+          this.trackingLongestMs=Math.max(this.trackingLongestMs,elapsed);
+        }
+      }
+      this.trackingLocked=true;
+    }else this.trackingLocked=false;
+    // Untimestamped valid locks still preserve legacy scoring, but cannot
+    // establish a measured recovery or be used to time a subsequent gap.
+    this.trackingGap=null;
     this.recognized.add(keyOf(observed)); this.lastPosition = observed;
     return observed;
   }
@@ -135,10 +157,16 @@ export class RecitationAttempt {
     if (!this.finished) this.finished = { id: this.id, surah: this.surah, from: this.from, to: this.to,
       mode: this.mode, cueAyah: this.cueAyah, startedAt: this.startedAt, endedAt: now,
       durationMs: Math.max(0, now - this.startedAt), reason, ...this.summary(), teacher: null,
+      ...(this.trackingObserved&&this.mode!=='teacher'?{tracking:{recoveries:this.trackingRecoveries,longestMs:this.trackingLongestMs}}:{}),
       ...(this.remoteAssignment ? {remoteAssignment:{...this.remoteAssignment}} : {}) };
     hafizAttemptCounts.set(this.finished,this.counts.slice());
     return this.finished;
   }
+}
+function validTracking(value){
+ return value&&Number.isInteger(value.recoveries)&&value.recoveries>=0&&value.recoveries<=100000&&
+  Number.isInteger(value.longestMs)&&value.longestMs>=0&&value.longestMs<=86400000&&
+  (value.recoveries===0?value.longestMs===0:value.longestMs>=1500);
 }
 function isResult(r) {
   return r && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 160 && MODES.includes(r.mode) &&
@@ -147,6 +175,7 @@ function isResult(r) {
     Number.isFinite(r.endedAt) && r.endedAt >= r.startedAt && Number.isFinite(r.durationMs) && r.durationMs >= 0 &&
     Number.isInteger(r.total) && r.total > 0 && Number.isInteger(r.recognized) && r.recognized >= 0 && r.recognized <= r.total &&
     (r.score === null || Number.isInteger(r.score) && r.score >= 0 && r.score <= percentage(r.recognized,r.total)) &&
+    (r.tracking===undefined||validTracking(r.tracking)) &&
     (r.remoteAssignment == null || (r.mode==='teacher' && validAssignment(r.remoteAssignment) && matchingRange(r.remoteAssignment,r))) &&
     Number.isInteger(r.hints) && r.hints >= 0 && r.hints <= r.total && Array.isArray(r.errors) && r.errors.length <= 2000 &&
     r.errors.every(e => e && typeof e.id === 'string' && ERROR_CLASSES.includes(e.errorClass) &&
@@ -464,6 +493,7 @@ export function sanitizeRecitationBackup(key,raw){
    total:r.total,recognized:r.recognized,coverage:percentage(r.recognized,r.total),score:r.score,complete:r.complete===true,hints:r.hints,
    errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true})),
    activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state==='resolved').length,teacher:null};
+  if(r.tracking&&r.mode!=='teacher')result.tracking={recoveries:r.tracking.recoveries,longestMs:r.tracking.longestMs};
   if(r.remoteAssignment)result.remoteAssignment=assignmentFields(r.remoteAssignment);
   if(r.mode==='teacher'&&r.score!==null&&['validated','review'].includes(r.teacher?.outcome)&&Number.isFinite(r.teacher.reviewedAt))
    result.teacher={outcome:r.teacher.outcome,note:typeof r.teacher.note==='string'?r.teacher.note.slice(0,2000):'',reviewedAt:r.teacher.reviewedAt};
@@ -1090,4 +1120,19 @@ export function readTrainingReminderState(storage,{current=null,now=Date.now()}=
  const date=new Date(now),[h,m]=settings.time.split(':').map(Number);
  if(settings.dismissedDay===dayKey(now)||date.getHours()*60+date.getMinutes()<h*60+m)return null;
  return trainingReminderState(settings,readGlobalTrainingPlan(storage,{current,now}),now);
+}
+
+
+// Summarize tracker diagnostics, not the user's fluency or tajwid.
+// Interrupted and teacher sessions are excluded; old untimed sessions
+// are unknown, not zero. No per-word timing trace is stored.
+export function trackingProgress(sessions,{surah=null,now=Date.now()}={}){
+ if(!Array.isArray(sessions)||!Number.isFinite(now)||(surah!==null&&(!Number.isInteger(surah)||surah<1||surah>114)))return null;
+ const valid=distinctSessions(sessions).filter(r=>r.mode!=='teacher'&&r.endedAt<=now&&
+  (surah===null||r.surah===surah)&&['stopped','completed'].includes(r.reason)&&r.recognized>0).sort(compareHafiz);
+ const measured=valid.filter(r=>validTracking(r.tracking));
+ const latest=valid.at(-1);
+ return {sessions:measured.length,unknown:valid.length-measured.length,
+  recoveries:measured.reduce((n,r)=>n+r.tracking.recoveries,0),
+  latest:latest&&validTracking(latest.tracking)?{...latest.tracking,surah:latest.surah}:null};
 }

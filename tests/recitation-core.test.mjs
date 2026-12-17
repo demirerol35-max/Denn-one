@@ -898,3 +898,34 @@ test('training reminder is opt-in, respects local time, dismissal and actual wor
  assert.equal(saveTrainingReminder(s,{enabled:false,time:'19:00'}),true);
  assert.equal(readTrainingReminderState(s,{current,now}),null);
 });
+
+
+test('tracking recovery is timed only after a valid lock and never changes scoring',async()=>{
+ const a=make();
+ a.position(event(1,{state:'acquiring',timeMs:0}));
+ a.position(event(1,{timeMs:1000}));
+ a.position(event(2,{state:'lost',timeMs:1500}));
+ a.position(event(2,{state:'ambiguous',timeMs:2000}));
+ assert.equal(a.position(event(2,{timeMs:1800})),null);
+ assert.equal(a.position(event(2,{timeMs:4000,expected:ref(3)})),null);
+ a.position(event(2,{timeMs:4500}));
+ a.position(event(3,{hold:'start',timeMs:5000}));
+ a.position(event(3,{timeMs:5400}));
+ a.position(event(4,{state:'lost',timeMs:6000}));
+ const r=a.finish('stopped',10000);
+ assert.deepEqual(r.tracking,{recoveries:1,longestMs:3000});
+ assert.equal(r.recognized,3);assert.equal(r.score,20);assert.equal(r.activeErrors,0);
+});
+test('tracking diagnostics exclude untimed, interrupted and teacher sessions, and backup is bounded',async()=>{
+ const {trackingProgress,sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const a=make();a.position(event(1,{timeMs:1000}));a.position(event(2,{state:'lost',timeMs:1500}));a.position(event(2));
+ const clean=a.finish('stopped',3000);
+ assert.deepEqual(clean.tracking,{recoveries:0,longestMs:0});
+ const b=make();b.position(event(1));const legacy=b.finish('stopped',4000);
+ assert.equal(legacy.tracking,undefined);
+ const rows=[clean,{...legacy,id:'legacy'},{...clean,id:'interrupted',reason:'interrupted'},{...clean,id:'teacher',mode:'teacher'}];
+ assert.deepEqual(trackingProgress(rows,{surah:112,now:5000}),{sessions:1,unknown:1,recoveries:0,latest:null});
+ const raw=JSON.stringify({version:1,sessions:[{...clean,tracking:{...clean.tracking,trace:['private']}}]});
+ assert.deepEqual(JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,raw)).sessions[0].tracking,clean.tracking);
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,JSON.stringify({version:1,sessions:[{...clean,tracking:{recoveries:1,longestMs:10}}]})));
+});

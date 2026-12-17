@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -223,6 +223,19 @@ export function mountRecitationReview(doc=globalThis.document){
     prepare(current);
    });
   }
+
+  const tracking=add('div','');tracking.id='deen-tracking-progress';
+  tracking.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('trackingTitle'),tracking);
+  add('p',tr('trackingHelp'),tracking);
+  const diagnostics=trackingProgress(sessions,{surah:loadedSurah()});
+  if(diagnostics?.sessions){
+   add('p',tr('trackingCounts',diagnostics),tracking);
+   if(diagnostics.latest){
+    add('p',tr('trackingLatest',{recoveries:diagnostics.latest.recoveries}),tracking);
+    if(diagnostics.latest.recoveries)add('p',tr('trackingLongest',{seconds:new Intl.NumberFormat(language(),{maximumFractionDigits:1}).format(diagnostics.latest.longestMs/1000)}),tracking);
+   }else add('p',tr('trackingLatestUnknown'),tracking);
+  }else add('p',tr('trackingEmpty'),tracking);
   const hafiz=add('div','');hafiz.id='deen-hafiz-path';
   hafiz.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('hafizTitle'),hafiz);

@@ -908,3 +908,19 @@ test('native training notification is explicit, separate from in-app reminder an
  await expect(page.locator('#deen-reminder-enable')).not.toBeChecked();
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+
+test('tracking recovery report distinguishes a recovered loss from a recitation error',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...position(1,1),timeMs:1000});
+ await emit(page,{...position(1,2,'lost'),timeMs:1500});
+ await emit(page,{...position(1,2,'ambiguous'),timeMs:2000});
+ await emit(page,{...position(1,2),timeMs:4000});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const report=panel.locator('#deen-tracking-progress');
+ await expect(report).toContainText('Dernière séance : 1 reprise(s) du suivi.');
+ await expect(report).toContainText('2,5 s.');
+ const r=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
+ expect(r).toMatchObject({recognized:2,activeErrors:0,score:13,tracking:{recoveries:1,longestMs:2500}});
+});
