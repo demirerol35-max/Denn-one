@@ -1855,3 +1855,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V245 7e580cd : 8/8 workflows push vérifiés verts, récitation 50014063847 et Android 50014063995 inclus.
 - Audit du SDK Tilawa épinglé : événements position horodatés en millisecondes audio et états locked/lost/ambiguous/acquiring. Le suivi refuse les positions obsolètes, y compris après perte de suivi ou suspension plus récente; ne bloque ni répétitions ultérieures ni événements de même trame. Horodatages du checker indépendants; compatibilité des événements non horodatés conservée. Cinq nouveaux tests Node. Cache V246.
 - Ne modifie pas le modèle acoustique, le texte du Coran, le logo ni le design. CI de V246 à confirmer, corpus vocal réel et validation Tajwid restent nécessaires. Branche isolée, pas de fusion ni APK distribué.
+
+
+### V247 — intégrité des corrections et de la couverture
+- V246 8b7f0c5 : huit workflows push vérifiés verts, récitation 50021166703 et Android 50021166994 inclus.
+- Un mot ajouté est ancré à un mot du référentiel par le SDK, mais ne prouve pas que le mot attendu a été tenté. Il reste signalé et pénalisé selon la règle existante, sans couvrir artificiellement sa position. Les omissions, substitutions et passages sautés conservent leur comptage existant. Les horodatages checker explicitement invalides sont refusés; les événements anciens non horodatés gardent leur compatibilité.
+- Quatre tests Node supplémentaires, cache V247. Aucun changement de modèle, micro, données coraniques ou design. CI à confirmer; pas de fusion, de distribution ni de mesure acoustique réelle.

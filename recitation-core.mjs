@@ -72,8 +72,13 @@ export class RecitationAttempt {
         !['confirmed', 'resolved', 'uncertain'].includes(event.state)) return false;
     const location = this.locate(event.location);
     if (!location) return false;
+    // An explicitly invalid audio timestamp is not an untimestamped legacy
+    // event. Reject it instead of allowing a malformed callback to change
+    // an already confirmed or corrected result.
+    if (event.timeMs !== undefined &&
+        (!Number.isFinite(event.timeMs) || event.timeMs < 0)) return false;
     const previous = this.errors.get(event.id);
-    const timeMs = Number.isFinite(event.timeMs) && event.timeMs >= 0 ? event.timeMs : previous?.timeMs || 0;
+    const timeMs = event.timeMs ?? previous?.timeMs ?? 0;
     if (previous && timeMs < previous.timeMs) return false;
     if (!previous && event.state !== 'confirmed') return false;
     // A duplicate confirmation or uncertainty at the same timestamp must
@@ -95,7 +100,12 @@ export class RecitationAttempt {
     const active = errors.filter(e => e.state === 'confirmed');
     const penalized = new Set([...this.hints, ...active.map(e => keyOf(e.location))]);
     const correct = [...this.recognized].filter(key => !penalized.has(key)).length;
-    const covered = new Set([...this.recognized, ...active.map(e => keyOf(e.location))]).size;
+    // Added words are anchored to a reference location, but that anchor
+    // alone does not demonstrate that the expected word was attempted.
+    // Keep the error and its existing scoring penalty, without inflating
+    // passage completion. A genuine later position can cover the anchor.
+    const covered = new Set([...this.recognized, ...active
+      .filter(e => e.errorClass !== 'added_word').map(e => keyOf(e.location))]).size;
     const evidence = this.recognized.size > 0 || active.length > 0;
     return { total: this.total, recognized: this.recognized.size, coverage: percentage(this.recognized.size, this.total),
       score: evidence ? percentage(correct, this.total) : null, complete: covered === this.total,

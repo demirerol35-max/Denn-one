@@ -394,3 +394,52 @@ test('position and checker timestamps are independent during delayed error corre
  assert.equal(a.summary().corrections,1);
  assert.deepEqual(a.position(event(2,{timeMs:600})),ref(2));
 });
+
+test('an inserted word alone does not establish coverage of its reference anchor',()=>{
+ for(const mode of ['memorization','exam','teacher']){
+  const a=new RecitationAttempt({surah:112,counts:[2],mode});
+  a.position(event(1));
+  assert.equal(a.checker({...error(),errorClass:'added_word'}),true);
+  assert.equal(a.summary().activeErrors,1);
+  assert.equal(a.summary().recognized,1);
+  assert.equal(a.summary().complete,false);
+  assert.equal(a.summary().score,50);
+  a.position(event(2));
+  assert.equal(a.summary().complete,true);
+  assert.equal(a.summary().score,50);
+  a.checker({...error('resolved',2),errorClass:'added_word'});
+  assert.equal(a.summary().score,100);
+ }
+});
+test('omission and wrong-word events retain the existing attempted-passage accounting',()=>{
+ for(const errorClass of ['wrong_word','omitted_word','skipped_passage']){
+  const a=new RecitationAttempt({surah:112,counts:[2],mode:'exam'});
+  a.position(event(1));
+  a.checker({...error(),errorClass});
+  assert.equal(a.summary().complete,true);
+  assert.equal(a.summary().recognized,1);
+  assert.equal(a.summary().score,50);
+ }
+});
+test('an invalid checker timestamp cannot create or withdraw an accusation',()=>{
+ for(const timeMs of [-1,NaN,Infinity,'10',null]){
+  const a=make();
+  assert.equal(a.checker(error('confirmed',timeMs)),false);
+  assert.equal(a.summary().activeErrors,0);
+  assert.equal(a.checker(error('confirmed',10)),true);
+  assert.equal(a.checker(error('resolved',timeMs)),false);
+  assert.equal(a.checker(error('uncertain',timeMs)),false);
+  assert.equal(a.summary().activeErrors,1);
+  assert.equal(a.checker(error('resolved',20)),true);
+  assert.equal(a.summary().corrections,1);
+ }
+});
+test('zero and missing checker timestamps preserve documented compatibility',()=>{
+ const a=make(),e=error('confirmed',0);
+ assert.equal(a.checker(e),true);
+ const {timeMs,...legacy}=e;
+ assert.equal(a.checker({...legacy,state:'resolved'}),true);
+ assert.equal(a.summary().corrections,1);
+ assert.equal(a.checker(error('confirmed',1)),true);
+ assert.equal(a.summary().activeErrors,1);
+});
