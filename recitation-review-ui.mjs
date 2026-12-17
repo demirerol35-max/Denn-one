@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -236,6 +236,43 @@ export function mountRecitationReview(doc=globalThis.document){
     if(diagnostics.latest.recoveries)add('p',tr('trackingLongest',{seconds:new Intl.NumberFormat(language(),{maximumFractionDigits:1}).format(diagnostics.latest.longestMs/1000)}),tracking);
    }else add('p',tr('trackingLatestUnknown'),tracking);
   }else add('p',tr('trackingEmpty'),tracking);
+
+  const beta=add('div','',tracking);beta.id='deen-beta-diagnostic';beta.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('betaTitle'),beta);add('p',tr('betaHelp'),beta);
+  const recent=latestBetaSession(sessions,{surah:loadedSurah()});
+  if(!recent)add('p',tr('betaEmpty'),beta);
+  else{
+   add('p',tr('betaSession',recent),beta);
+   const selectField=(id,caption,values,prefix)=>{
+    const label=add('label',tr(caption),beta),select=doc.createElement('select');select.id=id;label.htmlFor=id;
+    for(const value of values){const option=doc.createElement('option');option.value=value;option.textContent=tr(prefix+value);select.append(option);}
+    beta.append(select);return select;
+   };
+   const issue=selectField('deen-beta-issue','betaIssue',BETA_ISSUES,'betaIssue_');
+   const condition=selectField('deen-beta-condition','betaCondition',BETA_CONDITIONS,'betaCondition_');condition.value='unspecified';
+   const preview=doc.createElement('textarea');preview.id='deen-beta-preview';preview.readOnly=true;preview.hidden=true;
+   preview.rows=10;preview.dir='ltr';preview.style.width='100%';preview.setAttribute('aria-label',tr('betaPreview'));
+   const generate=add('button',tr('betaGenerate'),beta);generate.type='button';generate.className='outline';
+   beta.append(preview);
+   const copy=add('button',tr('betaCopy'),beta);copy.type='button';copy.className='outline';copy.hidden=true;
+   const clear=add('button',tr('betaClear'),beta);clear.type='button';clear.className='outline';clear.hidden=true;
+   const reset=()=>{preview.value='';preview.hidden=true;copy.hidden=true;clear.hidden=true;};
+   issue.addEventListener('change',reset);condition.addEventListener('change',reset);clear.addEventListener('click',reset);
+   generate.addEventListener('click',()=>{
+    if(exerciseBusy()){say('reviewPlanBusy');return;}
+    const latest=latestBetaSession(readHistory(win.localStorage),{surah:loadedSurah()});
+    if(!latest||latest.id!==recent.id||latest.endedAt!==recent.endedAt){render();say('coachChanged');return;}
+    const report=createBetaDiagnostic(latest,{issue:issue.value,condition:condition.value});
+    if(!report){say('betaUnavailable');return;}
+    preview.value=JSON.stringify(report,null,2);preview.hidden=false;copy.hidden=false;clear.hidden=false;
+   });
+   copy.addEventListener('click',async()=>{
+    if(!preview.value||exerciseBusy())return;
+    // Explicit user action only; the clipboard may be readable by other apps.
+    try{if(!win.navigator.clipboard?.writeText)throw Error('clipboard');await win.navigator.clipboard.writeText(preview.value);say('betaCopied');}
+    catch{preview.focus();preview.select();say('betaSelect');}
+   });
+  }
   const hafiz=add('div','');hafiz.id='deen-hafiz-path';
   hafiz.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('hafizTitle'),hafiz);

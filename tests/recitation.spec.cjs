@@ -960,3 +960,22 @@ test('exam recovery is neutral and exposes no navigation or hidden words',async(
  await expect(banner).toBeHidden();await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
  await page.locator('#tilawa-stop').click();
 });
+
+
+test('beta feedback requires explicit preview and excludes identity and raw event timing',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,{...position(1,1),timeMs:1000});await emit(page,{...issue('private-flag','wrong_word'),timeMs:1500});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const beta=panel.locator('#deen-beta-diagnostic'),preview=beta.locator('#deen-beta-preview');
+ await expect(preview).toBeHidden();
+ await beta.locator('#deen-beta-issue').selectOption('tracking_loss');
+ await beta.locator('#deen-beta-condition').selectOption('quiet');
+ await beta.getByRole('button',{name:'Préparer le rapport'}).click();
+ await expect(preview).toBeVisible();
+ const raw=await preview.inputValue(),report=JSON.parse(raw);
+ expect(report).toMatchObject({kind:'recitation-beta-feedback',issue:'tracking_loss',condition:'quiet',session:{surah:112,recognized:1,confirmed:1}});
+ expect(raw).not.toMatch(/private-flag|startedAt|endedAt|timeMs/);
+ await beta.getByRole('button',{name:'Effacer l’aperçu'}).click();
+ await expect(preview).toBeHidden();await expect(preview).toHaveValue('');
+});

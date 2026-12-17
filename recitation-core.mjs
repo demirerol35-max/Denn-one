@@ -1146,3 +1146,30 @@ export function trackingProgress(sessions,{surah=null,now=Date.now()}={}){
   recoveries:measured.reduce((n,r)=>n+r.tracking.recoveries,0),
   latest:latest&&validTracking(latest.tracking)?{...latest.tracking,surah:latest.surah}:null};
 }
+
+
+// Explicitly exported beta feedback, not a raw event stream or a human label.
+// Construct an allowlisted snapshot; no stable session identifier, dates,
+// teacher assignment, audio, transcript, account, device or free-text notes.
+export const BETA_ISSUES=Object.freeze(['false_alert','missed_word','tracking_loss','other']);
+export const BETA_CONDITIONS=Object.freeze(['quiet','background_noise','other','unspecified']);
+export function latestBetaSession(sessions,{surah,now=Date.now()}={}){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||!Number.isFinite(now))return null;
+ return distinctSessions(sessions).filter(r=>r.surah===surah&&['reading','memorization','exam'].includes(r.mode)&&
+  r.endedAt<=now&&['stopped','completed','interrupted'].includes(r.reason)).sort(compareHafiz).at(-1)??null;
+}
+export function createBetaDiagnostic(result,{issue,condition='unspecified'}={}){
+ if(!isResult(result)||!['reading','memorization','exam'].includes(result.mode)||
+    !['stopped','completed','interrupted'].includes(result.reason)||!BETA_ISSUES.includes(issue)||
+    !BETA_CONDITIONS.includes(condition)||result.durationMs>3600000)return null;
+ const flags=result.errors.slice(0,100).map(e=>({ayah:e.location.ayah,word:e.location.word,
+  errorClass:e.errorClass,state:e.state}));
+ return {version:1,kind:'recitation-beta-feedback',build:'V268',issue,condition,
+  session:{surah:result.surah,from:result.from,to:result.to,mode:result.mode,reason:result.reason,
+   durationSeconds:Math.round(result.durationMs/1000),total:result.total,recognized:result.recognized,
+   score:result.score,hints:result.hints,confirmed:result.errors.filter(e=>e.state==='confirmed').length,
+   resolved:result.errors.filter(e=>e.state==='resolved').length,
+   uncertain:result.errors.filter(e=>e.state==='uncertain').length,
+   tracking:validTracking(result.tracking)?{recoveries:result.tracking.recoveries,longestMs:result.tracking.longestMs}:null,
+   flags,flagsOmitted:result.errors.length-flags.length}};
+}

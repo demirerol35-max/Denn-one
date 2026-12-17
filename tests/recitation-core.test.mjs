@@ -948,3 +948,20 @@ test('recovery guidance requires repeated timed uncertainty and never exposes ex
   a.finish();assert.equal(a.trackingGuidance(),null);
  }
 });
+
+
+test('voluntary beta feedback exports only allowlisted summary and bounded flag coordinates',async()=>{
+ const {createBetaDiagnostic,latestBetaSession}=await import('../recitation-core.mjs');
+ const a=make();a.position(event(1,{timeMs:1000}));a.checker(error());const r=a.finish('stopped',3100);
+ const privateResult={...r,id:'private-id',note:'private-note',audio:'private-audio',tracking:{recoveries:1,longestMs:2000,trace:'private-trace'},
+  errors:r.errors.map(e=>({...e,id:'private-error',note:'private-flag'}))};
+ const report=createBetaDiagnostic(privateResult,{issue:'false_alert',condition:'quiet'});
+ assert.equal(report.build,'V268');assert.equal(report.session.durationSeconds,3);assert.equal(report.session.confirmed,1);
+ assert.deepEqual(report.session.flags,[{ayah:1,word:2,errorClass:'wrong_word',state:'confirmed'}]);
+ assert.doesNotMatch(JSON.stringify(report),/private-|startedAt|endedAt|timeMs/);
+ assert.equal(createBetaDiagnostic(privateResult,{issue:'free text'}),null);
+ assert.equal(createBetaDiagnostic({...privateResult,mode:'teacher'},{issue:'other'}),null);
+ assert.equal(latestBetaSession([privateResult,{...privateResult,id:'teacher',mode:'teacher',endedAt:3200}],{surah:112,now:4000}),privateResult);
+ const many={...privateResult,errors:Array.from({length:101},(_,i)=>({...r.errors[0],id:String(i)}))};
+ assert.equal(createBetaDiagnostic(many,{issue:'other'}).session.flagsOmitted,1);
+});

@@ -28,3 +28,5 @@ Périmètre : lecture ciblée du code de la branche review/duas-audio-v86, base 
 - V264 : préférence Android privée `deen_training_reminders` (activation, heure, langue et jour envoyé); canal de notification séparé, rappel générique sans accès à l'historique, audio, compte ou réseau. Hors export de progression. Pont réservé à l'origine HTTPS et au chemin de confiance.
 
 - V265 : deux agrégats facultatifs de diagnostic du suivi (nombre de reprises après incertitude signalée, durée maximale) dans la séance locale existante; export privé validé, pas de trace temporelle détaillée ni audio, pas de partage dans le bilan enseignant. Ne mesure pas la fluidité humaine ou le tajwid.
+
+- V268 : aperçu facultatif d'un rapport de séance personnelle déjà stockée; export manuel vers presse-papiers seulement après action explicite. Passage, catégories et positions restent potentiellement sensibles; pas de promesse d'anonymat absolu. Aucun nouvel enregistrement, audio, identité, identifiant stable, date absolue ni transmission automatique. Exclut enseignant.
