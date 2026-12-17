@@ -1572,3 +1572,30 @@ test('V241 late GPS fixes cannot override the city once the compass has closed',
  await expect(page.locator('#noor-qibla-origin')).toContainText('Lyon');
  await expect(page.locator('#qibla-angle')).toContainText('120');
 });
+
+test('V242 Arabic prayer names are localized from the very first render and after reconnecting',async({page})=>{
+ await page.addInitScript(()=>{
+  window.prayerFrames=[];
+  const observer=new MutationObserver(()=>{
+   const labels=[...document.querySelectorAll('#home-prayer-times small')].map(el=>el.textContent);
+   if(labels.length===5&&window.prayerFrames.length===0){
+    window.prayerFrames.push([labels,document.getElementById('home-next-prayer').textContent]);
+    observer.disconnect();
+   }
+  });
+  observer.observe(document,{subtree:true,childList:true});
+ });
+ await openHome(page,{language:'ar',now:'2026-12-17T10:16:00Z'});
+ const labels=['الفجر','الظهر','العصر','المغرب','العشاء'];
+ const [first,summary]=await page.evaluate(()=>window.prayerFrames[0]);
+ expect(first).toEqual(labels);
+ expect(summary).toContain('الظهر');
+ const repeat=await page.evaluate(()=>new Promise(resolve=>{
+  window.addEventListener('deen-prayer-timings',()=>queueMicrotask(()=>{
+   resolve([...document.querySelectorAll('#home-prayer-times small')].map(el=>el.textContent));
+  }),{once:true});
+  window.dispatchEvent(new Event('online'));
+ }));
+ expect(repeat).toEqual(labels);
+ await expect(page.locator('#home-next-prayer')).toContainText('الظهر');
+});
