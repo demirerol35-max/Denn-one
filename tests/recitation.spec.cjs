@@ -885,3 +885,26 @@ test('in-app training reminder is optional, opens the plan and can be hidden for
  await expect(banner).toBeHidden();
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-reminder-v1')).dismissedDay)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
+
+
+test('native training notification is explicit, separate from in-app reminder and reports blocked permission',async({page})=>{
+ await page.addInitScript(()=>{
+  window.nativeTrainingRequests=[];
+  window.DeenOneTraining={postMessage(raw){
+   const req=JSON.parse(raw);window.nativeTrainingRequests.push(req);
+   const plan=req.payload??{enabled:false,time:'19:00',language:'fr'};
+   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:req.id,ok:true,plan,allowed:false,scheduled:false})}));
+  }};
+ });
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const section=panel.locator('#deen-native-training-settings');
+ await expect(section).toContainText('Notification désactivée.');
+ await section.locator('#deen-native-reminder-enable').check();
+ await section.locator('#deen-native-reminder-time').fill('18:30');
+ await section.getByRole('button',{name:'Enregistrer la notification'}).click();
+ await expect(section).toContainText('Notifications bloquées');
+ expect(await page.evaluate(()=>window.nativeTrainingRequests.filter(r=>r.type==='save'))).toEqual([{id:2,type:'save',payload:{enabled:true,time:'18:30',language:'fr'}}]);
+ await expect(page.locator('#deen-reminder-enable')).not.toBeChecked();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});

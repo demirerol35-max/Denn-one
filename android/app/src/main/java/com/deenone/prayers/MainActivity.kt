@@ -36,6 +36,7 @@ import android.widget.TextView
 class MainActivity : Activity() {
     private var eventReminderBridge: EventReminderBridge? = null
     private var dhikrReminderBridge: DhikrReminderBridge? = null
+    private var trainingReminderBridge: TrainingReminderBridge? = null
     private var privateFileBridge: PrivateFileBridge? = null
     private var fileSelection: android.webkit.ValueCallback<Array<Uri>>? = null
     private var quranMediaBridge: QuranMediaBridge? = null
@@ -678,6 +679,7 @@ class MainActivity : Activity() {
         eventReminderBridge = EventReminderBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         EventReminders.reschedule(this)
         dhikrReminderBridge = DhikrReminderBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
+        trainingReminderBridge = TrainingReminderBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         privateFileBridge = PrivateFileBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         quranMediaBridge = QuranMediaBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
 
@@ -721,6 +723,11 @@ class MainActivity : Activity() {
     }
 
     private fun openQuranFromNotification() {
+        if (::webView.isInitialized && isTrustedPrayerPage() && intent?.getBooleanExtra("openTraining", false) == true) {
+            webView.evaluateJavascript("(function(){const tab=document.querySelector('[data-tab=self-training]');const panel=document.getElementById('deen-review-plan');if(!tab||!panel)return false;tab.click();panel.open=true;return true})()") { result ->
+                if(result=="true")intent?.removeExtra("openTraining")
+            }
+        }
         if (::webView.isInitialized && isTrustedPrayerPage() && intent?.getBooleanExtra("openDhikr", false) == true) {
             intent.removeExtra("openDhikr")
             webView.evaluateJavascript("document.querySelector('[data-tab=duas]')?.click();document.getElementById('deen-dhikr-routines')?.setAttribute('open','')", null)
@@ -839,6 +846,7 @@ class MainActivity : Activity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == TrainingReminderBridge.REQUEST) { trainingReminderBridge?.permissionResult(); return }
         if (requestCode == DhikrReminderBridge.REQUEST) { dhikrReminderBridge?.permissionResult(); return }
         if (requestCode == EventReminderBridge.REQUEST) { eventReminderBridge?.permissionResult(); return }
         if (requestCode == microphoneRequestCode) {
@@ -890,6 +898,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         DhikrReminders.reschedule(this)
+        TrainingReminders.reschedule(this)
         // Refresh the visible channel label after an Android language change.
         PrayerAlarms.ensureChannel(this)
         // Re-evaluate the stored local date and restore today's alarms after
@@ -948,6 +957,7 @@ class MainActivity : Activity() {
         privateFileBridge?.close()
         eventReminderBridge?.close()
         dhikrReminderBridge?.close()
+        trainingReminderBridge?.close()
         microphoneSlot.cancel()?.deny()
         locationSlot.cancel()?.let { (origin, callback) -> callback.invoke(origin, false, false) }
         quranMediaBridge?.close()

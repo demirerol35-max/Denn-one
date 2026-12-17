@@ -9,6 +9,27 @@ export function mountRecitationReview(doc=globalThis.document){
  const heading=doc.createElement('summary'),body=doc.createElement('div'),status=doc.createElement('p');
  status.setAttribute('role','status');panel.append(heading,body,status);anchor.before(panel);
  const tr=(key,params={})=>t(key,params,language());
+ const nativeBridge=win.DeenOneTraining;
+ let nativeState=null,nativeRequest=0,nativePending=false;
+ function nativeSend(type,payload){
+  if(!nativeBridge||nativePending)return;
+  nativePending=true;
+  const id=++nativeRequest;
+  try{
+   nativeBridge.postMessage(JSON.stringify({id,type,...(payload?{payload}:{})}));
+   win.setTimeout(()=>{if(nativeRequest===id&&nativePending){nativePending=false;say('nativeReminderUnavailable');if(panel.open)render();}},20000);
+  }catch{nativePending=false;say('nativeReminderUnavailable');}
+ }
+ if(nativeBridge)nativeBridge.onmessage=e=>{
+  try{
+   const data=JSON.parse(e.data);
+   if(data.id!==nativeRequest||!nativePending)return;
+   nativePending=false;
+   if(data.plan&&typeof data.plan.enabled==='boolean'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(data.plan.time))nativeState=data;
+   if(!data.ok)say('saveFailed');
+   if(panel.open)render();
+  }catch{nativePending=false;}
+ };
  const reminder=doc.createElement('div');reminder.id='deen-training-reminder-banner';reminder.hidden=true;
  reminder.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:8px 0';
  const reminderText=doc.createElement('p');reminderText.setAttribute('role','status');
@@ -122,6 +143,24 @@ export function mountRecitationReview(doc=globalThis.document){
    else{say('saveFailed');render();}
   };
   reminderToggle.addEventListener('change',saveSettings);timeInput.addEventListener('change',saveSettings);
+  if(nativeBridge){
+   const section=add('div','',reminderSettings);section.id='deen-native-training-settings';
+   add('h3',tr('nativeReminderTitle'),section);
+   add('p',tr('nativeReminderHelp'),section);
+   const p=nativeState?.plan;
+   const enabled=doc.createElement('input');enabled.type='checkbox';enabled.id='deen-native-reminder-enable';enabled.checked=p?.enabled===true;enabled.disabled=!p||nativePending;
+   const label=add('label',tr('nativeReminderEnable'),section);label.htmlFor=enabled.id;label.prepend(enabled);
+   const time=doc.createElement('input');time.type='time';time.id='deen-native-reminder-time';time.value=p?.time??'19:00';time.disabled=!p||nativePending;
+   const timeLabel=add('label',tr('reminderTime'),section);timeLabel.htmlFor=time.id;section.append(time);
+   const save=add('button',tr('nativeReminderSave'),section);save.type='button';save.className='outline';save.disabled=!p||nativePending;
+   save.addEventListener('click',()=>{
+    if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time.value)){say('saveFailed');return;}
+    nativeSend('save',{enabled:enabled.checked,time:time.value,language:language()});save.disabled=nativePending;
+   });
+   if(nativeState)add('p',tr(!p.enabled?'nativeReminderOff':!nativeState.allowed?'nativeReminderBlocked':nativeState.scheduled?'nativeReminderScheduled':'nativeReminderUnavailable'),section);
+   const refresh=add('button',tr('nativeReminderRefresh'),section);refresh.type='button';refresh.className='outline';refresh.disabled=nativePending;
+   refresh.addEventListener('click',()=>nativeSend('get'));
+  }
 
   const names=new Map(Array.from(doc.getElementById('practice-surah')?.options??[],o=>[Number(o.value),o.textContent]));
   const openTrainingSurah=surah=>{
@@ -473,7 +512,8 @@ export function mountRecitationReview(doc=globalThis.document){
    (next||heading).focus({preventScroll:true});
   }
  }
- panel.addEventListener('toggle',()=>{if(panel.open)render();});
+ panel.addEventListener('toggle',()=>{if(panel.open){render();if(nativeBridge&&!nativeState)nativeSend('get');}});
+ if(nativeBridge)win.addEventListener('focus',()=>{if(panel.open)nativeSend('get');});
  doc.getElementById('practice-surah')?.addEventListener('change',()=>{if(panel.open)render();});
  // The chapter text is loaded asynchronously; refresh once its verse limit
  // or word tree changes, without observing the review panel itself.
