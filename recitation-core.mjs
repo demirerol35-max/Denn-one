@@ -441,3 +441,32 @@ export function sanitizeRecitationBackup(key,raw){
  });
  return JSON.stringify({version:1,sessions});
 }
+
+
+// Text-only practice suggestions from the already loaded chapter. Never
+// change the Quran display, infer a speech error or evaluate tajwid.
+export function similarVerseOpenings(verses,{limit=12}={}){
+ if(!Array.isArray(verses)||verses.length>286||
+    !Number.isInteger(limit)||limit<1||limit>30)return [];
+ const normalize=word=>word.normalize('NFKC').replace(/[\p{M}\u0640\u06D6-\u06ED]/gu,'').trim();
+ const groups=new Map(),rows=[];
+ for(let i=0;i<verses.length;i++){
+  const raw=verses[i];
+  if(!Array.isArray(raw)||!raw.length||raw.length>1000||
+     raw.some(w=>typeof w!=='string'||w.length>200))return [];
+  const words=raw.map(normalize);
+  if(words.length<3||words.some(w=>!w||!/[\u0621-\u064A]/u.test(w)))continue;
+  const key=words.slice(0,2).join(' ');
+  const group=groups.get(key)||[];
+  for(const other of group){
+   let common=2;
+   while(common<Math.min(words.length,other.words.length)&&words[common]===other.words[common])common++;
+   // Both continuations must actually exist and differ. Identical verses
+   // and a verse wholly contained in the other are not this exercise.
+   if(common<words.length&&common<other.words.length)
+    rows.push({first:other.ayah,second:i+1,common});
+  }
+  group.push({ayah:i+1,words});groups.set(key,group);
+ }
+ return rows.sort((a,b)=>b.common-a.common||a.first-b.first||a.second-b.second).slice(0,limit);
+}

@@ -660,3 +660,22 @@ test('a session with only withdrawn flags is unassessed and creates no history',
  await expect(page.locator('#tilawa-try')).toBeEnabled();
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(before);
 });
+
+test('similar openings prepare a targeted exercise from the loaded chapter without activating the mic',async({page})=>{
+ await openPractice(page);
+ const chapter=['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِنْ شَرِّ مَا خَلَقَ','وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ'];
+ await page.route('https://api.alquran.cloud/v1/surah/113/ar.alafasy',route=>route.fulfill({json:{code:200,data:{ayahs:chapter.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}}));
+ await page.locator('#practice-surah').selectOption('113');
+ await expect(page.locator('#practice-page .practice-verse-number')).toHaveCount(5);
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const similar=panel.locator('#deen-similar-verses');
+ await similar.getByRole('button',{name:'Rechercher les débuts similaires'}).click();
+ await expect(similar).toContainText('Versets 3 et 4');
+ await expect(similar).toContainText('Versets 4 et 5');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await similar.getByRole('button',{name:'Préparer le verset 4',exact:true}).first().click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('4');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('4');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});

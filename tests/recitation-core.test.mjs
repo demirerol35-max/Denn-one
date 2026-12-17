@@ -481,3 +481,20 @@ test('legacy withdrawal without a timestamp does not invent an ordering constrai
  assert.equal(a.checker({...legacy,state:'confirmed'}),true);
  assert.equal(a.summary().activeErrors,1);
 });
+
+test('similar openings find divergent continuations without modifying source words',async()=>{
+ const {similarVerseOpenings}=await import('../recitation-core.mjs');
+ const verses=[['وَمِنْ','شَرِّ','غَاسِقٍ'],['وَمِنْ','شَرِّ','النَّفَّاثَاتِ'],['وَمِنْ','شَرِّ','حَاسِدٍ'],['وَمِنْ','شَرِّ','غَاسِقٍ']];
+ const before=JSON.stringify(verses);
+ assert.deepEqual(similarVerseOpenings(verses),[{first:1,second:2,common:2},{first:1,second:3,common:2},{first:2,second:3,common:2},{first:2,second:4,common:2},{first:3,second:4,common:2}]);
+ assert.equal(JSON.stringify(verses),before);
+ assert.equal(similarVerseOpenings(verses,{limit:1}).length,1);
+});
+test('similar openings ignore identical verses, contained prefixes and malformed inputs',async()=>{
+ const {similarVerseOpenings}=await import('../recitation-core.mjs');
+ const a=['من','شر','حاسد'];
+ assert.deepEqual(similarVerseOpenings([a,a,[...a,'إذا']]),[]);
+ assert.deepEqual(similarVerseOpenings([a,[null]]),[]);
+ assert.deepEqual(similarVerseOpenings(Array(287).fill(a)),[]);
+ assert.deepEqual(similarVerseOpenings([a],{limit:0}),[]);
+});

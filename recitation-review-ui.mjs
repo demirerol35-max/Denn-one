@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -84,6 +84,38 @@ export function mountRecitationReview(doc=globalThis.document){
    }
    if(!candidate.row){say('dailyNextComplete');return;}
    prepare(candidate.row);
+  });
+  // Read only the current chapter's existing, original displayed words.
+  // Never expose the verse text in the exercise chooser or start the mic.
+  const similar=add('div','');similar.id='deen-similar-verses';
+  similar.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('similarTitle'),similar);
+  add('p',tr('similarHelp'),similar);
+  const scan=add('button',tr('similarScan'),similar);scan.type='button';scan.className='outline';scan.dataset.reviewFocus='similar-scan';
+  const matches=add('div','',similar);
+  scan.addEventListener('click',()=>{
+   if(exerciseBusy()){say('reviewPlanBusy');return;}
+   matches.replaceChildren();
+   const surah=loadedSurah(),max=Number(doc.getElementById('practice-jump-verse')?.max);
+   const verses=[];let words=[];
+   for(const node of doc.querySelectorAll('#practice-page .practice-word,#practice-page .practice-verse-number')){
+    if(node.classList.contains('practice-word'))words.push(node.textContent.trim());
+    else {verses.push(words);words=[];}
+   }
+   if(words.length||!Number.isInteger(surah)||surah<1||surah>114||!Number.isInteger(max)||max<1||max>286||
+      verses.length!==max||verses.some((v,i)=>!v.length||v.length!==win.deenTilawaWordCount?.(surah,i+1))){
+    say('reviewPlanSelect',{surah});return;
+   }
+   const pairs=similarVerseOpenings(verses);
+   if(!pairs.length){add('p',tr('similarEmpty'),matches);return;}
+   for(const pair of pairs){
+    const item=add('div','',matches);item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+    add('p',tr('similarPair',pair),item);
+    for(const ayah of [pair.first,pair.second]){
+     const button=add('button',tr('similarPrepare',{ayah}),item);button.type='button';button.className='outline';
+     button.addEventListener('click',()=>prepare({surah,ayah}));
+    }
+   }
   });
   const week=weeklyVerseProgress(sessions,{target});
   const calendar=add('div','');calendar.id='deen-weekly-verse-progress';

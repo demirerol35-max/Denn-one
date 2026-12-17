@@ -1872,3 +1872,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V248.1 — correction du scénario Chromium
 - V248 653cc68 : six workflows verts dont Android 50030968108; deux rouges (régression 50030968209 et récitation 50030968198), même assertion du test ajouté. Logs du job 154228302093 : 30 tests navigateur réussis, un échec car l'historique est null. Les tests Node passent. Le code applicatif n'enregistre intentionnellement aucune séance sans mot reconnu, faute active ni indice.
 - Corrige le scénario en fournissant un mot effectivement reconnu avant de vérifier l'historique, et ajoute un scénario distinct vérifiant l'absence de nouvelle entrée quand tous les signalements sont retirés sans reconnaissance. Aucun test désactivé; aucun changement du code applicatif, du modèle ou du cache V248. Validation du nouveau commit requise avant toute fonctionnalité supplémentaire.
+
+
+### V249 — entraînement aux versets similaires
+- V248.1 9f1d301 : trois workflows déclenchés et réussis (régression, récitation et accueil); les cinq autres non déclenchés par le changement de tests seul.
+- Ajoute au panneau de révision une recherche locale explicite des versets de la sourate chargée partageant au moins deux mots initiaux sans signes vocaliques et ayant des continuations distinctes. Maximum 12 paires, références seulement, préparation ciblée de chaque verset sans microphone automatique. Cinq langues; aucun changement au texte coranique, au moteur acoustique ou à l'ouverture. Ne prétend pas détecter les confusions vocales ni couvrir les ressemblances inter-sourates. Deux tests Node et un parcours Chromium, cache V249. CI à confirmer, aucune fusion.
