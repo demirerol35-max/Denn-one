@@ -876,3 +876,25 @@ test('global daily plan does not guess references and respects the selected refe
  assert.equal(live.referenceChapters,1);assert.deepEqual(live.pending,[]);
  assert.equal(live.tasks.some(r=>r.kind==='transition'),false);
 });
+
+
+test('training reminder is opt-in, respects local time, dismissal and actual work',async()=>{
+ const {readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trainingReminderState,readTrainingReminderState}=await import('../recitation-core.mjs');
+ const s=storage(),now=new Date(2026,0,5,19,30).getTime();
+ const current={surah:112,counts:[4,2,4,5]};
+ assert.equal(readTrainingReminder(s).enabled,false);
+ assert.equal(readTrainingReminderState(s,{current,now}),null);
+ assert.equal(saveTrainingReminder(s,{enabled:true,time:'25:00'}),false);
+ assert.equal(saveTrainingReminder(s,{enabled:true,time:'19:00'}),true);
+ assert.equal(readTrainingReminderState(s,{current,now}).kind,'goal');
+ assert.equal(readTrainingReminderState(s,{current,now:new Date(2026,0,5,18,59).getTime()}),null);
+ assert.equal(dismissTrainingReminder(s,now),true);
+ assert.equal(readTrainingReminderState(s,{current,now}),null);
+ assert.equal(readTrainingReminderState(s,{current,now:new Date(2026,0,6,19,30).getTime()}).kind,'goal');
+ const settings={enabled:true,time:'00:00'};
+ assert.equal(trainingReminderState(settings,{day:'2026-01-05',remaining:0,tasks:[]},now),null);
+ assert.equal(trainingReminderState(settings,{day:'2026-01-05',remaining:0,tasks:[{kind:'review',mode:'memorization'}]},now).kind,'priority');
+ assert.equal(trainingReminderState(settings,{day:'2026-01-05',remaining:1,tasks:[{kind:'learn',mode:'memorization'}],unavailable:true},now),null);
+ assert.equal(saveTrainingReminder(s,{enabled:false,time:'19:00'}),true);
+ assert.equal(readTrainingReminderState(s,{current,now}),null);
+});

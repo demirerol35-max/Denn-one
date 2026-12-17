@@ -867,3 +867,21 @@ test('global training opens another chapter explicitly without requesting the mi
  await expect(page.locator('#practice-surah')).toHaveValue('113');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+
+test('in-app training reminder is optional, opens the plan and can be hidden for the day',async({page})=>{
+ await openPractice(page);
+ const banner=page.locator('#deen-training-reminder-banner'),panel=page.locator('#deen-review-plan');
+ await expect(banner).toBeHidden();
+ await panel.locator('summary').click();
+ await page.locator('#deen-reminder-time').fill('00:00');
+ await page.locator('#deen-reminder-enable').check();
+ await expect(banner).toBeVisible();
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await banner.getByRole('button',{name:'Voir mon programme'}).click();
+ await expect(panel.locator('#deen-global-training')).toBeVisible();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await banner.getByRole('button',{name:'Masquer pour aujourd’hui'}).click();
+ await expect(banner).toBeHidden();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-reminder-v1')).dismissedDay)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});

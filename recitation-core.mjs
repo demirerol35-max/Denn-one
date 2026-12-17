@@ -1047,3 +1047,47 @@ export function readGlobalTrainingPlan(storage,{current=null,target,now=Date.now
  if(!tested)for(const row of ordered('exam',(a,b)=>Number(b.task.surah===current?.surah)-Number(a.task.surah===current?.surah)))if(add(row.task))break;
  return {...goal,day:today,tasks,referenceChapters:refs.size,pending,unavailable};
 }
+
+
+// Device-local reminder preferences. No notification permission, background
+// scheduler, network request, audio or new account data.
+export const TRAINING_REMINDER_KEY='deen-recitation-reminder-v1';
+const reminderTime=value=>typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+export function readTrainingReminder(storage){
+ try{
+  const raw=JSON.parse(storage.getItem(TRAINING_REMINDER_KEY)||'null');
+  if(raw?.version===1&&typeof raw.enabled==='boolean'&&reminderTime(raw.time))
+   return {enabled:raw.enabled,time:raw.time,dismissedDay:validDateKey(raw.dismissedDay)?raw.dismissedDay:null};
+ }catch{}
+ return {enabled:false,time:'19:00',dismissedDay:null};
+}
+export function saveTrainingReminder(storage,settings){
+ if(!settings||typeof settings.enabled!=='boolean'||!reminderTime(settings.time)||
+    (settings.dismissedDay!=null&&!validDateKey(settings.dismissedDay)))return false;
+ try{
+  storage.setItem(TRAINING_REMINDER_KEY,JSON.stringify({version:1,enabled:settings.enabled,time:settings.time,dismissedDay:settings.dismissedDay??null}));
+  return true;
+ }catch{return false;}
+}
+export function dismissTrainingReminder(storage,now=Date.now()){
+ if(!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return false;
+ return saveTrainingReminder(storage,{...readTrainingReminder(storage),dismissedDay:dayKey(now)});
+}
+export function trainingReminderState(settings,plan,now=Date.now()){
+ if(!settings?.enabled||!reminderTime(settings.time)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ const date=new Date(now),today=dayKey(now);
+ const [h,m]=settings.time.split(':').map(Number);
+ if(settings.dismissedDay===today||date.getHours()*60+date.getMinutes()<h*60+m||
+    plan?.day!==today||!Array.isArray(plan.tasks)||plan.unavailable)return null;
+ const important=plan.tasks.filter(r=>['review','transition','repair'].includes(r.kind)).length;
+ const practice=plan.remaining>0&&plan.tasks.some(r=>r.mode==='memorization');
+ if(!important&&!practice)return null;
+ return {day:today,important,remaining:Math.max(0,plan.remaining),kind:important?'priority':'goal'};
+}
+export function readTrainingReminderState(storage,{current=null,now=Date.now()}={}){
+ const settings=readTrainingReminder(storage);
+ if(!settings.enabled||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ const date=new Date(now),[h,m]=settings.time.split(':').map(Number);
+ if(settings.dismissedDay===dayKey(now)||date.getHours()*60+date.getMinutes()<h*60+m)return null;
+ return trainingReminderState(settings,readGlobalTrainingPlan(storage,{current,now}),now);
+}

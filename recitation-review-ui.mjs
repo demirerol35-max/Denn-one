@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -9,6 +9,24 @@ export function mountRecitationReview(doc=globalThis.document){
  const heading=doc.createElement('summary'),body=doc.createElement('div'),status=doc.createElement('p');
  status.setAttribute('role','status');panel.append(heading,body,status);anchor.before(panel);
  const tr=(key,params={})=>t(key,params,language());
+ const reminder=doc.createElement('div');reminder.id='deen-training-reminder-banner';reminder.hidden=true;
+ reminder.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:8px 0';
+ const reminderText=doc.createElement('p');reminderText.setAttribute('role','status');
+ const reminderOpen=doc.createElement('button'),reminderDismiss=doc.createElement('button');
+ for(const button of [reminderOpen,reminderDismiss]){button.type='button';button.className='outline';}
+ reminder.append(reminderText,reminderOpen,reminderDismiss);panel.before(reminder);
+ reminderOpen.addEventListener('click',()=>{panel.open=true;render();doc.getElementById('deen-global-training')?.scrollIntoView?.({block:'start'});});
+ reminderDismiss.addEventListener('click',()=>{
+  try{if(dismissTrainingReminder(win.localStorage)){render();return;}}catch{}
+  say('saveFailed');
+ });
+ function refreshReminder(){
+  let state=null;try{state=readTrainingReminderState(win.localStorage,{current:dailySuggestion()});}catch{}
+  reminder.hidden=!state;
+  if(state)reminderText.textContent=tr(state.kind==='priority'?'reminderPriority':'reminderGoal',state);
+  reminderOpen.textContent=tr('reminderOpen');reminderDismiss.textContent=tr('reminderDismiss');
+ }
+
  let feedback=null,scope='all',hafizOverviewOpen=false,hafizFilter='all';
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
  function dailySuggestion(){
@@ -85,6 +103,26 @@ export function mountRecitationReview(doc=globalThis.document){
    try{return readGlobalTrainingPlan(win.localStorage,{current:dailySuggestion()});}catch{return null;}
   };
   const globalPlan=getGlobalTraining();
+
+  const reminderSettings=add('div','',globalTraining);reminderSettings.id='deen-training-reminder-settings';
+  reminderSettings.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('reminderTitle'),reminderSettings);
+  add('p',tr('reminderHelp'),reminderSettings);
+  let settings={enabled:false,time:'19:00',dismissedDay:null};
+  try{settings=readTrainingReminder(win.localStorage);}catch{}
+  const reminderLabel=add('label',tr('reminderEnable'),reminderSettings);
+  const reminderToggle=doc.createElement('input');reminderToggle.type='checkbox';reminderToggle.id='deen-reminder-enable';reminderToggle.checked=settings.enabled;
+  reminderToggle.dataset.reviewFocus='reminder-enable';reminderLabel.htmlFor=reminderToggle.id;reminderLabel.prepend(reminderToggle);
+  const timeLabel=add('label',tr('reminderTime'),reminderSettings);
+  const timeInput=doc.createElement('input');timeInput.type='time';timeInput.id='deen-reminder-time';timeInput.value=settings.time;timeInput.dataset.reviewFocus='reminder-time';
+  timeLabel.htmlFor=timeInput.id;reminderSettings.append(timeInput);
+  const saveSettings=()=>{
+   let saved=false;try{saved=saveTrainingReminder(win.localStorage,{...readTrainingReminder(win.localStorage),enabled:reminderToggle.checked,time:timeInput.value});}catch{}
+   if(saved){say('reminderSaved');refreshReminder();}
+   else{say('saveFailed');render();}
+  };
+  reminderToggle.addEventListener('change',saveSettings);timeInput.addEventListener('change',saveSettings);
+
   const names=new Map(Array.from(doc.getElementById('practice-surah')?.options??[],o=>[Number(o.value),o.textContent]));
   const openTrainingSurah=surah=>{
    const sel=doc.getElementById('practice-surah');
@@ -428,6 +466,7 @@ export function mountRecitationReview(doc=globalThis.document){
    const button=add('button',tr('reviewPlanPrepare'),item);button.type='button';button.className='outline';button.dataset.reviewFocus='verse-'+row.surah+'-'+row.ayah;
    button.addEventListener('click',()=>prepare(row));
   }
+  refreshReminder();
   if(feedback)status.textContent=tr(...feedback);
   if(focusKey&&panel.open){
    const next=Array.from(body.querySelectorAll('[data-review-focus]')).find(el=>el.dataset.reviewFocus===focusKey);
@@ -442,15 +481,15 @@ export function mountRecitationReview(doc=globalThis.document){
  const chapterObserver=new win.MutationObserver(()=>{if(panel.open)render();});
  if(verseInput)chapterObserver.observe(verseInput,{attributes:true,attributeFilter:['max']});
  if(versePage)chapterObserver.observe(versePage,{childList:true,subtree:false});
- win.addEventListener('storage',e=>{if(panel.open&&(e.key===null||['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY].includes(e.key)))render();});
- doc.addEventListener('visibilitychange',()=>{if(panel.open&&!doc.hidden)render();});
+ win.addEventListener('storage',e=>{if(e.key===null||['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY,TRAINING_REMINDER_KEY].includes(e.key)){if(panel.open)render();else refreshReminder();}});
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){if(panel.open)render();else refreshReminder();}});
  // Refresh across local midnight even if the panel stays open.
  let displayedDay=new Date().toDateString();
- win.setInterval(()=>{const day=new Date().toDateString();if(day!==displayedDay){displayedDay=day;if(panel.open)render();}},30000);
+ win.setInterval(()=>{const day=new Date().toDateString();if(day!==displayedDay){displayedDay=day;if(panel.open){render();return;}}if(!doc.hidden)refreshReminder();},30000);
  // The existing history is rendered after saving a session on this device.
  const historyLabels=new Set(LANGUAGES.map(lang=>t('history',{},lang)));
  const history=Array.from(doc.querySelectorAll('details.practice-details')).find(el=>el!==panel&&historyLabels.has(el.querySelector(':scope > summary')?.textContent));
- if(history)new win.MutationObserver(()=>{if(panel.open)render();}).observe(history,{childList:true,subtree:true});
+ if(history)new win.MutationObserver(()=>{if(panel.open)render();else refreshReminder();}).observe(history,{childList:true,subtree:true});
  new win.MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
  render();
 }
