@@ -8,6 +8,7 @@ const words = {
   ar: ["رتّل بنفسك", "الأدعية", "الأطفال", "الأخبار", "ادعم نور الإيمان", "التبرع اختياري · جمع التبرعات متوقف", "العودة إلى الأعلى", "المراجعة", "الميكروفون", "تعلّم", "اختصارات"]
 };
 const paths = {
+  compass:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM17 7l-3 7-7 3 3-7Z M10 10l4 4',
   story:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
   letters:'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm2 6q-3 6 8 3l-1-3m-3 6v.2',
   prayer:'M4 21V11Q4 7 12 3q8 4 8 8v10H4m5 0v-6q0-2 3-4 3 2 3 4v6',
@@ -80,6 +81,11 @@ kids.onclick=()=>{
 const support=action(4,'heart','solidarity'),status=make('small','noor-status');
 support.id='noor-support';status.dataset.noorLabel=5;support.append(status);
 const reflection=$('#deen-daily-reflection'),prayers=$('#home .prayer-home');
+const prayerActions=make('div','noor-prayer-actions');
+const adhan=prayers.querySelector('.deen-adhan-details'),qibla=action(0,'compass','qibla');
+qibla.id='noor-home-qibla';
+qibla.lastChild.removeAttribute('data-noor-label');
+adhan.before(prayerActions);prayerActions.append(adhan,qibla);
 function arrange(){
   const anchor=prayers.hidden?$('#home .makkah-clock-card'):prayers;
   if(anchor.nextElementSibling!==quick)anchor.after(quick);
@@ -127,6 +133,49 @@ function updateLanguage(){
   }
   for(const nav of [quick,family,practice,familyLinks,settingsIndex])nav.setAttribute('aria-label',labels[10]);
   topButton.setAttribute('aria-label',labels[6]);
+  qibla.lastChild.textContent=({ar:'القبلة',tr:'Kıble'})[document.documentElement.lang]||'Qibla';
 }
 updateLanguage();
 new MutationObserver(()=>queueMicrotask(updateLanguage)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+
+// Only use the date, zone and timings returned for the page being viewed.
+// A stale home schedule or tomorrow's sunrise must not highlight a prayer.
+import {nextHomePrayer} from './home-prayer.mjs';
+const prayerList=$('#prayer-list'),prayerPage=$('#prayer');
+const focus=make('div','noor-next-prayer'),title=make('strong',''),clock=make('span','');
+const nextLabels={
+ fr:['Prochaine prière','Temps restant'],en:['Next prayer','Time remaining'],
+ tr:['Sonraki namaz','Kalan süre'],de:['Nächstes Gebet','Verbleibende Zeit'],ar:['الصلاة القادمة','الوقت المتبقي']
+};
+clock.dir='ltr';clock.setAttribute('role','timer');clock.setAttribute('aria-live','off');
+focus.append(title,clock);focus.hidden=true;prayerList.before(focus);
+let timer,upcoming=null;
+function refreshPrayer(){
+ clearInterval(timer);upcoming=null;focus.hidden=true;
+ for(const el of prayerList.querySelectorAll('[aria-current]'))el.removeAttribute('aria-current');
+ const {day,zone}=prayerList.dataset;
+ if(document.hidden||prayerPage.hidden||!day||!zone||prayerList.children.length!==6)return;
+ const cards=[...prayerList.children],timings=Object.fromEntries(cards.map(card=>[card.dataset.prayer,card.querySelector('time')?.dateTime]));
+ upcoming=nextHomePrayer({date:day,timezone:zone,timings},null);
+ if(!upcoming)return;
+ const nextCard=cards.find(el=>el.dataset.prayer===upcoming.key);
+ if(!nextCard)return;
+ nextCard.setAttribute('aria-current','time');
+ const labels=nextLabels[document.documentElement.lang]||nextLabels.fr;
+ title.textContent=labels[0]+' · '+nextCard.querySelector('small').textContent;
+ clock.setAttribute('aria-label',labels[1]);
+ focus.hidden=false;
+ timer=setInterval(updateClock,1000);updateClock();
+}
+function updateClock(){
+ if(!upcoming)return;
+ const seconds=Math.ceil((upcoming.at-Date.now())/1000);
+ if(seconds<=0){refreshPrayer();return}
+ clock.textContent=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+const changes=new MutationObserver(refreshPrayer);
+changes.observe(prayerList,{childList:true});
+changes.observe(prayerPage,{attributes:true,attributeFilter:['hidden']});
+changes.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+document.addEventListener('visibilitychange',refreshPrayer);
+refreshPrayer();

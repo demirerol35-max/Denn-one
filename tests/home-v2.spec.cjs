@@ -1506,3 +1506,69 @@ test('Noor daily checklist and prayer location labels survive language changes a
  }
  expect(errors).toEqual([]);
 });
+
+test('V241 prayer schedule uses its own clock, skips sunrise and drops the old highlight',async({page})=>{
+ await openHome(page,{now:'2026-12-04T04:55:00Z'});
+ await page.locator('#deen-bottom-nav button').nth(1).click();
+ const current=page.locator('#prayer-list [aria-current=time]');
+ await expect(current).toHaveAttribute('data-prayer','Fajr');
+ await page.clock.pauseAt(new Date('2026-12-04T04:59:58Z'));
+ await page.clock.runFor(3000);
+ await expect(current).toHaveAttribute('data-prayer','Dhuhr');
+ await expect(page.locator('.noor-next-prayer [role=timer]')).toHaveText('05:59:59');
+ await page.evaluate(()=>document.querySelector('#prayer-list').replaceChildren());
+ await expect(page.locator('.noor-next-prayer')).toBeHidden();
+});
+
+for(const [language,west] of [['fr','O'],['en','W'],['de','W'],['tr','B'],['ar','غ']]){
+ test('V241 home compass honors manual location and rotates geographic north with sensor: '+language,async({page})=>{
+  await page.addInitScript(()=>{
+   window.gpsCalls=0;
+   Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(){window.gpsCalls++}}});
+   Object.defineProperty(window,'DeviceOrientationEvent',{value:class extends Event{},configurable:true});
+  });
+  await page.setViewportSize({width:320,height:740});
+  await openHome(page,{language});
+  await page.locator('#noor-home-qibla').click();
+  const dial=page.locator('.qibla-dial'),card=page.locator('.qibla-card');
+  await expect(dial).toBeVisible();
+  await expect(page.locator('#qibla-needle')).toBeHidden();
+  await expect(page.locator('.qibla-w')).toHaveText(west);
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-qibla-city',{detail:{angle:120,city:'Lyon'}})));
+  await expect(page.locator('#noor-qibla-origin')).toContainText('Lyon');
+  await page.locator('#qibla-orient').click();
+  const point=alpha=>page.evaluate(alpha=>window.dispatchEvent(Object.assign(new Event('deviceorientationabsolute'),{absolute:true,alpha})),alpha);
+  await point(270);
+  await expect(card).toHaveAttribute('data-qibla-mode','sensor');
+  await expect(page.locator('#qibla-needle')).toHaveAttribute('style',/rotate\(30deg\)/);
+  await expect(page.locator('#noor-compass-rose')).toHaveAttribute('style',/--north: -90deg/);
+  await point(133);
+  await page.clock.runFor(550);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.clock.runFor(8200);
+  await expect(card).toHaveAttribute('data-qibla-mode','north');
+  await expect(page.locator('#noor-compass-rose')).toHaveAttribute('style',/--north: (?:0|360|-360)deg/);
+  expect(await page.evaluate(()=>window.gpsCalls)).toBe(0);
+  await page.locator('#noor-qibla-city').click();
+  await expect(page.locator('#deen-prayer-settings')).toHaveAttribute('open','');
+  await expect(page.locator('#prayer-city')).toBeVisible();
+  await page.locator('#prayer-city').fill('');
+  await expect(card).toHaveAttribute('data-qibla-mode','unavailable');
+ });
+}
+
+test('V241 late GPS fixes cannot override the city once the compass has closed',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok){window.resolveGps=ok}}});
+ });
+ await openHome(page);
+ await page.locator('#noor-home-qibla').click();
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('deen-qibla-city',{detail:{angle:120,city:'Lyon'}})));
+ await page.locator('#qibla-locate').click();
+ await page.locator('#deen-page-back').click();
+ await expect(page.locator('#home')).toBeVisible();
+ await page.evaluate(()=>window.resolveGps({coords:{latitude:48,longitude:2,accuracy:13}}));
+ await page.locator('#noor-home-qibla').click();
+ await expect(page.locator('#noor-qibla-origin')).toContainText('Lyon');
+ await expect(page.locator('#qibla-angle')).toContainText('120');
+});

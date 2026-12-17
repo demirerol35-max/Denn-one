@@ -245,6 +245,7 @@ jobs:
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
             android/app/build/outputs/connected_android_test_additional_output/**/widgets/*.png
+            android/app/build/outputs/connected_android_test_additional_output/**/screens/*.png
           if-no-files-found: warn
 
   tested-apk:

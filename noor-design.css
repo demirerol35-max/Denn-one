@@ -416,3 +416,97 @@ html[dir=rtl] #deen-drawer-close span {transform:scaleX(-1)}
 #routine #routine-tasks input[type=checkbox] {flex:0 0 22px;min-height:22px}
 #prayer #deen-prayer-settings-title {font-size:clamp(15px,4.35vw,18px)}
 #prayer #prayer-method {padding-inline:6px;font-size:.925rem}
+
+/* Qibla. The calibrated scale and the pointer move in the same frame. */
+#qibla #qibla-detail {display:none}
+#qibla>.card {padding-block:12px}
+#qibla .qibla-card {padding:0;text-align:center}
+#noor-qibla-origin {font-weight:600;font-size:1rem;margin:0;color:var(--n-accent)}
+#qibla .qibla-dial {
+  box-sizing:border-box;position:relative;isolation:isolate;direction:ltr;
+  width:min(268px,100%,max(195px,32vh));margin:17px auto 14px;opacity:1;
+  background:var(--n-medallion) center/74% no-repeat,radial-gradient(circle,#17583a,#052f1c 76%);
+  box-shadow:0 0 0 3px var(--n-paper),0 0 0 4px #c79d4f,0 6px 22px #052f1c29;
+  border:2px solid #ddb75a;
+}
+#noor-compass-rose,#qibla .qibla-needle {position:absolute;inset:0;transform-origin:center;transition:transform .19s ease-out}
+#noor-compass-rose {transform:rotate(var(--north,0deg))}
+#noor-compass-rose::before,#noor-compass-rose::after {
+  content:"";position:absolute;inset:3px;border-radius:50%;
+  background:repeating-conic-gradient(from -.35deg,#fbd572 0 .7deg,transparent .7deg 5deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),black calc(100% - 4.5px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 5px),black calc(100% - 4.5px))
+}
+#noor-compass-rose::after {
+  background:repeating-conic-gradient(from -.55deg,#ffdf88 0 1.1deg,transparent 1.1deg 30deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 10px),black calc(100% - 9px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 10px),black calc(100% - 9px))
+}
+#noor-compass-rose span {
+  position:absolute;display:grid;place-items:center;line-height:1;width:22px;height:22px;
+  font:700 15px/1 system-ui,sans-serif;color:#fff4d1;
+  transform:rotate(calc(0deg - var(--north,0deg)));transition:transform .19s ease-out
+}
+#noor-compass-rose .qibla-n {color:#ffd360;top:13px;left:calc(50% - 11px)}
+#noor-compass-rose .qibla-s {bottom:13px;left:calc(50% - 11px)}
+#noor-compass-rose .qibla-w {left:13px;top:calc(50% - 11px)}
+#noor-compass-rose .qibla-e {right:13px;top:calc(50% - 11px)}
+#qibla .qibla-needle svg {display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0006)}
+#qibla .qibla-pin {background:#164a30;border:3px solid #fbd46e;box-shadow:0 0 0 3px #06311e}
+#qibla #qibla-angle {color:var(--n-ink);font:700 1.85rem/1.15 var(--n-serif);font-variant-numeric:tabular-nums}
+#qibla #qibla-angle[hidden],#qibla .noor-compass-controls [hidden] {display:none}
+#qibla #deen-qibla-mode {color:var(--n-gilt);font-weight:600;font-size:.89rem;line-height:1.35;border:0;padding:0;margin:6px auto}
+#qibla .qibla-card[data-qibla-mode=sensor] #deen-qibla-mode {color:var(--n-accent)}
+#qibla #qibla-live-status {color:var(--n-muted);margin:7px 0 12px;text-wrap:pretty;font-size:.915rem}
+#qibla .noor-compass-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+#qibla .noor-compass-controls button {font-size:.875rem;line-height:1.32;padding:10px 6px}
+#qibla .noor-compass-controls :is(#qibla-orient,#noor-qibla-city) {border:1px solid var(--n-line)}
+#qibla .qibla-card:not([data-qibla-mode=unavailable]) #qibla-orient,
+#qibla .qibla-card[data-qibla-mode=unavailable] #noor-qibla-city {background:var(--n-green);color:#fff4d1;border:1px solid #bd9948}
+#qibla .noor-compass-controls #noor-qibla-city {grid-row:1;grid-column:1}
+#qibla .noor-compass-controls:has(#qibla-orient[hidden]) #qibla-stop,
+#qibla .noor-compass-controls:has(#qibla-stop[hidden]) #qibla-orient {grid-column:1/-1}
+#qibla .qibla-card details {text-align:start;margin:0}
+#qibla .qibla-card summary {font-size:.89rem;font-weight:600;color:var(--n-accent)}
+#qibla #deen-open-prayer-times {width:100%;margin-top:8px}
+@media(min-width:650px) {
+  #qibla .qibla-card {display:grid;grid-template-columns:42% minmax(0,1fr);column-gap:20px;align-items:center}
+  #qibla .qibla-card>* {grid-column:2}
+  #qibla .qibla-card .qibla-dial {grid-column:1;grid-row:1/span 7;width:min(92%,248px);margin-block:5px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #qibla .qibla-needle,#noor-compass-rose,#noor-compass-rose span {transition:none}
+}
+#home .noor-prayer-actions {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:start;margin:5px 0 0}
+#home .noor-prayer-actions .deen-adhan-details {margin:0;min-width:0}
+#home .noor-prayer-actions .deen-adhan-details[open] {grid-column:1/-1}
+#home .noor-prayer-actions:has(details[open]) #noor-home-qibla {grid-column:1/-1}
+#home .noor-prayer-actions summary {display:flex;align-items:center;min-height:44px;padding:5px 9px;box-sizing:border-box}
+#home .noor-prayer-actions #noor-home-qibla {background:var(--n-soft);color:var(--n-accent);display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:.89rem;padding:6px}
+#home #noor-home-qibla svg {color:var(--n-gilt);width:22px;height:22px}
+#home .prayer-home-top button::after {content:"";display:inline-block;width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:1.6px 1.6px 0 0;margin-inline:7px 3px;vertical-align:1px}
+html[dir=rtl] #home .prayer-home-top button::after {transform:rotate(225deg)}
+#qibla .qibla-dial {overflow:hidden}
+#prayer .noor-next-prayer:not([hidden]) {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;
+  padding:12px 14px;color:#ffefba;border-radius:14px;
+  background:var(--n-medallion) center right -33px/110px no-repeat,var(--n-panel);
+}
+#prayer .noor-next-prayer strong {font:600 .94rem/1.3 var(--n-serif);color:inherit}
+#prayer .noor-next-prayer span {font:700 1.15rem/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff8df}
+html body #prayer #prayer-list .card[aria-current=time] {border-color:#c49c50;background:var(--n-green);color:#fff3c9}
+html body #prayer #prayer-list .card[aria-current=time] :is(time,small) {color:inherit}
+#prayer #prayer-status {margin-block:0 12px!important;font-size:.925rem}
+#prayer #deen-open-qibla {background:var(--n-green);color:#fff3c9}
+#prayer #deen-open-qibla,#prayer #deen-prayer-copy {margin:8px 0 0!important;vertical-align:middle}
+#prayer #deen-prayer-source {margin:0}
+#prayer #deen-prayer-copy-status:empty {display:none!important}
+@media(min-width:650px) and (max-height:490px) {
+  body.deen-inside-page:has(#qibla:not([hidden]))>header {display:none}
+  body.deen-inside-page:has(#qibla:not([hidden])) #deen-page-toolbar {min-height:44px;padding-block:0;margin-bottom:4px}
+  #qibla>.card {padding-block:5px}
+  #qibla .qibla-card {grid-template-columns:37% minmax(0,1fr)}
+  #qibla .qibla-card .qibla-dial {position:sticky;align-self:start;top:54px;width:min(91%,calc(100vh - 152px));margin-block:6px}
+  #qibla #qibla-angle {font-size:1.35rem}
+  #qibla :is(#qibla-live-status,#deen-qibla-mode) {margin-block:2px 6px}
+}
