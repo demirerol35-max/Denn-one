@@ -164,6 +164,7 @@ export function saveResult(storage, result) {
     const raw=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
     const hafiz=normalizeHafizCheckpoints(raw?.hafiz);
     const spaced=normalizeSpacedCheckpoints(raw?.spaced);
+    const transitions=normalizeTransitionCheckpoints(raw?.transitions);
     const sessions = readHistory(storage).filter(r => r.id !== result.id); sessions.push(result);
     const counts=hafizAttemptCounts.get(result);
     if(counts&&['memorization','exam'].includes(result.mode)){
@@ -181,7 +182,14 @@ export function saveResult(storage, result) {
      if(index<0)references.push(entry);else references[index]=entry;
     }
     const updatedSpaced=updateSpacedCheckpoints(spaced,sessions,references);
-    storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, sessions: sessions.slice(-200),...(hafiz.length?{hafiz}:{}),...(updatedSpaced.length?{spaced:updatedSpaced}:{}) })); return true;
+    const transitionRefs=references.slice();
+    if(counts&&result.mode==='exam'&&result.cueAyah!=null){
+     const index=transitionRefs.findIndex(r=>r.surah===result.surah);
+     const entry={surah:result.surah,counts};
+     if(index<0)transitionRefs.push(entry);else transitionRefs[index]=entry;
+    }
+    const updatedTransitions=updateTransitionCheckpoints(transitions,sessions,transitionRefs);
+    storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, sessions: sessions.slice(-200),...(hafiz.length?{hafiz}:{}),...(updatedSpaced.length?{spaced:updatedSpaced}:{}),...(updatedTransitions.length?{transitions:updatedTransitions}:{}) })); return true;
   } catch { return false; }
 }
 export function teacherReview(result, outcome, note, now = Date.now()) {
@@ -463,7 +471,8 @@ export function sanitizeRecitationBackup(key,raw){
  });
  const hafiz=normalizeHafizCheckpoints(data.hafiz);
  const spaced=normalizeSpacedCheckpoints(data.spaced);
- return JSON.stringify({version:1,sessions,...(hafiz.length?{hafiz}:{}),...(spaced.length?{spaced}:{})});
+ const transitions=normalizeTransitionCheckpoints(data.transitions);
+ return JSON.stringify({version:1,sessions,...(hafiz.length?{hafiz}:{}),...(spaced.length?{spaced}:{}),...(transitions.length?{transitions}:{})});
 }
 
 
@@ -745,8 +754,12 @@ export function migrateHafizHistory(storage,{now=Date.now(),current=null}={}){
   const refs=hafiz.filter(row=>!oldSpaced.some(s=>s.surah===row.surah&&
     (s.counts.length!==row.counts.length||s.counts.some((v,i)=>v!==row.counts[i]))));
   const spaced=updateSpacedCheckpoints(oldSpaced,sessions,refs,now);
-  if(JSON.stringify(old)===JSON.stringify(hafiz)&&JSON.stringify(oldSpaced)===JSON.stringify(spaced))return false;
-  storage.setItem(HISTORY_KEY,JSON.stringify({...data,...(hafiz.length?{hafiz}:{}),...(spaced.length?{spaced}:{})}));
+  const oldTransitions=normalizeTransitionCheckpoints(data.transitions);
+  const transitionRefs=hafiz.filter(row=>!oldTransitions.some(t=>t.surah===row.surah&&
+    (t.counts.length!==row.counts.length||t.counts.some((v,i)=>v!==row.counts[i]))));
+  const transitions=updateTransitionCheckpoints(oldTransitions,sessions,transitionRefs,now);
+  if(JSON.stringify(old)===JSON.stringify(hafiz)&&JSON.stringify(oldSpaced)===JSON.stringify(spaced)&&JSON.stringify(oldTransitions)===JSON.stringify(transitions))return false;
+  storage.setItem(HISTORY_KEY,JSON.stringify({...data,...(hafiz.length?{hafiz}:{}),...(spaced.length?{spaced}:{}),...(transitions.length?{transitions}:{})}));
   return true;
  }catch{return false;}
 }
@@ -773,7 +786,7 @@ export function readHafizOverview(storage,{now=Date.now(),current=null}={}){
 // Adaptive self-exam: use only the loaded reference. The draw takes place
 // on explicit preparation; the existing exam engine masks the passage
 // when the user starts. This is practice, not certification or a secret test.
-export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[],continuation=false,now=Date.now(),random=Math.random}={}){
+export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[],continuation=false,transitionCheckpoint=null,now=Date.now(),random=Math.random}={}){
  if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
     !validHafizCounts(counts)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
     !Array.isArray(learned)||!Array.isArray(scheduled)||typeof continuation!=='boolean'||typeof random!=='function')return null;
@@ -795,7 +808,7 @@ export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[
   else add(row.ayah,1);
  }
  for(const row of reviewPlan(valid,{surah,limit:30}))add(row.ayah,4+Math.min(6,row.recurrence));
- if(continuation)for(const row of continuationProgress(valid,{surah,counts,now}).priorities)add(row.ayah,Math.min(10,4+row.recurrence));
+ if(continuation)for(const row of continuationProgress(valid,{surah,counts,now},transitionCheckpoint).priorities)add(row.ayah,Math.min(10,4+row.recurrence));
  const personalized=weights.size>0;
  if(!personalized)for(let a=min;a<=n;a++)add(a,1);
  const candidates=[...weights].sort((a,b)=>a[0]-b[0]);
@@ -815,15 +828,16 @@ export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[
 }
 export function readAdaptiveExam(storage,options={}){
  const sessions=readHistory(storage);
- let checkpoint,spaced;
+ let checkpoint,spaced,transitionCheckpoint;
  try{
   const data=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
   checkpoint=normalizeHafizCheckpoints(data?.hafiz).find(r=>r.surah===options.surah);
   spaced=normalizeSpacedCheckpoints(data?.spaced).find(r=>r.surah===options.surah);
+  transitionCheckpoint=normalizeTransitionCheckpoints(data?.transitions).find(r=>r.surah===options.surah);
  }catch{}
  const state=advanceHafiz(sessions,options,checkpoint);
  const scheduled=spacedRows(advanceSpaced(sessions,options,spaced),options.now);
- return chooseAdaptiveExam(sessions,{...options,learned:state?.learned??[],scheduled});
+ return chooseAdaptiveExam(sessions,{...options,learned:state?.learned??[],scheduled,transitionCheckpoint});
 }
 
 
@@ -831,27 +845,77 @@ export function readAdaptiveExam(storage,options={}){
 // measured pause, a pronunciation diagnosis or an inferred acoustic event.
 // Only confirmed omissions/skips/wrong words at the first two target words
 // count; silence, added words, hints alone and uncertain events do not.
-export function continuationProgress(sessions,{surah,counts,now=Date.now()}={}){
- const empty={attempts:0,assessed:0,clean:0,average:null,latest:null,priorities:[]};
+
+function normalizeTransitionCheckpoints(value){
+ if(value===undefined)return [];
+ if(!Array.isArray(value)||value.length>114)throw Error('Invalid transition checkpoints');
+ const seen=new Set();
+ return value.map(row=>{
+  if(!row||!Number.isInteger(row.surah)||row.surah<1||row.surah>114||seen.has(row.surah)||
+    !validHafizCounts(row.counts)||!Array.isArray(row.entries)||row.entries.length>row.counts.length-1||
+    !row.last||!Number.isFinite(row.last.startedAt)||!Number.isFinite(row.last.endedAt)||row.last.endedAt<row.last.startedAt||
+    typeof row.last.id!=='string'||!row.last.id.length||row.last.id.length>160)throw Error('Invalid transition checkpoint');
+  seen.add(row.surah);
+  const entries=row.entries.map((entry,i)=>{
+   if(!Array.isArray(entry)||entry.length!==3||!Number.isInteger(entry[0])||entry[0]<2||entry[0]>row.counts.length||
+      i>0&&entry[0]<=row.entries[i-1][0]||!Number.isSafeInteger(entry[1])||entry[1]<1||entry[1]>1000000||
+      !Number.isFinite(entry[2])||entry[2]>row.last.endedAt)throw Error('Invalid transition entry');
+   return [...entry];
+  });
+  return {surah:row.surah,counts:[...row.counts],entries,last:{endedAt:row.last.endedAt,startedAt:row.last.startedAt,id:row.last.id}};
+ }).sort((a,b)=>a.surah-b.surah);
+}
+function continuationAttempts(sessions,{surah,counts,now=Date.now()}={}){
  if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
-    !validHafizCounts(counts)||!Number.isFinite(now))return empty;
- const attempts=distinctSessions(sessions).filter(r=>r.surah===surah&&r.mode==='exam'&&
+    !validHafizCounts(counts)||!Number.isFinite(now))return [];
+ return distinctSessions(sessions).filter(r=>r.surah===surah&&r.mode==='exam'&&
     Number.isInteger(r.cueAyah)&&r.cueAyah>=1&&r.cueAyah===r.from-1&&r.to<=counts.length&&
     r.endedAt<=now&&r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
     r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
- const assessed=attempts.filter(r=>r.score!==null&&['stopped','completed'].includes(r.reason)).sort(compareHafiz);
- const priorities=new Map();
- let clean=0;
+}
+const cleanContinuation=r=>r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
+const difficultContinuation=r=>r.errors.some(e=>e.state==='confirmed'&&e.errorClass!=='added_word'&&
+ e.location.ayah===r.from&&e.location.word<=2);
+function advanceTransitions(sessions,{surah,counts,now=Date.now()}={},checkpoint){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||!validHafizCounts(counts)||!Number.isFinite(now))return null;
+ const previous=checkpoint?.surah===surah&&checkpoint.last.endedAt<=now&&
+  checkpoint.counts.length===counts.length&&checkpoint.counts.every((v,i)=>v===counts[i])?checkpoint:null;
+ const entries=new Map((previous?.entries??[]).map(([a,n,time])=>[a,[a,n,time]]));
+ let last=previous?.last??null;
+ const assessed=continuationAttempts(sessions,{surah,counts,now}).filter(r=>r.score!==null&&['stopped','completed'].includes(r.reason)).sort(compareHafiz);
  for(const r of assessed){
-  const success=r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
-  if(success){clean++;priorities.delete(r.from);continue;}
-  if(!r.errors.some(e=>e.state==='confirmed'&&e.errorClass!=='added_word'&&
-      e.location.ayah===r.from&&e.location.word<=2))continue;
-  const previous=priorities.get(r.from);
-  priorities.set(r.from,{surah,ayah:r.from,cueAyah:r.cueAyah,recurrence:(previous?.recurrence??0)+1,lastAt:r.endedAt});
+  if(last&&compareHafiz(r,last)<=0)continue;
+  const clean=cleanContinuation(r),difficult=difficultContinuation(r);
+  if(!clean&&!difficult)continue;
+  last={endedAt:r.endedAt,startedAt:r.startedAt,id:r.id};
+  if(clean){entries.delete(r.from);continue;}
+  entries.set(r.from,[r.from,Math.min(1000000,(entries.get(r.from)?.[1]??0)+1),r.endedAt]);
  }
- return {attempts:attempts.length,assessed:assessed.length,clean,
+ return {surah,counts:[...counts],entries:[...entries.values()].sort((a,b)=>a[0]-b[0]),last};
+}
+function updateTransitionCheckpoints(old,sessions,references,now=Date.now()){
+ const map=new Map(old.map(r=>[r.surah,r])),refs=new Map(old.map(r=>[r.surah,r.counts]));
+ for(const r of references)if(validHafizCounts(r.counts))refs.set(r.surah,r.counts);
+ for(const [surah,counts] of refs){
+  if(!sessions.some(r=>r.surah===surah&&r.mode==='exam'&&r.cueAyah!=null))continue;
+  const state=advanceTransitions(sessions,{surah,counts,now},map.get(surah));
+  // Retain an empty checkpoint as a watermark after a successful retry.
+  if(state?.last)map.set(surah,state);
+ }
+ return [...map.values()].sort((a,b)=>a.surah-b.surah);
+}
+export function continuationProgress(sessions,options={},checkpoint){
+ const attempts=continuationAttempts(sessions,options);
+ const assessed=attempts.filter(r=>r.score!==null&&['stopped','completed'].includes(r.reason)).sort(compareHafiz);
+ const state=advanceTransitions(sessions,options,checkpoint);
+ const priorities=(state?.entries??[]).map(([ayah,recurrence,lastAt])=>({surah:options.surah,ayah,cueAyah:ayah-1,recurrence,lastAt}));
+ return {attempts:attempts.length,assessed:assessed.length,clean:assessed.filter(cleanContinuation).length,
   average:assessed.length?Math.round(assessed.reduce((n,r)=>n+r.score,0)/assessed.length):null,
   latest:assessed.at(-1)?.score??null,
-  priorities:[...priorities.values()].sort((a,b)=>b.recurrence-a.recurrence||b.lastAt-a.lastAt||a.ayah-b.ayah)};
+  priorities:priorities.sort((a,b)=>b.recurrence-a.recurrence||b.lastAt-a.lastAt||a.ayah-b.ayah)};
+}
+export function readContinuationProgress(storage,options={}){
+ let checkpoint;
+ try{checkpoint=normalizeTransitionCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.transitions).find(r=>r.surah===options.surah);}catch{}
+ return continuationProgress(readHistory(storage),options,checkpoint);
 }

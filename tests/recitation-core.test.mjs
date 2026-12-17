@@ -775,3 +775,44 @@ test('continuation report isolates opening errors and clears a priority only aft
  assert.equal(continuationProgress([...rows,clean],cfg).clean,1);
  assert.deepEqual(continuationProgress(rows,{...cfg,counts:[4,3,4,5]}).priorities,[]);
 });
+
+
+test('durable transitions survive history eviction, backup and successful retry without replaying older errors',async()=>{
+ const {readContinuationProgress,readAdaptiveExam,sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const s=storage(),counts=[4,2,4,5],cfg={surah:112,counts};
+ const make=(id,now)=>new RecitationAttempt({surah:112,counts,from:2,to:2,cueAyah:1,mode:'exam',now,id});
+ const pos=(a,word)=>a.position({type:'position',state:'locked',expected:ref(word,2),observed:[{word:ref(word,2)}]});
+ const a=make('durable-transition',100);pos(a,1);a.checker({...error(),location:ref(2,2)});
+ const bad=a.finish('stopped',200);
+ assert.equal(saveResult(s,bad),true);
+ assert.equal(saveResult(s,bad),true);
+ assert.equal(readContinuationProgress(s,cfg).priorities[0].recurrence,1);
+ for(let i=0;i<205;i++){
+  const a=new RecitationAttempt({surah:113,counts:[1],mode:'reading',now:300+i*2,id:'transition-other-'+i});
+  const ref={surah:113,ayah:1,word:1};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+  assert.equal(saveResult(s,a.finish('stopped',301+i*2)),true);
+ }
+ assert.equal(readHistory(s).some(r=>r.surah===112),false);
+ assert.equal(readContinuationProgress(s,cfg).attempts,0);
+ assert.equal(readContinuationProgress(s,cfg).priorities[0].recurrence,1);
+ assert.equal(readAdaptiveExam(s,{...cfg,continuation:true,random:()=>0}).ayah,2);
+ const restored=storage();restored.setItem(HISTORY_KEY,sanitizeRecitationBackup(HISTORY_KEY,s.getItem(HISTORY_KEY)));
+ assert.equal(readContinuationProgress(restored,cfg).priorities[0].ayah,2);
+ assert.deepEqual(readContinuationProgress(restored,{...cfg,counts:[4,3,4,5]}).priorities,[]);
+ const clean=make('durable-clean',900);pos(clean,1);pos(clean,2);
+ assert.equal(saveResult(restored,clean.finish('stopped',1000)),true);
+ assert.equal(readContinuationProgress(restored,cfg).priorities.length,0);
+ assert.equal(saveResult(restored,bad),true);
+ assert.equal(readContinuationProgress(restored,cfg).priorities.length,0);
+});
+test('transition backup validates compact entries and retains empty watermarks',async()=>{
+ const {sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const row={surah:112,counts:[4,2,4,5],entries:[[2,1,200]],last:{startedAt:100,endedAt:200,id:'x',audio:'no'},secret:'no'};
+ const wrap=transitions=>JSON.stringify({version:1,sessions:[],transitions});
+ const safe=JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,wrap([row]))).transitions[0];
+ assert.equal(safe.secret,undefined);assert.equal(safe.last.audio,undefined);
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([{...row,entries:[[1,1,200]]}])));
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([{...row,entries:[[2,1,201]]}])));
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([row,row])));
+ assert.deepEqual(JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,wrap([{...row,entries:[]}]))).transitions[0].entries,[]);
+});

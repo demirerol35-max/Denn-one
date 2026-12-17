@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,continuationProgress} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -311,10 +311,10 @@ export function mountRecitationReview(doc=globalThis.document){
   transitions.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('transitionTitle'),transitions);
   add('p',tr('transitionHelp'),transitions);
+  add('p',tr('transitionDurable'),transitions);
   const transitionData=()=>{
    const {surah,counts}=dailySuggestion();
-   let history=[];try{history=readHistory(win.localStorage);}catch{}
-   return continuationProgress(history,{surah,counts});
+   try{return readContinuationProgress(win.localStorage,{surah,counts});}catch{return {attempts:0,assessed:0,clean:0,average:null,latest:null,priorities:[]};}
   };
   const report=transitionData();
   add('p',tr('transitionCounts',report),transitions);

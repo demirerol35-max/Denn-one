@@ -1941,3 +1941,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V257 b55fb96 et V258 6388128 : huit workflows push verts chacun, Android inclus (50095668921 et 50099553862).
 - Bilan de la sourate chargée : tentatives de continuation, évaluations, réussites sans écart, moyenne et dernier résultat. Priorités de transition uniquement sur les deux premiers mots du verset cible avec écart confirmé (hors ajout de mot), une occurrence par tentative. Un examen propre avec même amorce retire la priorité. Aucune inférence depuis silence, interruption, hésitation, erreurs plus loin ou signaux incertains; indicateurs pédagogiques, pas de mesure acoustique ni de tajwid.
 - Préparation d'un nouvel examen ciblé avec amorce, sans microphone automatique; priorités pondérées dans les examens adaptatifs de continuation. Fondé sur les 200 séances conservées (pas encore de points de contrôle de transitions durables). Cinq langues; un test Node et un scénario Chromium. Cache V259, CI à confirmer. Pas de fusion.
+
+
+### V260 — mémoire durable des enchaînements
+- V259 3cafc2c : huit workflows push verts vérifiés avant reprise, récitation 50103921197 et Android 50103921192 inclus.
+- Point de contrôle compact par sourate : référence des nombres de mots, transitions encore prioritaires, fréquence, dernière difficulté et watermark chronologique. Les priorités survivent à l'éviction des 200 séances; une réussite conserve un watermark même sans priorité, évitant de rejouer des erreurs anciennes. Écriture locale dans l'historique existant et sauvegarde privée validée. Migration des séances compatibles encore conservées via références Hafiz. Les compteurs et moyennes demeurent limités à l'historique récent.
+- Les examens adaptatifs et exercices ciblés utilisent les priorités durables. Pas d'audio sauvegardé, de mesure des hésitations ni de diagnostic acoustique. Cinq langues; deux tests Node, cache V260. CI à confirmer, pas de fusion.
