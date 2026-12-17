@@ -1983,3 +1983,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V265 91415a1 : huit workflows push verts vérifiés avant reprise, récitation 50136308900 et Android 50136308752 inclus.
 - Après au moins 1,5 s entre événements explicites d'incertitude horodatés suivant un verrouillage valide, message de reprise. En entraînement, bouton de navigation vers le dernier verset reconnu, sans modifier le passage, révéler de mot ou redémarrer le micro. En examen autonome/enseignant, message neutre sans position ni bouton. Disparition après verrouillage valide ou arrêt.
 - Pas de mesure de silence, pas d'ajout de pénalité ou de données sauvegardées. Moteur acoustique inchangé. Cinq langues; un test Node et deux scénarios Chromium, hash CSP actualisé sans affaiblissement. Cache V266; CI à confirmer. Pas de fusion. Suite : vérification acoustique et mesures de qualité sur corpus de référence.
+
+
+### V267 — banc d'essai comparatif à corpus identique
+- V266 49da92a : huit workflows push verts vérifiés avant reprise, récitation 50150554671 et Android 50150554903 inclus.
+- Evaluateur développeur à corpus commun : chaque moteur doit fournir exactement une sortie par enregistrement, coordonnées et horodatages validés, durée d'exposition identique. Précision, rappel, F1, latence, fausses alertes par heure, proportion de séances avec fausse alerte, mesures sur récitations sans erreur annotée, ventilation Hafs/Warsh et conditions. Aucun classement automatique ni estimation acoustique inventée.
+- Commande locale npm, exemple synthétique et trois tests Node. Pas de modification de l'application, du modèle, du cache PWA ou des données utilisateur. Pas d'audio ni annotations personnelles ajoutés au dépôt. Corpus réel consenti et mesures physiques toujours manquants; CI à confirmer. Pas de fusion. Suite : protocole de recette et capture d'événements anonymisés sur appareil avec accord explicite.

@@ -7,3 +7,5 @@ android/**/build/
 *.apk
 *.jks
 *.keystore
+
+/private-recitation-study/

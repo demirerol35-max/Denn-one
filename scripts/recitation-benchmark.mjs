@@ -33,3 +33,71 @@ export function evaluateRecitation(cases,{earlyMs=300,lateMs=2000}={}){
   const quantile=q=>latency.length?latency[Math.max(0,Math.ceil(q*latency.length)-1)]:null;
   return {cases:cases.length,...metrics(totals),latencyMs:{p50:quantile(.5),p95:quantile(.95)},byClass:Object.fromEntries(Object.entries(perClass).map(([k,v])=>[k,metrics(v)])),byEdition:Object.fromEntries(Object.entries(perEdition).map(([k,v])=>[k,metrics(v)]))};
 }
+
+
+// Paired study: every engine must evaluate exactly the same frozen recordings.
+// Developer-only, no audio, transcript, identity, network or app telemetry.
+export function evaluatePairedStudy(study,{earlyMs=300,lateMs=2000}={}){
+ const fail=()=>{throw new TypeError('invalid paired benchmark study');};
+ const safeId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(s);
+ const conditions=['quiet','background_noise','other'];
+ if(study?.version!==1||!['synthetic','annotated_audio'].includes(study.source)||
+    !Array.isArray(study.recordings)||!study.recordings.length||study.recordings.length>1000||
+    !Array.isArray(study.engines)||!study.engines.length||study.engines.length>10||
+    !safeId(study.corpusId))fail();
+ const recordings=new Map(),engineIds=new Set();
+ const bounded=(events,durationMs)=>Array.isArray(events)&&events.length<=1000&&events.every(e=>e&&Number.isFinite(e.timeMs)&&e.timeMs>=0&&e.timeMs<=durationMs);
+ for(const r of study.recordings){
+  if(!r||!safeId(r.id)||recordings.has(r.id)||!['hafs','warsh'].includes(r.edition)||
+     !conditions.includes(r.condition)||!Number.isInteger(r.durationMs)||r.durationMs<1||r.durationMs>3600000||
+     !bounded(r.expected,r.durationMs))fail();
+  // Reuse the original coordinate/class validation even before pairing.
+  evaluateRecitation([{id:r.id,edition:r.edition,expected:r.expected,detected:[]}],{earlyMs,lateMs});
+  recordings.set(r.id,r);
+ }
+ const ratio=(n,d)=>d?n/d:null;
+ function aggregate(rows){
+  const cases=rows.map(({r,detected})=>({id:r.id,edition:r.edition,expected:r.expected,detected}));
+  const scores=evaluateRecitation(cases,{earlyMs,lateMs});
+  const durationMs=rows.reduce((n,x)=>n+x.r.durationMs,0);
+  let sessionsWithFalseAlerts=0,cleanSessions=0,cleanWithFalseAlerts=0,cleanDurationMs=0,cleanFalseAlerts=0;
+  for(const [i,c] of cases.entries()){
+   const result=evaluateRecitation([c],{earlyMs,lateMs});
+   if(result.fp>0)sessionsWithFalseAlerts++;
+   if(!c.expected.length){
+    cleanSessions++;cleanDurationMs+=rows[i].r.durationMs;cleanFalseAlerts+=result.fp;
+    if(result.fp>0)cleanWithFalseAlerts++;
+   }
+  }
+  return {...scores,durationMs,sessionsWithFalseAlerts,
+   falseAlertSessionRate:ratio(sessionsWithFalseAlerts,rows.length),
+   falseAlertsPerHour:ratio(scores.fp*3600000,durationMs),
+   cleanSessions,cleanDurationMs,cleanWithFalseAlerts,cleanFalseAlerts,
+   cleanFalseAlertSessionRate:ratio(cleanWithFalseAlerts,cleanSessions),
+   cleanFalseAlertsPerHour:ratio(cleanFalseAlerts*3600000,cleanDurationMs)};
+ }
+ const reports=[];
+ for(const engine of study.engines){
+  if(!engine||!safeId(engine.id)||engineIds.has(engine.id)||!Array.isArray(engine.results)||engine.results.length!==recordings.size)fail();
+  engineIds.add(engine.id);
+  const seen=new Set(),rows=[];
+  for(const result of engine.results){
+   const r=recordings.get(result?.recordingId);
+   if(!r||seen.has(r.id)||!bounded(result.detected,r.durationMs))fail();
+   seen.add(r.id);rows.push({r,detected:result.detected});
+  }
+  const byCondition={},byEdition={};
+  for(const condition of conditions){
+   const subset=rows.filter(x=>x.r.condition===condition);
+   if(subset.length)byCondition[condition]=aggregate(subset);
+  }
+  for(const edition of ['hafs','warsh']){
+   const subset=rows.filter(x=>x.r.edition===edition);
+   if(subset.length)byEdition[edition]=aggregate(subset);
+  }
+  reports.push({id:engine.id,overall:aggregate(rows),byCondition,byEdition});
+ }
+ return {version:1,corpusId:study.corpusId,source:study.source,
+  acousticAccuracyVerified:false,recordings:recordings.size,matchingWindowMs:{early:earlyMs,late:lateMs},
+  reports};
+}

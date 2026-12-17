@@ -7,7 +7,8 @@
     "test:home": "playwright test --config playwright.home.config.cjs",
     "check:support": "node scripts/check-support-contact.mjs --check",
     "check:support-release": "node scripts/check-support-contact.mjs --release",
-    "check:play-listing": "node scripts/check-play-listing.mjs"
+    "check:play-listing": "node scripts/check-play-listing.mjs",
+    "benchmark:recitation": "node scripts/run-recitation-benchmark.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",

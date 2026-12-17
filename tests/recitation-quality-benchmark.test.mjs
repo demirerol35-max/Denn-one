@@ -37,3 +37,48 @@ test('same-timestamp uncertainty cannot undo a recorded self-correction',()=>{
  assert.equal(a.checker({...event,state:'uncertain',timeMs:201}),true);
  assert.equal(a.summary().corrections,0);
 });
+
+
+const paired=()=>({version:1,source:'synthetic',corpusId:'fixture-v1',recordings:[
+ {id:'clean',edition:'hafs',condition:'quiet',durationMs:60000,expected:[]},
+ {id:'error',edition:'hafs',condition:'background_noise',durationMs:120000,expected:[e(1000)]},
+ {id:'warsh',edition:'warsh',condition:'quiet',durationMs:60000,expected:[]}
+],engines:[
+ {id:'engine-a',results:[{recordingId:'clean',detected:[p(1000)]},{recordingId:'error',detected:[p(1500)]},{recordingId:'warsh',detected:[]}]},
+ {id:'engine-b',results:[{recordingId:'warsh',detected:[]},{recordingId:'error',detected:[]},{recordingId:'clean',detected:[]}]}
+]});
+test('paired benchmark reports exposure-normalized false alarms on exactly the same recordings',async()=>{
+ const {evaluatePairedStudy}=await import('../scripts/recitation-benchmark.mjs');
+ const r=evaluatePairedStudy(paired());
+ assert.equal(r.source,'synthetic');assert.equal(r.acousticAccuracyVerified,false);
+ const [a,b]=r.reports;
+ assert.equal(a.overall.tp,1);assert.equal(a.overall.fp,1);assert.equal(a.overall.fn,0);
+ assert.equal(a.overall.durationMs,240000);assert.equal(a.overall.falseAlertsPerHour,15);
+ assert.equal(a.overall.sessionsWithFalseAlerts,1);assert.equal(a.overall.falseAlertSessionRate,1/3);
+ assert.equal(a.overall.cleanSessions,2);assert.equal(a.overall.cleanFalseAlertSessionRate,.5);
+ assert.equal(a.overall.cleanFalseAlertsPerHour,30);assert.equal(a.overall.latencyMs.p95,500);
+ assert.equal(a.byCondition.background_noise.cleanFalseAlertsPerHour,null);
+ assert.equal(a.byEdition.warsh.precision,null);
+ assert.equal(b.overall.recall,0);assert.equal(b.overall.precision,null);
+ assert.equal(b.overall.durationMs,a.overall.durationMs);
+});
+test('paired benchmark refuses missing, duplicated, unknown or out-of-duration records',async()=>{
+ const {evaluatePairedStudy}=await import('../scripts/recitation-benchmark.mjs');
+ for(const mutate of [
+  s=>s.engines[0].results.pop(),
+  s=>s.engines[0].results[1].recordingId='clean',
+  s=>s.engines[0].results[1].recordingId='unknown',
+  s=>s.engines[0].results[0].detected[0].timeMs=60001,
+  s=>s.recordings[0].durationMs=0,
+  s=>s.recordings[1].expected[0].timeMs=120001,
+  s=>s.recordings[0].condition='unspecified',
+  s=>s.engines[1].id=s.engines[0].id
+ ]){const s=paired();mutate(s);assert.throws(()=>evaluatePairedStudy(s));}
+});
+test('paired report contains aggregate metrics only and cannot certify real audio accuracy',async()=>{
+ const {evaluatePairedStudy}=await import('../scripts/recitation-benchmark.mjs');
+ const s=paired();s.source='annotated_audio';s.recordings[0].privateNote='private-marker';
+ const report=evaluatePairedStudy(s);
+ assert.equal(report.acousticAccuracyVerified,false);
+ assert.doesNotMatch(JSON.stringify(report),/private-marker|recordingId|expected|detected/);
+});
