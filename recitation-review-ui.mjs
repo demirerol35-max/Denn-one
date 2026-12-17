@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview,hafizChapterPlan} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -28,12 +28,13 @@ export function mountRecitationReview(doc=globalThis.document){
   const prompt=get('deen-exam-prompt'),classicStop=get('practice-stop');
   if(!selector||!start||!mode||!first||!last||start.disabled||selector.disabled||mode.disabled||first.disabled||last.disabled||doc.hidden||
     (classicStop&&!classicStop.disabled)||(exam&&(!prompt||prompt.disabled))){say('reviewPlanBusy');return;}
-  if(Number(selector.value)!==row.surah||!Number.isInteger(Number(first.max))||row.ayah>Number(first.max)||!win.deenTilawaWordCount?.(row.surah,row.ayah)){say('reviewPlanSelect',{surah:row.surah});return;}
+  const end=row.endAyah??row.ayah;
+  if(Number(selector.value)!==row.surah||!Number.isInteger(Number(first.max))||!Number.isInteger(row.ayah)||!Number.isInteger(end)||row.ayah<1||end<row.ayah||end>Number(first.max)||!win.deenTilawaWordCount?.(row.surah,row.ayah)||!win.deenTilawaWordCount?.(row.surah,end)){say('reviewPlanSelect',{surah:row.surah});return;}
   if(!win.deenTilawaGoToVerse?.(row.surah,row.ayah)){say('reviewPlanSelect',{surah:row.surah});return;}
   mode.value=exam?'exam':'memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
   if(exam)prompt.value='start';
-  first.value=String(row.ayah);last.value=String(row.ayah);
-  say(exam?'reviewExamReady':'reviewPlanReady');
+  first.value=String(row.ayah);last.value=String(end);
+  say(row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
  }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
@@ -70,6 +71,31 @@ export function mountRecitationReview(doc=globalThis.document){
     prepare(current);
    });
   }
+  const hafiz=add('div','');hafiz.id='deen-hafiz-path';
+  hafiz.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('hafizTitle'),hafiz);
+  add('p',tr('hafizHelp'),hafiz);
+  const getHafiz=()=>{
+   const {surah,counts}=dailySuggestion();
+   let history=[];try{history=readHistory(win.localStorage);}catch{}
+   return hafizChapterPlan(history,{surah,counts});
+  };
+  const path=getHafiz();
+  if(path){
+   add('p',tr('hafizProgress',path),hafiz);
+   const bar=doc.createElement('progress');bar.max=path.total;bar.value=path.learned;bar.style.width='100%';
+   bar.setAttribute('aria-label',tr('hafizProgress',path));hafiz.append(bar);
+   add('p',tr({learn:'hafizLearn',blocks:'hafizBlocks',chapter:'hafizChapter',review:'hafizReview'}[path.stage],path.next??{}),hafiz);
+   if(path.next){
+    const button=add('button',tr('hafizPrepare'),hafiz);button.type='button';button.className='outline';button.dataset.reviewFocus='hafiz-prepare';
+    button.addEventListener('click',()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const current=getHafiz();
+     if(!current?.next||current.surah!==path.surah||JSON.stringify(current.next)!==JSON.stringify(path.next)){render();say('coachChanged');return;}
+     prepare({surah:current.surah,ayah:current.next.from,endAyah:current.next.to,hafiz:true},current.next.mode==='exam');
+    });
+   }
+  }else add('p',tr('reviewPlanSelect',{surah:loadedSurah()}),hafiz);
   const spaced=add('div','');spaced.id='deen-spaced-review';
   spaced.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('spacedTitle'),spaced);
