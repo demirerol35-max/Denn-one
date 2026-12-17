@@ -534,3 +534,49 @@ export function spacedVerseReview(sessions,{surah,counts,now=Date.now()}={}){
  return [...states].map(([ayah,row])=>({surah,ayah,...row,due:row.dueDay<=today}))
     .sort((a,b)=>a.dueDay.localeCompare(b.dueDay)||a.ayah-b.ayah);
 }
+
+
+// Hafiz: conservative chapter milestones reconstructed from retained attempts.
+// This measures local exercise evidence, not certified memorization or tajwid.
+export function hafizChapterPlan(sessions,{surah,counts,now=Date.now()}={}){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
+    !Array.isArray(counts)||!counts.length||counts.length>286||
+    counts.some(n=>!Number.isInteger(n)||n<1||n>1000)||!Number.isFinite(now))return null;
+ const n=counts.length, learned=new Set(), passed=new Set();
+ const groups=Array.from({length:Math.ceil(n/5)},(_,i)=>({from:i*5+1,to:Math.min(n,(i+1)*5)}));
+ const key=(from,to)=>from+':'+to;
+ const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.to<=n&&
+    ['memorization','exam'].includes(r.mode)&&r.score!==null&&r.endedAt<=now&&
+    ['stopped','completed'].includes(r.reason)&&
+    r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)))
+    .sort((a,b)=>a.endedAt-b.endedAt||a.startedAt-b.startedAt||a.id.localeCompare(b.id));
+ let chapterPassed=false;
+ for(const r of valid){
+  const difficulty=r.hints>0||r.errors.some(e=>e.state==='confirmed');
+  if(difficulty){
+   for(let ayah=r.from;ayah<=r.to;ayah++)learned.delete(ayah);
+   for(const g of groups)if(g.from<=r.to&&g.to>=r.from)passed.delete(key(g.from,g.to));
+   chapterPassed=false;continue;
+  }
+  if(!(r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0))continue;
+  if(r.mode==='memorization'&&r.from===r.to){learned.add(r.from);continue;}
+  if(r.mode!=='exam'||r.cueAyah!=null)continue;
+  const g=groups.find(g=>g.from===r.from&&g.to===r.to);
+  // A clean exam counts only after its individual verses were practiced.
+  if(g&&Array.from({length:g.to-g.from+1},(_,i)=>g.from+i).every(a=>learned.has(a)))
+   passed.add(key(g.from,g.to));
+  if(r.from===1&&r.to===n&&learned.size===n&&passed.size===groups.length)chapterPassed=true;
+ }
+ let next=null;
+ for(let a=1;a<=n;a++)if(!learned.has(a)){next={from:a,to:a,mode:'memorization'};break;}
+ let stage='learn';
+ if(!next){
+  stage='blocks';
+  const g=groups.find(g=>!passed.has(key(g.from,g.to)));
+  if(g)next={...g,mode:'exam'};
+  else if(!chapterPassed){stage='chapter';next={from:1,to:n,mode:'exam'};}
+  else stage='review';
+ }
+ return {surah,total:n,learned:learned.size,blocks:groups.length,passed:passed.size,stage,next};
+}
