@@ -988,3 +988,31 @@ test('one-session beta trace is opt-in, bounded, temporary and excludes exams',a
   assert.equal(readBetaTrace().events.length,500);assert.equal(readBetaTrace().omitted,5);
  }finally{clearBetaTrace();}
 });
+
+
+test('Noor coach compares identical personal passages and ignores interrupted or teacher results',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],s=storage();
+ const first=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'exam',now:100,id:'first'});
+ first.position(event(1));saveResult(s,first.finish('stopped',200));
+ const second=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'exam',now:300,id:'second'});
+ for(const w of [1,2])second.position(event(w));
+ saveResult(s,second.finish('stopped',400));
+ const later=new RecitationAttempt({surah:112,counts,from:2,to:2,mode:'exam',now:500,id:'later'});
+ later.position({type:'position',state:'locked',expected:ref(1,2),observed:[{word:ref(1,2)}]});
+ saveResult(s,later.finish('interrupted',600));
+ const advice=readNoorCoach(s,{surah:112,counts,now:1000});
+ assert.deepEqual(advice.trend,{previous:25,current:50,delta:25,from:1,to:1});
+ assert.equal(advice.assessed,2);
+ assert.equal(readNoorCoach(s,{surah:112,counts:[4],now:1000}),null);
+});
+test('Noor coach prioritizes due spaced review before new learning',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const s=storage(),counts=[4,2,4,5],day=new Date(2026,0,1,12).getTime();
+ const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:day-1000,id:'clean'});
+ for(const w of [1,2,3,4])a.position(event(w));
+ saveResult(s,a.finish('stopped',day));
+ const advice=readNoorCoach(s,{surah:112,counts,now:new Date(2026,0,2,12).getTime()});
+ assert.deepEqual(advice.task,{kind:'due',surah:112,ayah:1,endAyah:1,mode:'memorization',dueCount:1});
+ assert.equal(advice.trend,null);
+});

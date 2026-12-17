@@ -1219,3 +1219,41 @@ export function readBetaTrace(){
  const r=betaTrace.report;
  return {...r,passage:{...r.passage},events:r.events.map(e=>({...e}))};
 }
+
+
+// Noor AI: explainable local pedagogical recommendations, not a generative
+// model or independent acoustic/tajwid assessment. No new storage or network.
+export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
+ if(!Number.isInteger(surah)||surah<1||surah>114||!validHafizCounts(counts)||
+    counts.length!==HAFIZ_VERSE_TOTALS[surah-1]||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ const sessions=readHistory(storage);
+ const personal=distinctSessions(sessions).filter(r=>r.surah===surah&&['memorization','exam'].includes(r.mode)&&
+  r.endedAt<=now&&r.to<=counts.length&&r.score!==null&&['stopped','completed'].includes(r.reason)&&
+  r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+  r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to))).sort(compareHafiz);
+ // Compare only like-for-like personal attempts, never different passages,
+ // modes or continuation prompts. A score trend is not proof of mastery.
+ const latest=personal.at(-1);
+ const earlier=latest&&personal.slice(0,-1).reverse().find(r=>r.mode===latest.mode&&r.from===latest.from&&
+  r.to===latest.to&&r.cueAyah===latest.cueAyah&&r.endedAt<latest.startedAt);
+ const trend=earlier?{previous:earlier.score,current:latest.score,delta:latest.score-earlier.score,from:latest.from,to:latest.to}:null;
+ // A clean later targeted attempt already defers a historical difficulty.
+ const difficulty=recitationCoach(personal,{surah,counts});
+ const due=readSpacedVerseReview(storage,{surah,counts,now})?.filter(r=>r.due)??[];
+ const transitions=readContinuationProgress(storage,{surah,counts,now})?.priorities??[];
+ let task=null;
+ if(due.length){
+  const row=due.slice().sort((a,b)=>a.dueDay.localeCompare(b.dueDay)||a.ayah-b.ayah)[0];
+  task={kind:'due',surah,ayah:row.ayah,endAyah:row.ayah,mode:'memorization',dueCount:due.length};
+ }else if(transitions.length){
+  const row=transitions[0];
+  task={kind:'transition',surah,ayah:row.ayah,endAyah:row.ayah,mode:'exam',cueAyah:row.cueAyah,recurrence:row.recurrence};
+ }else if(difficulty){
+  task={kind:'repair',surah,ayah:difficulty.ayah,endAyah:difficulty.ayah,mode:'memorization',errorClass:difficulty.errorClass,sessions:difficulty.sessions};
+ }else{
+  const plan=readDailyTrainingPlan(storage,{surah,counts,now});
+  const next=plan?.tasks.find(r=>r.kind==='learn'||r.kind==='exam');
+  if(next)task={...next};
+ }
+ return {surah,trend,task,assessed:personal.length};
+}

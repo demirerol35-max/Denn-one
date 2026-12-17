@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -224,6 +224,35 @@ export function mountRecitationReview(doc=globalThis.document){
    });
   }
 
+
+  const noor=add('div','',coach);noor.id='deen-noor-coach';
+  noor.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:12px 0';
+  add('h3',tr('noorCoachTitle'),noor);add('p',tr('noorCoachHelp'),noor);
+  const getNoor=()=>{
+   const {surah,counts}=dailySuggestion();
+   try{return readNoorCoach(win.localStorage,{surah,counts});}catch{return null;}
+  };
+  const noorAdvice=getNoor();
+  if(!noorAdvice)add('p',tr('trainingUnavailable'),noor);
+  else{
+   if(noorAdvice.trend){
+    const trend=noorAdvice.trend;
+    add('p',tr('noorTrend',{...trend,change:Math.abs(trend.delta)}),noor);
+    add('p',tr(trend.delta>0?'noorTrendUp':trend.delta<0?'noorTrendDown':'noorTrendStable'),noor);
+   }else add('p',tr('noorTrendEmpty'),noor);
+   if(noorAdvice.task){
+    const task=noorAdvice.task;
+    add('p',tr('noorReason_'+task.kind,task),noor);
+    if(task.errorClass)add('p',tr('coach_'+task.errorClass),noor);
+    const button=add('button',tr('noorPrepare'),noor);button.type='button';button.className='outline';button.dataset.reviewFocus='noor-prepare';
+    button.addEventListener('click',()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const fresh=getNoor()?.task;
+     if(!fresh||JSON.stringify(fresh)!==JSON.stringify(task)){render();say('coachChanged');return;}
+     prepare(fresh,fresh.mode==='exam');
+    });
+   }else add('p',tr('noorNoTask'),noor);
+  }
   const tracking=add('div','');tracking.id='deen-tracking-progress';
   tracking.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('trackingTitle'),tracking);

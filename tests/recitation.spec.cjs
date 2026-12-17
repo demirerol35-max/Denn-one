@@ -1007,3 +1007,18 @@ test('temporary trace is armed explicitly and erased without changing saved resu
  await expect(trace).toContainText('Diagnostic désactivé');
  await expect(trace.locator('#deen-trace-preview')).toHaveCount(0);
 });
+
+
+test('Noor coach explains a suggested exercise and never starts the microphone',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const coach=panel.locator('#deen-noor-coach');
+ await expect(coach).toContainText('Pas encore de résultats comparables');
+ await expect(coach).toContainText('je propose de mémoriser le verset 1');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await coach.getByRole('button',{name:'Préparer cet exercice avec Noor AI'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});
