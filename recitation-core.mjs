@@ -479,3 +479,27 @@ export function similarVerseOpenings(verses,{limit=12,priorities=[]}={}){
  const recurrence=pair=>Math.max(priority.get(pair.first)||0,priority.get(pair.second)||0);
  return rows.sort((a,b)=>recurrence(b)-recurrence(a)||b.common-a.common||a.first-b.first||a.second-b.second).slice(0,limit);
 }
+
+// Local coaching: prioritize an unresolved review point and count each
+// error class at most once per assessed exercise. This is a practice
+// recommendation, not a diagnosis of pronunciation or Quranic mastery.
+export function recitationCoach(sessions,{surah,counts}={}){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
+    !Array.isArray(counts)||!counts.length||counts.length>286||
+    counts.some(n=>!Number.isInteger(n)||n<1||n>1000))return null;
+ const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.to<=counts.length&&
+    r.mode!=='reading'&&r.score!==null&&['stopped','completed'].includes(r.reason)&&
+    r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
+ const row=reviewPlan(valid,{surah,limit:1})[0];
+ if(!row)return null;
+ const frequency=new Map();
+ for(const r of valid){
+  const kinds=new Set(r.errors.filter(e=>e.state==='confirmed'&&e.location.ayah===row.ayah).map(e=>e.errorClass));
+  for(const kind of kinds)frequency.set(kind,(frequency.get(kind)||0)+1);
+ }
+ const errorClass=ERROR_CLASSES.filter(kind=>frequency.has(kind))
+    .sort((a,b)=>frequency.get(b)-frequency.get(a))[0];
+ if(!errorClass)return null;
+ return {surah,ayah:row.ayah,errorClass,sessions:frequency.get(errorClass)};
+}

@@ -1883,3 +1883,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V249 a51e929 : huit workflows push vérifiés verts, récitation 50041660733 et Android 50041660591 inclus.
 - Les paires contenant un verset encore prioritaire selon le plan de révision local remontent avant la limite de 12 paires, par récurrence; les paires ne sont jamais inventées à partir de l'historique. Libellé de priorité et bouton d'examen aléatoire sur chaque paire (un des deux versets, pas de démarrage micro). Cinq langues; un test Node supplémentaire et extension du parcours Chromium. Cache V250.
 - Ne prouve pas une confusion acoustique, ni une amélioration du modèle. Pas de modification du logo, du texte coranique ou du moteur, ni fusion. CI V250 à confirmer.
+
+
+### V251 — coach pédagogique local
+- V250 f340fdd : huit workflows push vérifiés verts, récitation 50046041638 et Android 50046041608 inclus.
+- Ajoute un coach au plan de révision : sur la sourate chargée, priorité non résolue issue des séances évaluées non interrompues, avec classe de signalement confirmée la plus fréquente (une occurrence par séance et par classe). Vérifie les coordonnées et le total des mots. Conseils distincts pour substitution, omission, ajout, saut. Prépare un verset à la demande sans micro automatique, revalide le conseil avant action. Une séance ciblée ultérieure sans écart peut retirer la priorité. Cinq langues; deux tests Node et un parcours Chromium; cache V251.
+- Coach déterministe hors ligne, pas de modèle génératif ni d'évaluation du Tajwid. Aucun changement de modèle acoustique, texte coranique ou logo; pas de fusion. CI V251 à confirmer.

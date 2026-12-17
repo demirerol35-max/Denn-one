@@ -688,3 +688,20 @@ test('similar openings prepare a targeted exercise from the loaded chapter witho
  await expect(page.locator('#deen-exam-prompt')).toHaveValue('start');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+test('personal coach recommends a targeted exercise without starting the microphone',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,position(1,1));
+ await emit(page,{...issue('coach-omit','omitted_word'),location:ref(2,1)});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const coach=panel.locator('#deen-recitation-coach');
+ await expect(coach).toContainText('Verset 2');
+ await expect(coach).toContainText('petits groupes de mots');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await coach.getByRole('button',{name:'Préparer mon exercice conseillé'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+});

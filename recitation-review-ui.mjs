@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -46,6 +46,30 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('reviewPlanHelp'));
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   const rows=reviewPlan(sessions,scope==='current'?{surah:loadedSurah()}:{}),exams=examProgress(sessions);
+  const coach=add('div','');coach.id='deen-recitation-coach';
+  coach.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('coachTitle'),coach);
+  add('p',tr('coachHelp'),coach);
+  const getCoach=()=>{
+   const {surah,counts}=dailySuggestion();
+   let history=[];try{history=readHistory(win.localStorage);}catch{}
+   return recitationCoach(history,{surah,counts});
+  };
+  const advice=getCoach();
+  if(!advice)add('p',tr('coachEmpty'),coach);
+  else{
+   add('p',tr('coachTarget',advice),coach);
+   add('p',tr('coach_'+advice.errorClass),coach);
+   const practice=add('button',tr('coachPrepare'),coach);practice.type='button';practice.className='outline';practice.dataset.reviewFocus='coach-prepare';
+   practice.addEventListener('click',()=>{
+    if(exerciseBusy()){say('reviewPlanBusy');return;}
+    const current=getCoach();
+    if(!current||current.surah!==advice.surah||current.ayah!==advice.ayah||current.errorClass!==advice.errorClass){
+     render();say('coachChanged');return;
+    }
+    prepare(current);
+   });
+  }
   const goal=add('div','');goal.id='deen-daily-verse-goal';
   goal.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';
   add('h3',tr('dailyVerseGoalTitle'),goal);

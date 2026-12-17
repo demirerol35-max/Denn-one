@@ -506,3 +506,26 @@ test('similar verse priorities rank before the display limit and never fabricate
  assert.deepEqual(similarVerseOpenings(verses,{limit:1,priorities:[{ayah:3,recurrence:2}]}),[{first:1,second:3,common:2}]);
  assert.deepEqual(similarVerseOpenings(verses,{limit:1,priorities:[{ayah:4,recurrence:10},{ayah:3,recurrence:-1},{ayah:2,recurrence:Infinity}]}),[{first:1,second:2,common:2}]);
 });
+
+test('coach counts distinct assessed sessions by error class and ignores withdrawn flags',async()=>{
+ const {recitationCoach}=await import('../recitation-core.mjs');
+ const a=make();a.position(event(1));a.checker({...error(),errorClass:'omitted_word'});
+ a.checker({...error(),id:'duplicate',errorClass:'omitted_word'});
+ a.checker({...error(),id:'uncertain',errorClass:'added_word'});
+ a.checker({...error('uncertain',2),id:'uncertain',errorClass:'added_word'});
+ const r=a.finish('stopped',200);
+ const second={...r,id:'second',startedAt:300,endedAt:400};
+ const cfg={surah:112,counts:[4,2,4,5]};
+ assert.deepEqual(recitationCoach([r,r,second],cfg),{surah:112,ayah:1,errorClass:'omitted_word',sessions:2});
+ assert.equal(recitationCoach([{...r,reason:'interrupted'},{...r,mode:'reading'}],cfg),null);
+ assert.equal(recitationCoach([r],{...cfg,counts:[3,2,4,5]}),null);
+ assert.equal(recitationCoach([r],{...cfg,surah:113}),null);
+});
+test('coach defers a priority after later clean targeted memorization',async()=>{
+ const {recitationCoach}=await import('../recitation-core.mjs');
+ const a=make();a.position(event(1));a.checker(error());const r=a.finish('stopped',200);
+ const clean=new RecitationAttempt({surah:112,counts:[4,2,4,5],from:1,to:1,mode:'memorization',now:300,id:'clean'});
+ for(const w of [1,2,3,4])clean.position(event(w));
+ const cfg={surah:112,counts:[4,2,4,5]};
+ assert.equal(recitationCoach([r,clean.finish('stopped',400)],cfg),null);
+});
