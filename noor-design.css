@@ -404,3 +404,15 @@ body .page:not(#home) :is(.card,.practice-details,.deen-allah-names) {min-width:
 #deen-drawer-groups {width:100%;min-width:0}
 html body.deen-inside-page #deen-main-tabs #deen-drawer-close {background:var(--n-soft);color:var(--n-ink);border-color:var(--n-line);min-height:44px;width:44px}
 html[dir=rtl] #deen-drawer-close span {transform:scaleX(-1)}
+
+/* Each location choice remains a full tap target, even on narrow screens. */
+#prayer #prayer-location-choice {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));min-inline-size:0;gap:8px}
+#prayer #prayer-location-choice>label {
+  margin:0!important;min-height:48px;box-sizing:border-box;padding:8px 10px;
+  border-radius:12px;border:1px solid var(--n-line);background:var(--n-card);cursor:pointer
+}
+#prayer #prayer-location-choice>label:has(:checked) {border-color:var(--n-accent);color:var(--n-accent);font-weight:600}
+#prayer #prayer-location-choice input[type=radio] {flex:0 0 21px;min-width:21px;width:21px;min-height:21px;height:21px;padding:0;margin:0 4px}
+#routine #routine-tasks input[type=checkbox] {flex:0 0 22px;min-height:22px}
+#prayer #deen-prayer-settings-title {font-size:clamp(15px,4.35vw,18px)}
+#prayer #prayer-method {padding-inline:6px;font-size:.925rem}

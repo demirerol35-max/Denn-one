@@ -1,5 +1,8 @@
 package com.deenone.prayers
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
@@ -16,7 +19,19 @@ import java.io.File
 class WidgetPreviewTest {
     @Test fun renderSevenWidgetLayouts() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val context = instrumentation.targetContext
+        // Do not depend on a network refresh or a previous test opening the app.
+        // Scope the demonstration timetable to this test, leaving actual alarms untouched.
+        val target = instrumentation.targetContext
+        val fixture = target.getSharedPreferences("noor_widget_fixture", Context.MODE_PRIVATE)
+        val day = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Paris"))
+        val example = """{"date":"$day","timezone":"Europe/Paris","city":"Mulhouse","qibla":64,
+            "timings":{"Fajr":"06:58","Dhuhr":"12:27","Asr":"14:22","Maghrib":"16:39","Isha":"17:55"}}"""
+        fixture.edit().clear().putString("schedule", example).apply()
+        val context = object : ContextWrapper(target) {
+            override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
+                if (name == "deen_native_prayers") fixture else super.getSharedPreferences(name, mode)
+        }
+        assertTrue(PrayerScheduleCoordinator.widgetDay(context)?.timings?.size == 5)
         val directory = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
         val sizes = listOf(
             Triple(R.layout.prayer_widget, 186, 218),

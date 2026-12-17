@@ -1474,3 +1474,35 @@ for(const [language,account,mosques] of [
  await page.setViewportSize({width:320,height:740});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('Noor daily checklist and prayer location labels survive language changes at 320px',async({page})=>{
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:320,height:740});
+ await openHome(page,{language:'ar',now:'2026-12-17T10:16:00Z'});
+ const route=id=>page.evaluate(id=>document.querySelector('[data-tab="'+id+'"]').click(),id);
+ await route('routine');
+ const task=page.locator('#routine-tasks label').nth(1);
+ await expect(task).toContainText('قراءة القرآن');
+ await task.click();
+ await expect(page.locator('#routine-progress')).toHaveText('1 / 5');
+ await expect(page.locator('#review-summary')).toContainText('لا توجد سور');
+ await expect(page.locator('#self-training [data-noor-copy=visible]')).toHaveText('إظهار النص');
+ await route('settings');
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#app-language').selectOption('de');
+ await route('routine');
+ await expect(task).toContainText('Koran lesen');
+ await expect(task.locator('input')).toBeChecked();
+ await route('prayer');
+ await page.locator('#deen-prayer-settings > summary').click();
+ await expect(page.locator('#prayer-location-manual-label')).toHaveText('Manueller Standort');
+ const bounds=await page.locator('#prayer-location-choice label').evaluateAll(nodes=>nodes.map(el=>[el.offsetHeight,el.querySelector('span').offsetWidth,el.querySelector('input').offsetWidth]));
+ expect(bounds).toHaveLength(2);
+ for(const [height,width,radio] of bounds){
+  expect(height).toBeGreaterThanOrEqual(44);
+  expect(width).toBeGreaterThan(80);
+  expect(radio).toBeLessThan(30);
+ }
+ expect(errors).toEqual([]);
+});
