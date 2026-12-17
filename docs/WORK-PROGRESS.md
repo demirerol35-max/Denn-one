@@ -1915,3 +1915,5 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Vue globale locale : 114 sourates, 6236 versets selon les métadonnées Tanzil déjà présentes dans data/quran-divisions.json. Compteurs d'entraînement et parcours, filtres, accès au sélecteur existant sans activation du microphone. Cinq langues.
 - Migration proactive lors du rendu du panneau : anciennes séances encore disponibles et référentiel complet chargé ou en cache local, contrôle des nombres de mots et de versets; pas de requête réseau ni remplacement passif d'un point de contrôle incompatible. Les historiques sans référence restent à vérifier, les séances effacées ne sont pas récupérables. Indicateurs non certificatifs; pas de changement du moteur acoustique.
 - Deux tests Node et un parcours Chromium ajoutés, cache V255. CI à confirmer; aucune fusion. Suite : révisions espacées durables et examens à départ aléatoire.
+
+- Ajustement V255 avant validation : ouverture du tableau de bord par bouton accessible (aria-expanded), sans ajouter un second summary au panneau de révision existant ; conserve les sélecteurs des anciens tests.

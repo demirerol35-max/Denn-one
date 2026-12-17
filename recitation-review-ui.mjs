@@ -78,9 +78,11 @@ export function mountRecitationReview(doc=globalThis.document){
   add('p',tr('hafizStorage'),hafiz);
   const currentReference=dailySuggestion();
   try{migrateHafizHistory(win.localStorage,{current:currentReference});}catch{}
-  const overview=add('details','',hafiz);overview.id='deen-hafiz-overview';overview.open=hafizOverviewOpen;
-  overview.addEventListener('toggle',()=>{hafizOverviewOpen=overview.open;});
-  add('summary',tr('hafizOverviewTitle'),overview);
+  const overviewSection=add('div','',hafiz);overviewSection.id='deen-hafiz-overview';
+  const overviewButton=add('button',tr('hafizOverviewTitle'),overviewSection);overviewButton.type='button';overviewButton.className='outline';overviewButton.dataset.reviewFocus='hafiz-overview-toggle';
+  const overview=add('div','',overviewSection);overview.id='deen-hafiz-overview-content';overview.hidden=!hafizOverviewOpen;
+  overviewButton.setAttribute('aria-controls',overview.id);overviewButton.setAttribute('aria-expanded',String(hafizOverviewOpen));
+  overviewButton.addEventListener('click',()=>{hafizOverviewOpen=!hafizOverviewOpen;overview.hidden=!hafizOverviewOpen;overviewButton.setAttribute('aria-expanded',String(hafizOverviewOpen));});
   let global;
   try{global=readHafizOverview(win.localStorage,{current:currentReference});}catch{}
   if(global){

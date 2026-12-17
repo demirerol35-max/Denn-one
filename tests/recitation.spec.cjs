@@ -747,7 +747,7 @@ test('Hafiz pathway prepares the first verse without activating the microphone',
 test('Hafiz overview lists 114 chapters and filters without microphone activation',async({page})=>{
  await openPractice(page);
  const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
- const overview=panel.locator('#deen-hafiz-overview');await overview.locator(':scope > summary').click();
+ const overview=panel.locator('#deen-hafiz-overview');await overview.getByRole('button',{name:'Mon parcours du Coran — 114 sourates'}).click();
  await expect(overview).toContainText('0 / 6236 versets');
  const list=overview.locator('#deen-hafiz-chapter-list');
  await expect(list.getByRole('listitem')).toHaveCount(114);
