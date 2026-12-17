@@ -47,6 +47,7 @@ export class RecitationAttempt {
     this.trackingRecoveries=0; this.trackingLongestMs=0;
     this.unseenWithdrawals = new Map();
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
+    beginBetaTrace(this);
   }
   locate(ref) { return validRef(ref, this.surah, this.counts, this.from, this.to); }
   position(event) {
@@ -69,6 +70,7 @@ export class RecitationAttempt {
         if(this.trackingGap===null)this.trackingGap=event.timeMs;
         this.trackingUncertainAt=event.timeMs;
       }
+      recordBetaTrace(this,event,{type:'position',state:event.hold||event.spanHold?'hold':event.state});
       return null;
     }
     const observed = this.locate(event.observed?.[0]?.word);
@@ -91,6 +93,7 @@ export class RecitationAttempt {
     // Untimestamped valid locks still preserve legacy scoring, but cannot
     // establish a measured recovery or be used to time a subsequent gap.
     this.trackingGap=null;this.trackingUncertainAt=null;
+    recordBetaTrace(this,event,{type:'position',state:'locked',ayah:observed.ayah,word:observed.word});
     this.recognized.add(keyOf(observed)); this.lastPosition = observed;
     return observed;
   }
@@ -139,6 +142,7 @@ export class RecitationAttempt {
     this.unseenWithdrawals.delete(event.id);
     this.errors.set(event.id, { id: event.id, errorClass: event.errorClass, state: event.state, location, timeMs,
       selfCorrected: event.state === 'resolved' });
+    recordBetaTrace(this,event,{type:'checker',state:event.state,errorClass:event.errorClass,ayah:location.ayah,word:location.word});
     return true;
   }
   hint(value) {
@@ -169,6 +173,7 @@ export class RecitationAttempt {
       durationMs: Math.max(0, now - this.startedAt), reason, ...this.summary(), teacher: null,
       ...(this.trackingObserved&&this.mode!=='teacher'?{tracking:{recoveries:this.trackingRecoveries,longestMs:this.trackingLongestMs}}:{}),
       ...(this.remoteAssignment ? {remoteAssignment:{...this.remoteAssignment}} : {}) };
+    finishBetaTrace(this,this.finished.reason);
     hafizAttemptCounts.set(this.finished,this.counts.slice());
     return this.finished;
   }
@@ -1172,4 +1177,45 @@ export function createBetaDiagnostic(result,{issue,condition='unspecified'}={}){
    uncertain:result.errors.filter(e=>e.state==='uncertain').length,
    tracking:validTracking(result.tracking)?{recoveries:result.tracking.recoveries,longestMs:result.tracking.longestMs}:null,
    flags,flagsOmitted:result.errors.length-flags.length}};
+}
+
+
+// Optional one-attempt diagnostic held only in module memory. No extra
+// microphone access, persistent storage, user ID, raw audio or transmission.
+// Not a benchmark detection stream: accepted callbacks are not UI alerts.
+let betaTrace={state:'off'};
+export function betaTraceStatus(){return betaTrace.state;}
+export function clearBetaTrace(){betaTrace={state:'off'};}
+export function armBetaTrace(){
+ if(betaTrace.state==='active')return false;
+ betaTrace={state:'armed'};return true;
+}
+function beginBetaTrace(attempt){
+ const armed=betaTrace.state==='armed';
+ clearBetaTrace();
+ if(armed&&['reading','memorization'].includes(attempt.mode))
+  betaTrace={state:'active',owner:attempt,passage:{surah:attempt.surah,from:attempt.from,to:attempt.to,mode:attempt.mode},
+   events:[],lastSignature:null,omitted:0,untimed:0};
+}
+function recordBetaTrace(attempt,event,fields){
+ if(betaTrace.state!=='active'||betaTrace.owner!==attempt)return;
+ const t=event.timeMs;
+ if(!Number.isFinite(t)||t<0){betaTrace.untimed=Math.min(100000,betaTrace.untimed+1);return;}
+ const signature=JSON.stringify(fields);
+ if(signature===betaTrace.lastSignature)return;
+ betaTrace.lastSignature=signature;
+ if(t>600000||betaTrace.events.length>=500){betaTrace.omitted=Math.min(100000,betaTrace.omitted+1);return;}
+ betaTrace.events.push({...fields,audioMs:Math.round(t)});
+}
+function finishBetaTrace(attempt,reason){
+ if(betaTrace.state!=='active'||betaTrace.owner!==attempt)return;
+ if(!['stopped','completed'].includes(reason)){clearBetaTrace();return;}
+ const {passage,events,omitted,untimed}=betaTrace;
+ betaTrace={state:'ready',report:{version:1,kind:'recitation-beta-trace',build:'V270',passage,reason,
+  events,omitted,untimed}};
+}
+export function readBetaTrace(){
+ if(betaTrace.state!=='ready')return null;
+ const r=betaTrace.report;
+ return {...r,passage:{...r.passage},events:r.events.map(e=>({...e}))};
 }

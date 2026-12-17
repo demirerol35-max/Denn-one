@@ -965,3 +965,26 @@ test('voluntary beta feedback exports only allowlisted summary and bounded flag 
  const many={...privateResult,errors:Array.from({length:101},(_,i)=>({...r.errors[0],id:String(i)}))};
  assert.equal(createBetaDiagnostic(many,{issue:'other'}).session.flagsOmitted,1);
 });
+
+
+test('one-session beta trace is opt-in, bounded, temporary and excludes exams',async()=>{
+ const {armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace}=await import('../recitation-core.mjs');
+ try{
+  clearBetaTrace();const normal=make();normal.position(event(1,{timeMs:1000}));normal.finish();assert.equal(readBetaTrace(),null);
+  armBetaTrace();const a=make();assert.equal(betaTraceStatus(),'active');
+  a.position(event(1,{timeMs:1000,raw:'private'}));a.position(event(1,{timeMs:1100}));
+  a.position(event(2,{state:'lost',timeMs:1500}));a.position(event(2,{timeMs:1400}));
+  a.checker({...error('confirmed',1600),id:'private-id'});a.checker({...error('resolved',1800),id:'private-id'});
+  a.position(event(2,{timeMs:2000}));a.position(event(3));
+  assert.equal(readBetaTrace(),null);const r=a.finish('stopped',3000);
+  const trace=readBetaTrace();assert.equal(trace.events.length,5);assert.equal(trace.untimed,1);
+  assert.deepEqual(trace.events[1],{type:'position',state:'lost',audioMs:1500});
+  assert.doesNotMatch(JSON.stringify(trace),/private|startedAt|endedAt/);
+  assert.equal(r.trace,undefined);trace.events[0].word=99;assert.equal(readBetaTrace().events[0].word,1);
+  make();assert.equal(readBetaTrace(),null);
+  armBetaTrace();const exam=make('exam');exam.position(event(1,{timeMs:1000}));exam.finish();assert.equal(betaTraceStatus(),'off');
+  armBetaTrace();const interrupted=make();interrupted.position(event(1,{timeMs:1000}));interrupted.finish('interrupted');assert.equal(readBetaTrace(),null);
+  armBetaTrace();const long=make();for(let i=0;i<505;i++)long.position(event(i%2+1,{timeMs:i*1000}));long.finish();
+  assert.equal(readBetaTrace().events.length,500);assert.equal(readBetaTrace().omitted,5);
+ }finally{clearBetaTrace();}
+});

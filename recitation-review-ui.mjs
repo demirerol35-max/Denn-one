@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -281,6 +281,37 @@ export function mountRecitationReview(doc=globalThis.document){
     try{if(!win.navigator.clipboard?.writeText)throw Error('clipboard');await win.navigator.clipboard.writeText(preview.value);say('betaCopied');}
     catch{preview.focus();preview.select();say('betaSelect');}
    });
+  }
+
+  const trace=add('div','',tracking);trace.id='deen-beta-trace';trace.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('traceTitle'),trace);add('p',tr('traceHelp'),trace);
+  const traceState=betaTraceStatus();
+  add('p',tr('trace_'+traceState),trace);
+  const traceButton=(id,key,handler)=>{
+   const b=add('button',tr(key),trace);b.id=id;b.type='button';b.className='outline';b.addEventListener('click',handler);return b;
+  };
+  if(traceState==='off'||traceState==='ready'){
+   const arm=traceButton('deen-trace-arm','traceArm',()=>{
+    if(exerciseBusy()){say('reviewPlanBusy');return;}
+    if(armBetaTrace())render();
+   });arm.disabled=exerciseBusy();
+  }
+  if(traceState!=='off')traceButton('deen-trace-discard','traceDiscard',()=>{clearBetaTrace();render();});
+  if(traceState==='ready'){
+   const output=doc.createElement('textarea');output.id='deen-trace-preview';output.readOnly=true;output.rows=10;output.dir='ltr';
+   output.style.width='100%';output.setAttribute('aria-label',tr('betaPreview'));
+   const show=traceButton('deen-trace-show','betaGenerate',()=>{
+    const report=readBetaTrace();if(!report||exerciseBusy())return;
+    output.value=JSON.stringify(report,null,2);output.hidden=false;output.style.removeProperty('display');
+    copy.hidden=false;copy.style.removeProperty('display');
+   });
+   trace.append(output);
+   const copy=traceButton('deen-trace-copy','betaCopy',async()=>{
+    if(!readBetaTrace()||!output.value||exerciseBusy())return;
+    try{if(!win.navigator.clipboard?.writeText)throw Error('clipboard');await win.navigator.clipboard.writeText(output.value);say('betaCopied');}
+    catch{output.focus();output.select();say('betaSelect');}
+   });
+   for(const el of [output,copy]){el.hidden=true;el.style.setProperty('display','none','important');}
   }
   const hafiz=add('div','');hafiz.id='deen-hafiz-path';
   hafiz.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
@@ -576,6 +607,17 @@ export function mountRecitationReview(doc=globalThis.document){
  doc.getElementById('practice-surah')?.addEventListener('change',()=>{if(panel.open)render();});
  // The chapter text is loaded asynchronously; refresh once its verse limit
  // or word tree changes, without observing the review panel itself.
+ const liveStart=doc.getElementById('tilawa-try');
+ if(liveStart)new win.MutationObserver(()=>{
+  // A cancelled startup never calls finish. Discard its active trace.
+  if(!liveStart.disabled&&betaTraceStatus()==='active')clearBetaTrace();
+  if(panel.open)render();
+ }).observe(liveStart,{attributes:true,attributeFilter:['disabled']});
+ const discardTrace=()=>{clearBetaTrace();if(panel.open)render();};
+ win.addEventListener('pagehide',discardTrace);
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)discardTrace();});
+ const practiceRoot=doc.getElementById('self-training');
+ if(practiceRoot)new win.MutationObserver(()=>{if(practiceRoot.hidden)discardTrace();}).observe(practiceRoot,{attributes:true,attributeFilter:['hidden']});
  const verseInput=doc.getElementById('practice-jump-verse'),versePage=doc.getElementById('practice-page');
  const chapterObserver=new win.MutationObserver(()=>{if(panel.open)render();});
  if(verseInput)chapterObserver.observe(verseInput,{attributes:true,attributeFilter:['max']});

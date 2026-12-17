@@ -26,3 +26,6 @@ For consented, human-annotated real recordings use source "annotated_audio"; thi
 
 ## V268 — rapport bêta distinct du benchmark
 The optional in-app report uses final saved flag states and aggregate tracking counts. It contains a self-reported issue and recording condition, but no detailed timing stream or independent annotation. It is not a valid detected-event list for the paired benchmark; do not convert it into one or calculate accuracy from these reports. Use feedback to identify scenarios for a separately consented and annotated real-audio study.
+
+## V270 — opt-in temporary trace
+A separate one-session in-memory trace records accepted position/checker changes with audio-relative timestamps (max 500 entries, first 10 minutes). It does not record audio and excludes exams. It is not a complete list of user-visible alerts or human annotations; omitted/untimed counters may be nonzero. Use it for debugging, never as direct benchmark input. Review and manually copy before sharing. Real audio study remains unperformed.

@@ -983,3 +983,27 @@ test('beta feedback requires explicit preview and excludes identity and raw even
  await expect(preview).toBeHidden();await expect(preview).toHaveValue('');
  await expect(beta.locator('#deen-beta-copy')).toBeHidden();
 });
+
+
+test('temporary trace is armed explicitly and erased without changing saved results',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const trace=panel.locator('#deen-beta-trace');
+ await trace.locator('#deen-trace-arm').click();
+ await expect(trace).toContainText('Prêt pour la prochaine séance');
+ await startMemory(page);
+ await emit(page,{...position(1,1),timeMs:1000});
+ await emit(page,{...position(1,2,'lost'),timeMs:1500});
+ await emit(page,{...position(1,2),timeMs:3000});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(trace).toContainText('Rapport temporaire disponible');
+ await expect(trace.locator('#deen-trace-preview')).toBeHidden();
+ await trace.locator('#deen-trace-show').click();
+ const report=JSON.parse(await trace.locator('#deen-trace-preview').inputValue());
+ expect(report.events).toHaveLength(3);expect(report.events[1]).toEqual({type:'position',state:'lost',audioMs:1500});
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ expect(saved).not.toContain('recitation-beta-trace');
+ await trace.locator('#deen-trace-discard').click();
+ await expect(trace).toContainText('Diagnostic désactivé');
+ await expect(trace.locator('#deen-trace-preview')).toHaveCount(0);
+});
