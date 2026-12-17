@@ -70,6 +70,82 @@ class MainActivityRotationTest {
         }
     }
 
+    private fun captureOnEmulator(scenario: ActivityScenario<MainActivity>, name: String, fixture: String? = null) {
+        val directory = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+        if (!directory.isNullOrBlank() && android.os.Build.HARDWARE in setOf("ranchu", "goldfish")) {
+            // App window only, on a fresh CI emulator. Never capture other apps or system UI.
+            SystemClock.sleep(500)
+            if (fixture != null) js(scenario, fixture)
+            SystemClock.sleep(350)
+            val latch = CountDownLatch(1)
+            var result = -1
+            lateinit var bitmap: android.graphics.Bitmap
+            scenario.onActivity { activity ->
+                val view = web(activity)
+                val at = IntArray(2)
+                view.getLocationInWindow(at)
+                val rect = android.graphics.Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
+                bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                android.view.PixelCopy.request(activity.window, rect, bitmap, { code ->
+                    result = code
+                    latch.countDown()
+                }, android.os.Handler(android.os.Looper.getMainLooper()))
+            }
+            assertTrue("No WebView frame", latch.await(10, TimeUnit.SECONDS))
+            assertEquals(android.view.PixelCopy.SUCCESS, result)
+            val output = java.io.File(directory, "screens").apply { mkdirs() }
+            java.io.File(output, "$name.png").outputStream().use {
+                assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+            }
+            bitmap.recycle()
+        }
+    }
+
+    @Test fun landscapeHomeKeepsTheClockClearOfNavigation() {
+        val context = instrumentation.targetContext
+        instrumentation.uiAutomation.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS").use {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes()
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            try {
+                scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                eventually("Landscape home not ready") {
+                    js(scenario, "innerWidth > innerHeight && !!document.getElementById('noor-home-qibla')") == "true"
+                }
+                js(scenario, """
+                    (function(){
+                      document.getElementById('deen-opening-skip')?.click();
+                      window.show('home',true);
+                      window.scrollTo(0,0);
+                    })()
+                """.trimIndent())
+                eventually("A landscape clock or calendar action is covered by navigation") {
+                    js(scenario, """
+                        (function(){
+                          const home=document.getElementById('home');
+                          if(home.hidden || document.getElementById('deen-opening'))return false;
+                          const clock=home.querySelector('.makkah-clock-card');
+                          // A seasonal feature can precede this pair on special days.
+                          if(home.querySelector('#deen-event-home:not([hidden])'))clock.scrollIntoView({block:'start',behavior:'instant'});
+                          const box=el=>el.getBoundingClientRect();
+                          const bottom=box(document.getElementById('deen-bottom-nav')).top;
+                          const face=box(clock.querySelector('.makkah-clock-face'));
+                          const calendar=box(clock.querySelector('.makkah-calendar-link'));
+                          const prayers=box(home.querySelector('.prayer-home'));
+                          return face.width>=94 && face.top>=0 && face.bottom<=bottom
+                            && calendar.height>=44 && calendar.bottom<=bottom
+                            && Math.abs(box(clock).top-prayers.top)<2
+                            && document.documentElement.scrollWidth<=innerWidth+1;
+                        })()
+                    """.trimIndent()) == "true"
+                }
+                captureOnEmulator(scenario, "home-landscape")
+            } finally {
+                scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            }
+        }
+    }
+
     @Test fun bundledCompassOpensFromHomeAndFitsTheWebView() {
         val context = instrumentation.targetContext
         instrumentation.uiAutomation.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS").use {
@@ -101,34 +177,7 @@ class MainActivityRotationTest {
                 })()
             """.trimIndent()
             eventually("Qibla dial clipped or unavailable in Android WebView") { js(scenario, fixture) == "true" }
-            val directory = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-            if (!directory.isNullOrBlank() && android.os.Build.HARDWARE in setOf("ranchu", "goldfish")) {
-                // App window only, on a fresh CI emulator. Never capture other apps or system UI.
-                SystemClock.sleep(500)
-                js(scenario, fixture)
-                SystemClock.sleep(350)
-                val latch = CountDownLatch(1)
-                var result = -1
-                lateinit var bitmap: android.graphics.Bitmap
-                scenario.onActivity { activity ->
-                    val view = web(activity)
-                    val at = IntArray(2)
-                    view.getLocationInWindow(at)
-                    val rect = android.graphics.Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
-                    bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-                    android.view.PixelCopy.request(activity.window, rect, bitmap, { code ->
-                        result = code
-                        latch.countDown()
-                    }, android.os.Handler(android.os.Looper.getMainLooper()))
-                }
-                assertTrue("No WebView frame", latch.await(10, TimeUnit.SECONDS))
-                assertEquals(android.view.PixelCopy.SUCCESS, result)
-                val output = java.io.File(directory, "screens").apply { mkdirs() }
-                java.io.File(output, "qibla.png").outputStream().use {
-                    assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
-                }
-                bitmap.recycle()
-            }
+            captureOnEmulator(scenario, "qibla", fixture)
             js(scenario, "window.deenNavigateBack()")
             eventually("One back action must return to Home") {
                 js(scenario, "!document.getElementById('home').hidden") == "true"

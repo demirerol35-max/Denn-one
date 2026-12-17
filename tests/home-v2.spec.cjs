@@ -1599,3 +1599,38 @@ test('V242 Arabic prayer names are localized from the very first render and afte
  expect(repeat).toEqual(labels);
  await expect(page.locator('#home-next-prayer')).toContainText('الظهر');
 });
+
+for(const [language,width,height] of [['fr',740,350],['ar',800,360],['tr',890,390],['de',640,320],['en',568,320]]){
+ test('V243 home clock and prayer actions clear landscape navigation: '+language,async({page})=>{
+  const portrait={width:390,height:844};
+  await page.setViewportSize(portrait);
+  await openHome(page,{language,now:'2026-12-17T06:13:33Z'});
+  await page.evaluate(()=>{
+   localStorage.setItem('deen-one-local-profile-v1',JSON.stringify({name:'Amine'}));
+   window.dispatchEvent(new CustomEvent('deen-auth-state',{detail:{user:{}}}));
+  });
+  const clock=page.locator('#home .makkah-clock-card'),prayers=page.locator('#home .prayer-home');
+  const stacked=async()=>expect((await prayers.boundingBox()).y).toBeGreaterThan((await clock.boundingBox()).y);
+  await stacked();
+  await page.setViewportSize({width,height});
+  await expect(page.locator('#home')).toHaveCSS('display','grid');
+  const left=(await clock.boundingBox()).x,right=(await prayers.boundingBox()).x;
+  expect(language==='ar'?left>right:left<right).toBe(true);
+  const nav=await page.locator('#deen-bottom-nav').boundingBox();
+  for(const selector of ['.makkah-clock-face','.makkah-calendar-link','#home-prayer-times','#noor-home-qibla','.noor-prayer-actions summary']){
+   const box=await page.locator('#home '+selector).boundingBox();
+   expect(box.y,selector).toBeGreaterThanOrEqual(0);
+   expect(box.y+box.height,selector).toBeLessThanOrEqual(nav.y+1);
+   if(selector!=='#home-prayer-times')expect(box.height,selector).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await page.locator('#deen-account-shortcut').click();
+  await expect(page.locator('#deen-profile-menu-settings')).toBeInViewport();
+  await page.locator('#deen-account-shortcut').click();
+  await page.locator('#home .noor-prayer-actions summary').click();
+  await expect(page.locator('#adhan-play')).toBeVisible();
+  await page.setViewportSize(portrait);
+  await stacked();
+  await expect(page.locator('#adhan-play')).toBeVisible();
+ });
+}
