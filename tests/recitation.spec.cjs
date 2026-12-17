@@ -969,8 +969,8 @@ test('beta feedback requires explicit preview and excludes identity and raw even
  const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
  const beta=panel.locator('#deen-beta-diagnostic'),preview=beta.locator('#deen-beta-preview');
  await expect(preview).toBeHidden();
- await expect(beta.getByRole('button',{name:'Copier le rapport',includeHidden:true})).toBeHidden();
- await expect(beta.getByRole('button',{name:'Effacer l’aperçu',includeHidden:true})).toBeHidden();
+ await expect(beta.locator('#deen-beta-copy')).toBeHidden();
+ await expect(beta.locator('#deen-beta-clear')).toBeHidden();
  await beta.locator('#deen-beta-issue').selectOption('tracking_loss');
  await beta.locator('#deen-beta-condition').selectOption('quiet');
  await beta.getByRole('button',{name:'Préparer le rapport'}).click();
@@ -981,5 +981,5 @@ test('beta feedback requires explicit preview and excludes identity and raw even
  expect(raw).not.toMatch(/private-flag|startedAt|endedAt|timeMs/);
  await beta.getByRole('button',{name:'Effacer l’aperçu'}).click();
  await expect(preview).toBeHidden();await expect(preview).toHaveValue('');
- await expect(beta.getByRole('button',{name:'Copier le rapport',includeHidden:true})).toBeHidden();
+ await expect(beta.locator('#deen-beta-copy')).toBeHidden();
 });

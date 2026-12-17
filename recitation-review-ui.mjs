@@ -254,8 +254,8 @@ export function mountRecitationReview(doc=globalThis.document){
    preview.rows=10;preview.dir='ltr';preview.style.width='100%';preview.setAttribute('aria-label',tr('betaPreview'));
    const generate=add('button',tr('betaGenerate'),beta);generate.type='button';generate.className='outline';
    beta.append(preview);
-   const copy=add('button',tr('betaCopy'),beta);copy.type='button';copy.className='outline';copy.hidden=true;
-   const clear=add('button',tr('betaClear'),beta);clear.type='button';clear.className='outline';clear.hidden=true;
+   const copy=add('button',tr('betaCopy'),beta);copy.id='deen-beta-copy';copy.type='button';copy.className='outline';copy.hidden=true;
+   const clear=add('button',tr('betaClear'),beta);clear.id='deen-beta-clear';clear.type='button';clear.className='outline';clear.hidden=true;
    // The app theme sets display on form controls; hidden alone can be overridden.
    const showPreview=visible=>{
     for(const element of [preview,copy,clear]){
