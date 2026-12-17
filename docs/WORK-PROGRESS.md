@@ -1861,3 +1861,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V246 8b7f0c5 : huit workflows push vérifiés verts, récitation 50021166703 et Android 50021166994 inclus.
 - Un mot ajouté est ancré à un mot du référentiel par le SDK, mais ne prouve pas que le mot attendu a été tenté. Il reste signalé et pénalisé selon la règle existante, sans couvrir artificiellement sa position. Les omissions, substitutions et passages sautés conservent leur comptage existant. Les horodatages checker explicitement invalides sont refusés; les événements anciens non horodatés gardent leur compatibilité.
 - Quatre tests Node supplémentaires, cache V247. Aucun changement de modèle, micro, données coraniques ou design. CI à confirmer; pas de fusion, de distribution ni de mesure acoustique réelle.
+
+
+### V248 — alertes incertaines et événements retardés
+- V247 c7cbaae : huit workflows push vérifiés verts, récitation 50027263736 et Android 50027263689 inclus.
+- Un retrait SDK inédit et horodaté est mémorisé uniquement en RAM (limite 2000 identifiants) pour empêcher une confirmation ancienne ou de même trame de créer une faute. Une alerte déjà retirée ne réapparaît pas sur confirmation de même trame. Les confirmations ultérieures restent possibles et les événements sans horodatage gardent leur comportement. Aucune faute ni autocorrection fictive n'est ajoutée à l'historique pour un retrait inédit.
+- Quatre tests Node et un parcours Chromium supplémentaires, cache V248. Aucun changement de modèle, micro, données coraniques ou design. CI à confirmer; pas de fusion, de distribution ni de mesure acoustique réelle.

@@ -443,3 +443,41 @@ test('zero and missing checker timestamps preserve documented compatibility',()=
  assert.equal(a.checker(error('confirmed',1)),true);
  assert.equal(a.summary().activeErrors,1);
 });
+
+test('unseen withdrawn flags never become stale accusations or history entries',()=>{
+ for(const state of ['uncertain','resolved']){
+  const a=make();
+  assert.equal(a.checker(error(state,30)),false);
+  assert.deepEqual(a.summary().errors,[]);
+  assert.equal(a.summary().score,null);
+  for(const timeMs of [10,30])assert.equal(a.checker(error('confirmed',timeMs)),false);
+  assert.equal(a.summary().corrections,0);
+  assert.equal(a.checker(error('confirmed',31)),true);
+  assert.equal(a.summary().activeErrors,1);
+ }
+});
+test('a same-frame confirmation cannot resurrect an uncertain flag',()=>{
+ const a=make();
+ a.checker(error('confirmed',10));
+ assert.equal(a.checker(error('uncertain',20)),true);
+ assert.equal(a.checker(error('confirmed',20)),false);
+ assert.equal(a.checker(error('confirmed',19)),false);
+ assert.equal(a.summary().activeErrors,0);
+ assert.equal(a.summary().corrections,0);
+ assert.equal(a.checker(error('confirmed',21)),true);
+});
+test('withdrawal watermarks remain private to an attempt and bounded',()=>{
+ const a=make();
+ for(let i=0;i<2005;i++)a.checker({...error('uncertain',100),id:'unseen-'+i});
+ assert.equal(a.unseenWithdrawals.size,2000);
+ assert.equal(a.summary().errors.length,0);
+ assert.equal(a.checker({...error('confirmed',90),id:'unseen-2004'}),false);
+ assert.equal(make().checker({...error('confirmed',90),id:'unseen-2004'}),true);
+ assert.equal(a.finish('stopped',200).errors.length,0);
+});
+test('legacy withdrawal without a timestamp does not invent an ordering constraint',()=>{
+ const a=make(),{timeMs,...legacy}=error('uncertain');
+ assert.equal(a.checker(legacy),false);
+ assert.equal(a.checker({...legacy,state:'confirmed'}),true);
+ assert.equal(a.summary().activeErrors,1);
+});

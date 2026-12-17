@@ -40,6 +40,7 @@ export class RecitationAttempt {
     this.remoteAssignment = remoteAssignment ? Object.freeze(remoteAssignment) : null;
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
     this.lastPositionTimeMs = -Infinity;
+    this.unseenWithdrawals = new Map();
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
   }
   locate(ref) { return validRef(ref, this.surah, this.counts, this.from, this.to); }
@@ -80,12 +81,28 @@ export class RecitationAttempt {
     const previous = this.errors.get(event.id);
     const timeMs = event.timeMs ?? previous?.timeMs ?? 0;
     if (previous && timeMs < previous.timeMs) return false;
-    if (!previous && event.state !== 'confirmed') return false;
-    // A duplicate confirmation or uncertainty at the same timestamp must
-    // not undo an already recorded correction. Later events can reopen it.
-    // Untimestamped SDK events retain arrival order.
-    if (previous?.state === 'resolved' && event.state !== 'resolved' &&
-        Number.isFinite(event.timeMs) && event.timeMs >= 0 && timeMs === previous.timeMs) return false;
+    // The engine can withdraw a tentative flag before the application
+    // ever displays it. Keep a bounded, session-local timestamp watermark
+    // without recording it as a learner error or awarding a correction.
+    const unseen = this.unseenWithdrawals.get(event.id);
+    if (!previous && unseen !== undefined && event.timeMs !== undefined &&
+        timeMs <= unseen) return false;
+    if (!previous && event.state !== 'confirmed') {
+      if (event.timeMs !== undefined) {
+        this.unseenWithdrawals.delete(event.id);
+        this.unseenWithdrawals.set(event.id,timeMs);
+        if(this.unseenWithdrawals.size>2000)
+          this.unseenWithdrawals.delete(this.unseenWithdrawals.keys().next().value);
+      }
+      return false;
+    }
+    // Same-frame confirmation cannot resurrect a withdrawn or corrected
+    // flag. A resolved flag also takes precedence over same-frame uncertainty.
+    // Later events may reopen it; untimestamped legacy events keep arrival order.
+    if (previous && event.timeMs !== undefined && timeMs === previous.timeMs &&
+        ((previous.state === 'resolved' && event.state !== 'resolved') ||
+         (previous.state === 'uncertain' && event.state === 'confirmed'))) return false;
+    this.unseenWithdrawals.delete(event.id);
     this.errors.set(event.id, { id: event.id, errorClass: event.errorClass, state: event.state, location, timeMs,
       selfCorrected: event.state === 'resolved' });
     return true;

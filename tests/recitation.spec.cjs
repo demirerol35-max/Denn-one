@@ -621,3 +621,21 @@ test('daily chapter progress updates and next verse cannot replace a live exerci
  for(const word of [1,2,3,4])await emit(page,position(1,word));await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(count).toContainText('1 / 4');
  await next.click();await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
 });
+
+test('uncertain or unseen withdrawn errors do not reappear from older SDK events',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const wrong=state=>issue('withdrawn','wrong_word',state);
+ await emit(page,{...wrong('uncertain'),timeMs:20});
+ await emit(page,{...wrong('confirmed'),timeMs:10});
+ await emit(page,{...wrong('confirmed'),timeMs:20});
+ await expect(page.locator('.tilawa-error')).toHaveCount(0);
+ await emit(page,{...wrong('confirmed'),timeMs:21});
+ await expect(page.locator('.tilawa-error')).toHaveCount(1);
+ await emit(page,{...wrong('uncertain'),timeMs:30});
+ await emit(page,{...wrong('confirmed'),timeMs:30});
+ await expect(page.locator('.tilawa-error')).toHaveCount(0);
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
+ expect(last.activeErrors).toBe(0);expect(last.corrections).toBe(0);
+});
