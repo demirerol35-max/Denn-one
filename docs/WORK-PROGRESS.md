@@ -1843,3 +1843,9 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - Base : bilan V243 dd9334b, code V243 7a2f2e7, huit workflows vérifiés verts. Logo, ouverture et design conservés.
 - Corrige le retour d'une incertitude SDK de même horodatage après une autocorrection enregistrée. Les événements ultérieurs gardent leur comportement. Cache V244.
 - Ajoute un évaluateur hors application (précision, rappel, F1, faux positifs, latence, Hafs/Warsh) et six tests Node synthétiques. Aucun changement de modèle, audio, données coraniques ou interface. Contrôle synthétique initial passé dans le connecteur; suite Node et CI à confirmer. Aucune mesure sur des voix réelles ni comparaison avec Tarteel effectuée. Ne pas fusionner avant validation et synchronisation avec les changements Work.
+
+
+### V245 — cycle de vie microphone et modèle
+- V244 db4265a : huit workflows push vérifiés réussis, dont récitation 50010089457 et Android 50010089166.
+- Empêche une demande de permission ou un chargement après fermeture; protège les pistes tardives contre une exception isolée; limite les attentes de nettoyage des handles Tilawa arrivant après annulation; déduplique les interruptions. Six nouveaux tests de capture. Cache V245. Aucun changement de modèle, Mushaf, logo ou design.
+- Validation Node et CI à confirmer sur V245; essais vocaux et physiques toujours nécessaires.

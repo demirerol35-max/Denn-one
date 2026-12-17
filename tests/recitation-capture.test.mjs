@@ -118,3 +118,58 @@ test('a throwing audio context and one broken track do not block other tracks',a
   assert.equal(capture.context,null);
   assert.equal(capture.stream,null);
 });
+
+test('closed capture cannot request permission or load a new model',async()=>{
+ const capture=new RecitationCapture();
+ await capture.close();
+ assert.equal(await capture.load(assert.fail),false);
+ assert.equal(await capture.listen(assert.fail,{getUserMedia:assert.fail},class {}),false);
+});
+test('late permission releases remaining tracks even when one track throws',async()=>{
+ const capture=new RecitationCapture(),pending=Promise.withResolvers();
+ let stopped=0;
+ const opening=capture.listen(assert.fail,{getUserMedia:()=>pending.promise},class {});
+ await capture.close();
+ pending.resolve({getTracks:()=>[{readyState:'live',stop(){throw Error('track')}},{readyState:'live',stop(){stopped++}}]});
+ assert.equal(await opening,false);
+ assert.equal(stopped,1);
+});
+test('late model disposal is bounded even when the SDK never settles',async()=>{
+ const capture=new RecitationCapture({cleanupTimeoutMs:15}),pending=Promise.withResolvers();
+ let disposed=0;
+ const opening=capture.load(()=>pending.promise);
+ await capture.close();
+ pending.resolve({dispose(){disposed++;return new Promise(()=>{})}});
+ assert.equal(await opening,false);
+ assert.equal(disposed,1);
+ assert.equal(capture.engine,undefined);
+});
+test('late microphone stop is bounded and does not reopen the input',async()=>{
+ const {capture,devices,Context,track}=fixture();
+ capture.cleanupTimeoutMs=15;
+ const pending=Promise.withResolvers(),entered=Promise.withResolvers();
+ capture.engine.listen=()=>{entered.resolve();return pending.promise};
+ const opening=capture.listen(assert.fail,devices,Context);
+ await entered.promise;
+ await capture.close();
+ pending.resolve({stop:()=>new Promise(()=>{})});
+ assert.equal(await opening,false);
+ assert.equal(track.readyState,'ended');
+ assert.equal(capture.context,null);
+});
+test('a late cleanup rejection is swallowed after cancellation',async()=>{
+ const capture=new RecitationCapture(),pending=Promise.withResolvers();
+ const opening=capture.load(()=>pending.promise);
+ await capture.close();
+ pending.resolve({async dispose(){throw Error('dispose')}});
+ assert.equal(await opening,false);
+});
+test('multiple input interruptions notify the UI once per capture',async()=>{
+ const {capture,devices,Context,track}=fixture();
+ let notices=0,onError;
+ capture.engine.listen=async(session,options)=>{onError=options.onError;return {async stop(){}}};
+ await capture.listen(()=>notices++,devices,Context);
+ track.dispatchEvent(new Event('ended'));onError();onError();
+ assert.equal(notices,1);
+ await capture.close();
+});

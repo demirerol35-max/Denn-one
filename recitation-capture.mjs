@@ -13,6 +13,14 @@ async function boundedCleanup(action,ms) {
     ]);
   } finally { clearTimeout(timer); }
 }
+// Use the same best-effort release path for late permissions and active input.
+function stopTracks(stream) {
+  try {
+    stream?.getTracks().forEach(track=>{
+      try { if(track.readyState!=='ended')track.stop(); } catch {}
+    });
+  } catch {}
+}
 export class RecitationCapture {
   constructor({cleanupTimeoutMs=2000}={}) {
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
@@ -21,9 +29,10 @@ export class RecitationCapture {
   get signal() { return this.controller.signal; }
 
   async load(create) {
+    if (this.signal.aborted) return false;
     const engine = await create(this.signal);
     if (this.signal.aborted) {
-      await engine.dispose();
+      await boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);
       return false;
     }
     this.engine = engine;
@@ -31,18 +40,22 @@ export class RecitationCapture {
   }
 
   async listen(onInterrupted, devices = navigator.mediaDevices, Context = globalThis.AudioContext) {
+    if (this.signal.aborted) return false;
     const stream = await devices.getUserMedia({
       audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}
     });
     if (this.signal.aborted) {
-      stream.getTracks().forEach(track => track.stop());
+      stopTracks(stream);
       return false;
     }
     this.stream = stream;
     const tracks = stream.getAudioTracks().filter(track => track.readyState === 'live');
     if (!tracks.length) throw new DOMException('No live track', 'NotFoundError');
+    let notified=false;
     const interrupted = () => {
-      if (!this.signal.aborted) onInterrupted();
+      if (this.signal.aborted || notified) return;
+      notified=true;
+      onInterrupted();
     };
     for (const track of tracks) track.addEventListener('ended', interrupted, {once:true,signal:this.signal});
     this.context = new Context();
@@ -51,7 +64,7 @@ export class RecitationCapture {
     };
     const mic = await this.engine.listen(this.session, {prepared, onError:interrupted});
     if (this.signal.aborted) {
-      await mic.stop();
+      await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);
       return false;
     }
     this.mic = mic;
@@ -63,11 +76,7 @@ export class RecitationCapture {
     this.stream=null;
     this.context=null;
     // One broken track or AudioContext must not prevent release of the rest.
-    try {
-      stream?.getTracks().forEach(track=>{
-        try { if(track.readyState!=='ended')track.stop(); } catch {}
-      });
-    } catch {}
+    stopTracks(stream);
     try { if(context&&context.state!=='closed')Promise.resolve(context.close()).catch(()=>{}); } catch {}
   }
 
