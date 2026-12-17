@@ -1867,3 +1867,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 - V247 c7cbaae : huit workflows push vérifiés verts, récitation 50027263736 et Android 50027263689 inclus.
 - Un retrait SDK inédit et horodaté est mémorisé uniquement en RAM (limite 2000 identifiants) pour empêcher une confirmation ancienne ou de même trame de créer une faute. Une alerte déjà retirée ne réapparaît pas sur confirmation de même trame. Les confirmations ultérieures restent possibles et les événements sans horodatage gardent leur comportement. Aucune faute ni autocorrection fictive n'est ajoutée à l'historique pour un retrait inédit.
 - Quatre tests Node et un parcours Chromium supplémentaires, cache V248. Aucun changement de modèle, micro, données coraniques ou design. CI à confirmer; pas de fusion, de distribution ni de mesure acoustique réelle.
+
+
+### V248.1 — correction du scénario Chromium
+- V248 653cc68 : six workflows verts dont Android 50030968108; deux rouges (régression 50030968209 et récitation 50030968198), même assertion du test ajouté. Logs du job 154228302093 : 30 tests navigateur réussis, un échec car l'historique est null. Les tests Node passent. Le code applicatif n'enregistre intentionnellement aucune séance sans mot reconnu, faute active ni indice.
+- Corrige le scénario en fournissant un mot effectivement reconnu avant de vérifier l'historique, et ajoute un scénario distinct vérifiant l'absence de nouvelle entrée quand tous les signalements sont retirés sans reconnaissance. Aucun test désactivé; aucun changement du code applicatif, du modèle ou du cache V248. Validation du nouveau commit requise avant toute fonctionnalité supplémentaire.

@@ -634,8 +634,29 @@ test('uncertain or unseen withdrawn errors do not reappear from older SDK events
  await emit(page,{...wrong('uncertain'),timeMs:30});
  await emit(page,{...wrong('confirmed'),timeMs:30});
  await expect(page.locator('.tilawa-error')).toHaveCount(0);
+ // A withdrawn flag is not evidence of recitation. Supply one real position
+ // so this attempt is eligible for history, without changing the app policy.
+ await emit(page,position(1,1));
  await page.locator('#tilawa-stop').click();
  await expect(page.locator('#tilawa-try')).toBeEnabled();
  const last=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
+ expect(last.recognized).toBe(1);
  expect(last.activeErrors).toBe(0);expect(last.corrections).toBe(0);
+});
+
+test('a session with only withdrawn flags is unassessed and creates no history',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const before=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ const wrong=state=>issue('withdrawn-empty','wrong_word',state);
+ await emit(page,{...wrong('uncertain'),timeMs:20});
+ await emit(page,{...wrong('confirmed'),timeMs:10});
+ await expect(page.locator('.tilawa-error')).toHaveCount(0);
+ await emit(page,{...wrong('confirmed'),timeMs:21});
+ await expect(page.locator('.tilawa-error')).toHaveCount(1);
+ await emit(page,{...wrong('uncertain'),timeMs:30});
+ await emit(page,{...wrong('confirmed'),timeMs:30});
+ await expect(page.locator('.tilawa-error')).toHaveCount(0);
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(before);
 });
