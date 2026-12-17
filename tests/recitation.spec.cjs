@@ -924,3 +924,39 @@ test('tracking recovery report distinguishes a recovered loss from a recitation 
  const r=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1));
  expect(r).toMatchObject({recognized:2,activeErrors:0,score:13,tracking:{recoveries:1,longestMs:2500}});
 });
+
+
+test('practice recovery offers safe navigation and disappears on a valid lock or stop',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const banner=page.locator('#deen-tracking-recovery');
+ await expect(banner).toBeHidden();
+ await emit(page,{...position(1,1),timeMs:1000});
+ await emit(page,{...position(1,2,'lost'),timeMs:1500});
+ await emit(page,{...position(1,2,'ambiguous'),timeMs:3000});
+ await expect(banner).toBeVisible();
+ const hidden=await page.locator('.tilawa-memory-hidden').count();
+ await banner.getByRole('button',{name:'Revenir au dernier verset reconnu'}).click();
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(hidden);
+ await emit(page,{...position(1,2),timeMs:3500});
+ await expect(banner).toBeHidden();
+ await emit(page,{...position(1,3,'lost'),timeMs:4000});
+ await emit(page,{...position(1,3,'lost'),timeMs:5500});
+ await expect(banner).toBeVisible();
+ await page.locator('#tilawa-stop').click();await expect(banner).toBeHidden();
+});
+test('exam recovery is neutral and exposes no navigation or hidden words',async({page})=>{
+ await openPractice(page);
+ await page.locator('#tilawa-mode').selectOption('exam');
+ await page.locator('#practice-jump-verse').fill('1');await page.locator('#tilawa-last-verse').fill('2');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,{...position(1,1),timeMs:1000});
+ await emit(page,{...position(1,2,'lost'),timeMs:1500});
+ await emit(page,{...position(1,2,'ambiguous'),timeMs:3000});
+ const banner=page.locator('#deen-tracking-recovery');
+ await expect(banner).toContainText('Aucun indice');
+ await expect(banner.getByRole('button')).toBeHidden();
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
+ await emit(page,{...position(1,2),timeMs:3500});
+ await expect(banner).toBeHidden();await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
+ await page.locator('#tilawa-stop').click();
+});

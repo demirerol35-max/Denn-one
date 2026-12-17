@@ -929,3 +929,22 @@ test('tracking diagnostics exclude untimed, interrupted and teacher sessions, an
  assert.deepEqual(JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,raw)).sessions[0].tracking,clean.tracking);
  assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,JSON.stringify({version:1,sessions:[{...clean,tracking:{recoveries:1,longestMs:10}}]})));
 });
+
+
+test('recovery guidance requires repeated timed uncertainty and never exposes exam coordinates',()=>{
+ for(const mode of ['reading','memorization','exam','teacher']){
+  const a=make(mode);
+  a.position(event(1,{state:'acquiring',timeMs:0}));
+  a.position(event(1,{state:'lost',timeMs:2000}));assert.equal(a.trackingGuidance(),null);
+  a.position(event(1,{timeMs:3000}));
+  a.position(event(2,{state:'lost',timeMs:3500}));
+  a.position(event(2,{state:'ambiguous',timeMs:4999}));assert.equal(a.trackingGuidance(),null);
+  a.position(event(2,{state:'ambiguous',timeMs:5000}));
+  const expected=['exam','teacher'].includes(mode)?{kind:'exam'}:{kind:'practice',surah:112,ayah:1};
+  assert.deepEqual(a.trackingGuidance(),expected);
+  a.position(event(2,{timeMs:4000}));assert.deepEqual(a.trackingGuidance(),expected);
+  a.position(event(2,{timeMs:5500}));assert.equal(a.trackingGuidance(),null);
+  assert.equal(a.summary().recognized,2);assert.equal(a.summary().activeErrors,0);assert.equal(a.summary().hints,0);
+  a.finish();assert.equal(a.trackingGuidance(),null);
+ }
+});

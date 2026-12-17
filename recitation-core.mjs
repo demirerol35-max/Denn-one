@@ -43,6 +43,7 @@ export class RecitationAttempt {
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
     this.lastPositionTimeMs = -Infinity;
     this.trackingLocked=false; this.trackingGap=null; this.trackingObserved=false;
+    this.trackingUncertainAt=null;
     this.trackingRecoveries=0; this.trackingLongestMs=0;
     this.unseenWithdrawals = new Map();
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
@@ -64,8 +65,10 @@ export class RecitationAttempt {
     if (event.state !== 'locked' || event.hold || event.spanHold) {
       // Only explicit, timestamped tracker uncertainty after a valid lock.
       // No inference from elapsed wall-clock time, silence or missing events.
-      if(this.trackingLocked&&this.trackingGap===null&&Number.isFinite(event.timeMs)&&event.timeMs<=86400000)
-        this.trackingGap=event.timeMs;
+      if(this.trackingLocked&&Number.isFinite(event.timeMs)&&event.timeMs<=86400000){
+        if(this.trackingGap===null)this.trackingGap=event.timeMs;
+        this.trackingUncertainAt=event.timeMs;
+      }
       return null;
     }
     const observed = this.locate(event.observed?.[0]?.word);
@@ -87,9 +90,16 @@ export class RecitationAttempt {
     }else this.trackingLocked=false;
     // Untimestamped valid locks still preserve legacy scoring, but cannot
     // establish a measured recovery or be used to time a subsequent gap.
-    this.trackingGap=null;
+    this.trackingGap=null;this.trackingUncertainAt=null;
     this.recognized.add(keyOf(observed)); this.lastPosition = observed;
     return observed;
+  }
+  // No wall-clock inference and no location disclosure in exams.
+  trackingGuidance(){
+    if(this.finished||this.trackingGap===null||this.trackingUncertainAt===null||
+       this.trackingUncertainAt-this.trackingGap<1500||!this.lastPosition)return null;
+    if(this.mode==='exam'||this.mode==='teacher')return {kind:'exam'};
+    return {kind:'practice',surah:this.lastPosition.surah,ayah:this.lastPosition.ayah};
   }
   checker(event) {
     if (this.finished || event?.type !== 'checker' || !ERROR_CLASSES.includes(event.errorClass) ||
