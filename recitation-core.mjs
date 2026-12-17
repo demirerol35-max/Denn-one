@@ -2,6 +2,8 @@
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
 export const HISTORY_KEY = 'deen-recitation-history-v1';
+// Word counts are linked to live results in memory only, never raw audio.
+const hafizAttemptCounts=new WeakMap();
 // Rounding an incomplete long passage must never imply a perfect result.
 const percentage = (n, total) => n === total ? 100 : Math.min(99, Math.round(100 * n / total));
 const keyOf = ref => `${ref.ayah}:${ref.word}`;
@@ -134,6 +136,7 @@ export class RecitationAttempt {
       mode: this.mode, cueAyah: this.cueAyah, startedAt: this.startedAt, endedAt: now,
       durationMs: Math.max(0, now - this.startedAt), reason, ...this.summary(), teacher: null,
       ...(this.remoteAssignment ? {remoteAssignment:{...this.remoteAssignment}} : {}) };
+    hafizAttemptCounts.set(this.finished,this.counts.slice());
     return this.finished;
   }
 }
@@ -158,8 +161,19 @@ export function readHistory(storage) {
 export function saveResult(storage, result) {
   if (!isResult(result)) return false;
   try {
+    const raw=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
+    const hafiz=normalizeHafizCheckpoints(raw?.hafiz);
     const sessions = readHistory(storage).filter(r => r.id !== result.id); sessions.push(result);
-    storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, sessions: sessions.slice(-200) })); return true;
+    const counts=hafizAttemptCounts.get(result);
+    if(counts&&['memorization','exam'].includes(result.mode)){
+     const previous=hafiz.find(row=>row.surah===result.surah);
+     const state=advanceHafiz(sessions,{surah:result.surah,counts},previous);
+     if(state?.last){
+      const index=hafiz.findIndex(row=>row.surah===result.surah);
+      if(index<0)hafiz.push(state);else hafiz[index]=state;
+     }
+    }
+    storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, sessions: sessions.slice(-200),...(hafiz.length?{hafiz}:{}) })); return true;
   } catch { return false; }
 }
 export function teacherReview(result, outcome, note, now = Date.now()) {
@@ -439,7 +453,8 @@ export function sanitizeRecitationBackup(key,raw){
    result.teacher={outcome:r.teacher.outcome,note:typeof r.teacher.note==='string'?r.teacher.note.slice(0,2000):'',reviewedAt:r.teacher.reviewedAt};
   return result;
  });
- return JSON.stringify({version:1,sessions});
+ const hafiz=normalizeHafizCheckpoints(data.hafiz);
+ return JSON.stringify({version:1,sessions,...(hafiz.length?{hafiz}:{})});
 }
 
 
@@ -538,45 +553,83 @@ export function spacedVerseReview(sessions,{surah,counts,now=Date.now()}={}){
 
 // Hafiz: conservative chapter milestones reconstructed from retained attempts.
 // This measures local exercise evidence, not certified memorization or tajwid.
-export function hafizChapterPlan(sessions,{surah,counts,now=Date.now()}={}){
- if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
-    !Array.isArray(counts)||!counts.length||counts.length>286||
-    counts.some(n=>!Number.isInteger(n)||n<1||n>1000)||!Number.isFinite(now))return null;
- const n=counts.length, learned=new Set(), passed=new Set();
- const groups=Array.from({length:Math.ceil(n/5)},(_,i)=>({from:i*5+1,to:Math.min(n,(i+1)*5)}));
- const key=(from,to)=>from+':'+to;
+
+const hafizGroups=n=>Array.from({length:Math.ceil(n/5)},(_,i)=>({from:i*5+1,to:Math.min(n,(i+1)*5)}));
+const validHafizCounts=c=>Array.isArray(c)&&c.length>=1&&c.length<=286&&c.every(n=>Number.isInteger(n)&&n>=1&&n<=1000);
+const sortedUnique=(a,max)=>Array.isArray(a)&&a.length<=max&&a.every((n,i)=>Number.isInteger(n)&&n>=1&&n<=max&&(i===0||n>a[i-1]));
+function normalizeHafizCheckpoints(value){
+ if(value===undefined)return [];
+ if(!Array.isArray(value)||value.length>114)throw Error('Invalid Hafiz checkpoints');
+ const seen=new Set();
+ return value.map(row=>{
+  if(!row||!Number.isInteger(row.surah)||row.surah<1||row.surah>114||seen.has(row.surah)||
+     !validHafizCounts(row.counts)||!sortedUnique(row.learned,row.counts.length)||
+     !sortedUnique(row.passed,Math.ceil(row.counts.length/5))||typeof row.chapterPassed!=='boolean'||
+     !row.last||!Number.isFinite(row.last.endedAt)||!Number.isFinite(row.last.startedAt)||
+     row.last.endedAt<row.last.startedAt||typeof row.last.id!=='string'||!row.last.id.length||row.last.id.length>160)
+    throw Error('Invalid Hafiz checkpoint');
+  seen.add(row.surah);
+  const groups=hafizGroups(row.counts.length),learned=new Set(row.learned);
+  if(row.passed.some(i=>{const g=groups[i-1];return Array.from({length:g.to-g.from+1},(_,j)=>g.from+j).some(a=>!learned.has(a));})||
+     row.chapterPassed&&(row.learned.length!==row.counts.length||row.passed.length!==groups.length))
+   throw Error('Invalid Hafiz milestone');
+  return {surah:row.surah,counts:[...row.counts],learned:[...row.learned],passed:[...row.passed],
+   chapterPassed:row.chapterPassed,last:{endedAt:row.last.endedAt,startedAt:row.last.startedAt,id:row.last.id}};
+ }).sort((a,b)=>a.surah-b.surah);
+}
+const compareHafiz=(a,b)=>a.endedAt-b.endedAt||a.startedAt-b.startedAt||a.id.localeCompare(b.id);
+function advanceHafiz(sessions,{surah,counts,now=Date.now()}={},checkpoint){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||!validHafizCounts(counts)||!Number.isFinite(now))return null;
+ const n=counts.length,groups=hafizGroups(n);
+ // Never transfer evidence to a different word-count reference.
+ const previous=checkpoint?.surah===surah&&checkpoint.last.endedAt<=now&&
+  checkpoint.counts.length===n&&checkpoint.counts.every((v,i)=>v===counts[i])?checkpoint:null;
+ const learned=new Set(previous?.learned??[]),passed=new Set(previous?.passed??[]);
+ let chapterPassed=previous?.chapterPassed??false,last=previous?.last??null;
  const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.to<=n&&
     ['memorization','exam'].includes(r.mode)&&r.score!==null&&r.endedAt<=now&&
     ['stopped','completed'].includes(r.reason)&&
     r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
     r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)))
-    .sort((a,b)=>a.endedAt-b.endedAt||a.startedAt-b.startedAt||a.id.localeCompare(b.id));
- let chapterPassed=false;
+    .sort(compareHafiz);
  for(const r of valid){
+  if(last&&compareHafiz(r,last)<=0)continue;
   const difficulty=r.hints>0||r.errors.some(e=>e.state==='confirmed');
+  const clean=r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
+  if(!difficulty&&!clean)continue;
+  last={endedAt:r.endedAt,startedAt:r.startedAt,id:r.id};
   if(difficulty){
    for(let ayah=r.from;ayah<=r.to;ayah++)learned.delete(ayah);
-   for(const g of groups)if(g.from<=r.to&&g.to>=r.from)passed.delete(key(g.from,g.to));
+   groups.forEach((g,i)=>{if(g.from<=r.to&&g.to>=r.from)passed.delete(i+1);});
    chapterPassed=false;continue;
   }
-  if(!(r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0))continue;
   if(r.mode==='memorization'&&r.from===r.to){learned.add(r.from);continue;}
   if(r.mode!=='exam'||r.cueAyah!=null)continue;
-  const g=groups.find(g=>g.from===r.from&&g.to===r.to);
-  // A clean exam counts only after its individual verses were practiced.
-  if(g&&Array.from({length:g.to-g.from+1},(_,i)=>g.from+i).every(a=>learned.has(a)))
-   passed.add(key(g.from,g.to));
+  const i=groups.findIndex(g=>g.from===r.from&&g.to===r.to);
+  if(i>=0&&Array.from({length:r.to-r.from+1},(_,j)=>r.from+j).every(a=>learned.has(a)))passed.add(i+1);
   if(r.from===1&&r.to===n&&learned.size===n&&passed.size===groups.length)chapterPassed=true;
  }
+ return {surah,counts:[...counts],learned:[...learned].sort((a,b)=>a-b),passed:[...passed].sort((a,b)=>a-b),chapterPassed,last};
+}
+function summarizeHafiz(state){
+ if(!state)return null;
+ const {surah,counts,learned,passed,chapterPassed}=state,n=counts.length,groups=hafizGroups(n);
+ const known=new Set(learned),done=new Set(passed);
  let next=null;
- for(let a=1;a<=n;a++)if(!learned.has(a)){next={from:a,to:a,mode:'memorization'};break;}
+ for(let a=1;a<=n;a++)if(!known.has(a)){next={from:a,to:a,mode:'memorization'};break;}
  let stage='learn';
  if(!next){
   stage='blocks';
-  const g=groups.find(g=>!passed.has(key(g.from,g.to)));
+  const g=groups.find((_,i)=>!done.has(i+1));
   if(g)next={...g,mode:'exam'};
   else if(!chapterPassed){stage='chapter';next={from:1,to:n,mode:'exam'};}
   else stage='review';
  }
- return {surah,total:n,learned:learned.size,blocks:groups.length,passed:passed.size,stage,next};
+ return {surah,total:n,learned:learned.length,blocks:groups.length,passed:passed.length,stage,next};
+}
+export function hafizChapterPlan(sessions,options){return summarizeHafiz(advanceHafiz(sessions,options));}
+export function readHafizChapterPlan(storage,options){
+ let checkpoint;
+ try{checkpoint=normalizeHafizCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.hafiz).find(r=>r.surah===options?.surah);}catch{}
+ return summarizeHafiz(advanceHafiz(readHistory(storage),options,checkpoint));
 }

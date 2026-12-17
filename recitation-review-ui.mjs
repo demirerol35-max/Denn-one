@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview,hafizChapterPlan} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview,readHafizChapterPlan} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -75,10 +75,10 @@ export function mountRecitationReview(doc=globalThis.document){
   hafiz.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('hafizTitle'),hafiz);
   add('p',tr('hafizHelp'),hafiz);
+  add('p',tr('hafizStorage'),hafiz);
   const getHafiz=()=>{
    const {surah,counts}=dailySuggestion();
-   let history=[];try{history=readHistory(win.localStorage);}catch{}
-   return hafizChapterPlan(history,{surah,counts});
+   try{return readHafizChapterPlan(win.localStorage,{surah,counts});}catch{return null;}
   };
   const path=getHafiz();
   if(path){

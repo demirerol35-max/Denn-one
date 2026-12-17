@@ -578,3 +578,41 @@ test('Hafiz plan progresses from individual verses to blocks and a chapter exam'
  assert.deepEqual(hafizChapterPlan(rows,cfg).next,{from:2,to:2,mode:'memorization'});
  assert.equal(hafizChapterPlan(rows,{...cfg,counts:[0]}),null);
 });
+
+
+test('Hafiz checkpoints survive recent-history eviction and private backup',async()=>{
+ const {readHafizChapterPlan,sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const s=storage(),counts=[1,1],cfg={surah:112,counts};
+ let time=100;
+ const attempt=(surah,counts,from,to,mode)=>{
+  const a=new RecitationAttempt({surah,counts,from,to,mode,now:time++,id:'checkpoint-'+time});
+  for(let ayah=from;ayah<=to;ayah++)for(let word=1;word<=counts[ayah-1];word++){
+   const ref={surah,ayah,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+  }
+  return a.finish('stopped',time++);
+ };
+ assert.equal(saveResult(s,attempt(112,counts,1,1,'memorization')),true);
+ assert.equal(saveResult(s,attempt(112,counts,2,2,'memorization')),true);
+ assert.equal(saveResult(s,attempt(112,counts,1,2,'exam')),true);
+ for(let i=0;i<205;i++)assert.equal(saveResult(s,attempt(113,[1],1,1,'reading')),true);
+ assert.equal(readHistory(s).length,200);
+ assert.equal(readHistory(s).some(r=>r.surah===112),false);
+ assert.equal(readHafizChapterPlan(s,cfg).stage,'review');
+ const restored=storage();restored.setItem(HISTORY_KEY,sanitizeRecitationBackup(HISTORY_KEY,s.getItem(HISTORY_KEY)));
+ assert.equal(readHafizChapterPlan(restored,cfg).stage,'review');
+ assert.equal(readHafizChapterPlan(restored,{...cfg,counts:[2,1]}).learned,0);
+ const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:time++,id:'checkpoint-difficulty'});
+ a.position(event(1));a.hint(ref(1));
+ assert.equal(saveResult(restored,a.finish('stopped',time++)),true);
+ assert.deepEqual(readHafizChapterPlan(restored,cfg).next,{from:1,to:1,mode:'memorization'});
+});
+test('Hafiz checkpoint backup rejects unsupported milestones and strips unknown data',async()=>{
+ const {sanitizeRecitationBackup}=await import('../recitation-core.mjs');
+ const base={surah:112,counts:[1,1],learned:[1,2],passed:[1],chapterPassed:true,last:{endedAt:2,startedAt:1,id:'a',secret:'no'},audio:'no'};
+ const wrap=hafiz=>JSON.stringify({version:1,sessions:[],hafiz});
+ const safe=JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,wrap([base])));
+ assert.equal(safe.hafiz[0].audio,undefined);
+ assert.equal(safe.hafiz[0].last.secret,undefined);
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([{...base,learned:[1]}])));
+ assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([base,base])));
+});
