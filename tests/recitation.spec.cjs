@@ -760,3 +760,25 @@ test('Hafiz overview lists 114 chapters and filters without microphone activatio
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
  await expect(page.locator('#practice-surah')).toHaveValue('112');
 });
+
+
+test('adaptive exam prepares a bounded masked passage without opening the microphone',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,position(2,1));
+ await emit(page,{...issue('adaptive-priority','omitted_word'),location:ref(2,2)});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const panel=page.locator('#deen-review-plan');await panel.locator('summary').click();
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await panel.getByRole('button',{name:'Préparer un examen adaptatif'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('start');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.passage)).toEqual({surah:112,fromAyah:2,toAyah:2});
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(2);
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+});

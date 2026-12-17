@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -34,7 +34,7 @@ export function mountRecitationReview(doc=globalThis.document){
   mode.value=exam?'exam':'memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
   if(exam)prompt.value='start';
   first.value=String(row.ayah);last.value=String(end);
-  say(row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
+  say(row.adaptive?'adaptiveExamReady':row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
  }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
@@ -279,6 +279,19 @@ export function mountRecitationReview(doc=globalThis.document){
   if(exams.average!==null)add('p',tr('examProgressScores',exams),summary);
   else add('p',tr('examProgressEmpty'),summary);
   add('p',tr('examProgressNote'),summary);
+  const adaptive=add('div','',summary);adaptive.id='deen-adaptive-exam';
+  adaptive.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  add('h3',tr('adaptiveExamTitle'),adaptive);
+  add('p',tr('adaptiveExamHelp'),adaptive);
+  const challenge=add('button',tr('adaptiveExamPrepare'),adaptive);
+  challenge.type='button';challenge.className='outline';challenge.dataset.reviewFocus='adaptive-exam';
+  challenge.addEventListener('click',()=>{
+   if(exerciseBusy()){say('reviewPlanBusy');return;}
+   const {surah,counts}=dailySuggestion();
+   let row;try{row=readAdaptiveExam(win.localStorage,{surah,counts});}catch{}
+   if(!row){say('reviewPlanSelect',{surah});return;}
+   prepare({...row,adaptive:true},true);
+  });
   const filterLabel=add('label',tr('reviewScopeLabel'));
   const filter=doc.createElement('select');filter.id='deen-review-scope';filter.dataset.reviewFocus='scope';filterLabel.htmlFor=filter.id;body.append(filter);
   for(const [value,key] of [['all','reviewScopeAll'],['current','reviewScopeCurrent']]){const option=doc.createElement('option');option.value=value;option.textContent=tr(key,{surah:loadedSurah()});filter.append(option);}

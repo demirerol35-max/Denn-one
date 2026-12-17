@@ -768,3 +768,57 @@ export function readHafizOverview(storage,{now=Date.now(),current=null}={}){
   complete:rows.filter(r=>r.state==='complete').length,active:rows.filter(r=>r.state==='active').length,
   pending:rows.filter(r=>r.state==='pending').length,remaining:rows.filter(r=>r.state!=='complete').length,unavailable};
 }
+
+
+// Adaptive self-exam: use only the loaded reference. The draw takes place
+// on explicit preparation; the existing exam engine masks the passage
+// when the user starts. This is practice, not certification or a secret test.
+export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[],now=Date.now(),random=Math.random}={}){
+ if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||
+    !validHafizCounts(counts)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
+    !Array.isArray(learned)||!Array.isArray(scheduled)||typeof random!=='function')return null;
+ const n=counts.length;
+ const inRange=a=>Number.isInteger(a)&&a>=1&&a<=n;
+ const valid=distinctSessions(sessions).filter(r=>r.surah===surah&&r.to<=n&&r.endedAt<=now&&
+    r.score!==null&&['stopped','completed'].includes(r.reason)&&
+    r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
+ const weights=new Map(),add=(a,w)=>{if(inRange(a))weights.set(a,Math.min(20,(weights.get(a)||0)+w));};
+ for(const a of new Set(learned))add(a,1);
+ const seen=new Set();
+ for(const row of scheduled){
+  if(row?.surah!==surah||!inRange(row.ayah)||seen.has(row.ayah)||!validDateKey(row.dueDay)||
+     !Number.isInteger(row.level)||row.level<0||row.level>5)continue;
+  seen.add(row.ayah);
+  if(row.dueDay<=dayKey(now))add(row.ayah,row.level===0?8:5);
+  else add(row.ayah,1);
+ }
+ for(const row of reviewPlan(valid,{surah,limit:30}))add(row.ayah,4+Math.min(6,row.recurrence));
+ const personalized=weights.size>0;
+ if(!personalized)for(let a=1;a<=n;a++)add(a,1);
+ const candidates=[...weights].sort((a,b)=>a[0]-b[0]);
+ // Avoid an immediate repeat of a clean autonomous exam when another
+ // candidate exists, without dropping an unresolved difficult start.
+ const latest=valid.filter(r=>r.mode==='exam').sort(compareHafiz).at(-1);
+ const clean=latest?.complete===true&&latest.recognized===latest.total&&latest.score===100&&latest.hints===0&&latest.errors.length===0;
+ const pool=clean&&candidates.length>1&&weights.has(latest.from)?candidates.filter(([a])=>a!==latest.from):candidates;
+ const draw=random();
+ if(!Number.isFinite(draw)||draw<0||draw>1)return null;
+ let remaining=draw*pool.reduce((sum,[,weight])=>sum+weight,0),ayah=pool.at(-1)[0];
+ for(const [a,weight] of pool){if(remaining<weight){ayah=a;break;}remaining-=weight;}
+ let endAyah=ayah;
+ while(endAyah<n&&endAyah<ayah+2&&weights.has(endAyah+1))endAyah++;
+ return {surah,ayah,endAyah,personalized};
+}
+export function readAdaptiveExam(storage,options={}){
+ const sessions=readHistory(storage);
+ let checkpoint,spaced;
+ try{
+  const data=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
+  checkpoint=normalizeHafizCheckpoints(data?.hafiz).find(r=>r.surah===options.surah);
+  spaced=normalizeSpacedCheckpoints(data?.spaced).find(r=>r.surah===options.surah);
+ }catch{}
+ const state=advanceHafiz(sessions,options,checkpoint);
+ const scheduled=spacedRows(advanceSpaced(sessions,options,spaced),options.now);
+ return chooseAdaptiveExam(sessions,{...options,learned:state?.learned??[],scheduled});
+}

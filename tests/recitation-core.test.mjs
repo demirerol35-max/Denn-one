@@ -684,3 +684,36 @@ test('spaced checkpoint validation rejects impossible dates and strips unknown f
  assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([{...row,entries:[[1,6,'2026-01-02']]}])));
  assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([row,row])));
 });
+
+
+test('adaptive exam draws only valid evidence, favors difficulties and bounds contiguous passages',async()=>{
+ const {chooseAdaptiveExam}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts,now:new Date(2026,0,5,12).getTime()};
+ const a=new RecitationAttempt({surah:112,counts,from:2,to:2,mode:'memorization',now:100,id:'adaptive-error'});
+ a.position(event(1,{expected:ref(1,2),observed:[{word:ref(1,2)}]}));
+ a.checker({...error(),location:ref(1,2)});
+ const bad=a.finish('stopped',200);
+ const scheduled=[{surah:112,ayah:3,level:0,dueDay:'2026-01-05'},{surah:1,ayah:4,level:0,dueDay:'2026-01-05'}];
+ const opts={...cfg,learned:[1,3,3,99],scheduled};
+ assert.deepEqual(chooseAdaptiveExam([bad],{...opts,random:()=>0}),{surah:112,ayah:1,endAyah:3,personalized:true});
+ assert.deepEqual(chooseAdaptiveExam([bad],{...opts,random:()=>0.2}),{surah:112,ayah:2,endAyah:3,personalized:true});
+ assert.deepEqual(chooseAdaptiveExam([bad],{...opts,random:()=>1}),{surah:112,ayah:3,endAyah:3,personalized:true});
+ assert.deepEqual(chooseAdaptiveExam([],{...cfg,random:()=>1}),{surah:112,ayah:4,endAyah:4,personalized:false});
+ assert.deepEqual(chooseAdaptiveExam([],{...cfg,random:()=>0}),{surah:112,ayah:1,endAyah:3,personalized:false});
+ assert.equal(chooseAdaptiveExam([],{...cfg,random:()=>NaN}),null);
+ assert.equal(chooseAdaptiveExam([],{...cfg,counts:[0]}),null);
+});
+test('adaptive exam avoids repeating the latest clean start when alternatives exist',async()=>{
+ const {chooseAdaptiveExam,readAdaptiveExam}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts,now:1000,random:()=>0};
+ const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'exam',now:100,id:'adaptive-clean'});
+ for(const w of [1,2,3,4])a.position(event(w));
+ const clean=a.finish('stopped',200);
+ assert.equal(chooseAdaptiveExam([clean],{...cfg,learned:[1,2]}).ayah,2);
+ assert.equal(chooseAdaptiveExam([clean],{...cfg,learned:[1]}).ayah,1);
+ const s=storage();const m=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:300,id:'adaptive-practice'});
+ for(const w of [1,2,3,4])m.position(event(w));
+ assert.equal(saveResult(s,m.finish('stopped',400)),true);
+ assert.equal(readAdaptiveExam(s,cfg).personalized,true);
+ assert.equal(readAdaptiveExam(s,cfg).ayah,1);
+});
