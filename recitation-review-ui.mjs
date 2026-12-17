@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview,readHafizChapterPlan} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,spacedVerseReview,readHafizChapterPlan,migrateHafizHistory,readHafizOverview} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -9,7 +9,7 @@ export function mountRecitationReview(doc=globalThis.document){
  const heading=doc.createElement('summary'),body=doc.createElement('div'),status=doc.createElement('p');
  status.setAttribute('role','status');panel.append(heading,body,status);anchor.before(panel);
  const tr=(key,params={})=>t(key,params,language());
- let feedback=null,scope='all';
+ let feedback=null,scope='all',hafizOverviewOpen=false,hafizFilter='all';
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
  function dailySuggestion(){
   const surah=loadedSurah(),n=Number(doc.getElementById('practice-jump-verse')?.max);
@@ -76,6 +76,50 @@ export function mountRecitationReview(doc=globalThis.document){
   add('h3',tr('hafizTitle'),hafiz);
   add('p',tr('hafizHelp'),hafiz);
   add('p',tr('hafizStorage'),hafiz);
+  const currentReference=dailySuggestion();
+  try{migrateHafizHistory(win.localStorage,{current:currentReference});}catch{}
+  const overview=add('details','',hafiz);overview.id='deen-hafiz-overview';overview.open=hafizOverviewOpen;
+  overview.addEventListener('toggle',()=>{hafizOverviewOpen=overview.open;});
+  add('summary',tr('hafizOverviewTitle'),overview);
+  let global;
+  try{global=readHafizOverview(win.localStorage,{current:currentReference});}catch{}
+  if(global){
+   add('p',tr('hafizOverviewCounts',global),overview);
+   const globalBar=doc.createElement('progress');globalBar.max=global.total;globalBar.value=global.learned;globalBar.style.width='100%';
+   globalBar.setAttribute('aria-label',tr('hafizOverviewCounts',global));overview.append(globalBar);
+   add('p',tr('hafizOverviewChapters',global),overview);
+   if(global.pending)add('p',tr('hafizOverviewPending',global),overview);
+   if(global.unavailable)add('p',tr('saveFailed'),overview);
+   add('p',tr('hafizOverviewNote'),overview);
+   const filter=doc.createElement('select');filter.dataset.reviewFocus='hafiz-filter';filter.setAttribute('aria-label',tr('hafizOverviewFilter'));
+   for(const value of ['all','complete','active','pending','new']){
+    const option=doc.createElement('option');option.value=value;option.textContent=tr('hafizState_'+value);filter.append(option);
+   }
+   filter.value=hafizFilter;overview.append(filter);
+   const list=add('div','',overview);list.id='deen-hafiz-chapter-list';list.setAttribute('role','list');
+   list.style.cssText='max-height:340px;overflow:auto;margin-top:8px';
+   function fillList(){
+    list.replaceChildren();
+    const selector=doc.getElementById('practice-surah');
+    const names=new Map(Array.from(selector?.options??[],o=>[Number(o.value),o.textContent]));
+    for(const row of global.rows.filter(r=>hafizFilter==='all'||r.state===hafizFilter)){
+     const item=add('div','',list);item.setAttribute('role','listitem');item.style.cssText='border-top:1px solid #b89a56;padding:7px 0';
+     const button=add('button',names.get(row.surah)||tr('hafizSurahNumber',row),item);
+     button.type='button';button.className='outline';button.dataset.reviewFocus='hafiz-surah-'+row.surah;
+     button.addEventListener('click',()=>{
+      const sel=doc.getElementById('practice-surah');
+      if(exerciseBusy()||!sel||sel.disabled){say('reviewPlanBusy');return;}
+      if(!Array.from(sel.options).some(o=>Number(o.value)===row.surah)){say('reviewPlanSelect',row);return;}
+      if(Number(sel.value)!==row.surah){sel.value=String(row.surah);sel.dispatchEvent(new win.Event('change',{bubbles:true}));}
+      say('hafizSurahSelected',row);
+     });
+     add('p',tr('hafizOverviewRow',row)+' · '+tr('hafizState_'+row.state),item);
+    }
+    if(!list.children.length)add('p',tr('hafizOverviewEmpty'),list);
+   }
+   filter.addEventListener('change',()=>{hafizFilter=filter.value;fillList();});
+   fillList();
+  }
   const getHafiz=()=>{
    const {surah,counts}=dailySuggestion();
    try{return readHafizChapterPlan(win.localStorage,{surah,counts});}catch{return null;}

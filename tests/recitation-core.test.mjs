@@ -616,3 +616,36 @@ test('Hafiz checkpoint backup rejects unsupported milestones and strips unknown 
  assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([{...base,learned:[1]}])));
  assert.throws(()=>sanitizeRecitationBackup(HISTORY_KEY,wrap([base,base])));
 });
+
+
+test('Hafiz overview covers all chapters and migrates only available complete references',async()=>{
+ const {HAFIZ_VERSE_TOTALS,readHafizOverview,migrateHafizHistory}=await import('../recitation-core.mjs');
+ const s=storage(),counts=[4,2,4,5];
+ const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:100,id:'legacy'});
+ for(const w of [1,2,3,4])a.position(event(w));
+ const r=a.finish('stopped',200);
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[r]}));
+ assert.equal(HAFIZ_VERSE_TOTALS.length,114);
+ assert.equal(readHafizOverview(s).total,6236);
+ assert.equal(readHafizOverview(s).rows[111].state,'pending');
+ assert.equal(migrateHafizHistory(s),false);
+ s.setItem('deen-practice-surah-112',JSON.stringify({verses:['a b c d','a b','a b c d','a b c d e']}));
+ assert.equal(migrateHafizHistory(s),true);
+ assert.equal(migrateHafizHistory(s),false);
+ assert.equal(readHafizOverview(s).rows[111].state,'active');
+ assert.equal(readHafizOverview(s).learned,1);
+ const data=JSON.parse(s.getItem(HISTORY_KEY));
+ s.setItem(HISTORY_KEY,JSON.stringify({...data,sessions:[]}));
+ assert.equal(readHafizOverview(s).learned,1);
+ assert.equal(readHafizOverview(s).remaining,114);
+});
+test('Hafiz overview ignores incompatible verse totals and future checkpoints',async()=>{
+ const {readHafizOverview}=await import('../recitation-core.mjs');
+ const s=storage(),row={surah:112,counts:[1],learned:[1],passed:[1],chapterPassed:true,last:{endedAt:2,startedAt:1,id:'bad'}};
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],hafiz:[row]}));
+ assert.equal(readHafizOverview(s).complete,0);
+ assert.equal(readHafizOverview(s).rows[111].state,'pending');
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],hafiz:[{...row,counts:[1,1,1,1],learned:[1,2,3,4],last:{endedAt:999,startedAt:1,id:'future'}}]}));
+ assert.equal(readHafizOverview(s,{now:500}).learned,0);
+ assert.equal(readHafizOverview(s,{now:1000}).complete,1);
+});

@@ -742,3 +742,21 @@ test('Hafiz pathway prepares the first verse without activating the microphone',
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+
+test('Hafiz overview lists 114 chapters and filters without microphone activation',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const overview=panel.locator('#deen-hafiz-overview');await overview.locator(':scope > summary').click();
+ await expect(overview).toContainText('0 / 6236 versets');
+ const list=overview.locator('#deen-hafiz-chapter-list');
+ await expect(list.getByRole('listitem')).toHaveCount(114);
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await overview.getByRole('combobox',{name:'Filtrer les sourates'}).selectOption('complete');
+ await expect(list.getByRole('listitem')).toHaveCount(0);
+ await overview.getByRole('combobox',{name:'Filtrer les sourates'}).selectOption('new');
+ await expect(list.getByRole('listitem')).toHaveCount(114);
+ await list.locator('[data-review-focus="hafiz-surah-112"]').click();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await expect(page.locator('#practice-surah')).toHaveValue('112');
+});

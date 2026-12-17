@@ -633,3 +633,60 @@ export function readHafizChapterPlan(storage,options){
  try{checkpoint=normalizeHafizCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.hafiz).find(r=>r.surah===options?.surah);}catch{}
  return summarizeHafiz(advanceHafiz(readHistory(storage),options,checkpoint));
 }
+
+// Verse totals from data/quran-divisions.json (Tanzil Quran Metadata, CC BY).
+export const HAFIZ_VERSE_TOTALS=Object.freeze([7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6]);
+
+// Migrate only chapters with the full existing practice reference available.
+// No guessed word counts, network requests or audio are used.
+export function migrateHafizHistory(storage,{now=Date.now(),current=null}={}){
+ try{
+  const raw=storage.getItem(HISTORY_KEY);
+  if(!raw)return false;
+  const data=JSON.parse(raw);
+  if(data?.version!==1||!Array.isArray(data.sessions)||!data.sessions.every(isResult))return false;
+  const old=normalizeHafizCheckpoints(data.hafiz);
+  const map=new Map(old.map(row=>[row.surah,row]));
+  const sessions=readHistory(storage);
+  const candidates=new Set(sessions.filter(r=>['memorization','exam'].includes(r.mode)).map(r=>r.surah));
+  for(const surah of candidates){
+   let counts;
+   if(current?.surah===surah&&validHafizCounts(current.counts)&&current.counts.length===HAFIZ_VERSE_TOTALS[surah-1])counts=current.counts;
+   else{
+    try{
+     const cached=JSON.parse(storage.getItem('deen-practice-surah-'+surah)||'null');
+     if(Array.isArray(cached?.verses)&&cached.verses.length===HAFIZ_VERSE_TOTALS[surah-1]&&cached.verses.every(v=>typeof v==='string'&&v.length<=20000))
+      counts=cached.verses.map(v=>v.trim().split(/\s+/).filter(Boolean).length);
+    }catch{}
+   }
+   if(!validHafizCounts(counts))continue;
+   const previous=map.get(surah);
+   // A passive migration cannot overwrite a checkpoint for a different reference.
+   if(previous&&(previous.counts.length!==counts.length||previous.counts.some((v,i)=>v!==counts[i])))continue;
+   const state=advanceHafiz(sessions,{surah,counts,now},previous);
+   if(state?.last)map.set(surah,state);
+  }
+  const hafiz=[...map.values()].sort((a,b)=>a.surah-b.surah);
+  if(JSON.stringify(old)===JSON.stringify(hafiz))return false;
+  storage.setItem(HISTORY_KEY,JSON.stringify({...data,hafiz}));
+  return true;
+ }catch{return false;}
+}
+export function readHafizOverview(storage,{now=Date.now(),current=null}={}){
+ let checkpoints=[],unavailable=false;
+ try{checkpoints=normalizeHafizCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.hafiz);}
+ catch{unavailable=true;}
+ const sessions=readHistory(storage),bySurah=new Map(checkpoints.map(r=>[r.surah,r]));
+ const rows=HAFIZ_VERSE_TOTALS.map((total,i)=>{
+  const surah=i+1,cp=bySurah.get(surah);
+  const live=current?.surah===surah&&validHafizCounts(current.counts)&&current.counts.length===total?current.counts:null;
+  const counts=live??(cp?.counts.length===total&&cp.last.endedAt<=now?cp.counts:null);
+  const evidence=sessions.some(r=>r.surah===surah&&['memorization','exam'].includes(r.mode)&&r.score!==null&&r.endedAt<=now&&['stopped','completed'].includes(r.reason));
+  const plan=counts?summarizeHafiz(advanceHafiz(sessions,{surah,counts,now},cp)):null;
+  const state=plan?.stage==='review'?'complete':plan?.learned>0||plan?.passed>0?'active':evidence&&!counts?'pending':cp&&!counts?'pending':evidence?'active':'new';
+  return {surah,total,learned:plan?.learned??0,state};
+ });
+ return {rows,total:6236,learned:rows.reduce((n,r)=>n+r.learned,0),
+  complete:rows.filter(r=>r.state==='complete').length,active:rows.filter(r=>r.state==='active').length,
+  pending:rows.filter(r=>r.state==='pending').length,remaining:rows.filter(r=>r.state!=='complete').length,unavailable};
+}
