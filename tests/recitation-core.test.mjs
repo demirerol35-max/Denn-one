@@ -1074,3 +1074,51 @@ test('beta feedback and trace identify the current app shell',()=>{
  assert.ok(version&&Number(version[1])>=279);
  assert.equal(RECITATION_BUILD,'V'+version[1]);
 });
+
+import {practiceVerse} from '../recitation-core.mjs';
+test('the opening and pause marks retain every glyph without shifting the ref-v2 words',()=>{
+ const prefix='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ';
+ const verse='قُلْ هُوَ ٱللَّهُ أَحَدٌ';
+ const source=prefix+verse;
+ const result=practiceVerse(112,1,source);
+ assert.equal(result.prefix,prefix);assert.equal(result.words.length,4);
+ assert.equal(result.prefix+result.words.join(''),source);
+ assert.equal(practiceVerse(1,1,prefix).words.length,4);
+ for(const [surah,ayah] of [[1,1],[9,1],[112,2]])assert.equal(practiceVerse(surah,ayah,source).words.length,8);
+ assert.equal(practiceVerse(112,1,verse).words.length,4);
+ const marked='۞ هُوَ ۚ ٱللَّهُ ۖ';
+ const m=practiceVerse(2,2,marked);assert.equal(m.words.length,2);
+ assert.equal(m.prefix+m.words.join(''),marked);
+ for(const [s,a,position] of [[2,181,3],[8,6,4],[13,37,8]]){
+  const joined='وَ '.repeat(position-1)+'بَعْدَمَا';
+  const w=practiceVerse(s,a,joined).words;
+  assert.equal(w.length,position+1);assert.equal(w.join(''),joined);
+  assert.equal(w.at(-1),'مَا');assert.equal(practiceVerse(s,a+1,joined).words.length,position);
+ }
+});
+const acquisition=()=>event(4,{v:1,referenceVersion:'ref-v2',timeMs:2040,
+ observed:[{word:ref(4),span:{start:ref(1),end:ref(4)},confidence:1,cost:0,per:0}]});
+test('a single exact opening acquisition can cover a short ayah without hiding penalties',()=>{
+ const a=new RecitationAttempt({surah:112,counts:[4],mode:'memorization'});
+ a.position(event(2,{state:'ambiguous',timeMs:900}));a.position(acquisition());
+ assert.equal(a.openingEnd,4);assert.deepEqual([...a.recognized],['1:1','1:2','1:3','1:4']);
+ a.position(acquisition());assert.equal(a.openingEnd,null);assert.equal(a.summary().score,100);
+ a.hint(ref(1));a.checker(error());assert.equal(a.finish().score,50);
+});
+test('only an exact first SDK acquisition can include preceding words',()=>{
+ for(const patch of [{cost:.01},{per:.01},{confidence:.999},{cost:undefined},{per:undefined},
+  {span:null},{span:{start:ref(2),end:ref(4)}},{span:{start:ref(1),end:ref(3)}},
+  {span:{start:ref(1,2),end:ref(4)}}]){
+  const a=make(),e=acquisition();Object.assign(e.observed[0],patch);a.position(e);
+  assert.deepEqual([...a.recognized],['1:4']);
+ }
+ for(const patch of [{relocated:{from:ref(1),to:ref(4)}},{timeMs:undefined},{v:2},{referenceVersion:'unknown'}]){
+  const a=make();a.position({...acquisition(),...patch});assert.deepEqual([...a.recognized],['1:4']);
+ }
+ for(const first of [event(1),event(2,{spanHold:true}),event(3,{observed:[]})]){
+  const a=make();a.position(first);a.position(acquisition());assert.equal(a.recognized.has('1:2'),false);
+ }
+ const a=make();const e=acquisition();e.expected=ref(2,2);e.observed[0].word=e.expected;
+ e.observed[0].span={start:ref(1),end:e.expected};a.position(e);
+ assert.deepEqual([...a.recognized],['2:2']);
+});

@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const tilawa = require('./fixtures/tilawa.cjs');
 const verses = ['قُلْ هُوَ اللَّهُ أَحَدٌ', 'اللَّهُ الصَّمَدُ', 'لَمْ يَلِدْ وَلَمْ يُولَدْ', 'وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ'];
-async function openPractice(page) {
+async function openPractice(page,source=verses) {
   await page.addInitScript(() => {
     sessionStorage.setItem('deen-opening-shown', '1');
     localStorage.setItem('deen-app-language', localStorage.getItem('deen-app-language') || 'fr');
@@ -24,7 +24,7 @@ async function openPractice(page) {
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1' && url.pathname.endsWith('/vendor/tilawa/tilawa.mjs')) return route.fulfill({ body: tilawa, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
-    if (url.hostname === 'api.alquran.cloud' && /\/surah\/112\/ar.alafasy$/.test(url.pathname)) return route.fulfill({ json: { code: 200, data: { ayahs: verses.map((text, i) => ({ text, page: 604, numberInSurah: i + 1 })) } } });
+    if (url.hostname === 'api.alquran.cloud' && /\/surah\/112\/ar.alafasy$/.test(url.pathname)) return route.fulfill({ json: { code: 200, data: { ayahs: source.map((text, i) => ({ text, page: 604, numberInSurah: i + 1 })) } } });
     if (url.hostname !== '127.0.0.1') return route.abort();
     return route.continue();
   });
@@ -1106,4 +1106,26 @@ test('Hafiz week shows the next date after a clean targeted exercise and does no
  const week=page.locator('#noor-hafiz-week');
  await expect(week).toContainText('sourate 112, verset 1');
  await expect(week.locator('[data-day]')).toHaveCount(1);await expect(week.locator('button')).toHaveCount(0);
+});
+
+test('opening acquisition aligns the full API prefix, the word highlight and the saved score',async({page})=>{
+ const prefix='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ';
+ await openPractice(page,[prefix+verses[0],...verses.slice(1)]);
+ await expect(page.locator('#practice-page .practice-prefix')).toHaveText(prefix);
+ await expect(page.locator('#practice-page .practice-word').first()).toHaveText('قُلْ');
+ expect(await page.evaluate(()=>[1,2,3,4].map(v=>window.deenTilawaWordCount(112,v)))).toEqual([4,2,4,5]);
+ await startMemory(page);
+ const opening={...position(1,4),v:1,referenceVersion:'ref-v2',timeMs:2040};
+ Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(1,4)},cost:0,per:0});
+ await emit(page,opening);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(11);
+ await expect(page.locator('.is-tilawa-preview')).toHaveText('أَحَدٌ');
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1))).toMatchObject({total:15,recognized:4,score:27});
+ await page.locator('#tilawa-mode').selectOption('exam');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,opening);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(15);
+ await expect(page.locator('.is-tilawa-preview')).toHaveCount(0);
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
 });

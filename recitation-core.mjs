@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V279';
+export const RECITATION_BUILD='V280';
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
 export const HISTORY_KEY = 'deen-recitation-history-v1';
@@ -9,6 +9,36 @@ const hafizAttemptCounts=new WeakMap();
 const percentage = (n, total) => n === total ? 100 : Math.min(99, Math.round(100 * n / total));
 const keyOf = ref => `${ref.ayah}:${ref.word}`;
 const unwrap = ref => ref && typeof ref.word === 'object' ? ref.word : ref;
+
+// Keep the edition's display text intact. Only spoken words get coordinates
+// in Tilawa ref-v2. Standalone pause/section marks stay with their neighbours.
+const openingForms=['بسم','الله','الرحمن','الرحيم'];
+const unvowelled=word=>word.replace(/[\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/gu,'').replace(/ٱ/g,'ا');
+const joinedAfter=new Map([['2:181',3],['8:6',4],['13:37',8]]);
+export function practiceVerse(surah,ayah,text){
+ const pieces=text.trim().match(/\S+\s*/gu)||[];
+ const words=[];
+ let prefix='';
+ if(surah>1&&surah<=114&&surah!==9&&ayah===1&&pieces.length>4&&
+    openingForms.every((form,i)=>unvowelled(pieces[i].trim())===form)){
+  prefix=pieces.splice(0,4).join('');
+ }
+ const joint=joinedAfter.get(surah+':'+ayah);
+ for(const piece of pieces){
+  if(/^[\u06d6-\u06ed]+$/u.test(piece.trim())){
+   if(words.length)words[words.length-1]+=piece;
+   else prefix+=piece;
+   continue;
+  }
+  // In three ayat this edition prints ba'da and ma together. Keep the
+  // original glyphs adjacent while giving both their reference position.
+  if(joint===words.length+1&&unvowelled(piece.trim())==='بعدما'){
+   const at=piece.indexOf('م');
+   words.push(piece.slice(0,at),piece.slice(at));
+  }else words.push(piece);
+ }
+ return {prefix,words};
+}
 export function validRef(value, surah, counts, from = 1, to = counts.length) {
   const ref = unwrap(value);
   if (!ref || typeof ref !== 'object') return null;
@@ -43,6 +73,7 @@ export class RecitationAttempt {
     this.remoteAssignment = remoteAssignment ? Object.freeze(remoteAssignment) : null;
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
     this.lastPositionTimeMs = -Infinity;
+    this.startedLock=false; this.openingEnd=null;
     this.trackingLocked=false; this.trackingGap=null; this.trackingObserved=false;
     this.trackingUncertainAt=null;
     this.trackingRecoveries=0; this.trackingLongestMs=0;
@@ -64,6 +95,8 @@ export class RecitationAttempt {
           event.timeMs < this.lastPositionTimeMs) return null;
       this.lastPositionTimeMs = event.timeMs;
     }
+    const initial=!this.startedLock;
+    if(event.state==='locked')this.startedLock=true;
     if (event.state !== 'locked' || event.hold || event.spanHold) {
       // Only explicit, timestamped tracker uncertainty after a valid lock.
       // No inference from elapsed wall-clock time, silence or missing events.
@@ -101,6 +134,22 @@ export class RecitationAttempt {
     // establish a measured recovery or be used to time a subsequent gap.
     this.trackingGap=null;this.trackingUncertainAt=null;
     recordBetaTrace(this,event,{type:'position',state:'locked',ayah:observed.ayah,word:observed.word});
+    // The pinned SDK waits for several phonemes before its first lock.
+    // Only the initial acquisition describes a fresh alignment. Later spans
+    // can start at an old origin even after skipped or relocated words.
+    this.openingEnd=null;
+    if(initial&&event.v===1&&event.referenceVersion==='ref-v2'&&
+       Number.isFinite(event.timeMs)&&event.timeMs>0&&!event.relocated&&
+       confidence===1&&candidate.cost===0&&candidate.per===0&&
+       observed.ayah===this.from&&observed.word>=2&&observed.word<=8){
+      const start=this.locate(candidate.span?.start),end=this.locate(candidate.span?.end);
+      const expected=this.locate(event.expected);
+      if(start?.ayah===this.from&&start.word===1&&end&&keyOf(end)===keyOf(observed)&&
+         expected&&keyOf(expected)===keyOf(observed)){
+        this.openingEnd=observed.word;
+        for(let word=1;word<observed.word;word++)this.recognized.add(this.from+':'+word);
+      }
+    }
     this.recognized.add(keyOf(observed)); this.lastPosition = observed;
     return observed;
   }
@@ -818,7 +867,7 @@ export function migrateHafizHistory(storage,{now=Date.now(),current=null}={}){
     try{
      const cached=JSON.parse(storage.getItem('deen-practice-surah-'+surah)||'null');
      if(Array.isArray(cached?.verses)&&cached.verses.length===HAFIZ_VERSE_TOTALS[surah-1]&&cached.verses.every(v=>typeof v==='string'&&v.length<=20000))
-      counts=cached.verses.map(v=>v.trim().split(/\s+/).filter(Boolean).length);
+      counts=cached.verses.map((v,i)=>practiceVerse(surah,i+1,v).words.length);
     }catch{}
    }
    if(!validHafizCounts(counts))continue;

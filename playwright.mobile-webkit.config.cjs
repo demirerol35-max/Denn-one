@@ -9,7 +9,7 @@ module.exports=defineConfig({
   launchOptions:{executablePath:webkit.executablePath()}},
  projects:[
   {name:'progress',testMatch:'home-v2.spec.cjs',grep:/spiritual progress|Noor daily checklist/},
-  {name:'practice',testMatch:'recitation.spec.cjs',grep:/signal guidance|exam position callbacks|Noor guided|Hafiz week|permission denied, retry|silence leaves no grade|personal review prepares/},
+  {name:'practice',testMatch:'recitation.spec.cjs',grep:/opening acquisition|signal guidance|exam position callbacks|Noor guided|Hafiz week|permission denied, retry|silence leaves no grade|personal review prepares/},
   {name:'reading',testMatch:'quran-reader.spec.cjs',grep:/Khatm|Hafs reading plan|daily reading goals/}
  ]
 });
