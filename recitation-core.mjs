@@ -630,7 +630,9 @@ export function recitationCoach(sessions,{surah,counts}={}){
  const row=reviewPlan(valid,{surah,limit:1})[0];
  if(!row)return null;
  const frequency=new Map();
+ const repairedAt=valid.filter(r=>r.mode==='memorization'&&r.from===row.ayah&&r.to===row.ayah&&r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0).reduce((latest,r)=>Math.max(latest,r.startedAt),-Infinity);
  for(const r of valid){
+  if(r.endedAt<repairedAt)continue;
   const kinds=new Set(r.errors.filter(e=>e.state==='confirmed'&&e.location.ayah===row.ayah).map(e=>e.errorClass));
   for(const kind of kinds)frequency.set(kind,(frequency.get(kind)||0)+1);
  }
