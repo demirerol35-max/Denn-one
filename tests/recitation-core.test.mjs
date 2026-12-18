@@ -1179,3 +1179,17 @@ test('Noor coach does not compare assisted and unassisted attempts',async()=>{
   if(id==='solo2')assert.deepEqual(advice.trend,{previous:100,current:100,delta:0,from:1,to:1});
  }
 });
+
+
+test('coach recommends the current error class after a successful targeted repair',async()=>{
+ const {recitationCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts};
+ const attempt=(id,now,kind)=>{
+  const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now,id});
+  for(const w of [1,2,3,4])a.position(event(w));
+  if(kind)a.checker({...error(),errorClass:kind});
+  return a.finish('stopped',now+100);
+ };
+ const rows=[attempt('old1',100,'omitted_word'),attempt('old2',300,'omitted_word'),attempt('repair',500),attempt('new',700,'wrong_word')];
+ assert.deepEqual(recitationCoach(rows,cfg),{surah:112,ayah:1,errorClass:'wrong_word',sessions:1});
+});
