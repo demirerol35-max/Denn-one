@@ -1,3 +1,4 @@
+import {mountProgress} from "./spiritual-progress.mjs";
 // The existing router owns history, audio and Android back. Jump to the original
 // controls in place, including the review panel, children's quiz and local news.
 const words = {
@@ -179,3 +180,5 @@ changes.observe(prayerPage,{attributes:true,attributeFilter:['hidden']});
 changes.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 document.addEventListener('visibilitychange',refreshPrayer);
 refreshPrayer();
+
+mountProgress();

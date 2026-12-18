@@ -594,3 +594,27 @@ html body #prayer #prayer-list .card[aria-current=time] :is(time,small) {color:i
   #home #home-prayer-times .prayer-item {padding-block:3px}
   #home .noor-prayer-actions {margin-top:4px}
 }
+
+/* Private progress stays inside the routine. Only its entry point appears at home. */
+#noor-progress-open {width:100%;margin-block-start:12px}
+#noor-progress {padding:clamp(12px,3vw,22px);margin-block-end:16px;overflow-wrap:anywhere}
+#noor-progress h3 {font:600 1.35rem/1.35 var(--n-serif);color:var(--n-ink);scroll-margin-top:90px}
+#noor-progress .np-period {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#noor-progress .np-period button {width:100%;min-width:0;min-height:44px;padding:4px 0;font-size:1rem;border-radius:12px}
+#noor-progress .np-period button:first-child {grid-column:1/-1}
+#noor-progress .np-period button[aria-current] {box-shadow:inset 0 -3px var(--n-gilt)}
+#noor-progress .np-period button[aria-pressed=true] {background:var(--n-green);color:var(--n-bright);border-color:var(--n-gold)}
+.np-caption {font:600 1.05rem/1.5 var(--n-serif);color:var(--n-gilt);margin-block:14px 6px}
+#noor-progress dl {margin:0 0 12px}
+.np-stats {background:var(--n-panel);border-radius:16px;color:#fff;padding-inline:14px}
+.np-row {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.np-row+.np-row {border-top:1px solid var(--n-line)}
+.np-stats .np-row+.np-row {border-color:#ffffff30}
+.np-row dd {margin:0;font:600 1.14rem var(--n-serif);color:var(--n-accent);flex-shrink:0;direction:ltr}
+.np-stats dd {font-size:1.55rem;color:var(--n-gold)}
+.np-links {display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+#noor-progress .np-links button {min-width:0;white-space:normal;min-height:44px}
+#noor-progress .note {font-size:.9rem;line-height:1.55;margin-block:12px 0}
+@media (min-width:380px) and (max-width:595px) {
+  #noor-progress .np-links button:last-child {grid-column:1/-1}
+}

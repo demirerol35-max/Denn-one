@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spiritualProgress} from '../spiritual-progress.mjs';
+import {RecitationAttempt,saveResult} from '../recitation-core.mjs';
+
+test('local week keeps separate counts, rejects bad references and never double counts a saved day',()=>{
+ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+ const set=(k,v)=>storage.setItem(k,JSON.stringify(v));
+ const now=new Date(2027,0,2,12).getTime();
+ set('deen-prayer-journal-v1',{'2026-12-26':['isha'],'2026-12-27':['fajr','fajr','x'],'2027-01-02':['dhuhr','asr'],'2027-01-03':['isha']});
+ set('deen-quran-goal-history',{'2026-12-26':42,'2026-12-27':3,'2026-12-29':-1,'2027-01-02':5});
+ set('deen-quran-daily-goal',{day:'2027-01-02',verses:['1:1','1:1','1:8','114:6','114:7','115:1','0:1',null]});
+ set('deen-quran-plan-pages',[1,1,0,604,605,3.5,'4']);
+ for(const [i,mode] of ['memorization','memorization','teacher','exam','reading'].entries()){
+  const a=new RecitationAttempt({id:'s'+i,mode,surah:112,counts:[1,1,1,1],from:1,to:1,now:now-10000+i*100});
+  const word={surah:112,ayah:1,word:1};
+  a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+  assert.equal(saveResult(storage,a.finish('completed',a.startedAt+50)),true);
+ }
+ const before=[...store],report=spiritualProgress(storage,now);
+ assert.equal(report.days.length,7);
+ assert.equal(report.days[0].day,'2026-12-27');
+ assert.deepEqual(report.week,{prayers:3,verses:5,practice:1});
+ assert.equal(report.pages,2);
+ assert.equal(report.partial,false);
+ assert.deepEqual([...store],before);
+});
+test('spiritual progress is read only and reports malformed or blocked device storage',()=>{
+ for(const getItem of [()=>'{',()=>{throw Error('disabled')}]){
+  const report=spiritualProgress({getItem});
+  assert.equal(report.partial,true);
+  assert.deepEqual(report.week,{prayers:0,verses:0,practice:0});
+  assert.equal(report.pages,0);
+ }
+});

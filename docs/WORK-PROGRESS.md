@@ -2026,3 +2026,8 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 ### V275 — test du passage Warsh vers Hafs
 - V274, workflow Mushaf 50190152127 en échec. La configuration du navigateur choisit en-US. Le scénario vérifie maintenant le libellé anglais puis les quatre autres langues, en conservant la date choisie. Contrôles maintenus sur l’image vérifiée, la page 300 et les 299 confirmations.
 - Validation locale du 18 décembre 2026 avec 591 tests Node réussis et le scénario Chromium Khatm réussi. Compilation Android V274 réussie, émulateurs et accueil en cours lors du contrôle.
+
+### V276 — tableau de bord de progression spirituelle
+- V275 eb154bb, contrôle Mushaf 50190914422 et régression 50190914459 réussis. L’accueil donne accès à Ma routine sans y exposer les détails. Vue hebdomadaire et sélection d’un jour, carnet de prières, lecture confirmée et versets réussis en mémorisation. Compteurs distincts pour le Khatm, les acquis Hafiz et les révisions dues. Accès direct aux trois rubriques, sans micro ni inscription.
+- Calcul à l’ouverture depuis les données existantes, selon les dates locales. Aucun score de foi, aucun nouveau suivi, les séances disponibles restent limitées aux 200 dernières. Cinq langues, RTL et thèmes conservés. Le cache V276 exige les modules de progression et de capture pour activer une nouvelle version.
+- Validation locale du 18 décembre avec 593 tests Node réussis et deux scénarios Chromium réussis (320 px, liens, langues et rechargement hors connexion). Validation Android à suivre sur GitHub.

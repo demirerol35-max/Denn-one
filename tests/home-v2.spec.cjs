@@ -165,7 +165,7 @@ test.describe('offline home',()=>{
   });
   await expect.poll(()=>page.evaluate(async()=>{
    const names=await caches.keys(),cache=await caches.open(names.find(n=>n.startsWith('deen-one-shell-v')));
-   return (await Promise.all(['home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css','duas-view.mjs','duas-preferences.mjs','duas-daily.mjs','duas-audio.mjs','duas.css'].map(p=>cache.match('./'+p)))).every(Boolean);
+   return (await Promise.all(['spiritual-progress.mjs','prayer-journal.mjs','recitation-core.mjs','recitation-capture.mjs','recitation-model-prep.mjs','home-reflections.mjs','home-daily.mjs','home-reflection-view.mjs','home-visual.css','discover-art.mjs','discover-view.mjs','discover-content.mjs','discover-news.mjs','discover-photos.mjs','discover-live.mjs','discover.css','duas-view.mjs','duas-preferences.mjs','duas-daily.mjs','duas-audio.mjs','duas.css'].map(p=>cache.match('./'+p)))).every(Boolean);
   })).toBe(true);
   const text=await page.locator('#deen-daily-reflection p').innerText();
   await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
@@ -174,6 +174,8 @@ test.describe('offline home',()=>{
   await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
   await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
   expect(await page.locator('#makkah-digital').evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
+  await page.locator('#noor-progress-open').click();
+  await expect(page.locator('#noor-progress [data-metric=pages] dd')).toHaveText('0 / 604');
  });
 });
 
@@ -1634,3 +1636,33 @@ for(const [language,width,height] of [['fr',740,350],['ar',800,360],['tr',890,39
   await expect(page.locator('#adhan-play')).toBeVisible();
  });
 }
+
+test('spiritual progress stays private on home, switches days and links to the original tools at 320px',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:320,height:740});
+ await openHome(page,{now:'2026-12-18T10:16:00Z'});
+ await page.evaluate(()=>{
+  localStorage.setItem('deen-prayer-journal-v1',JSON.stringify({'2026-12-17':['fajr','isha'],'2026-12-18':['fajr']}));
+  localStorage.setItem('deen-quran-plan-pages','[1,2,2,604]');
+ });
+ const open=page.locator('#noor-progress-open'),panel=page.locator('#noor-progress');
+ await expect(panel).toBeHidden();await open.click();
+ await expect(panel).toBeVisible();
+ const prayers=panel.locator('[data-metric="prayers"] dd');
+ await expect(prayers).toHaveText('3');
+ await expect(panel.locator('[data-metric="pages"] dd')).toHaveText('3 / 604');
+ await panel.locator('[data-period="2026-12-17"]').click();
+ await expect(prayers).toHaveText('2');
+ for(const [lang,title] of [['de','Meine spirituelle Entwicklung'],['tr','Manevi gelişimim'],['en','My spiritual progress'],['ar','تقدّمي الإيماني'],['fr','Ma progression spirituelle']]){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'},lang);
+  await expect(panel.locator('h3')).toHaveText(title);
+  await expect(panel.locator('[aria-pressed=true]')).toHaveAttribute('data-period','2026-12-17');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ }
+ for(const [route,section] of [['prayer','#deen-prayer-journal'],['quran','#quran-daily-goals'],['self-training','#deen-hafiz-path']]){
+  await panel.locator('[data-destination="'+route+'"]').click();
+  await expect(page.locator(section)).toBeVisible();
+  await page.evaluate(()=>document.querySelector('[data-tab="routine"]').click());
+ }
+ expect(errors).toEqual([]);
+});
