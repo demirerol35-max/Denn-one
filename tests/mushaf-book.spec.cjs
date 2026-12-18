@@ -266,3 +266,22 @@ test('Mushaf focus mode cannot bypass failed page verification',async({page})=>{
  await page.locator('#mushaf-close').click();
  await expect(page.locator('body')).not.toHaveClass(/mushaf-focus-reading/);
 });
+
+
+test('Khatm opens the next unconfirmed Hafs page via verified reader without marking it read',async({page})=>{
+ await openReader(page,{edition:'warsh'});
+ await expect(page.locator('#mushaf-reader')).toHaveAttribute('aria-busy','false');
+ await page.evaluate(()=>localStorage.setItem('deen-quran-plan-pages',JSON.stringify(Array.from({length:299},(_,i)=>i+1))));
+ await page.locator('#quran-daily-goals > summary').click();
+ const target=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+9);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
+ await page.locator('#quran-khatm-date').fill(target);
+ await page.locator('#quran-khatm-save-date').click();
+ const next=page.locator('#quran-khatm-open-next');
+ await expect(next).toHaveText('Ouvrir la page 300 du Mushaf Hafs');
+ await next.click();
+ await expect(page.locator('#mushaf-reader')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('#mushaf-jump')).toHaveValue('300');
+ await expect(page.locator('#mushaf-page-image')).toHaveAttribute('data-edition','hafs');
+ await expect(page.locator('#mushaf-page-image[data-page="300"],#mushaf-page-image-second[data-page="300"]')).toHaveAttribute('src',/^blob:/);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-plan-pages')).length)).toBe(299);
+});

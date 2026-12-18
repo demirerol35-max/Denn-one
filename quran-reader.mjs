@@ -169,14 +169,33 @@ export function initQuranReader(context) {
  ar:['ختمة ذكية · تاريخ مخصص','اختر تاريخ الإتمام','حفظ التاريخ المستهدف','الصفحات المقترحة لليوم','اكتملت الختمة','اختر تاريخًا من اليوم إلى 365 يومًا قادمة.','تعذر حفظ التاريخ.','تم حفظ التاريخ مع الاحتفاظ بالصفحات المؤكدة.','الصفحات المقترحة هي أول الصفحات غير المؤكدة. أكد فقط ما قرأته فعلاً.']};
  const customTitle=document.createElement('h4'),customLabel=document.createElement('label'),customName=document.createElement('span'),customDate=document.createElement('input'),customSave=document.createElement('button'),customStatus=document.createElement('p'),dailyPages=document.createElement('p'),dailyHelp=document.createElement('p');
  customDate.type='date';customDate.id='quran-khatm-date';customLabel.append(customName,customDate);customSave.type='button';customSave.className='outline';customSave.id='quran-khatm-save-date';customStatus.setAttribute('role','status');dailyPages.id='quran-khatm-today';
- goals.append(customTitle,customLabel,customSave,customStatus,dailyPages,dailyHelp);
+ const nextKhatm=document.createElement('button');nextKhatm.type='button';nextKhatm.id='quran-khatm-open-next';nextKhatm.className='outline';
+ const nextWords={fr:['Ouvrir la page {page} du Mushaf Hafs','Page indisponible : vérifie les ressources du Mushaf.'],en:['Open Hafs Mushaf page {page}','Page unavailable: check Mushaf resources.'],tr:['Hafs Mushafı {page}. sayfayı aç','Sayfa kullanılamıyor: Mushaf kaynaklarını kontrol et.'],de:['Hafs-Mushaf Seite {page} öffnen','Seite nicht verfügbar: Mushaf-Ressourcen prüfen.'],ar:['افتح صفحة {page} من مصحف حفص','الصفحة غير متاحة: تحقق من موارد المصحف.']};
+ let nextPageNumber=null,openingKhatm=false;
+ goals.append(customTitle,customLabel,customSave,customStatus,dailyPages,nextKhatm,dailyHelp);
+ function showNextKhatm(page){
+  nextPageNumber=page;nextKhatm.hidden=page===null;
+  if(page===null)nextKhatm.style.setProperty('display','none','important');else nextKhatm.style.removeProperty('display');
+  nextKhatm.disabled=openingKhatm||page===null;
+  if(page!==null)nextKhatm.textContent=(nextWords[language()]||nextWords.fr)[0].replace('{page}',String(page));
+ }
+ nextKhatm.onclick=async()=>{
+  if(openingKhatm||!nextPageNumber||section.hidden)return;
+  // Recalculate from current local progress, never mark a page as read.
+  renderPlanForecast();const page=nextPageNumber;
+  if(!page)return;
+  openingKhatm=true;showNextKhatm(page);customStatus.textContent='';
+  try{if(!await context.openKhatmPage?.(page))customStatus.textContent=(nextWords[language()]||nextWords.fr)[1];}
+  catch{customStatus.textContent=(nextWords[language()]||nextWords.fr)[1];}
+  finally{openingKhatm=false;renderPlanForecast();}
+ };
  function renderPlanForecast(){
   const w=forecastWords[language()]||forecastWords.fr,c=customWords[language()]||customWords.fr,today=goalDay();
   customTitle.textContent=c[0];customName.textContent=c[1];customSave.textContent=c[2];dailyHelp.textContent=c[8];
   customDate.min=today;customDate.max=new Date((khatmDayNumber(today)+365)*86400000).toISOString().slice(0,10);
   let start;try{start=localStorage.getItem('deen-quran-plan-start')}catch{}
   const result=khatmForecast({start,duration:Number(planSelect.value),today,pages:readPlanPages()});
-  planForecast.textContent='';dailyPages.textContent='';
+  planForecast.textContent='';dailyPages.textContent='';showNextKhatm(result?.next[0]?.from??null);
   if(document.activeElement!==customDate)customDate.value=result&&result.target>=today&&result.target<=customDate.max?result.target:'';
   if(!result)return;
   const formatted=new Intl.DateTimeFormat(language(),{dateStyle:'medium',timeZone:'UTC'}).format(new Date(result.target+'T00:00:00Z'));
