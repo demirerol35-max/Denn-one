@@ -172,6 +172,8 @@ export class RecitationAttempt {
     if (event.timeMs !== undefined &&
         (!Number.isFinite(event.timeMs) || event.timeMs < 0)) return false;
     const previous = this.errors.get(event.id);
+    // A checker ID identifies one flag, not a different Quran word or class.
+    if(previous&&(keyOf(previous.location)!==keyOf(location)||previous.errorClass!==event.errorClass))return false;
     const timeMs = event.timeMs ?? previous?.timeMs ?? 0;
     if (previous && timeMs < previous.timeMs) return false;
     // The engine can withdraw a tentative flag before the application
