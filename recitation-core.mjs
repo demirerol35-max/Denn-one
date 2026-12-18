@@ -1319,7 +1319,7 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
  // modes or continuation prompts. A score trend is not proof of mastery.
  const latest=personal.at(-1);
  const earlier=latest&&personal.slice(0,-1).reverse().find(r=>r.mode===latest.mode&&r.from===latest.from&&
-  r.to===latest.to&&r.cueAyah===latest.cueAyah&&r.endedAt<latest.startedAt);
+  r.to===latest.to&&r.cueAyah===latest.cueAyah&&r.hints===latest.hints&&r.endedAt<latest.startedAt);
  const trend=earlier?{previous:earlier.score,current:latest.score,delta:latest.score-earlier.score,from:latest.from,to:latest.to}:null;
  // A clean later targeted attempt already defers a historical difficulty.
  const difficulty=recitationCoach(personal,{surah,counts});
