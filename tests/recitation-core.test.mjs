@@ -1164,3 +1164,18 @@ test('V280 exact opening does not grant credit outside the requested ayah or acr
  assert.deepEqual([...a.recognized],['3:4','4:5']);
  assert.equal(a.summary().complete,false);
 });
+
+
+test('Noor coach does not compare assisted and unassisted attempts',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],s=storage();
+ for(const [id,start,hint] of [['assisted',100,true],['solo',300,false],['solo2',500,false]]){
+  const a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:start,id});
+  for(const w of [1,2,3,4])a.position(event(w));
+  if(hint)a.hint(ref(1));
+  assert.ok(saveResult(s,a.finish('stopped',start+100)));
+  const advice=readNoorCoach(s,{surah:112,counts,now:start+101});
+  if(id==='solo')assert.equal(advice.trend,null);
+  if(id==='solo2')assert.deepEqual(advice.trend,{previous:100,current:100,delta:0,from:1,to:1});
+ }
+});
