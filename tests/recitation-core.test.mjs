@@ -1122,3 +1122,45 @@ test('only an exact first SDK acquisition can include preceding words',()=>{
  e.observed[0].span={start:ref(1),end:e.expected};a.position(e);
  assert.deepEqual([...a.recognized],['2:2']);
 });
+
+
+test('V280 exact opening acquisition feeds Hafiz review only for a complete unassisted memorization',async()=>{
+ const {readSpacedVerseReview,readNoorCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],day=new Date(2026,0,1,12).getTime(),next=new Date(2026,0,2,12).getTime();
+ for(const kind of ['clean','hint','partial','interrupted']){
+  const s=storage(),a=new RecitationAttempt({surah:112,counts,from:1,to:1,mode:'memorization',now:day-3000,id:kind});
+  if(kind==='partial')a.position(event(4));else a.position(acquisition());
+  if(kind==='hint')a.hint(ref(1));
+  const result=a.finish(kind==='interrupted'?'interrupted':'stopped',day);
+  assert.equal(result.recognized,kind==='partial'?1:4);
+  assert.ok(saveResult(s,result));
+  const rows=readSpacedVerseReview(s,{surah:112,counts,now:next});
+  if(kind==='clean'){
+   assert.equal(result.score,100);
+   assert.equal(rows[0].level,1);
+   assert.equal(rows[0].due,true);
+   assert.equal(readNoorCoach(s,{surah:112,counts,now:next}).task.kind,'due');
+  }else if(kind==='hint'){
+   assert.equal(result.score,75);
+   assert.equal(rows[0].level,0);
+  }else assert.equal(rows.length,0);
+ }
+});
+
+test('V280 exact opening does not grant credit outside the requested ayah or across a later jump',()=>{
+ const a=new RecitationAttempt({surah:112,counts:[4,2,4,5],from:3,to:4,mode:'exam'});
+ const first=acquisition();
+ a.position(first);
+ assert.equal(a.summary().recognized,0);
+ const at=(ayah,word)=>({surah:112,ayah,word});
+ const third=acquisition();
+ third.expected=at(3,4);
+ third.observed=[{...third.observed[0],word:at(3,4),span:{start:at(3,1),end:at(3,4)}}];
+ a.position(third);
+ // A lock outside the requested passage must not create an initial span.
+ assert.deepEqual([...a.recognized],['3:4']);
+ const later={...third,timeMs:3040,expected:at(4,5),observed:[{...third.observed[0],word:at(4,5),span:{start:at(4,1),end:at(4,5)}}]};
+ a.position(later);
+ assert.deepEqual([...a.recognized],['3:4','4:5']);
+ assert.equal(a.summary().complete,false);
+});
