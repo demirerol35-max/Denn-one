@@ -206,3 +206,22 @@ test('brief input loss recovers, persistent mute or interrupted audio closes onc
   t.mock.timers.tick(5000);assert.equal(notices,1);
  }
 });
+
+test('gesture primes just one audio context, without requesting a mic before the model is ready',async()=>{
+ const {capture,devices,track}=fixture();
+ let created=0,resumed=0,closed=0;
+ class Context extends EventTarget{
+  state='suspended';
+  constructor(){super();created++;}
+  async resume(){resumed++;this.state='running';}
+  async close(){closed++;this.state='closed';}
+ }
+ capture.primeAudio(Context);capture.primeAudio(Context);
+ assert.equal(created,1);assert.equal(resumed,1);assert.equal(capture.stream,undefined);
+ await capture.listen(assert.fail,devices,Context);assert.equal(created,1);
+ await capture.close();assert.equal(closed,1);assert.equal(track.readyState,'ended');
+ capture.primeAudio(Context);assert.equal(created,1);
+ const pending=new RecitationCapture();
+ pending.primeAudio(Context);await pending.close();
+ assert.equal(closed,2);assert.equal(pending.context,null);
+});

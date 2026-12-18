@@ -43,6 +43,16 @@ export class RecitationCapture {
   controller = new AbortController();
   get signal() { return this.controller.signal; }
 
+  // Start the context during the user gesture, before the asynchronous
+  // model load. Do not request microphone access until listen().
+  primeAudio(Context=globalThis.AudioContext){
+    if(this.signal.aborted||this.context||!Context)return;
+    try{
+      this.context=new Context();
+      if(this.context.state==='suspended')Promise.resolve(this.context.resume()).catch(()=>{});
+    }catch{} // listen() can retry if the context could not be created.
+  }
+
   async load(create) {
     if (this.signal.aborted) return false;
     const engine = await create(this.signal);
@@ -73,7 +83,7 @@ export class RecitationCapture {
       onInterrupted();
     };
     for (const track of tracks) track.addEventListener('ended', interrupted, {once:true,signal:this.signal});
-    this.context = new Context();
+    if(!this.context||this.context.state==='closed')this.context = new Context();
     const prepared = {
       context:this.context, stream:Promise.resolve(stream), release:() => this.releaseInput()
     };

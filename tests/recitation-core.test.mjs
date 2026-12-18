@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RecitationAttempt, selectPassage, readHistory, saveResult, teacherReview, progression, HISTORY_KEY} from '../recitation-core.mjs';
+import {readFileSync} from 'node:fs';
+import {RECITATION_BUILD,RecitationAttempt, selectPassage, readHistory, saveResult, teacherReview, progression, HISTORY_KEY} from '../recitation-core.mjs';
 const ref=(word,ayah=1)=>({surah:112,ayah,word});
 const event=(word,options={})=>({type:'position',state:'locked',expected:ref(word),observed:[{word:ref(word)}],...options});
 const make=(mode='memorization')=>new RecitationAttempt({surah:112,counts:[4,2,4,5],mode,now:100,id:'attempt'});
@@ -956,7 +957,7 @@ test('voluntary beta feedback exports only allowlisted summary and bounded flag 
  const privateResult={...r,id:'private-id',note:'private-note',audio:'private-audio',tracking:{recoveries:1,longestMs:2000,trace:'private-trace'},
   errors:r.errors.map(e=>({...e,id:'private-error',note:'private-flag'}))};
  const report=createBetaDiagnostic(privateResult,{issue:'false_alert',condition:'quiet'});
- assert.equal(report.build,'V268');assert.equal(report.session.durationSeconds,3);assert.equal(report.session.confirmed,1);
+ assert.equal(report.build,RECITATION_BUILD);assert.equal(report.session.durationSeconds,3);assert.equal(report.session.confirmed,1);
  assert.deepEqual(report.session.flags,[{ayah:1,word:2,errorClass:'wrong_word',state:'confirmed'}]);
  assert.doesNotMatch(JSON.stringify(report),/private-|startedAt|endedAt|timeMs/);
  assert.equal(createBetaDiagnostic(privateResult,{issue:'free text'}),null);
@@ -977,7 +978,7 @@ test('one-session beta trace is opt-in, bounded, temporary and excludes exams',a
   a.checker({...error('confirmed',1600),id:'private-id'});a.checker({...error('resolved',1800),id:'private-id'});
   a.position(event(2,{timeMs:2000}));a.position(event(3));
   assert.equal(readBetaTrace(),null);const r=a.finish('stopped',3000);
-  const trace=readBetaTrace();assert.equal(trace.events.length,5);assert.equal(trace.untimed,1);
+  const trace=readBetaTrace();assert.equal(trace.build,RECITATION_BUILD);assert.equal(trace.events.length,5);assert.equal(trace.untimed,1);
   assert.deepEqual(trace.events[1],{type:'position',state:'lost',audioMs:1500});
   assert.doesNotMatch(JSON.stringify(trace),/private|startedAt|endedAt/);
   assert.equal(r.trace,undefined);trace.events[0].word=99;assert.equal(readBetaTrace().events[0].word,1);
@@ -1065,4 +1066,11 @@ test('Hafiz forecast puts overdue work first and includes six more local calenda
  const changed=readHafizWeek(s,{now,current:{surah:112,counts:[1,1,1,1]}});
  assert.deepEqual(changed.map(day=>day.count),[1,1,0,0,0,0,0]);
  assert.equal(readHafizWeek(s,{now:NaN}),null);
+});
+
+test('beta feedback and trace identify the current app shell',()=>{
+ const sw=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+ const version=sw.match(/const CACHE = 'deen-one-shell-v(\d+)'/);
+ assert.ok(version&&Number(version[1])>=279);
+ assert.equal(RECITATION_BUILD,'V'+version[1]);
 });

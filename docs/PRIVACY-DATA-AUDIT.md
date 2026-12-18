@@ -34,3 +34,9 @@ Périmètre : lecture ciblée du code de la branche review/duas-audio-v86, base 
 - V270 : trace de diagnostic armée explicitement pour une seule séance personnelle de lecture/mémorisation, mémoire volatile, jusqu'à 500 changements avec temps audio relatifs et coordonnées. Pas d'enregistrement audio additionnel, d'identifiants, de date absolue, de stockage, de réseau ni d'export automatique. Aperçu et copie explicites; abandon/interruption/arrière-plan/départ/nouvelle tentative effacent la trace. Les coordonnées restent potentiellement sensibles.
 
 - V272 : autoévaluation facultative à trois niveaux du dernier exercice personnel ciblé, stockée dans l'historique local existant et sauvegarde privée validée. Effaçable; ne change ni score ni acquis; aucune transmission ou nouvelle donnée audio.
+
+## Progression, capture et bêta V276 à V279
+
+Le tableau de bord calcule ses indicateurs à l’ouverture. Aucun score spirituel et aucun envoi supplémentaire. Le carnet de prières ne rejoint pas la sauvegarde Coran. Les niveaux du micro restent dans les callbacks du moteur déjà lancé. Seul un conseil transitoire est affiché. Les questions guidées utilisent des choix prédéfinis.
+
+La clé locale `deen-khatm-day-v1` conserve le jour civil, le début, la durée et les pages déjà confirmées avant la première confirmation du jour pour stabiliser la proposition. Elle est remplacée au prochain jour actif et supprimée au redémarrage du Khatm. Elle ne figure pas dans la liste des données exportées par la sauvegarde Coran. Les confirmations restent dans leur clé existante. Les rapports volontaires indiquent la version de l’exporteur et ne contiennent ni niveau sonore ni données du tableau de bord.

@@ -1,4 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
+export const RECITATION_BUILD='V279';
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
 export const HISTORY_KEY = 'deen-recitation-history-v1';
@@ -1203,7 +1204,7 @@ export function createBetaDiagnostic(result,{issue,condition='unspecified'}={}){
     !BETA_CONDITIONS.includes(condition)||result.durationMs>3600000)return null;
  const flags=result.errors.slice(0,100).map(e=>({ayah:e.location.ayah,word:e.location.word,
   errorClass:e.errorClass,state:e.state}));
- return {version:1,kind:'recitation-beta-feedback',build:'V268',issue,condition,
+ return {version:1,kind:'recitation-beta-feedback',build:RECITATION_BUILD,issue,condition,
   session:{surah:result.surah,from:result.from,to:result.to,mode:result.mode,reason:result.reason,
    durationSeconds:Math.round(result.durationMs/1000),total:result.total,recognized:result.recognized,
    score:result.score,hints:result.hints,confirmed:result.errors.filter(e=>e.state==='confirmed').length,
@@ -1245,7 +1246,7 @@ function finishBetaTrace(attempt,reason){
  if(betaTrace.state!=='active'||betaTrace.owner!==attempt)return;
  if(!['stopped','completed'].includes(reason)){clearBetaTrace();return;}
  const {passage,events,omitted,untimed}=betaTrace;
- betaTrace={state:'ready',report:{version:1,kind:'recitation-beta-trace',build:'V270',passage,reason,
+ betaTrace={state:'ready',report:{version:1,kind:'recitation-beta-trace',build:RECITATION_BUILD,passage,reason,
   events,omitted,untimed}};
 }
 export function readBetaTrace(){

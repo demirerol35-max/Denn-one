@@ -18,3 +18,20 @@ test('Khatm suggests only unconfirmed pages and adjusts remaining pace',()=>{
  const completed=khatmForecast({...cfg,today:'2026-12-11',pages:Array.from({length:604},(_,i)=>i+1)});
  assert.equal(completed.complete,true);assert.equal(completed.overdue,false);assert.equal(completed.perDay,0);
 });
+
+test('Khatm daily quota stops moving after confirmations, without changing the overall pace',()=>{
+ const today='2026-12-18',cfg={start:today,today,duration:3};
+ const pages=Array.from({length:599},(_,i)=>i+1),baseline={start:today,day:today,duration:3,pages};
+ const plan=khatmForecast({...cfg,pages:[...pages,601,601],baseline});
+ assert.equal(plan.dailyTarget,2);assert.equal(plan.doneToday,1);
+ assert.deepEqual(plan.next,[{from:600,to:600}]);
+ const done=khatmForecast({...cfg,pages:[...pages,601,604],baseline});
+ assert.equal(done.remaining,3);assert.equal(done.perDay,1);
+ assert.equal(done.doneToday,2);assert.deepEqual(done.next,[]);assert.equal(done.complete,false);
+ const tomorrow=khatmForecast({...cfg,today:'2026-12-19',pages:[...pages,601,604],baseline});
+ assert.equal(tomorrow.doneToday,0);assert.equal(tomorrow.dailyTarget,2);
+ assert.deepEqual(tomorrow.next,[{from:600,to:600},{from:602,to:602}]);
+ for(const bad of [{...baseline,duration:5},{...baseline,pages:[604]},{...baseline,pages:[1,1]},{...baseline,pages:null}]){
+  assert.equal(khatmForecast({...cfg,pages,baseline:bad}).doneToday,0);
+ }
+});

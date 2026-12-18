@@ -209,3 +209,50 @@ test('custom Khatm date adapts remaining pages and preserves previously confirme
  await expect(goals).toContainText('Pages restantes par jour : 60');
  await expect(goals.locator('#quran-khatm-today')).toContainText('4–63');
 });
+
+test('daily Khatm target survives reload and stops proposing extra pages after the quota',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>{
+  const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  localStorage.setItem('deen-quran-plan-start',today);
+  localStorage.setItem('deen-quran-reading-plan','3');
+  localStorage.setItem('deen-quran-plan-pages',JSON.stringify(Array.from({length:599},(_,i)=>i+1)));
+ });
+ const goals=page.locator('#quran-daily-goals'),next=goals.locator('#quran-khatm-open-next');
+ const open=async()=>{await page.locator('#quran-tools > summary').click();await goals.locator('summary').click();};
+ const mark=async n=>{
+  await goals.getByRole('spinbutton',{name:'Page Hafs lue',exact:true}).fill(String(n));
+  await goals.getByRole('button',{name:'Confirmer la page',exact:true}).click();
+ };
+ await open();await mark(601);await mark(601);
+ await expect(goals.locator('#quran-khatm-count')).toContainText('1 / 2');
+ await expect(next).toContainText('page 600');
+ await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await open();
+ await expect(goals.locator('#quran-khatm-count')).toContainText('1 / 2');
+ await mark(600);await expect(goals.locator('#quran-khatm-today')).toHaveText('Objectif du jour atteint');
+ await expect(next).toBeHidden();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-plan-pages')).length)).toBe(601);
+});
+
+test('Khatm refuses to replace unreadable confirmations or count a failed write',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>localStorage.setItem('deen-quran-plan-pages','{broken'));
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+ const goals=page.locator('#quran-daily-goals');
+ await goals.getByRole('spinbutton',{name:'Page Hafs lue',exact:true}).fill('2');
+ const confirm=goals.getByRole('button',{name:'Confirmer la page',exact:true});
+ await confirm.click();await expect(goals).toContainText('Impossible d’enregistrer la progression.');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-pages'))).toBe('{broken');
+ await page.evaluate(()=>{
+  localStorage.setItem('deen-quran-plan-pages','[1]');
+  const original=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){
+   if(k==='deen-quran-plan-pages')throw new DOMException('Full','QuotaExceededError');
+   return original.call(this,k,v);
+  };
+ });
+ await confirm.click();
+ await expect(goals).toContainText('Impossible d’enregistrer la progression.');
+ await expect(goals.getByRole('progressbar',{name:'Pages confirmées',exact:true})).toHaveJSProperty('value',1);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-pages'))).toBe('[1]');
+});

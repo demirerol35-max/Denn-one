@@ -1,5 +1,25 @@
 # Noor Al-Imene — recette de la bêta privée 1.0
 
+## Préparation privée V279 du 18 décembre 2026
+
+Branche `review/recitation-intelligence-v261`. La compilation et les tests Android s’exécutent sur cette branche. La signature de test persistante reste réservée à `review/duas-audio-v86`. Ne pas distribuer l’artefact interne `noor-android-ci-only` et ne pas désinstaller une version existante pour le tester. Le dossier V231 ci-dessous est historique. L’adresse de support reste à vérifier.
+
+### Contrôles reproductibles
+
+Après `npm ci`, lancer `npm test`, `node scripts/check-prayer-week.mjs`, `node scripts/csp-apply-hashes.mjs --check` et les suites Chromium existantes. Pour le complément WebKit, installer le navigateur avec `npx playwright install --with-deps webkit` puis lancer `npx playwright test --config playwright.mobile-webkit.config.cjs`. Python 3 et OpenSSL fournissent le serveur HTTPS temporaire sur l’interface locale. La confiance accordée à son certificat de test est limitée au contexte de test. L’application garde sa politique de sécurité. Le profil de taille iPhone et le micro simulé ne remplacent pas une recette physique.
+
+| Essai à effectuer sur Galaxy et iPhone | Résultat attendu |
+| --- | --- |
+| Ouvrir Ma progression spirituelle, changer de jour et de langue, passer en paysage | Chiffres distincts, navigation vers chaque rubrique, aucun micro activé |
+| Confirmer deux fois la même page, fermer et reprendre, franchir minuit | Une seule confirmation, fin de la proposition du jour puis nouveau calcul local |
+| Essayer un passage court et un long, au calme puis avec bruit, avec accord des lecteurs | Relever les décalages et faux signalements, ne pas déduire une erreur de tajwid d’une perte de suivi |
+| Refuser le micro, réessayer puis interrompre par un appel | Arrêt du micro, aucun redémarrage automatique au retour |
+| Préparer le modèle et une sourate, actualiser hors réseau puis redémarrer | Vérifier le chargement réel, le suivi des mots et l’absence de requête audio distante |
+| Consulter Noor AI, puis les deux exemples de ghounna | Références 114:1 et 78:1, aucune ouverture automatique du micro |
+| Examiner un rapport volontaire de bêta | Version d’export visible, absence de voix, identifiants, horodatage absolu ou envoi automatique |
+
+Les versions des rapports correspondent au logiciel qui les exporte. Une séance sauvegardée peut être plus ancienne. Pour un essai comparable, créer une nouvelle séance dans la version testée.
+
 ## Candidat de référence — V231 (16 décembre 2026)
 - Commit `862bc9c98add922fbc357517af1a20f74ada7111`, branche review/duas-audio-v86.
 - 8/8 workflows push réussis : Android 49777369706, Home 49777369748, Mushaf éditions 49777369480, dépendances 49777369707, régression 49777369423, récitation 49777369490, Mushaf navigateur 49777369561, offline 49777369636.
