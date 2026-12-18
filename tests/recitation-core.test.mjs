@@ -1036,3 +1036,16 @@ test('self-assessment is optional and cannot change score or replay checkpoints'
  assert.equal(advice.task.kind,'self');assert.equal(advice.task.ayah,1);
  assert.ok(setSelfAssessment(s,target,null));assert.deepEqual(JSON.parse(s.getItem(HISTORY_KEY)),before);
 });
+
+test('zero evidence and contradictory locks cannot award words in any mode',()=>{
+ for(const mode of ['reading','memorization','exam','teacher']){
+  const a=make(mode);
+  for(const confidence of [0,null,'1',-1,2,NaN,Infinity]){
+   assert.equal(a.position(event(1,{observed:[{word:ref(1),confidence}]})),null);
+  }
+  assert.equal(a.position(event(1,{observed:[{word:ref(1)},{word:ref(2)}]})),null);
+  assert.equal(a.summary().recognized,0);
+  assert.equal(a.summary().score,null);
+  assert.deepEqual(a.position(event(1,{observed:[{word:ref(1),confidence:0.9}]})),ref(1));
+ }
+});

@@ -173,3 +173,36 @@ test('multiple input interruptions notify the UI once per capture',async()=>{
  assert.equal(notices,1);
  await capture.close();
 });
+
+test('existing SDK levels provide sustained feedback only, and late packets cannot revive it',async()=>{
+ const {capture,devices,Context}=fixture(),changes=[];
+ capture.onInputLevel=k=>changes.push(k);
+ let level;
+ capture.engine.listen=async(_,options)=>{level=options.onLevel;return {async stop(){}};};
+ await capture.listen(assert.fail,devices,Context);
+ const feed=(value,n)=>{for(let i=0;i<n;i++)level(value);};
+ feed(-80,99);feed(-12,1);feed(-1,11);feed(-12,1);feed(NaN,100);
+ assert.deepEqual(changes,[]);
+ feed(-80,120);feed(-10,8);feed(-1,15);feed(-40,8);
+ assert.deepEqual(changes,['inputLow',null,'inputHigh',null]);
+ await capture.close();feed(-80,100);
+ assert.equal(changes.length,4);
+});
+test('brief input loss recovers, persistent mute or interrupted audio closes once',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ for(const type of ['track','context']){
+  const {capture,devices,track}=fixture();
+  class Audio extends EventTarget{state='running';async close(){this.state='closed';}}
+  let notices=0;
+  await capture.listen(()=>{notices++;capture.close()},devices,Audio);
+  const change=bad=>{
+   if(type==='track'){track.muted=bad;track.dispatchEvent(new Event(bad?'mute':'unmute'));}
+   else{capture.context.state=bad?'interrupted':'running';capture.context.dispatchEvent(new Event('statechange'));}
+  };
+  change(true);t.mock.timers.tick(1300);change(false);t.mock.timers.tick(3000);
+  assert.equal(notices,0);
+  change(true);t.mock.timers.tick(2500);await capture.close();
+  assert.equal(notices,1);assert.equal(track.readyState,'ended');
+  t.mock.timers.tick(5000);assert.equal(notices,1);
+ }
+});

@@ -21,8 +21,23 @@ function stopTracks(stream) {
     });
   } catch {}
 }
+// The pinned SDK emits an RMS level about every 20 ms, using the existing
+// worklet. Only a sustained change produces a UI update. Neither the samples
+// nor the numeric levels leave the callback. This is not a voice detector.
+export function inputLevelMonitor(notify){
+ let current=null,pending=null,count=0;
+ return db=>{
+  if(!Number.isFinite(db))return;
+  const next=db<=-55?'inputLow':db>=-3?'inputHigh':null;
+  if(next===current){count=0;pending=null;return;}
+  if(next!==pending){count=0;pending=next;}
+  if(++count<(next==='inputLow'?100:next==='inputHigh'?12:8))return;
+  current=next;count=0;pending=null;notify(current);
+ };
+}
 export class RecitationCapture {
-  constructor({cleanupTimeoutMs=2000}={}) {
+  constructor({cleanupTimeoutMs=2000,onInputLevel}={}) {
+    this.onInputLevel=onInputLevel;
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
   }
   controller = new AbortController();
@@ -62,7 +77,26 @@ export class RecitationCapture {
     const prepared = {
       context:this.context, stream:Promise.resolve(stream), release:() => this.releaseInput()
     };
-    const mic = await this.engine.listen(this.session, {prepared, onError:interrupted});
+    // A disconnected track may remain live while muted, and mobile audio
+    // sessions may enter the interrupted state without an ended event.
+    const context=this.context;
+    let timer;
+    const cancelTimer=()=>{clearTimeout(timer);timer=undefined;};
+    const unavailable=()=>tracks.every(t=>t.muted||t.readyState!=='live')||
+      ['interrupted','suspended','closed'].includes(context.state);
+    const checkInput=()=>{
+      if(!unavailable()||this.signal.aborted){cancelTimer();return;}
+      if(timer===undefined)timer=setTimeout(()=>{if(unavailable())interrupted();},2500);
+    };
+    this.signal.addEventListener('abort',cancelTimer,{once:true});
+    for(const track of tracks)for(const event of ['mute','unmute'])
+      track.addEventListener(event,checkInput,{signal:this.signal});
+    context.addEventListener?.('statechange',checkInput,{signal:this.signal});
+    const monitor=inputLevelMonitor(key=>{
+      if(!this.signal.aborted&&!notified)this.onInputLevel?.(key);
+    });
+    checkInput();
+    const mic = await this.engine.listen(this.session, {prepared,onError:interrupted,onLevel:monitor});
     if (this.signal.aborted) {
       await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);
       return false;

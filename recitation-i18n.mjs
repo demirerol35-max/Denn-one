@@ -1,6 +1,8 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ inputLow:['Signal très faible. Si tu récites, rapproche le micro.','Very low signal. If you are reciting, move the microphone closer.','Sinyal çok zayıf. Okuyorsan mikrofonu yaklaştır.','Sehr leises Signal. Wenn du rezitierst, bring das Mikrofon näher.','الإشارة ضعيفة جدًا. إذا كنت تتلو فقرّب الميكروفون.'],
+ inputHigh:['Signal très fort. Éloigne un peu le micro.','Very loud signal. Move the microphone a little farther away.','Sinyal çok güçlü. Mikrofonu biraz uzaklaştır.','Sehr lautes Signal. Halte das Mikrofon etwas weiter weg.','الإشارة قوية جدًا. أبعد الميكروفون قليلًا.'],
  selfTitle: ["Mon ressenti après la récitation","How I felt after reciting","Tilavet sonrası değerlendirmem","Mein Gefühl nach der Rezitation","تقييمي الشخصي بعد التلاوة"],
  selfHelp: ["Comment as-tu vécu ta dernière séance de mémorisation du verset {ayah} ? Ton avis personnalise les conseils, sans changer ta note ni valider un acquis.","How did your latest memorization session for verse {ayah} feel? Your feedback personalizes advice without changing your score or validating mastery.","{ayah}. ayetin son ezber oturumu nasıldı? Görüşün puanı veya kazanımları değiştirmeden önerileri kişiselleştirir.","Wie war deine letzte Lerneinheit zu Vers {ayah}? Deine Einschätzung passt Empfehlungen an, ohne Note oder Lernnachweis zu verändern.","كيف شعرت في آخر جلسة لحفظ الآية {ayah}؟ رأيك يخصص النصائح دون تغيير الدرجة أو إثبات الإتقان."],
  selfLabel: ["Mon niveau de confiance","My confidence level","Güven düzeyim","Mein Sicherheitsgefühl","مستوى ثقتي"],

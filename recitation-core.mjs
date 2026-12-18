@@ -73,7 +73,13 @@ export class RecitationAttempt {
       recordBetaTrace(this,event,{type:'position',state:event.hold||event.spanHold?'hold':event.state});
       return null;
     }
-    const observed = this.locate(event.observed?.[0]?.word);
+    // The local aligner can emit a lock even when the candidate fit is zero.
+    // Keep older coordinate-only callbacks, but never accept contradictory
+    // candidates or explicit zero/invalid confidence as positive evidence.
+    if(!Array.isArray(event.observed)||event.observed.length!==1)return null;
+    const candidate=event.observed[0],confidence=candidate?.confidence;
+    if(confidence!==undefined&&(!Number.isFinite(confidence)||confidence<=0||confidence>1))return null;
+    const observed = this.locate(candidate?.word);
     if (!observed) return null;
     if (this.mode !== 'reading') {
       const expected = this.locate(event.expected);

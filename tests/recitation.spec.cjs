@@ -1042,3 +1042,33 @@ test('Noor coach accepts subjective feedback without changing the engine score',
  expect(result).toMatchObject({score:100,selfAssessment:'hard'});
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
 });
+
+test('signal guidance is transient and zero confidence cannot reveal words or create a result',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const advice=page.locator('#deen-input-advice');
+ await page.evaluate(()=>{for(let i=0;i<110;i++)window.tilawaFixture.level(-75)});
+ await expect(advice).toContainText('Signal très faible');
+ await page.evaluate(()=>{document.documentElement.lang='de'});
+ await expect(advice).toContainText('Sehr leises Signal');
+ const zero=position(1,1);zero.observed[0].confidence=0;await emit(page,zero);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(15);
+ await expect(page.locator('.is-tilawa-preview')).toHaveCount(0);
+ await page.evaluate(()=>{for(let i=0;i<10;i++)window.tilawaFixture.level(-20)});
+ await expect(advice).toBeHidden();
+ await page.evaluate(()=>{for(let i=0;i<14;i++)window.tilawaFixture.level(-2)});
+ await expect(advice).toContainText('Sehr lautes Signal');
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(advice).toBeHidden();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBeNull();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+});
+
+test('exam position callbacks count words without exposing their position during the exam',async({page})=>{
+ await openPractice(page);await page.locator('#tilawa-mode').selectOption('exam');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ const status=page.locator('#tilawa-status'),before=await status.textContent();
+ await emit(page,position(1,1));await expect(status).toHaveText(before);
+ await expect(page.locator('.is-tilawa-preview')).toHaveCount(0);
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1).recognized)).toBe(1);
+});
