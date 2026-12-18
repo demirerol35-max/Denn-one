@@ -1115,7 +1115,7 @@ test('only an exact first SDK acquisition can include preceding words',()=>{
  for(const patch of [{relocated:{from:ref(1),to:ref(4)}},{timeMs:undefined},{v:2},{referenceVersion:'unknown'}]){
   const a=make();a.position({...acquisition(),...patch});assert.deepEqual([...a.recognized],['1:4']);
  }
- for(const first of [event(1),event(2,{spanHold:true}),event(3,{observed:[]})]){
+ for(const first of [event(1),event(2,{spanHold:true}),event(2,{hold:'start'}),event(3,{observed:[]}),event(3,{observed:[{word:ref(3),confidence:0}]})]){
   const a=make();a.position(first);a.position(acquisition());assert.equal(a.recognized.has('1:2'),false);
  }
  const a=make();const e=acquisition();e.expected=ref(2,2);e.observed[0].word=e.expected;
