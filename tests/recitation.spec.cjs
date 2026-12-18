@@ -1129,3 +1129,30 @@ test('opening acquisition aligns the full API prefix, the word highlight and the
  await expect(page.locator('.is-tilawa-preview')).toHaveCount(0);
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
 });
+
+
+test('Noor typed questions require confirmation, reject unknown topics and never retain the text',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.locator('#noor-coach-open').click();
+ const input=page.locator('#noor-typed-question'),suggestion=page.locator('#noor-typed-suggestion');
+ const answer=page.locator('#noor-answer'),confirm=suggestion.locator('button');
+ await input.fill('Comment mémoriser ?');await input.press('Enter');
+ await expect(input).toHaveValue('');await expect(suggestion).toContainText('Comment m’entraîner ?');
+ await expect(answer).toBeEmpty();await expect(confirm).toBeVisible();await confirm.click();
+ await expect(answer).toContainText('Écoute le verset 1');
+ for(const [lang,q] of [['en','What is ghunnah?'],['tr','Gunne nedir?'],['de','Was ist Ghunnah?'],['ar','ما هي الغنة؟']]){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'},lang);
+  await input.fill(q);await input.press('Enter');
+  await expect(answer).toBeEmpty();await expect(confirm).toBeVisible();await confirm.click();
+  await expect(answer.locator('[lang=ar].noor-example')).toHaveText(['ٱلنَّاسِ','عَمَّ']);
+ }
+ await page.evaluate(()=>{document.documentElement.lang='fr';document.documentElement.dir='ltr'});
+ await input.fill('private-question-token');await input.press('Enter');
+ await expect(suggestion).toContainText('Je ne reconnais pas ce sujet');await expect(confirm).toBeHidden();
+ await expect(answer).toBeEmpty();await expect(input).toHaveValue('');
+ expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('private-question-token');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ await input.fill('Comment mémoriser ?');await page.locator('#deen-review-plan > summary').click();
+ await expect(input).toHaveCount(0);
+ await page.locator('#deen-review-plan > summary').click();await expect(input).toHaveValue('');
+});

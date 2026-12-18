@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V281';
+export const RECITATION_BUILD='V282';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -1310,6 +1310,127 @@ export function readBetaTrace(){
  return {...r,passage:{...r.passage},events:r.events.map(e=>({...e}))};
 }
 
+
+// A small, auditable set of question variants. Match whole normalized phrases,
+// not isolated keywords: unrelated or compound questions must not be answered.
+// Only a topic ID is returned; the UI still requires explicit confirmation.
+const NOOR_QUESTION_ALIASES={
+ "askPlan": [
+  "Que travailler aujourd’hui",
+  "Que dois-je réviser aujourd’hui",
+  "Quel est mon programme",
+  "Quel est mon exercice du jour",
+  "Mon programme du jour",
+  "What should I practise today",
+  "What should I practice today",
+  "What should I review today",
+  "What is my plan today",
+  "Today's plan",
+  "Bugün ne çalışayım",
+  "Bugün ne tekrar etmeliyim",
+  "Bugünkü programım",
+  "Bugünkü alıştırmam",
+  "Was soll ich heute üben",
+  "Was soll ich heute wiederholen",
+  "Was ist mein Plan für heute",
+  "Mein Tagesplan",
+  "ماذا أتدرّب عليه اليوم",
+  "ماذا أراجع اليوم",
+  "ما برنامج اليوم",
+  "ما تمريني اليوم"
+ ],
+ "askMethod": [
+  "Comment m’entraîner",
+  "Comment mémoriser",
+  "Comment apprendre par cœur",
+  "Comment réviser un verset",
+  "Méthode de mémorisation",
+  "How should I practise",
+  "How should I practice",
+  "How do I memorize",
+  "How can I memorise",
+  "How to memorize a verse",
+  "Memorization method",
+  "Nasıl çalışayım",
+  "Nasıl ezberlerim",
+  "Nasıl ezber yaparım",
+  "Ezber yöntemi",
+  "Wie soll ich üben",
+  "Wie lerne ich auswendig",
+  "Wie kann ich einen Vers auswendig lernen",
+  "Lernmethode",
+  "كيف أتدرّب",
+  "كيف أحفظ",
+  "كيف أحفظ آية",
+  "طريقة الحفظ"
+ ],
+ "askSound": [
+  "Pourquoi le suivi décroche",
+  "Pourquoi le micro ne me suit pas",
+  "Le micro ne me reconnaît pas",
+  "Problème de microphone",
+  "Perte de suivi",
+  "Why does tracking stop",
+  "Why does the microphone not recognize me",
+  "Microphone problem",
+  "Tracking loss",
+  "Why is tracking lost",
+  "Takip neden kesiliyor",
+  "Mikrofon beni tanımıyor",
+  "Mikrofon sorunu",
+  "Takip kaybı",
+  "Warum setzt die Erkennung aus",
+  "Warum erkennt mich das Mikrofon nicht",
+  "Mikrofonproblem",
+  "Erkennung verloren",
+  "لماذا تنقطع المتابعة",
+  "لماذا لا يتعرف الميكروفون على صوتي",
+  "مشكلة الميكروفون",
+  "انقطاع التتبع"
+ ],
+ "askTajwid": [
+  "Comment prononcer نّ et مّ",
+  "Comment prononcer la ghounna",
+  "Comment faire la ghounna",
+  "Qu’est-ce que la ghounna",
+  "Ghounna",
+  "Ghunna",
+  "How do I pronounce نّ and مّ",
+  "How do I pronounce ghunnah",
+  "What is ghunnah",
+  "Ghunnah",
+  "نّ ve مّ nasıl okunur",
+  "Gunne nasıl okunur",
+  "Gunne nedir",
+  "Gunne",
+  "Wie spreche ich نّ und مّ aus",
+  "Wie spricht man Ghunnah aus",
+  "Was ist Ghunnah",
+  "كيف أنطق النون والميم المشدّدتين",
+  "كيف أنطق الغنة",
+  "ما هي الغنة",
+  "ما الغنة",
+  "الغنة"
+ ]
+};
+export const NOOR_QUESTION_MAX=160;
+function normalizeNoorQuestion(value){
+ return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/ـ/g,'')
+  .replace(/ı/g,'i').replace(/ß/g,'ss').replace(/[’'’-]/gu,' ')
+  .trim().replace(/[?؟.!¡¿]+$/gu,'').trim().replace(/\s+/gu,' ');
+}
+const noorQuestions=new Map();
+for(const [topic,variants] of Object.entries(NOOR_QUESTION_ALIASES)){
+ for(const variant of variants){
+  const key=normalizeNoorQuestion(variant);
+  if(noorQuestions.has(key)&&noorQuestions.get(key)!==topic)noorQuestions.set(key,null);
+  else noorQuestions.set(key,topic);
+ }
+}
+export function classifyNoorQuestion(value){
+ if(typeof value!=='string'||value.length>NOOR_QUESTION_MAX||!value.trim())return null;
+ return noorQuestions.get(normalizeNoorQuestion(value))??null;
+}
 
 // Noor AI: explainable local pedagogical recommendations, not a generative
 // model or independent acoustic/tajwid assessment. No new storage or network.

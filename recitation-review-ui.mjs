@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,classifyNoorQuestion,NOOR_QUESTION_MAX,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -233,9 +233,39 @@ export function mountRecitationReview(doc=globalThis.document){
    const {surah,counts}=dailySuggestion();
    try{return readNoorCoach(win.localStorage,{surah,counts});}catch{return null;}
   };
-  // Only short, authored answers. No free text, transcript, network or retained chat.
+  // Typed questions are routed locally to authored answers only. No chat or network.
   const questions=add('div','',noor);questions.id='noor-questions';
   const ask=add('p',tr('noorQuestion'),questions);ask.id='noor-question-label';
+  const typedQuestionLabel=add('label',tr('noorTypedLabel'),questions);typedQuestionLabel.htmlFor='noor-typed-question';
+  const typedQuestionInput=doc.createElement('input');typedQuestionInput.id='noor-typed-question';typedQuestionInput.type='text';
+  typedQuestionInput.maxLength=NOOR_QUESTION_MAX;typedQuestionInput.autocomplete='off';typedQuestionInput.spellcheck=false;typedQuestionInput.dir='auto';
+  typedQuestionInput.style.cssText='display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:6px 0';
+  typedQuestionInput.dataset.reviewFocus='noor-typed-question';questions.append(typedQuestionInput);
+  const typedQuestionHelp=add('p',tr('noorTypedHelp'),questions);typedQuestionHelp.id='noor-typed-help';
+  typedQuestionInput.setAttribute('aria-describedby',typedQuestionHelp.id);
+  const typedQuestionSearch=add('button',tr('noorTypedSearch'),questions);typedQuestionSearch.type='button';typedQuestionSearch.className='outline';
+  typedQuestionSearch.dataset.reviewFocus='noor-typed-search';
+  const typedQuestionSuggestion=add('div','',questions);typedQuestionSuggestion.id='noor-typed-suggestion';
+  const typedQuestionStatus=add('p','',typedQuestionSuggestion);typedQuestionStatus.setAttribute('role','status');
+  const typedQuestionConfirm=add('button',tr('noorTypedConfirm'),typedQuestionSuggestion);typedQuestionConfirm.type='button';typedQuestionConfirm.className='outline';typedQuestionConfirm.hidden=true;typedQuestionConfirm.disabled=true;
+  let typedQuestionTopic=null;
+  function clearTypedQuestion(){typedQuestionTopic=null;typedQuestionStatus.textContent='';typedQuestionConfirm.hidden=true;typedQuestionConfirm.disabled=true;}
+  function proposeTypedQuestion(){
+   const value=typedQuestionInput.value;typedQuestionInput.value='';clearTypedQuestion();
+   topic=null;showAnswer();
+   if(exerciseBusy()){typedQuestionStatus.textContent=tr('reviewPlanBusy');return;}
+   typedQuestionTopic=classifyNoorQuestion(value);
+   typedQuestionStatus.textContent=typedQuestionTopic?tr('noorTypedMatch',{topic:tr(typedQuestionTopic)}):tr('noorTypedUnknown');
+   typedQuestionConfirm.hidden=!typedQuestionTopic;typedQuestionConfirm.disabled=!typedQuestionTopic;
+  }
+  typedQuestionSearch.addEventListener('click',proposeTypedQuestion);
+  typedQuestionInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();proposeTypedQuestion();}});
+  typedQuestionInput.addEventListener('input',clearTypedQuestion);
+  typedQuestionConfirm.addEventListener('click',()=>{
+   if(!typedQuestionTopic||exerciseBusy()){clearTypedQuestion();say('reviewPlanBusy');return;}
+   topic=typedQuestionTopic;clearTypedQuestion();showAnswer();
+   Array.from(choices.children).find(b=>b.dataset.topic===topic)?.focus({preventScroll:true});
+  });
   const choices=add('div','',questions);choices.setAttribute('role','group');choices.setAttribute('aria-labelledby',ask.id);
   const answer=add('div','',questions);answer.id='noor-answer';answer.setAttribute('aria-live','polite');
   function showAnswer(){
@@ -285,7 +315,7 @@ export function mountRecitationReview(doc=globalThis.document){
   for(const key of ['askPlan','askMethod','askSound','askTajwid']){
    const b=add('button',tr(key),choices);b.type='button';b.className='outline';
    b.dataset.topic=key;b.dataset.reviewFocus=key;b.setAttribute('aria-controls',answer.id);
-   b.onclick=()=>{topic=topic===key?null:key;showAnswer();};
+   b.onclick=()=>{typedQuestionInput.value='';clearTypedQuestion();topic=topic===key?null:key;showAnswer();};
   }
   showAnswer();
   const noorAdvice=getNoor();
