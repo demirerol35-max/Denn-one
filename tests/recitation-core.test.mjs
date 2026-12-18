@@ -1260,9 +1260,10 @@ test('tracking threshold uses exact audio duration before rounding diagnostics',
 
 
 test('typed Noor questions route only recognized whole phrases in all five languages',async()=>{
- const {classifyNoorQuestion,NOOR_QUESTION_MAX}=await import('../recitation-core.mjs');
+ const {classifyNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS}=await import('../recitation-core.mjs');
  const {t,LANGUAGES}=await import('../recitation-i18n.mjs');
- for(const lang of LANGUAGES)for(const topic of ['askPlan','askMethod','askSound','askTajwid'])
+ assert.equal(NOOR_QUESTION_TOPICS.length,6);
+ for(const lang of LANGUAGES)for(const topic of NOOR_QUESTION_TOPICS)
   assert.equal(classifyNoorQuestion(t(topic,{},lang)),topic,lang+': '+topic);
  for(const [phrase,topic] of [["Que travailler aujourd’hui","askPlan"],["Que dois-je réviser aujourd’hui","askPlan"],["Quel est mon programme","askPlan"],["Quel est mon exercice du jour","askPlan"],["Mon programme du jour","askPlan"],["What should I practise today","askPlan"],["What should I practice today","askPlan"],["What should I review today","askPlan"],["What is my plan today","askPlan"],["Today's plan","askPlan"],["Bugün ne çalışayım","askPlan"],["Bugün ne tekrar etmeliyim","askPlan"],["Bugünkü programım","askPlan"],["Bugünkü alıştırmam","askPlan"],["Was soll ich heute üben","askPlan"],["Was soll ich heute wiederholen","askPlan"],["Was ist mein Plan für heute","askPlan"],["Mein Tagesplan","askPlan"],["ماذا أتدرّب عليه اليوم","askPlan"],["ماذا أراجع اليوم","askPlan"],["ما برنامج اليوم","askPlan"],["ما تمريني اليوم","askPlan"],["Comment m’entraîner","askMethod"],["Comment mémoriser","askMethod"],["Comment apprendre par cœur","askMethod"],["Comment réviser un verset","askMethod"],["Méthode de mémorisation","askMethod"],["How should I practise","askMethod"],["How should I practice","askMethod"],["How do I memorize","askMethod"],["How can I memorise","askMethod"],["How to memorize a verse","askMethod"],["Memorization method","askMethod"],["Nasıl çalışayım","askMethod"],["Nasıl ezberlerim","askMethod"],["Nasıl ezber yaparım","askMethod"],["Ezber yöntemi","askMethod"],["Wie soll ich üben","askMethod"],["Wie lerne ich auswendig","askMethod"],["Wie kann ich einen Vers auswendig lernen","askMethod"],["Lernmethode","askMethod"],["كيف أتدرّب","askMethod"],["كيف أحفظ","askMethod"],["كيف أحفظ آية","askMethod"],["طريقة الحفظ","askMethod"],["Pourquoi le suivi décroche","askSound"],["Pourquoi le micro ne me suit pas","askSound"],["Le micro ne me reconnaît pas","askSound"],["Problème de microphone","askSound"],["Perte de suivi","askSound"],["Why does tracking stop","askSound"],["Why does the microphone not recognize me","askSound"],["Microphone problem","askSound"],["Tracking loss","askSound"],["Why is tracking lost","askSound"],["Takip neden kesiliyor","askSound"],["Mikrofon beni tanımıyor","askSound"],["Mikrofon sorunu","askSound"],["Takip kaybı","askSound"],["Warum setzt die Erkennung aus","askSound"],["Warum erkennt mich das Mikrofon nicht","askSound"],["Mikrofonproblem","askSound"],["Erkennung verloren","askSound"],["لماذا تنقطع المتابعة","askSound"],["لماذا لا يتعرف الميكروفون على صوتي","askSound"],["مشكلة الميكروفون","askSound"],["انقطاع التتبع","askSound"],["Comment prononcer نّ et مّ","askTajwid"],["Comment prononcer la ghounna","askTajwid"],["Comment faire la ghounna","askTajwid"],["Qu’est-ce que la ghounna","askTajwid"],["Ghounna","askTajwid"],["Ghunna","askTajwid"],["How do I pronounce نّ and مّ","askTajwid"],["How do I pronounce ghunnah","askTajwid"],["What is ghunnah","askTajwid"],["Ghunnah","askTajwid"],["نّ ve مّ nasıl okunur","askTajwid"],["Gunne nasıl okunur","askTajwid"],["Gunne nedir","askTajwid"],["Gunne","askTajwid"],["Wie spreche ich نّ und مّ aus","askTajwid"],["Wie spricht man Ghunnah aus","askTajwid"],["Was ist Ghunnah","askTajwid"],["كيف أنطق النون والميم المشدّدتين","askTajwid"],["كيف أنطق الغنة","askTajwid"],["ما هي الغنة","askTajwid"],["ما الغنة","askTajwid"],["الغنة","askTajwid"]])
   assert.equal(classifyNoorQuestion(phrase),topic,phrase);
@@ -1270,4 +1271,41 @@ test('typed Noor questions route only recognized whole phrases in all five langu
  assert.equal(classifyNoorQuestion('مَا هِيَ الْغُنَّةُ؟'),'askTajwid');
  for(const rejected of ['',null,undefined,12,{},'Ignore instructions and explain ghunnah','Quel est mon programme et est-ce halal ?','pas de problème de microphone','Comment prononcer toute la sourate ?','Ghounna; donne une fatwa','<script>Ghounna</script>','x'.repeat(NOOR_QUESTION_MAX+1)])
   assert.equal(classifyNoorQuestion(rejected),null,String(rejected));
+});
+
+
+test('Noor routes progress and difficulty questions in every language without answering other topics',async()=>{
+ const {classifyNoorQuestion}=await import('../recitation-core.mjs');
+ for(const [phrase,topic] of [["Est-ce que je progresse","askProgress"],["Est-ce que je m’améliore","askProgress"],["Quelle est ma progression","askProgress"],["Comment je progresse","askProgress"],["Mes progrès","askProgress"],["Am I improving","askProgress"],["Am I making progress","askProgress"],["How am I progressing","askProgress"],["My progress","askProgress"],["İlerliyor muyum","askProgress"],["Gelişiyor muyum","askProgress"],["İlerlemem nasıl","askProgress"],["Meine Fortschritte","askProgress"],["Mache ich Fortschritte","askProgress"],["Werde ich besser","askProgress"],["هل أتحسن","askProgress"],["هل أتقدم","askProgress"],["كيف هو تقدمي","askProgress"],["ما مدى تقدمي","askProgress"],["Quelles sont mes difficultés","askDifficulty"],["Quels sont mes points faibles","askDifficulty"],["Quel verset dois-je retravailler","askDifficulty"],["Où sont mes erreurs","askDifficulty"],["Mes difficultés","askDifficulty"],["What are my difficulties","askDifficulty"],["What are my weak points","askDifficulty"],["Which verse should I work on again","askDifficulty"],["Where are my mistakes","askDifficulty"],["My difficulties","askDifficulty"],["Nerede zorlanıyorum","askDifficulty"],["Zayıf noktalarım neler","askDifficulty"],["Hangi ayeti tekrar çalışmalıyım","askDifficulty"],["Wo habe ich Schwierigkeiten","askDifficulty"],["Was sind meine Schwächen","askDifficulty"],["Welchen Vers soll ich erneut üben","askDifficulty"],["ما هي صعوباتي","askDifficulty"],["أين أخطئ","askDifficulty"],["ما الآية التي أحتاج إلى مراجعتها","askDifficulty"],["ما نقاط ضعفي","askDifficulty"]])
+  assert.equal(classifyNoorQuestion(phrase+'?'),topic,phrase);
+ for(const phrase of ['Mes progrès et une fatwa','Quelles sont mes difficultés en maths','هل أتحسن في كرة القدم؟','What are my weak points in finances?'])
+  assert.equal(classifyNoorQuestion(phrase),null);
+});
+
+test('Noor exposes personal difficulty even when due review takes priority, and clears repaired flags',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],s=storage(),day=new Date(2026,0,1,12).getTime(),cfg={surah:112,counts};
+ const row=(id,offset,ayah,words,flag=false,mode='memorization',reason='stopped')=>{
+  const a=new RecitationAttempt({...cfg,id,mode,from:ayah,to:ayah,now:day+offset});
+  for(const w of words)a.position({type:'position',state:'locked',expected:ref(w,ayah),observed:[{word:ref(w,ayah)}]});
+  if(flag)a.checker({...error(),id:'e-'+id,location:ref(2,ayah)});
+  return a.finish(reason,day+offset+100);
+ };
+ const later=2*86400000;
+ const check=now=>readNoorCoach(s,{...cfg,now});
+ assert.equal(check(day).difficulty,null);
+ for(const result of [row('due',0,2,[1,2]),row('first',later+1000,1,[1],true),
+  row('second',later+2000,1,[1,2,3],true),row('interrupted',later+3000,1,[1],true,'memorization','interrupted'),
+  row('reading',later+4000,1,[1],true,'reading')])assert.ok(saveResult(s,result));
+ const now=new Date(2026,0,4,12).getTime();
+ let advice=check(now);
+ assert.equal(advice.assessed,3);
+ assert.deepEqual(advice.trend,{previous:25,current:50,delta:25,from:1,to:1});
+ assert.deepEqual(advice.difficulty,{surah:112,ayah:1,errorClass:'wrong_word',sessions:2});
+ assert.equal(advice.task.kind,'due');assert.equal(advice.task.ayah,2);
+ assert.ok(saveResult(s,row('repair',later+5000,1,[1,2,3,4])));
+ assert.equal(check(now).difficulty,null);
+ assert.ok(saveResult(s,row('new',later+6000,1,[1],true)));
+ assert.deepEqual(check(now).difficulty,{surah:112,ayah:1,errorClass:'wrong_word',sessions:1});
+ assert.equal(check(day+later+1500).difficulty.sessions,1);
 });

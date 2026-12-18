@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,classifyNoorQuestion,NOOR_QUESTION_MAX,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,classifyNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -304,6 +304,34 @@ export function mountRecitationReview(doc=globalThis.document){
     add('p',tr('noorMicTip'),answer);return;
    }
    const advice=getNoor(),task=advice?.task;
+   if(topic==='askProgress'||topic==='askDifficulty'){
+    if(!advice){add('p',tr('trainingUnavailable'),answer);return;}
+    add('p',tr('noorPersonalAttempts',{count:advice.assessed}),answer);
+    if(topic==='askProgress'){
+     if(advice.trend){
+      const trend=advice.trend;
+      add('p',tr('noorTrend',{...trend,change:Math.abs(trend.delta)}),answer);
+      add('p',tr(trend.delta>0?'noorTrendUp':trend.delta<0?'noorTrendDown':'noorTrendStable'),answer);
+     }else add('p',tr('noorTrendEmpty'),answer);
+     add('p',tr('noorProgressLimit'),answer);return;
+    }
+    const difficulty=advice.difficulty;
+    if(!difficulty){
+     add('p',tr(advice.assessed?'coachEmpty':'noorDifficultyNoData'),answer);return;
+    }
+    add('p',tr('coachTarget',difficulty),answer);
+    add('p',tr(difficulty.errorClass),answer);add('p',tr('coach_'+difficulty.errorClass),answer);
+    add('p',tr('noorProgressLimit'),answer);
+    const retry=add('button',tr('noorDifficultyPrepare'),answer);
+    retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-difficulty-prepare';
+    retry.addEventListener('click',()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const fresh=getNoor()?.difficulty;
+     if(!fresh||JSON.stringify(fresh)!==JSON.stringify(difficulty)){render();say('coachChanged');return;}
+     prepare(fresh);
+    });
+    return;
+   }
    if(topic==='askPlan'){
     add('p',tr('dailyVerseGoalCount',dailyVerseProgress(recent,{target})),answer);
     add('p',tr(task?'noorReason_'+task.kind:advice?'noorNoTask':'trainingUnavailable',task||{}),answer);
@@ -314,7 +342,7 @@ export function mountRecitationReview(doc=globalThis.document){
     add('p',tr(method,task),answer);
    }
   }
-  for(const key of ['askPlan','askMethod','askSound','askTajwid']){
+  for(const key of NOOR_QUESTION_TOPICS){
    const b=add('button',tr(key),choices);b.type='button';b.className='outline';
    b.dataset.topic=key;b.dataset.reviewFocus=key;b.setAttribute('aria-controls',answer.id);
    b.onclick=()=>{typedQuestionInput.value='';clearTypedQuestion();topic=topic===key?null:key;showAnswer();};

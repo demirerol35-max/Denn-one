@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V283';
+export const RECITATION_BUILD='V284';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -1411,8 +1411,52 @@ const NOOR_QUESTION_ALIASES={
   "ما هي الغنة",
   "ما الغنة",
   "الغنة"
+ ],
+ "askProgress": [
+  "Est-ce que je progresse",
+  "Est-ce que je m’améliore",
+  "Quelle est ma progression",
+  "Comment je progresse",
+  "Mes progrès",
+  "Am I improving",
+  "Am I making progress",
+  "How am I progressing",
+  "My progress",
+  "İlerliyor muyum",
+  "Gelişiyor muyum",
+  "İlerlemem nasıl",
+  "Meine Fortschritte",
+  "Mache ich Fortschritte",
+  "Werde ich besser",
+  "هل أتحسن",
+  "هل أتقدم",
+  "كيف هو تقدمي",
+  "ما مدى تقدمي"
+ ],
+ "askDifficulty": [
+  "Quelles sont mes difficultés",
+  "Quels sont mes points faibles",
+  "Quel verset dois-je retravailler",
+  "Où sont mes erreurs",
+  "Mes difficultés",
+  "What are my difficulties",
+  "What are my weak points",
+  "Which verse should I work on again",
+  "Where are my mistakes",
+  "My difficulties",
+  "Nerede zorlanıyorum",
+  "Zayıf noktalarım neler",
+  "Hangi ayeti tekrar çalışmalıyım",
+  "Wo habe ich Schwierigkeiten",
+  "Was sind meine Schwächen",
+  "Welchen Vers soll ich erneut üben",
+  "ما هي صعوباتي",
+  "أين أخطئ",
+  "ما الآية التي أحتاج إلى مراجعتها",
+  "ما نقاط ضعفي"
  ]
 };
+export const NOOR_QUESTION_TOPICS=Object.freeze(Object.keys(NOOR_QUESTION_ALIASES));
 export const NOOR_QUESTION_MAX=160;
 function normalizeNoorQuestion(value){
  return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/ـ/g,'')
@@ -1473,7 +1517,7 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
   const next=plan?.tasks.find(r=>r.kind==='learn'||r.kind==='exam');
   if(next)task={...next};
  }
- return {surah,trend,task,assessed:personal.length,assessment:assessment?{id:assessment.id,endedAt:assessment.endedAt,ayah:assessment.from,value:assessment.selfAssessment??null}:null};
+ return {surah,trend,difficulty,task,assessed:personal.length,assessment:assessment?{id:assessment.id,endedAt:assessment.endedAt,ayah:assessment.from,value:assessment.selfAssessment??null}:null};
 }
 
 

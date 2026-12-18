@@ -1158,3 +1158,40 @@ test('Noor typed questions require confirmation, reject unknown topics and never
  await expect(input).toHaveCount(0);
  await page.locator('#deen-review-plan > summary').click();await expect(input).toHaveValue('');
 });
+
+
+test('Noor answers progress and difficulty using comparable personal sessions and prepares a precise review',async({page})=>{
+ await openPractice(page);await page.locator('#noor-coach-open').click();
+ const answer=page.locator('#noor-answer'),panel=page.locator('#deen-review-plan');
+ await panel.locator('[data-topic="askProgress"]').click();
+ await expect(answer).toContainText('Séances personnelles évaluées dans cette sourate : 0');
+ await expect(answer).toContainText('Pas encore de résultats comparables');
+ await panel.locator('[data-topic="askDifficulty"]').click();
+ await expect(answer).toContainText('Pas encore de séance personnelle évaluée');
+ await expect(answer.locator('button')).toHaveCount(0);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const now=Date.now()-60000,counts=[4,2,4,5],ref=word=>({surah:112,ayah:1,word});
+  for(const [id,offset,words] of [['first',0,[1]],['second',2000,[1,2,3]]]){
+   const a=new RecitationAttempt({id,now:now+offset,surah:112,counts,from:1,to:1,mode:'memorization'});
+   for(const w of words)a.position({type:'position',state:'locked',expected:ref(w),observed:[{word:ref(w)}]});
+   a.checker({type:'checker',id:'flag',errorClass:'wrong_word',state:'confirmed',location:ref(2),timeMs:1});
+   saveResult(localStorage,a.finish('stopped',now+offset+100));
+  }
+ });
+ await panel.locator(':scope > summary').click();await expect(answer).toHaveCount(0);
+ await panel.locator(':scope > summary').click();
+ await panel.locator('[data-topic="askProgress"]').click();
+ await expect(answer).toContainText('25 % → 50 %');
+ await expect(answer).toContainText('Séances personnelles évaluées dans cette sourate : 2');
+ const input=page.locator('#noor-typed-question'),suggest=page.locator('#noor-typed-suggestion');
+ await input.fill('Où sont mes erreurs ?');await input.press('Enter');
+ await expect(answer).toBeEmpty();await suggest.locator('button').click();
+ await expect(answer).toContainText('Verset 1 · même type de signalement dans 2 séance(s)');
+ await expect(answer).toContainText('Mot différent');
+ await answer.getByRole('button',{name:'Préparer le verset à retravailler'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
