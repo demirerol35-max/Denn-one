@@ -1235,3 +1235,25 @@ test('repeated recovery gaps reset independently without leaking exam coordinate
   assert.equal(a.summary().hints,0);
  }
 });
+
+
+test('tracking threshold uses exact audio duration before rounding diagnostics',()=>{
+ for(const mode of ['reading','memorization','exam','teacher']){
+  for(const [elapsed,expectedCount,expectedMax] of [[1499.49,0,0],[1499.5,0,0],[1499.99,0,0],[1500,1,1500],[1500.6,1,1501]]){
+   const a=make(mode);
+   a.position(event(1,{timeMs:1000}));
+   const start=2000;
+   a.position(event(2,{state:'lost',timeMs:start}));
+   a.position(event(2,{state:'ambiguous',timeMs:start+elapsed}));
+   const guidance=elapsed>=1500?(['exam','teacher'].includes(mode)?{kind:'exam'}:{kind:'practice',surah:112,ayah:1}):null;
+   assert.deepEqual(a.trackingGuidance(),guidance);
+   a.position(event(2,{timeMs:start+elapsed}));
+   assert.equal(a.trackingGuidance(),null);
+   assert.equal(a.summary().recognized,2);
+   assert.equal(a.summary().activeErrors,0);
+   assert.equal(a.summary().hints,0);
+   const result=a.finish('stopped',10000);
+   assert.deepEqual(result.tracking,mode==='teacher'?undefined:{recoveries:expectedCount,longestMs:expectedMax});
+  }
+ }
+});

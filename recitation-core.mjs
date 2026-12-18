@@ -1,5 +1,6 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V280';
+export const RECITATION_BUILD='V281';
+const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
 export const HISTORY_KEY = 'deen-recitation-history-v1';
@@ -122,10 +123,11 @@ export class RecitationAttempt {
     if(Number.isFinite(event.timeMs)&&event.timeMs<=86400000){
       this.trackingObserved=true;
       if(this.trackingGap!==null){
-        const elapsed=Math.round(event.timeMs-this.trackingGap);
-        if(elapsed>=1500){
+        const elapsed=event.timeMs-this.trackingGap;
+        // Compare the actual audio duration; round only the saved diagnostic.
+        if(elapsed>=TRACKING_RECOVERY_MS){
           this.trackingRecoveries=Math.min(100000,this.trackingRecoveries+1);
-          this.trackingLongestMs=Math.max(this.trackingLongestMs,elapsed);
+          this.trackingLongestMs=Math.max(this.trackingLongestMs,Math.round(elapsed));
         }
       }
       this.trackingLocked=true;
@@ -156,7 +158,7 @@ export class RecitationAttempt {
   // No wall-clock inference and no location disclosure in exams.
   trackingGuidance(){
     if(this.finished||this.trackingGap===null||this.trackingUncertainAt===null||
-       this.trackingUncertainAt-this.trackingGap<1500||!this.lastPosition)return null;
+       this.trackingUncertainAt-this.trackingGap<TRACKING_RECOVERY_MS||!this.lastPosition)return null;
     if(this.mode==='exam'||this.mode==='teacher')return {kind:'exam'};
     return {kind:'practice',surah:this.lastPosition.surah,ayah:this.lastPosition.ayah};
   }
@@ -239,7 +241,7 @@ export class RecitationAttempt {
 function validTracking(value){
  return value&&Number.isInteger(value.recoveries)&&value.recoveries>=0&&value.recoveries<=100000&&
   Number.isInteger(value.longestMs)&&value.longestMs>=0&&value.longestMs<=86400000&&
-  (value.recoveries===0?value.longestMs===0:value.longestMs>=1500);
+  (value.recoveries===0?value.longestMs===0:value.longestMs>=TRACKING_RECOVERY_MS);
 }
 function isResult(r) {
   return r && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 160 && MODES.includes(r.mode) &&
