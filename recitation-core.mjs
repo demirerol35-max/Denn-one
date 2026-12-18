@@ -673,7 +673,7 @@ export function readSpacedVerseReview(storage,options={}){
  try{previous=normalizeSpacedCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.spaced).find(r=>r.surah===options.surah);}catch{}
  return spacedRows(advanceSpaced(readHistory(storage),options,previous),options.now);
 }
-export function readSpacedOverview(storage,{now=Date.now(),current=null}={}){
+function scheduledAcrossChapters(storage,{now=Date.now(),current=null}={}){
  let old=[];
  try{old=normalizeSpacedCheckpoints(JSON.parse(storage.getItem(HISTORY_KEY)||'null')?.spaced);}catch{}
  const sessions=readHistory(storage),refs=new Map(old.filter(r=>r.last.endedAt<=now).map(r=>[r.surah,r.counts]));
@@ -683,6 +683,32 @@ export function readSpacedOverview(storage,{now=Date.now(),current=null}={}){
   if(counts.length!==HAFIZ_VERSE_TOTALS[surah-1])continue;
   rows.push(...spacedRows(advanceSpaced(sessions,{surah,counts,now},old.find(r=>r.surah===surah)),now));
  }
+ return rows;
+}
+// Calendar days at local noon keep the same civil dates across DST changes.
+// A scheduled verse appears once. Overdue work is grouped into today.
+export function readHafizWeek(storage,{current=null,now=Date.now()}={}){
+ if(!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ const rows=scheduledAcrossChapters(storage,{current,now});
+ const date=new Date(now);date.setHours(12,0,0,0);
+ const days=Array.from({length:7},()=>{
+  const entry={day:dayKey(date.getTime()),date:date.getTime(),count:0,first:null};
+  date.setDate(date.getDate()+1);return entry;
+ });
+ const index=new Map(days.map(d=>[d.day,d]));
+ for(const row of rows){
+  const day=row.due?days[0]:index.get(row.dueDay);
+  if(!day)continue;
+  day.count++;
+  const first=day.first;
+  if(!first||row.dueDay<first.dueDay||row.dueDay===first.dueDay&&
+     (row.surah<first.surah||row.surah===first.surah&&row.ayah<first.ayah))day.first=row;
+ }
+ return days;
+}
+
+export function readSpacedOverview(storage,options={}){
+ const rows=scheduledAcrossChapters(storage,options);
  return {total:rows.length,due:rows.filter(r=>r.due).length,chapters:new Set(rows.filter(r=>r.due).map(r=>r.surah)).size};
 }
 

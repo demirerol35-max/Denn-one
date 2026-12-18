@@ -8,6 +8,8 @@ async function openPractice(page) {
     window.tilawaFixture = { created: 0, disposed: 0, stopped: 0, ended: 0, listening: false, finalEvents: [] };
     const state = window.tilawaFixture;
     state.requested = state.released = 0;
+    // Keep the mock attached to one JS wrapper even if WebKit collects the original.
+    Object.defineProperty(navigator, 'mediaDevices', {value:navigator.mediaDevices});
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
       state.requested++;
       if (state.denied) throw new DOMException('denied','NotAllowedError');
@@ -1071,4 +1073,37 @@ test('exam position callbacks count words without exposing their position during
  await expect(page.locator('.is-tilawa-preview')).toHaveCount(0);
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1).recognized)).toBe(1);
+});
+
+test('Noor guided questions include local practice and sourced tajwid without requesting the microphone',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.locator('#noor-coach-open').click();
+ const answer=page.locator('#noor-answer'),ask=key=>page.locator('[data-topic="'+key+'"]').click();
+ await ask('askPlan');await expect(answer).toContainText('0 / 3');
+ await ask('askMethod');await expect(answer).toContainText('Écoute le verset 1');
+ await ask('askSound');await expect(answer).toContainText('micro');
+ await ask('askTajwid');
+ for(const lang of ['fr','tr','en','de','ar']){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'},lang);
+  await expect(answer.locator('[lang=ar].noor-example')).toHaveText(['ٱلنَّاسِ','عَمَّ']);
+  expect(await answer.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ }
+ await expect(answer).toContainText('حركتين');
+ await answer.locator('button').first().click();
+ await expect(page.locator('#quran')).toBeVisible();
+ await expect(page.locator('#quran-reference-search input')).toHaveValue('114:1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
+
+test('Hafiz week shows the next date after a clean targeted exercise and does not advance it early',async({page})=>{
+ await openPractice(page);
+ await page.locator('#tilawa-mode').selectOption('memorization');
+ await page.locator('#tilawa-last-verse').fill('1');await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ for(const word of [1,2,3,4])await emit(page,position(1,word));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await page.locator('#deen-review-plan > summary').click();
+ const week=page.locator('#noor-hafiz-week');
+ await expect(week).toContainText('sourate 112, verset 1');
+ await expect(week.locator('[data-day]')).toHaveCount(1);await expect(week.locator('button')).toHaveCount(0);
 });

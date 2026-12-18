@@ -99,6 +99,16 @@ new MutationObserver(arrange).observe($('#home'),{childList:true});
 new MutationObserver(arrange).observe(prayers,{attributes:true,attributeFilter:['hidden']});
 const practice=make('nav','noor-jumps');
 practice.append(action(8,'voice',null,'#deen-recite-engine'),action(7,null,null,'#deen-review-plan'));
+const coachLink=make('button','noor-action');
+coachLink.type='button';coachLink.id='noor-coach-open';coachLink.textContent='Noor AI';
+coachLink.onclick=()=>{
+  const panel=$('#deen-review-plan');
+  if(!panel)return;
+  const show=()=>jump($('#deen-noor-coach'));
+  if(panel.open)show();
+  else{panel.addEventListener('toggle',show,{once:true});panel.open=true;}
+};
+practice.append(coachLink);
 $('.practice-head').after(practice);
 const family=make('nav','noor-jumps');
 family.append(action(9,null,null,'#deen-prayer-learning'),action(2,'kids',null,'#deen-prayer-kids-quiz'));

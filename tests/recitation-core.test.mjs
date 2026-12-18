@@ -1049,3 +1049,20 @@ test('zero evidence and contradictory locks cannot award words in any mode',()=>
   assert.deepEqual(a.position(event(1,{observed:[{word:ref(1),confidence:0.9}]})),ref(1));
  }
 });
+
+test('Hafiz forecast puts overdue work first and includes six more local calendar days',async()=>{
+ const {readHafizWeek}=await import('../recitation-core.mjs');
+ const now=new Date(2026,2,27,22).getTime(),s=storage();
+ const row=(surah,entries)=>({surah,counts:surah===112?[4,2,4,5]:[1,2,3,4,5],entries,last:{id:'s'+surah,startedAt:now-55,endedAt:now-12}});
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],spaced:[
+  row(112,[[1,1,'2026-03-27'],[2,1,'2026-03-28'],[3,1,'2026-04-02'],[4,1,'2026-04-03']]),
+  row(113,[[1,1,'2026-03-20'],[2,2,'2026-03-28']])
+ ]}));
+ const week=readHafizWeek(s,{now});
+ assert.deepEqual(week.map(day=>day.count),[2,2,0,0,0,0,1]);
+ assert.equal(week[0].first.surah,113);assert.equal(week[1].first.surah,112);
+ assert.equal(week[6].day,'2026-04-02');
+ const changed=readHafizWeek(s,{now,current:{surah:112,counts:[1,1,1,1]}});
+ assert.deepEqual(changed.map(day=>day.count),[1,1,0,0,0,0,0]);
+ assert.equal(readHafizWeek(s,{now:NaN}),null);
+});

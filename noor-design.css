@@ -618,3 +618,11 @@ html body #prayer #prayer-list .card[aria-current=time] :is(time,small) {color:i
 @media (min-width:380px) and (max-width:595px) {
   #noor-progress .np-links button:last-child {grid-column:1/-1}
 }
+#self-training #noor-coach-open {grid-column:1/-1;color:var(--n-gilt);font:600 1.15rem var(--n-serif);border-color:var(--n-gilt)}
+#deen-noor-coach,#deen-hafiz-path {scroll-margin-top:90px}
+#noor-questions [role=group] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px}
+#self-training #noor-questions button {margin:0;white-space:normal;min-height:44px;min-width:0;width:100%;overflow-wrap:anywhere}
+#self-training #noor-questions [aria-pressed=true] {background:var(--n-green);color:var(--n-bright);border-color:var(--n-gold)}
+#noor-answer:not(:empty),#noor-hafiz-week {margin-block:10px;padding:12px;border-radius:14px;background:var(--n-soft);color:var(--n-ink)}
+#noor-answer .noor-example {text-align:center;font:2rem/1.85 'Noto Naskh Arabic','Geeza Pro',serif;color:var(--n-accent)}
+#noor-hafiz-week [data-day] {border-top:1px solid var(--n-line);padding-block:8px}

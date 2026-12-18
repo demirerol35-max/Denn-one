@@ -1,0 +1,38 @@
+# Noor AI et l’apprentissage de la récitation
+
+## Ce que propose la V278
+
+Ouvrir **Récite toi-même → Noor AI**. Le coach s'appuie sur le passage chargé, les séances personnelles compatibles, les priorités de révision et le ressenti. Les quatre questions permettent de consulter le travail du jour, une méthode d’entraînement, l’aide au suivi du micro et une leçon de prononciation. Le choix reste en mémoire pendant la consultation. Le programme utilise des règles et des phrases rédigées en français, anglais, turc, allemand et arabe. Aucun modèle génératif n’est chargé.
+
+L'exercice proposé est vérifié de nouveau lors de sa préparation. Le microphone reste éteint jusqu'à la demande de l’utilisateur. Les conseils pédagogiques ne modifient ni les notes ni le calendrier. Les indicateurs acoustiques décrivent le signal du micro, sans établir la justesse religieuse de la récitation.
+
+## Références de la leçon sur la ghounna
+
+Vérification documentaire du 18 décembre 2026. La leçon concerne le nūn et le mīm portant une chadda. Les deux exemples sont des extraits. Les boutons ouvrent les versets entiers par le lecteur de l’application, qui requiert le texte disponible sur l’appareil ou sa récupération habituelle.
+
+| Point enseigné | Source contrôlée |
+| --- | --- |
+| Résonance nasale des deux lettres avec chadda | Al-Jamzūrī, Tuḥfat al-aṭfāl, section حكم النون والميم المشددتين, [texte arabe](https://www.islam.ms/ar/تحفة-أطفال-تجويد-قرآن) |
+| Deux temps et exemples | [Quranpedia, chapitre sur le nūn et le mīm géminés, p. 97](https://quranpedia.net/book-attachment/20821/78803#page=97) |
+| Pointe de la langue, lèvres et résonance nasale | [Quranpedia, articulation des lettres, p. 39 et suivantes](https://quranpedia.net/book-attachment/18310/76812#page=39) et [Muʿallim al-tajwīd, p. 83](https://quranpedia.net/book/279/1/83) |
+| Mots en contexte | [An-Nās 114, verset 1](https://quran.com/114/1) et [An-Nabaʾ 78, verset 1](https://quran.com/78/1) |
+
+Le temps s’apprend avec un enseignant en fonction du rythme de récitation. Aucune durée fixe en millisecondes n'est appliquée à la voix. Faire relire les explications et les cinq traductions par un enseignant qualifié avant diffusion pédagogique à grande échelle.
+
+## Étude d'une conversation locale facultative
+
+Les pistes ci-dessous ont été examinées sur documentation. Aucun modèle, poids, SDK ou service payant supplémentaire n'est intégré.
+
+| Piste | Utilisation envisageable | Points à vérifier |
+| --- | --- | --- |
+| [LiteRT-LM](https://developers.google.com/edge/litert-lm/overview) | Prototype Android autonome, même jeu de questions pour évaluer ensuite Web et iOS | Licence séparée des poids, prise en charge des cinq langues par le modèle retenu, espace, mémoire et énergie sur téléphone |
+| [ML Kit Prompt API](https://developers.google.com/ml-kit/genai/prompt/android) | Comparer un modèle fourni par le système Android sur les appareils compatibles | Vérifier la disponibilité au moment de la demande, le téléchargement préalable et la couverture par langue |
+| [Foundation Models](https://developer.apple.com/documentation/foundationmodels/detecting-available-apple-foundation-models) | Étude d’un client Apple natif avec modèle local disponible | Nécessite une intégration native et des contrôles de disponibilité. La PWA actuelle garde son parcours guidé. |
+
+### Prototype recommandé
+
+1. Conserver les quatre questions et les réponses locales comme base accessible à tous. Tester d’abord la classification d’une question libre dans un petit ensemble d’intentions, dont « hors périmètre ». Permettre à l’utilisateur de confirmer le sujet reconnu.
+2. Fournir au modèle uniquement la question saisie volontairement. Le code de l’application conserve le choix des versets, les références, les priorités, les notes et les citations. Aucun accès du modèle aux enregistrements, au compte, aux fichiers de sauvegarde ou aux notes d’enseignant.
+3. Rejeter toute sortie hors liste. Les questions juridiques ou religieuses non couvertes sont renvoyées vers un enseignant. Garder les formulations et exemples validés dans l’application. Un échec, un appareil incompatible ou une langue indisponible ramènent aux questions guidées sans basculement réseau.
+4. Si un modèle doit être distribué, valider sa licence et son empreinte avant installation volontaire, afficher la taille, permettre l’annulation et l’effacement. Ne pas le garder chargé pendant Tilawa. Vérifier en mode avion après redémarrage.
+5. Mesurer par langue le taux de classement correct et les réponses hors périmètre, la latence à froid et à chaud, la mémoire maximale et l’impact sur la récitation. Comparer avec le parcours guidé sur les mêmes questions et appareils. Documenter les résultats avant toute activation.
