@@ -1201,3 +1201,18 @@ test('personal progression excludes interrupted and future attempts',()=>{
  const future={...r,id:'future',startedAt:300,endedAt:400};
  assert.deepEqual(progression([r,interrupted,future],250),progression([r],250));
 });
+
+
+test('checker identity cannot move a flag or change its class',()=>{
+ for(const mode of ['reading','memorization','exam','teacher']){
+  const a=make(mode);
+  assert.equal(a.checker(error()),true);
+  assert.equal(a.checker({...error('resolved',2),location:ref(3)}),false);
+  assert.equal(a.checker({...error('resolved',3),errorClass:'omitted_word'}),false);
+  assert.equal(a.summary().activeErrors,1);
+  assert.equal(a.summary().corrections,0);
+  assert.equal(a.checker(error('resolved',4)),true);
+  assert.equal(a.summary().activeErrors,0);
+  assert.equal(a.summary().corrections,1);
+ }
+});
