@@ -1193,3 +1193,11 @@ test('coach recommends the current error class after a successful targeted repai
  const rows=[attempt('old1',100,'omitted_word'),attempt('old2',300,'omitted_word'),attempt('repair',500),attempt('new',700,'wrong_word')];
  assert.deepEqual(recitationCoach(rows,cfg),{surah:112,ayah:1,errorClass:'wrong_word',sessions:1});
 });
+
+
+test('personal progression excludes interrupted and future attempts',()=>{
+ const a=make();a.position(event(1));a.checker(error());const r=a.finish('stopped',200);
+ const interrupted={...r,id:'interrupted',reason:'interrupted'};
+ const future={...r,id:'future',startedAt:300,endedAt:400};
+ assert.deepEqual(progression([r,interrupted,future],250),progression([r],250));
+});
