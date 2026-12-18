@@ -309,7 +309,7 @@ function distinctSessions(sessions) {
   return [...byId.values()];
 }
 export function progression(sessions, now = Date.now()) {
-  const valid = distinctSessions(sessions);
+  const valid = distinctSessions(sessions).filter(r=>r.endedAt<=now&&['stopped','completed'].includes(r.reason));
   const today = dayKey(now), todaySessions = valid.filter(r => dayKey(r.startedAt) === today);
   const scored = valid.filter(r => r.score !== null);
   const days = new Set(scored.map(r => dayKey(r.startedAt))); let streak = 0; const d = new Date(now);
