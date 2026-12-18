@@ -1136,6 +1136,8 @@ test('Noor typed questions require confirmation, reject unknown topics and never
  await page.locator('#noor-coach-open').click();
  const input=page.locator('#noor-typed-question'),suggestion=page.locator('#noor-typed-suggestion');
  const answer=page.locator('#noor-answer'),confirm=suggestion.locator('button');
+ await expect(page.locator('#deen-review-plan').getByRole('status')).toHaveCount(1);
+ await expect(suggestion.locator('[aria-live="polite"]')).toHaveAttribute('aria-atomic','true');
  await input.fill('Comment mémoriser ?');await input.press('Enter');
  await expect(input).toHaveValue('');await expect(suggestion).toContainText('Comment m’entraîner ?');
  await expect(answer).toBeEmpty();await expect(confirm).toBeVisible();await confirm.click();

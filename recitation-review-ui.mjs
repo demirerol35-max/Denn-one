@@ -246,7 +246,9 @@ export function mountRecitationReview(doc=globalThis.document){
   const typedQuestionSearch=add('button',tr('noorTypedSearch'),questions);typedQuestionSearch.type='button';typedQuestionSearch.className='outline';
   typedQuestionSearch.dataset.reviewFocus='noor-typed-search';
   const typedQuestionSuggestion=add('div','',questions);typedQuestionSuggestion.id='noor-typed-suggestion';
-  const typedQuestionStatus=add('p','',typedQuestionSuggestion);typedQuestionStatus.setAttribute('role','status');
+  // Keep the panel's general status unique; announce suggestions separately.
+  const typedQuestionStatus=add('p','',typedQuestionSuggestion);typedQuestionStatus.setAttribute('aria-live','polite');
+  typedQuestionStatus.setAttribute('aria-atomic','true');
   const typedQuestionConfirm=add('button',tr('noorTypedConfirm'),typedQuestionSuggestion);typedQuestionConfirm.type='button';typedQuestionConfirm.className='outline';typedQuestionConfirm.hidden=true;typedQuestionConfirm.disabled=true;
   let typedQuestionTopic=null;
   function clearTypedQuestion(){typedQuestionTopic=null;typedQuestionStatus.textContent='';typedQuestionConfirm.hidden=true;typedQuestionConfirm.disabled=true;}
