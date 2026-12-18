@@ -1216,3 +1216,22 @@ test('checker identity cannot move a flag or change its class',()=>{
   assert.equal(a.summary().corrections,1);
  }
 });
+
+
+test('repeated recovery gaps reset independently without leaking exam coordinates',()=>{
+ for(const mode of ['reading','memorization','exam','teacher']){
+  const a=make(mode);
+  a.position(event(1,{timeMs:1000}));
+  for(const [word,start] of [[2,2000],[3,5000]]){
+   a.position(event(word,{state:'lost',timeMs:start}));
+   assert.equal(a.trackingGuidance(),null);
+   a.position(event(word,{state:'ambiguous',timeMs:start+1500}));
+   assert.deepEqual(a.trackingGuidance(),['exam','teacher'].includes(mode)?{kind:'exam'}:{kind:'practice',surah:112,ayah:1});
+   a.position(event(word,{timeMs:start+1600}));
+   assert.equal(a.trackingGuidance(),null);
+  }
+  assert.equal(a.summary().recognized,3);
+  assert.equal(a.summary().activeErrors,0);
+  assert.equal(a.summary().hints,0);
+ }
+});
