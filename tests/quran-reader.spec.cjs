@@ -191,3 +191,21 @@ for(const lang of ['fr','en','tr','de','ar'])test(`player toggle, seek and expan
  await expect(page.locator('#deen-page-back')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+
+test('custom Khatm date adapts remaining pages and preserves previously confirmed pages',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>localStorage.setItem('deen-quran-plan-pages','[1,3,604]'));
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+ const goals=page.locator('#quran-daily-goals');
+ const target=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+9);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
+ await goals.locator('#quran-khatm-date').fill(target);await goals.locator('#quran-khatm-save-date').click();
+ await expect(goals.locator('#quran-khatm-today')).toContainText('2, 4–63');
+ await expect(goals).toContainText('Pages restantes par jour : 61');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-reading-plan'))).toBe('10');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-plan-pages')))).toEqual([1,3,604]);
+ await goals.getByRole('spinbutton',{name:'Page Hafs lue',exact:true}).fill('2');
+ await goals.getByRole('button',{name:'Confirmer la page',exact:true}).click();
+ await expect(goals).toContainText('Pages restantes par jour : 60');
+ await expect(goals.locator('#quran-khatm-today')).toContainText('4–63');
+});

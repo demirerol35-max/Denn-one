@@ -14,6 +14,34 @@ export function validateDivisionIndex(entries,count,verseCounts){
   previous=order;return Object.freeze({number,surah,verse});
  });
 }
+
+// Calendar-day arithmetic is independent of DST, and every page is confirmed
+// explicitly. This planner is for the verified 604-page Hafs numbering only.
+function khatmDayNumber(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+ const n=Date.parse(value+'T00:00:00Z');
+ return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n/86400000:null;
+}
+export function khatmDuration(start,target){
+ const a=khatmDayNumber(start),b=khatmDayNumber(target);
+ if(a===null||b===null||b<a||b-a>=366)return null;
+ return b-a+1;
+}
+export function khatmForecast({start,duration,today,pages}={}){
+ const a=khatmDayNumber(start),b=khatmDayNumber(today);
+ if(a===null||b===null||a>b||!Number.isInteger(duration)||duration<1||duration>366||!Array.isArray(pages))return null;
+ const targetDay=a+duration-1,target=new Date(targetDay*86400000).toISOString().slice(0,10);
+ if(khatmDayNumber(target)===null)return null;
+ const read=new Set(pages.filter(n=>Number.isInteger(n)&&n>=1&&n<=604));
+ const remaining=604-read.size,days=Math.max(0,targetDay-b+1);
+ const perDay=remaining===0?0:days?Math.ceil(remaining/days):null;
+ const next=[];
+ if(perDay!==null)for(let p=1;p<=604&&next.length<perDay;p++)if(!read.has(p))next.push(p);
+ const ranges=[];
+ for(const p of next){const tail=ranges.at(-1);if(tail&&tail.to===p-1)tail.to=p;else ranges.push({from:p,to:p});}
+ return {target,days,remaining,perDay,next:ranges,complete:remaining===0,overdue:remaining>0&&days===0};
+}
+
 export function initQuranReader(context) {
  const $=id=>document.getElementById(id),section=$('quran'),tools=$('quran-tools');
  const native=globalThis.DeenOneMedia?new NativeMedia(globalThis.DeenOneMedia):null,web=native?null:new WebQuranPlayer();
@@ -106,7 +134,11 @@ export function initQuranReader(context) {
  const planLabel=document.createElement('label'),planName=document.createElement('span'),planSelect=document.createElement('select'),planInfo=document.createElement('p');planLabel.append(planName,planSelect);goals.append(planLabel,planInfo);
  const planWords={fr:['Programme de lecture intégrale','jours','Pages par jour (Mushaf Hafs, 604 pages)','Juz par jour en moyenne','Aucun programme'],en:['Complete Quran reading plan','days','Pages per day (604-page Hafs Mushaf)','Average Juz per day','No plan'],tr:['Hatim programı','gün','Günlük sayfa (604 sayfalık Hafs Mushafı)','Günlük ortalama cüz','Program yok'],de:['Koran-Leseplan','Tage','Seiten pro Tag (604-seitiger Hafs-Mushaf)','Durchschnittliche Juz pro Tag','Kein Plan'],ar:['برنامج ختم القرآن','أيام','صفحات يوميًا (مصحف حفص ٦٠٤ صفحات)','متوسط الأجزاء يوميًا','بدون برنامج']};
  for(const n of [0,7,15,30,60]){const option=document.createElement('option');option.value=String(n);planSelect.append(option)}
- function renderPlan(){const w=planWords[language()]||planWords.fr;let n=0;try{n=Number(localStorage.getItem('deen-quran-reading-plan'))}catch{}if(![7,15,30,60].includes(n))n=0;planName.textContent=w[0];for(const o of planSelect.options)o.textContent=o.value==='0'?w[4]:o.value+' '+w[1];planSelect.value=String(n);planInfo.textContent=n?w[2]+' : '+Math.ceil(604/n)+' · '+w[3]+' : '+new Intl.NumberFormat(language(),{maximumFractionDigits:2}).format(30/n):''}
+ function renderPlan(){const w=planWords[language()]||planWords.fr;let n=0;try{n=Number(localStorage.getItem('deen-quran-reading-plan'))}catch{}if(!Number.isInteger(n)||n<1||n>366)n=0;
+  planName.textContent=w[0];for(const o of Array.from(planSelect.options))if(o.dataset.custom==='true')o.remove();
+  if(n&&![7,15,30,60].includes(n)){const o=document.createElement('option');o.value=String(n);o.dataset.custom='true';planSelect.append(o);}
+  for(const o of planSelect.options)o.textContent=o.value==='0'?w[4]:o.value+' '+w[1];planSelect.value=String(n);
+  planInfo.textContent=n?w[2]+' : '+Math.ceil(604/n)+' · '+w[3]+' : '+new Intl.NumberFormat(language(),{maximumFractionDigits:2}).format(30/n):''}
  const planPage=document.createElement('input'),planPageLabel=document.createElement('label'),planPageName=document.createElement('span'),planConfirm=document.createElement('button'),planMeter=document.createElement('progress'),planCount=document.createElement('p');
  planPage.type='number';planPage.min='1';planPage.max='604';planPage.step='1';planConfirm.type='button';planConfirm.className='outline';planPageLabel.append(planPageName,planPage);goals.append(planPageLabel,planConfirm,planMeter,planCount);
  const pageWords={fr:['Page Hafs lue','Confirmer la page','Pages confirmées'],en:['Hafs page read','Confirm page','Confirmed pages'],tr:['Okunan Hafs sayfası','Sayfayı onayla','Onaylanan sayfalar'],de:['Gelesene Hafs-Seite','Seite bestätigen','Bestätigte Seiten'],ar:['صفحة حفص المقروءة','تأكيد الصفحة','الصفحات المؤكدة']};
@@ -129,7 +161,40 @@ export function initQuranReader(context) {
  syncPageButtons();
  const planForecast=document.createElement('p');goals.append(planForecast);
  const forecastWords={fr:['Pages restantes','Date cible','Pages restantes par jour','Objectif dépassé'],en:['Remaining pages','Target date','Remaining pages per day','Target date passed'],tr:['Kalan sayfalar','Hedef tarih','Günlük kalan sayfa','Hedef tarih geçti'],de:['Verbleibende Seiten','Zieldatum','Verbleibende Seiten pro Tag','Zieldatum überschritten'],ar:['الصفحات المتبقية','التاريخ المستهدف','الصفحات المتبقية يوميًا','انقضى الموعد المستهدف']};
- function renderPlanForecast(){const w=forecastWords[language()]||forecastWords.fr,n=Number(planSelect.value),remaining=604-readPlanPages().length;planForecast.textContent='';if(![7,15,30,60].includes(n))return;let start;try{start=localStorage.getItem('deen-quran-plan-start')}catch{}if(!start||!/^\d{4}-\d{2}-\d{2}$/.test(start))return;const date=new Date(start+'T12:00:00');if(!Number.isFinite(date.getTime()))return;date.setDate(date.getDate()+n-1);const now=new Date(),days=Math.round((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000)+1;planForecast.textContent=w[0]+' : '+remaining+' · '+w[1]+' : '+new Intl.DateTimeFormat(language(),{dateStyle:'medium'}).format(date)+' · '+(days>0?w[2]+' : '+Math.ceil(remaining/days):remaining?w[3]:'0')}
+ const customWords={
+ fr:['Khatm intelligent · date personnalisée','Choisir une date de fin','Enregistrer la date cible','Pages à lire aujourd’hui (proposition)','Lecture intégrale terminée','Choisis une date entre aujourd’hui et les 365 prochains jours.','Impossible d’enregistrer la date.','Date enregistrée. Les pages confirmées sont conservées.','Les pages proposées sont les premières pages non confirmées. Confirme seulement celles réellement lues.'],
+ en:['Smart Khatm · custom date','Choose a completion date','Save target date','Suggested pages for today','Complete reading finished','Choose a date from today through the next 365 days.','Could not save date.','Date saved. Confirmed pages are preserved.','Suggested pages are the first unconfirmed pages. Confirm only pages you actually read.'],
+ tr:['Akıllı hatim · özel tarih','Bitiş tarihi seç','Hedef tarihi kaydet','Bugün için önerilen sayfalar','Hatim tamamlandı','Bugün ile önümüzdeki 365 gün arasında tarih seç.','Tarih kaydedilemedi.','Tarih kaydedildi. Onaylanan sayfalar korundu.','Öneriler ilk onaylanmamış sayfalardır. Yalnızca okuduğun sayfaları onayla.'],
+ de:['Intelligenter Khatm · eigenes Datum','Abschlussdatum wählen','Zieldatum speichern','Vorgeschlagene Seiten für heute','Lesung abgeschlossen','Wähle ein Datum von heute bis in 365 Tagen.','Datum konnte nicht gespeichert werden.','Datum gespeichert. Bestätigte Seiten bleiben erhalten.','Vorgeschlagen werden die ersten unbestätigten Seiten. Bestätige nur tatsächlich gelesene Seiten.'],
+ ar:['ختمة ذكية · تاريخ مخصص','اختر تاريخ الإتمام','حفظ التاريخ المستهدف','الصفحات المقترحة لليوم','اكتملت الختمة','اختر تاريخًا من اليوم إلى 365 يومًا قادمة.','تعذر حفظ التاريخ.','تم حفظ التاريخ مع الاحتفاظ بالصفحات المؤكدة.','الصفحات المقترحة هي أول الصفحات غير المؤكدة. أكد فقط ما قرأته فعلاً.']};
+ const customTitle=document.createElement('h4'),customLabel=document.createElement('label'),customName=document.createElement('span'),customDate=document.createElement('input'),customSave=document.createElement('button'),customStatus=document.createElement('p'),dailyPages=document.createElement('p'),dailyHelp=document.createElement('p');
+ customDate.type='date';customDate.id='quran-khatm-date';customLabel.append(customName,customDate);customSave.type='button';customSave.className='outline';customSave.id='quran-khatm-save-date';customStatus.setAttribute('role','status');dailyPages.id='quran-khatm-today';
+ goals.append(customTitle,customLabel,customSave,customStatus,dailyPages,dailyHelp);
+ function renderPlanForecast(){
+  const w=forecastWords[language()]||forecastWords.fr,c=customWords[language()]||customWords.fr,today=goalDay();
+  customTitle.textContent=c[0];customName.textContent=c[1];customSave.textContent=c[2];dailyHelp.textContent=c[8];
+  customDate.min=today;customDate.max=new Date((khatmDayNumber(today)+365)*86400000).toISOString().slice(0,10);
+  let start;try{start=localStorage.getItem('deen-quran-plan-start')}catch{}
+  const result=khatmForecast({start,duration:Number(planSelect.value),today,pages:readPlanPages()});
+  planForecast.textContent='';dailyPages.textContent='';
+  if(document.activeElement!==customDate)customDate.value=result&&result.target>=today&&result.target<=customDate.max?result.target:'';
+  if(!result)return;
+  const formatted=new Intl.DateTimeFormat(language(),{dateStyle:'medium',timeZone:'UTC'}).format(new Date(result.target+'T00:00:00Z'));
+  planForecast.textContent=w[0]+' : '+result.remaining+' · '+w[1]+' : '+formatted+' · '+(result.overdue?w[3]:w[2]+' : '+result.perDay);
+  dailyPages.textContent=result.complete?c[4]:result.overdue?w[3]:c[3]+' : '+result.next.map(r=>r.from===r.to?String(r.from):r.from+'–'+r.to).join(', ');
+ }
+ customSave.onclick=()=>{
+  const c=customWords[language()]||customWords.fr,today=goalDay(),duration=khatmDuration(today,customDate.value);
+  if(duration===null){customStatus.textContent=c[5];return;}
+  try{
+   recoverKhatmRestart();
+   const oldStart=localStorage.getItem('deen-quran-plan-start');
+   localStorage.setItem('deen-quran-plan-start',today);
+   try{localStorage.setItem('deen-quran-reading-plan',String(duration))}
+   catch(error){if(oldStart===null)localStorage.removeItem('deen-quran-plan-start');else localStorage.setItem('deen-quran-plan-start',oldStart);throw error;}
+   customStatus.textContent=c[7];renderPlan();renderPlanForecast();
+  }catch{customStatus.textContent=c[6];}
+ };
  const khatmHistory=document.createElement('p'),khatmRestart=document.createElement('button');khatmRestart.type='button';khatmRestart.className='outline';goals.append(khatmHistory,khatmRestart);
  const khatmWords={fr:['Lectures intégrales terminées','Commencer un nouveau Khatm','Archiver cette lecture intégrale et recommencer ?'],en:['Completed Quran readings','Start a new Khatm','Archive this completed reading and start again?'],tr:['Tamamlanan hatimler','Yeni hatim başlat','Tamamlanan hatim arşivlensin ve yeniden başlansın mı?'],de:['Abgeschlossene Koranlesungen','Neuen Khatm beginnen','Abgeschlossene Lesung archivieren und neu beginnen?'],ar:['الختمات المكتملة','بدء ختمة جديدة','هل تريد حفظ الختمة المكتملة والبدء من جديد؟']};
  function readKhatmHistory(){try{const a=JSON.parse(localStorage.getItem('deen-quran-khatm-history')||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.completed==='string').slice(-366):[]}catch{return []}}
