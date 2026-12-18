@@ -2022,3 +2022,7 @@ Index Tanzil importé (f3ab7ea), navigation Juz/Hizb (a6146da), cache statique v
 
 ### V274 — ouverture ciblée du Mushaf depuis le Khatm
 - V273 : régression complète, Mushaf navigateur, éditions et dépendances verts au contrôle préalable; autres workflows encore en cours. Bouton proposant la première page non confirmée du programme courant, recalcul au clic. Ouverture Hafs via le chargeur vérifié existant, page cible explicite, sans écriture de progression de lecture. Ne réutilise pas la pagination Warsh et ne contourne ni manifeste ni vérification SHA-256. En cas d'échec, message traduit. Cinq langues; scénario Chromium de passage Warsh vers Hafs page 300, aucune confirmation implicite. Hash CSP du script actualisé après vérification de l'ancien hash, cache V274. CI à confirmer. Pas de fusion.
+
+### V275 — test du passage Warsh vers Hafs
+- V274, workflow Mushaf 50190152127 en échec. La configuration du navigateur choisit en-US. Le scénario vérifie maintenant le libellé anglais puis les quatre autres langues, en conservant la date choisie. Contrôles maintenus sur l’image vérifiée, la page 300 et les 299 confirmations.
+- Validation locale du 18 décembre 2026 avec 591 tests Node réussis et le scénario Chromium Khatm réussi. Compilation Android V274 réussie, émulateurs et accueil en cours lors du contrôle.

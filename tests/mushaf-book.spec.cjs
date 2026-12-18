@@ -277,7 +277,17 @@ test('Khatm opens the next unconfirmed Hafs page via verified reader without mar
  await page.locator('#quran-khatm-date').fill(target);
  await page.locator('#quran-khatm-save-date').click();
  const next=page.locator('#quran-khatm-open-next');
- await expect(next).toHaveText('Ouvrir la page 300 du Mushaf Hafs');
+ await expect(next).toHaveText('Open Hafs Mushaf page 300');
+ for(const [language,label] of [
+  ['ar','افتح صفحة 300 من مصحف حفص'],['tr','Hafs Mushafı 300. sayfayı aç'],
+  ['de','Hafs-Mushaf Seite 300 öffnen'],['fr','Ouvrir la page 300 du Mushaf Hafs']
+ ]){
+  await page.locator('#app-language').evaluate((select,lang)=>{
+   select.value=lang;select.dispatchEvent(new Event('change',{bubbles:true}));
+  },language);
+  await expect(next).toHaveText(label);
+  await expect(page.locator('#quran-khatm-date')).toHaveValue(target);
+ }
  await next.click();
  await expect(page.locator('#mushaf-reader')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('#mushaf-jump')).toHaveValue('300');
