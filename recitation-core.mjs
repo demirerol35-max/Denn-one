@@ -96,7 +96,7 @@ export class RecitationAttempt {
       this.lastPositionTimeMs = event.timeMs;
     }
     const initial=!this.startedLock;
-    if(event.state==='locked'&&!event.hold&&!event.spanHold)this.startedLock=true;
+    if(event.state==='locked')this.startedLock=true;
     if (event.state !== 'locked' || event.hold || event.spanHold) {
       // Only explicit, timestamped tracker uncertainty after a valid lock.
       // No inference from elapsed wall-clock time, silence or missing events.
