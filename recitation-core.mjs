@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V284';
+export const RECITATION_BUILD='V285';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -763,6 +763,17 @@ export function readHafizWeek(storage,{current=null,now=Date.now()}={}){
  return days;
 }
 
+// A compact, read-only snapshot for the coach. Overdue verses are already
+// grouped into today by readHafizWeek; never recommend an early review as due.
+export function readNoorHafizWeek(storage,options={}){
+ const days=readHafizWeek(storage,options);
+ if(!days)return null;
+ const later=days.slice(1),next=later.find(day=>day.count>0);
+ const ref=row=>row?{surah:row.surah,ayah:row.ayah}:null;
+ return {day:days[0].day,due:days[0].count,upcoming:later.reduce((n,day)=>n+day.count,0),
+  firstDue:days[0].first?.due?ref(days[0].first):null,
+  next:next?{day:next.day,date:next.date,count:next.count,...ref(next.first)}:null};
+}
 export function readSpacedOverview(storage,options={}){
  const rows=scheduledAcrossChapters(storage,options);
  return {total:rows.length,due:rows.filter(r=>r.due).length,chapters:new Set(rows.filter(r=>r.due).map(r=>r.surah)).size};
@@ -1454,6 +1465,43 @@ const NOOR_QUESTION_ALIASES={
   "أين أخطئ",
   "ما الآية التي أحتاج إلى مراجعتها",
   "ما نقاط ضعفي"
+ ],
+ "askWeek": [
+  "Quelles sont mes révisions Hafiz cette semaine",
+  "Que dois-je réviser cette semaine",
+  "Mon programme Hafiz de la semaine",
+  "Mes révisions de la semaine",
+  "What are my Hafiz reviews this week",
+  "What should I review this week",
+  "My weekly Hafiz schedule",
+  "Bu haftaki hafızlık tekrarlarım neler",
+  "Bu hafta ne tekrar etmeliyim",
+  "Haftalık hafızlık programım",
+  "Welche Hafiz-Wiederholungen habe ich diese Woche",
+  "Was soll ich diese Woche wiederholen",
+  "Mein Hafiz-Wochenplan",
+  "ما مراجعات الحفظ هذا الأسبوع",
+  "ماذا أراجع هذا الأسبوع",
+  "برنامج الحفظ الأسبوعي"
+ ],
+ "askGlobal": [
+  "Quel est mon prochain exercice toutes sourates confondues",
+  "Quelle sourate dois-je travailler",
+  "Quel est mon prochain exercice du Coran",
+  "Mon programme du Coran",
+  "What is my next exercise across surahs",
+  "Which surah should I practise",
+  "What is my next Quran exercise",
+  "My Quran training plan",
+  "Tüm surelerde sonraki alıştırmam ne",
+  "Hangi sureyi çalışmalıyım",
+  "Kur’an çalışma programım",
+  "Was ist meine nächste Übung über alle Suren",
+  "Welche Sure soll ich üben",
+  "Mein Koran-Lernprogramm",
+  "ما تمريني التالي في جميع السور",
+  "أي سورة أتدرب عليها",
+  "ما برنامجي للقرآن"
  ]
 };
 export const NOOR_QUESTION_TOPICS=Object.freeze(Object.keys(NOOR_QUESTION_ALIASES));

@@ -1195,3 +1195,34 @@ test('Noor answers progress and difficulty using comparable personal sessions an
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('1');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+
+test('Noor week separates future Hafiz reviews and global priority opens another surah explicitly',async({page})=>{
+ await openPractice(page);await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),answer=page.locator('#noor-answer');
+ await panel.locator('[data-topic="askWeek"]').click();
+ await expect(answer).toContainText('aujourd’hui 0 · six prochains jours 0');await expect(answer.locator('button')).toHaveCount(0);
+ await page.evaluate(()=>{
+  const now=Date.now()-1000,d=new Date();d.setDate(d.getDate()+1);
+  const tomorrow=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  localStorage.setItem('deen-recitation-history-v1',JSON.stringify({version:1,sessions:[],spaced:[
+   {surah:112,counts:[4,2,4,5],entries:[[1,1,tomorrow]],last:{startedAt:now-1,endedAt:now,id:'week-local'}},
+   {surah:113,counts:[4,4,4,4,4],entries:[[2,1,'2020-01-01']],last:{startedAt:now-1,endedAt:now,id:'week-other'}}
+  ]}));
+ });
+ await panel.locator(':scope > summary').click();await expect(answer).toHaveCount(0);
+ await panel.locator(':scope > summary').click();
+ const input=page.locator('#noor-typed-question');
+ await input.fill('Que dois-je réviser cette semaine ?');await input.press('Enter');
+ await page.locator('#noor-typed-suggestion button').click();
+ await expect(answer).toContainText('aujourd’hui 1 · six prochains jours 1');
+ await expect(answer).toContainText('Première révision due : sourate 113, verset 2');
+ await expect(answer).toContainText('sourate 112, verset 1');
+ await expect(answer.locator('button')).toHaveCount(1);
+ await panel.locator('[data-topic="askGlobal"]').click();
+ await expect(answer).toContainText('Priorité toutes sourates : sourate 113');
+ await expect(answer).toContainText('Révision due · verset 2');
+ await answer.getByRole('button',{name:'Ouvrir cette sourate (113)',exact:true}).click();
+ await expect(page.locator('#practice-surah')).toHaveValue('113');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});

@@ -1262,7 +1262,7 @@ test('tracking threshold uses exact audio duration before rounding diagnostics',
 test('typed Noor questions route only recognized whole phrases in all five languages',async()=>{
  const {classifyNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS}=await import('../recitation-core.mjs');
  const {t,LANGUAGES}=await import('../recitation-i18n.mjs');
- assert.equal(NOOR_QUESTION_TOPICS.length,6);
+ assert.equal(NOOR_QUESTION_TOPICS.length,8);
  for(const lang of LANGUAGES)for(const topic of NOOR_QUESTION_TOPICS)
   assert.equal(classifyNoorQuestion(t(topic,{},lang)),topic,lang+': '+topic);
  for(const [phrase,topic] of [["Que travailler aujourd’hui","askPlan"],["Que dois-je réviser aujourd’hui","askPlan"],["Quel est mon programme","askPlan"],["Quel est mon exercice du jour","askPlan"],["Mon programme du jour","askPlan"],["What should I practise today","askPlan"],["What should I practice today","askPlan"],["What should I review today","askPlan"],["What is my plan today","askPlan"],["Today's plan","askPlan"],["Bugün ne çalışayım","askPlan"],["Bugün ne tekrar etmeliyim","askPlan"],["Bugünkü programım","askPlan"],["Bugünkü alıştırmam","askPlan"],["Was soll ich heute üben","askPlan"],["Was soll ich heute wiederholen","askPlan"],["Was ist mein Plan für heute","askPlan"],["Mein Tagesplan","askPlan"],["ماذا أتدرّب عليه اليوم","askPlan"],["ماذا أراجع اليوم","askPlan"],["ما برنامج اليوم","askPlan"],["ما تمريني اليوم","askPlan"],["Comment m’entraîner","askMethod"],["Comment mémoriser","askMethod"],["Comment apprendre par cœur","askMethod"],["Comment réviser un verset","askMethod"],["Méthode de mémorisation","askMethod"],["How should I practise","askMethod"],["How should I practice","askMethod"],["How do I memorize","askMethod"],["How can I memorise","askMethod"],["How to memorize a verse","askMethod"],["Memorization method","askMethod"],["Nasıl çalışayım","askMethod"],["Nasıl ezberlerim","askMethod"],["Nasıl ezber yaparım","askMethod"],["Ezber yöntemi","askMethod"],["Wie soll ich üben","askMethod"],["Wie lerne ich auswendig","askMethod"],["Wie kann ich einen Vers auswendig lernen","askMethod"],["Lernmethode","askMethod"],["كيف أتدرّب","askMethod"],["كيف أحفظ","askMethod"],["كيف أحفظ آية","askMethod"],["طريقة الحفظ","askMethod"],["Pourquoi le suivi décroche","askSound"],["Pourquoi le micro ne me suit pas","askSound"],["Le micro ne me reconnaît pas","askSound"],["Problème de microphone","askSound"],["Perte de suivi","askSound"],["Why does tracking stop","askSound"],["Why does the microphone not recognize me","askSound"],["Microphone problem","askSound"],["Tracking loss","askSound"],["Why is tracking lost","askSound"],["Takip neden kesiliyor","askSound"],["Mikrofon beni tanımıyor","askSound"],["Mikrofon sorunu","askSound"],["Takip kaybı","askSound"],["Warum setzt die Erkennung aus","askSound"],["Warum erkennt mich das Mikrofon nicht","askSound"],["Mikrofonproblem","askSound"],["Erkennung verloren","askSound"],["لماذا تنقطع المتابعة","askSound"],["لماذا لا يتعرف الميكروفون على صوتي","askSound"],["مشكلة الميكروفون","askSound"],["انقطاع التتبع","askSound"],["Comment prononcer نّ et مّ","askTajwid"],["Comment prononcer la ghounna","askTajwid"],["Comment faire la ghounna","askTajwid"],["Qu’est-ce que la ghounna","askTajwid"],["Ghounna","askTajwid"],["Ghunna","askTajwid"],["How do I pronounce نّ and مّ","askTajwid"],["How do I pronounce ghunnah","askTajwid"],["What is ghunnah","askTajwid"],["Ghunnah","askTajwid"],["نّ ve مّ nasıl okunur","askTajwid"],["Gunne nasıl okunur","askTajwid"],["Gunne nedir","askTajwid"],["Gunne","askTajwid"],["Wie spreche ich نّ und مّ aus","askTajwid"],["Wie spricht man Ghunnah aus","askTajwid"],["Was ist Ghunnah","askTajwid"],["كيف أنطق النون والميم المشدّدتين","askTajwid"],["كيف أنطق الغنة","askTajwid"],["ما هي الغنة","askTajwid"],["ما الغنة","askTajwid"],["الغنة","askTajwid"]])
@@ -1308,4 +1308,28 @@ test('Noor exposes personal difficulty even when due review takes priority, and 
  assert.ok(saveResult(s,row('new',later+6000,1,[1],true)));
  assert.deepEqual(check(now).difficulty,{surah:112,ayah:1,errorClass:'wrong_word',sessions:1});
  assert.equal(check(day+later+1500).difficulty.sessions,1);
+});
+
+
+test('Noor week groups due work across chapters and keeps upcoming reviews separate',async()=>{
+ const {readNoorHafizWeek,classifyNoorQuestion}=await import('../recitation-core.mjs');
+ const now=new Date(2026,2,27,22).getTime(),s=storage();
+ const row=(surah,entries)=>({surah,counts:surah===112?[4,2,4,5]:[1,2,3,4,5],entries,last:{id:'s'+surah,startedAt:now-55,endedAt:now-12}});
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],spaced:[
+  row(112,[[1,1,'2026-03-27'],[2,1,'2026-03-28'],[3,1,'2026-04-02'],[4,1,'2026-04-03']]),
+  row(113,[[1,1,'2026-03-20'],[2,2,'2026-03-28']])
+ ]}));
+ const week=readNoorHafizWeek(s,{now});
+ assert.deepEqual(week,{day:'2026-03-27',due:2,upcoming:3,firstDue:{surah:113,ayah:1},
+  next:{day:'2026-03-28',date:new Date(2026,2,28,12).getTime(),count:2,surah:112,ayah:2}});
+ const yesterday=readNoorHafizWeek(s,{now:new Date(2026,2,19,12).getTime()});
+ assert.equal(yesterday.firstDue,null);assert.equal(yesterday.due,0);
+ assert.equal(readNoorHafizWeek(s,{now:NaN}),null);
+ const futureOnly=storage();
+ futureOnly.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],spaced:[row(112,[[2,1,'2026-03-28']])]}));
+ const future=readNoorHafizWeek(futureOnly,{now});
+ assert.equal(future.due,0);assert.equal(future.firstDue,null);assert.equal(future.next.ayah,2);
+ for(const [phrase,topic] of [["Quelles sont mes révisions Hafiz cette semaine","askWeek"],["Que dois-je réviser cette semaine","askWeek"],["Mon programme Hafiz de la semaine","askWeek"],["Mes révisions de la semaine","askWeek"],["What are my Hafiz reviews this week","askWeek"],["What should I review this week","askWeek"],["My weekly Hafiz schedule","askWeek"],["Bu haftaki hafızlık tekrarlarım neler","askWeek"],["Bu hafta ne tekrar etmeliyim","askWeek"],["Haftalık hafızlık programım","askWeek"],["Welche Hafiz-Wiederholungen habe ich diese Woche","askWeek"],["Was soll ich diese Woche wiederholen","askWeek"],["Mein Hafiz-Wochenplan","askWeek"],["ما مراجعات الحفظ هذا الأسبوع","askWeek"],["ماذا أراجع هذا الأسبوع","askWeek"],["برنامج الحفظ الأسبوعي","askWeek"],["Quel est mon prochain exercice toutes sourates confondues","askGlobal"],["Quelle sourate dois-je travailler","askGlobal"],["Quel est mon prochain exercice du Coran","askGlobal"],["Mon programme du Coran","askGlobal"],["What is my next exercise across surahs","askGlobal"],["Which surah should I practise","askGlobal"],["What is my next Quran exercise","askGlobal"],["My Quran training plan","askGlobal"],["Tüm surelerde sonraki alıştırmam ne","askGlobal"],["Hangi sureyi çalışmalıyım","askGlobal"],["Kur’an çalışma programım","askGlobal"],["Was ist meine nächste Übung über alle Suren","askGlobal"],["Welche Sure soll ich üben","askGlobal"],["Mein Koran-Lernprogramm","askGlobal"],["ما تمريني التالي في جميع السور","askGlobal"],["أي سورة أتدرب عليها","askGlobal"],["ما برنامجي للقرآن","askGlobal"]])
+  assert.equal(classifyNoorQuestion(phrase+'?'),topic,phrase);
+ assert.equal(classifyNoorQuestion('Quel est mon programme Hafiz de la semaine et que dit la fatwa ?'),null);
 });

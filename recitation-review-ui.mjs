@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,classifyNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,classifyNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -293,6 +293,50 @@ export function mountRecitationReview(doc=globalThis.document){
     }
     add('p',tr('ghunnahNote'),answer);
     const source=add('small','تحفة الأطفال · حكم النون والميم المشددتين',answer);source.lang='ar';source.dir='rtl';
+    return;
+   }
+   if(topic==='askWeek'){
+    const getWeek=()=>{try{return readNoorHafizWeek(win.localStorage,{current:dailySuggestion()});}catch{return null;}};
+    const week=getWeek();
+    if(!week){add('p',tr('trainingUnavailable'),answer);return;}
+    add('p',tr('noorWeekSummary',week),answer);add('p',tr('noorWeekScope'),answer);
+    if(week.next){
+     const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
+     add('p',tr('noorWeekNext',{...week.next,date:fmt.format(week.next.date)}),answer);
+    }
+    const due=week.firstDue;
+    if(!due)return;
+    add('p',tr('noorWeekFirst',due),answer);
+    const go=add('button',tr(due.surah===loadedSurah()?'noorWeekPrepare':'noorOpenSurah',due),answer);
+    go.type='button';go.className='outline';go.dataset.reviewFocus='noor-week-prepare';
+    go.onclick=()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const fresh=getWeek();
+     if(!fresh?.firstDue||fresh.day!==week.day||JSON.stringify(fresh.firstDue)!==JSON.stringify(due)){render();say('coachChanged');return;}
+     if(due.surah!==loadedSurah()){openTrainingSurah(due.surah);return;}
+     prepare(fresh.firstDue);
+    };
+    return;
+   }
+   if(topic==='askGlobal'){
+    const plan=getGlobalTraining();
+    if(!plan||plan.unavailable){add('p',tr(plan?.unavailable?'saveFailed':'trainingUnavailable'),answer);return;}
+    add('p',tr('globalTrainingReferences',{count:plan.referenceChapters}),answer);
+    if(plan.pending.length)add('p',tr('globalTrainingPending',{count:plan.pending.length}),answer);
+    const task=plan.tasks[0];
+    if(!task){add('p',tr('noorGlobalEmpty'),answer);return;}
+    add('p',tr('noorGlobalPriority',task),answer);add('p',tr('training_'+task.kind,task),answer);
+    if(task.surah!==loadedSurah())add('p',tr('noorOpenSurahHelp'),answer);
+    const go=add('button',tr(task.surah===loadedSurah()?'noorGlobalPrepare':'noorOpenSurah',task),answer);
+    go.type='button';go.className='outline';go.dataset.reviewFocus='noor-global-prepare';
+    go.onclick=()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const fresh=getGlobalTraining();
+     const current=fresh?.tasks[0];
+     if(!fresh||fresh.unavailable||fresh.day!==plan.day||!current||JSON.stringify(current)!==JSON.stringify(task)){render();say('coachChanged');return;}
+     if(current.surah!==loadedSurah()){openTrainingSurah(current.surah);return;}
+     prepare(current,current.mode==='exam');
+    };
     return;
    }
    let recent=[],target;
