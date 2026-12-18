@@ -1226,3 +1226,21 @@ test('Noor week separates future Hafiz reviews and global priority opens another
  await expect(page.locator('#practice-surah')).toHaveValue('113');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+
+test('Noor offers a tentative topic for typos, and only confirmation opens the local answer',async({page})=>{
+ await openPractice(page);await page.locator('#noor-coach-open').click();
+ const input=page.locator('#noor-typed-question'),suggest=page.locator('#noor-typed-suggestion');
+ const answer=page.locator('#noor-answer'),confirm=suggest.locator('button');
+ await input.fill('Comment mémorsier ?');await input.press('Enter');
+ await expect(suggest).toContainText('Sujet probable : Comment m’entraîner ?');
+ await expect(input).toHaveValue('');await expect(answer).toBeEmpty();
+ await input.fill('question hors périmètre sur les mathématiques');
+ await expect(confirm).toBeHidden();await input.press('Enter');await expect(suggest).toContainText('Je ne reconnais pas ce sujet');
+ await expect(answer).toBeEmpty();
+ await input.fill('S’il te plaît, comment mémorsier ?');await input.press('Enter');
+ await expect(suggest).toContainText('Sujet probable');await confirm.click();
+ await expect(answer).toContainText('Écoute le verset 1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('mémorsier');
+});

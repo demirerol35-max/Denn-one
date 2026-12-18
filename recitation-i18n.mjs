@@ -1,6 +1,7 @@
 export const LANGUAGES = ['fr','en','tr','de','ar'];
 // Each row is ordered FR, EN, TR, DE, AR. Keys are shared by UI and tests.
 export const TEXT = {
+ noorTypedApproximate:["Sujet probable : {topic} — confirme qu’il s’agit bien de ta question.","Likely topic: {topic} — confirm that this is your question.","Olası konu: {topic} — sorunun bu olduğunu onayla.","Vermutetes Thema: {topic} — bestätige, dass dies deine Frage ist.","الموضوع المحتمل: {topic} — أكد أنه سؤالك المقصود."],
  askWeek:["Quelles sont mes révisions Hafiz cette semaine ?","What are my Hafiz reviews this week?","Bu haftaki hafızlık tekrarlarım neler?","Welche Hafiz-Wiederholungen habe ich diese Woche?","ما مراجعات الحفظ هذا الأسبوع؟"],
  askGlobal:["Quel est mon prochain exercice toutes sourates confondues ?","What is my next exercise across surahs?","Tüm surelerde sonraki alıştırmam ne?","Was ist meine nächste Übung über alle Suren?","ما تمريني التالي في جميع السور؟"],
  noorWeekSummary:["Révisions connues : aujourd’hui {due} · six prochains jours {upcoming}.","Known reviews: today {due} · next six days {upcoming}.","Bilinen tekrarlar: bugün {due} · sonraki altı gün {upcoming}.","Bekannte Wiederholungen: heute {due} · nächste sechs Tage {upcoming}.","المراجعات المعروفة: اليوم {due} · الأيام الستة المقبلة {upcoming}."],

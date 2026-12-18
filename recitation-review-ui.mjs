@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,classifyNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -256,8 +256,9 @@ export function mountRecitationReview(doc=globalThis.document){
    const value=typedQuestionInput.value;typedQuestionInput.value='';clearTypedQuestion();
    topic=null;showAnswer();
    if(exerciseBusy()){typedQuestionStatus.textContent=tr('reviewPlanBusy');return;}
-   typedQuestionTopic=classifyNoorQuestion(value);
-   typedQuestionStatus.textContent=typedQuestionTopic?tr('noorTypedMatch',{topic:tr(typedQuestionTopic)}):tr('noorTypedUnknown');
+   const suggestion=suggestNoorQuestion(value);
+   typedQuestionTopic=suggestion?.topic??null;
+   typedQuestionStatus.textContent=typedQuestionTopic?tr(suggestion.match==='typo'?'noorTypedApproximate':'noorTypedMatch',{topic:tr(typedQuestionTopic)}):tr('noorTypedUnknown');
    typedQuestionConfirm.hidden=!typedQuestionTopic;typedQuestionConfirm.disabled=!typedQuestionTopic;
   }
   typedQuestionSearch.addEventListener('click',proposeTypedQuestion);

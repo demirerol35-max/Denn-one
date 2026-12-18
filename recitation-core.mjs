@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V285';
+export const RECITATION_BUILD='V286';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -1522,6 +1522,75 @@ for(const [topic,variants] of Object.entries(NOOR_QUESTION_ALIASES)){
 export function classifyNoorQuestion(value){
  if(typeof value!=='string'||value.length>NOOR_QUESTION_MAX||!value.trim())return null;
  return noorQuestions.get(normalizeNoorQuestion(value))??null;
+}
+
+// Keep exact classification as a deterministic baseline. For typed input,
+// accept a small list of politeness markers or a single typo in a long word.
+// Compare the whole remaining phrase, never individual keywords or snippets.
+const NOOR_POLITENESS=['s il te plait','s il vous plait','stp','svp','please','lutfen','bitte','من فضلك','لو سمحت','رجاء'];
+function stripNoorPoliteness(value){
+ let key=value;
+ for(const marker of NOOR_POLITENESS){
+  for(const end of [' ', ',', '،']){
+   if(key.startsWith(marker+end)){key=key.slice(marker.length+1).trim();break;}
+  }
+  if(key!==value)break;
+ }
+ for(const marker of NOOR_POLITENESS){
+  for(const separator of [' ', ',', '،']){
+   if(key.endsWith(separator+marker)){
+    return key.slice(0,-marker.length-1).trim().replace(/[,،]$/u,'').trim();
+   }
+  }
+ }
+ return key;
+}
+const noorPatterns=[...noorQuestions].map(([key,topic])=>({topic,words:key.split(' ')}));
+function oneNoorTypo(a,b){
+ // Compare only substantial words written in the same supported script.
+ // Do not approximate short tokens such as negations or add/remove words.
+ const latin=/^\p{Script=Latin}+$/u,arabic=/^\p{Script=Arabic}+$/u;
+ if(Math.min(a.length,b.length)<5||
+    !(latin.test(a)&&latin.test(b)||arabic.test(a)&&arabic.test(b)))return false;
+ const x=Array.from(a),y=Array.from(b);
+ if(Math.abs(x.length-y.length)>1)return false;
+ if(x.length===y.length){
+  const diff=[];
+  for(let i=0;i<x.length;i++)if(x[i]!==y[i]){diff.push(i);if(diff.length>2)return false;}
+  return diff.length===1||diff.length===2&&diff[1]===diff[0]+1&&x[diff[0]]===y[diff[1]]&&x[diff[1]]===y[diff[0]];
+ }
+ const shorter=x.length<y.length?x:y,longer=x.length<y.length?y:x;
+ let i=0;while(i<shorter.length&&shorter[i]===longer[i])i++;
+ return shorter.slice(i).every((letter,j)=>letter===longer[i+j+1]);
+}
+export function suggestNoorQuestion(value){
+ if(typeof value!=='string'||value.length>NOOR_QUESTION_MAX||!value.trim())return null;
+ const normalized=normalizeNoorQuestion(value);
+ if(noorQuestions.has(normalized)){
+  const topic=noorQuestions.get(normalized);
+  return topic?{topic,match:'exact'}:null;
+ }
+ const phrase=stripNoorPoliteness(normalized);
+ if(noorQuestions.has(phrase)){
+  const topic=noorQuestions.get(phrase);
+  return topic?{topic,match:'polite'}:null;
+ }
+ const words=phrase.split(' ');
+ if(words.length<2||phrase.length<12||!words.every(w=>/^\p{L}+$/u.test(w)))return null;
+ const topics=new Set();
+ for(const pattern of noorPatterns){
+  if(pattern.words.length!==words.length)continue;
+  const differences=[];
+  for(let i=0;i<words.length;i++)if(words[i]!==pattern.words[i]){differences.push(i);if(differences.length>1)break;}
+  if(differences.length!==1)continue;
+  const index=differences[0];
+  if(!oneNoorTypo(words[index],pattern.words[index]))continue;
+  // Ambiguous exact phrases also block nearby approximations.
+  if(!pattern.topic)return null;
+  topics.add(pattern.topic);
+  if(topics.size>1)return null;
+ }
+ return topics.size===1?{topic:topics.values().next().value,match:'typo'}:null;
 }
 
 // Noor AI: explainable local pedagogical recommendations, not a generative

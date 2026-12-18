@@ -1333,3 +1333,43 @@ test('Noor week groups due work across chapters and keeps upcoming reviews separ
   assert.equal(classifyNoorQuestion(phrase+'?'),topic,phrase);
  assert.equal(classifyNoorQuestion('Quel est mon programme Hafiz de la semaine et que dit la fatwa ?'),null);
 });
+
+
+test('Noor suggestions retain exact matching and recognize bounded politeness in all five languages',async()=>{
+ const {suggestNoorQuestion,classifyNoorQuestion,NOOR_QUESTION_TOPICS}=await import('../recitation-core.mjs');
+ const {t,LANGUAGES}=await import('../recitation-i18n.mjs');
+ for(const lang of LANGUAGES)for(const topic of NOOR_QUESTION_TOPICS)
+  assert.deepEqual(suggestNoorQuestion(t(topic,{},lang)),{topic,match:'exact'});
+ for(const [text,topic] of [
+  ["S’il te plaît, comment mémoriser ?",'askMethod'],
+  ['What are my difficulties, please?','askDifficulty'],
+  ['Lütfen, bugün ne çalışayım?','askPlan'],
+  ['Bitte, wie soll ich üben?','askMethod'],
+  ['من فضلك، ماذا أراجع اليوم؟','askPlan'],
+  ['Please, what are my difficulties, please?','askDifficulty']
+ ]){
+  assert.deepEqual(suggestNoorQuestion(text),{topic,match:'polite'},text);
+  assert.equal(classifyNoorQuestion(text),null);
+ }
+});
+
+test('Noor suggests a single long-word typo without accepting partial or unrelated questions',async()=>{
+ const {suggestNoorQuestion,classifyNoorQuestion,NOOR_QUESTION_MAX}=await import('../recitation-core.mjs');
+ for(const [text,topic] of [
+  ['Comment mémorsier ?','askMethod'],
+  ['What are my difficuties?','askDifficulty'],
+  ['Bugün ne çalışaym?','askPlan'],
+  ['Mache ich Fortshritte?','askProgress'],
+  ['ما مراجعت الحفظ هذا الأسبوع؟','askWeek'],
+  ['S’il te plaît, comment mémorizer ?','askMethod'],
+  ['Comment mémoriserr ?','askMethod']
+ ]){
+  assert.deepEqual(suggestNoorQuestion(text),{topic,match:'typo'},text);
+  assert.equal(classifyNoorQuestion(text),null);
+ }
+ for(const text of ['Comment ne pas mémoriser ?','What are my difficulties in maths?','Please give a religious ruling on ghunnah',
+ 'Comment mémoriser et faire une fatwa','Comment memxrisxr ?', 'Que dois-je réviser hier ?', 'Comment mémoris3r ?',
+ 'Comment mеmoriser ?', // Cyrillic e must not be approximated to Latin
+ 'please, please, please, how do I memorize?', 'Ghounnax', 'x'.repeat(NOOR_QUESTION_MAX+1),null,{},'']) 
+  assert.equal(suggestNoorQuestion(text),null,String(text));
+});
