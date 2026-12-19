@@ -78,3 +78,37 @@ Sources techniques consultées le 19 décembre 2026 :
 - [ONNX Runtime Mobile](https://onnxruntime.ai/docs/get-started/with-mobile.html) : piste client natif Android et iOS. [Transformers.js, ressources locales](https://huggingface.co/docs/transformers.js/custom_usage) : piste Web, configuration explicite sans récupération distante des modèles et avec fichiers WASM locaux.
 
 Ne pas télécharger ni intégrer les poids avant vérification de leur empreinte, de la licence, des dépendances et d'une installation volontaire. Le modèle proposé ne doit retourner qu'une intention parmi huit ou l'abstention ; toute réponse reste sourcée et confirmée par l'utilisateur. Mesurer les faux rapprochements sur un nouveau corpus indépendant, la mémoire, la latence et le fonctionnement en mode avion sur les appareils physiques. Aucun poids téléchargé ni modèle neuronal exécuté ici, aucun service payant ni recours réseau introduit dans l'application.
+
+
+### Banc d'évaluation des vecteurs sémantiques (application V286 inchangée)
+
+Le laboratoire dispose maintenant d'un protocole indépendant de l'encodeur choisi :
+
+1. `npm run --silent benchmark:noor:semantic -- --inputs > /chemin/prive/noor-inputs.json`
+   produit les 396 textes synthétiques (191 entraînement, 65 calibration, 140 évaluation), des identifiants neutres et une empreinte SHA-256 du paquet. Aucune étiquette, aucun découpage ni aucune réponse attendue dans l'export.
+2. Exécuter un encodeur local **préalablement audité**, en mode hors connexion, sur ces textes seulement ; ne pas lui fournir les fichiers étiquetés. Utiliser une configuration identique pour tous les textes, et conserver la révision, la licence, les empreintes des fichiers réellement utilisés et la méthode d'encodage. Formater sa sortie comme ci-dessous. Le champ `artifactSha256` est une déclaration de provenance, non une vérification automatique des poids.
+3. `npm run --silent benchmark:noor:semantic -- --vectors /chemin/prive/noor-vectors.json`
+   normalise les vecteurs, compare leurs similarités cosinus avec les exemples d'entraînement et conserve les règles V286 prioritaires. Une classe négative est en concurrence avec les huit intentions ; en cas de doute, l'outil s'abstient. Le seuil et la marge sont choisis uniquement sur la calibration, sans adapter les seuils à l'évaluation figée.
+
+Format d'échange (exemple de structure incomplet : un seul vecteur sur les 396 attendus, empreintes fictives) :
+
+```json
+{
+  "version": 1,
+  "inputSha256": "empreinte exacte indiquée dans noor-inputs.json",
+  "model": {
+    "id": "organisation/nom-du-modele",
+    "revision": "revision hexadecimale immuable de 40 ou 64 caracteres",
+    "artifactSha256": "SHA-256 hexadecimale du manifeste ou de l'artefact audite",
+    "encoder": "identifiant-de-la-configuration-d-encodage",
+    "dimension": 3
+  },
+  "vectors": [
+    { "id": "x00001", "vector": [0.12, -0.43, 0.81] }
+  ]
+}
+```
+
+Entrée bornée à 32 Mio, dimension comprise entre 2 et 2048, couverture exacte des identifiants, vecteurs finis non nuls, empreinte du corpus correspondante. Le rapport contient des mesures par langue et par famille, sans question recopiée. La candidature ne passe le filtre du corpus que si elle améliore les règles sans aucune erreur de sujet ni acceptation hors périmètre sur les deux ensembles. Même en cas de réussite, `activationAllowed` reste faux. Exiger une recette sur d'autres questions inédites (sans réoptimiser sur le holdout), la vérification des licences et un essai physique avant une intégration.
+
+Les tests emploient des vecteurs synthétiques artificiels, dont des cas parfaits fabriqués à partir des étiquettes, **uniquement pour vérifier le calcul et la logique de rejet**. Ils ne constituent pas une mesure de la qualité d'un modèle neuronal. Aucun encodeur neuronal ni ses poids n'ont été exécutés ou intégrés dans cette étape. Il reste à obtenir les vecteurs d'un candidat réel, à les évaluer, puis à mesurer le coût sur Android et iOS.
