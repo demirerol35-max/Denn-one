@@ -1466,3 +1466,30 @@ test('isolated WAV replay crosses the real browser MediaStream capture path with
  expect(result.report.audioDurationMs).toBe(600);
  expect(result.report.acousticAccuracyVerified).toBe(false);
 });
+
+test('measured WAV replay uses browser delivery clock, deduplicates visible flags and keeps drain latency',async({page})=>{
+ await page.route('**/measured-replay-test-page',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><button>Replay</button>'}));
+ await page.goto('/measured-replay-test-page');
+ await page.locator('button').evaluate(btn=>btn.addEventListener('click',async()=>{
+  try{
+   const {runReplayBrowserFixture}=await import('/tests/fixtures/recitation-replay-browser.mjs');
+   window.measuredReplayResult=await runReplayBrowserFixture(true);
+  }catch(e){window.measuredReplayResult={error:e.message}}
+ },{once:true}));
+ await page.locator('button').click();
+ await expect.poll(()=>page.evaluate(()=>window.measuredReplayResult??null),{timeout:10000}).not.toBeNull();
+ const result=await page.evaluate(()=>window.measuredReplayResult);
+ expect(result.error).toBeUndefined();
+ expect(result.rms).toBeGreaterThan(.1);
+ expect(result.released).toBe(true);
+ expect(result.microphoneRequests).toBe(0);
+ const measurement=result.measurement;
+ expect(measurement.detected).toHaveLength(2);
+ expect(measurement.counts.duplicateConfirmed).toBe(1);
+ expect(measurement.sdkAudioMs).toEqual([0,580]);
+ expect(measurement.detected[0].timeMs).toBeGreaterThanOrEqual(0);
+ expect(measurement.detected[1].timeMs).toBeGreaterThan(600);
+ expect(measurement.timing.audioDurationMs).toBe(600);
+ expect(measurement.modelClockCalibrated).toBe(false);
+ expect(measurement.acousticAccuracyVerified).toBe(false);
+});

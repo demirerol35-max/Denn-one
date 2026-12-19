@@ -82,3 +82,12 @@ test('paired report contains aggregate metrics only and cannot certify real audi
  assert.equal(report.acousticAccuracyVerified,false);
  assert.doesNotMatch(JSON.stringify(report),/private-marker|recordingId|expected|detected/);
 });
+
+test('declared post-audio window admits late callbacks but not late annotations or exposure padding',async()=>{
+ const {evaluatePairedStudy}=await import('../scripts/recitation-benchmark.mjs');
+ const s=paired();s.postAudioMs=4500;s.recordings[0].durationMs=60000.25;s.engines[0].results[0].detected[0].timeMs=64500.25;
+ const r=evaluatePairedStudy(s);assert.equal(r.postAudioMs,4500);assert.equal(r.reports[0].overall.fp,1);assert.equal(r.reports[0].overall.durationMs,240000.25);
+ for(const mutate of [s=>s.postAudioMs=5001,s=>s.postAudioMs=null,s=>s.engines[0].results[0].detected[0].timeMs=64500.26,s=>s.recordings[1].expected[0].timeMs=120001]){
+  const copy=structuredClone(s);mutate(copy);assert.throws(()=>evaluatePairedStudy(copy));
+ }
+});

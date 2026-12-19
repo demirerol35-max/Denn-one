@@ -164,3 +164,57 @@ measure word recognition or validate mobile browsers. Never load private
 recordings into a published developer page or serve a private corpus via the
 repository's static server. Continue with event-clock alignment, reference
 parity, a local-only operator runner and teacher-approved real audio.
+
+## V295 — callback delivery timing and accepted checker transitions
+
+The developer-only `scripts/recitation-measured-replay.mjs` starts the
+engine's memorization session using the supplied passage and a fresh
+production `RecitationAttempt`. The latter applies the same checker
+validation as the application (coordinates, error classes, ID reuse,
+withdrawal precedence and stale timestamps). Only transitions to a visible
+confirmed flag are benchmark detections; packets repeating a continuously
+visible flag are deduplicated and a later reconfirmation after resolution or
+uncertainty is a new alert. Accepted withdrawals are counted separately;
+raw tentative/unseen flags are not presented as user-visible errors.
+
+Use a new loaded `RecitationCapture` per recording, no existing session,
+then call `runMeasuredReplay({capture, passage: {surah, counts, from, to},
+bytes})` in a private environment from a user gesture. The subscriber stays
+attached through the same bounded drain used by the app. A failed clock,
+transport or drain throws rather than returning an empty detection list.
+No code is imported by the production UI or service worker. This harness
+models the decision callback in memory mode, not the DOM painting latency,
+actual speech recognition or proven reference parity.
+
+The `timeMs` of each detection is **host monotonic time since the scheduled
+Web Audio playback origin**, sampled as the accepted checker callback is
+received. The engine's raw audio-relative times are kept separately in
+`sdkAudioMs` (null if absent) for diagnosis, never substituted to make a
+late result look early. The probe records elapsed host and audio-context
+clocks at source end. A fixed provisional 250 ms mismatch limit checks
+both against WAV duration and against each other; greater drift invalidates
+the entire run. This does not independently calibrate the actual sample
+onset, worklet buffering, model timestamp origin or screen render time.
+Those still require empirical calibration per device/engine. No acoustic
+accuracy or cross-device comparability is claimed.
+
+For paired evaluation, set `postAudioMs: 4500` on the study (fixed for all
+engines/recordings, defaults to 0 for earlier studies). Only displayed
+confirmation delivery is permitted after the WAV's end; reference labels
+must remain inside the actual WAV. The 250 ms replay tail and drain may
+produce legitimate callbacks after EOF. The evaluator preserves these
+callback times, including missed/out-of-window detections, and **never adds
+tail/drain time to the recorded audio exposure**. Fractional milliseconds
+of WAV duration are retained. The matching window remains independently
+configured (default -300/+2000 ms). Report decisions that arrived too late
+as such, not as successful matches. If the measured adapter rejects a run,
+retain that failure as incomplete and do not silently omit the recording.
+
+Tests use artificial events and synthetic WAV samples. The browser test
+uses a synthetic tone with a fake checker to validate delivery-clock and
+closing behavior. It does not initialize Tilawa or validate Tajwid. Keep
+measurement details and labels private; Git receives only test fixtures
+and source code. Before running a real study, build a protected local
+operator runner, verify the full Hafs word-reference parity, calibrate
+sample timing/SDK timestamps, collect and freeze independently reviewed
+consented recordings, and then compare engines under the same conditions.

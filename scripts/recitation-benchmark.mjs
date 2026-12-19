@@ -41,6 +41,10 @@ export function evaluatePairedStudy(study,{earlyMs=300,lateMs=2000}={}){
  const fail=()=>{throw new TypeError('invalid paired benchmark study');};
  const safeId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(s);
  const conditions=['quiet','background_noise','other'];
+ // One declared post-audio window for every recording and engine. This
+ // permits delayed delivery/drain without inflating recorded speech hours.
+ const postAudioMs=study?.postAudioMs===undefined?0:study.postAudioMs;
+ if(!Number.isInteger(postAudioMs)||postAudioMs<0||postAudioMs>5000)fail();
  if(study?.version!==1||!['synthetic','annotated_audio'].includes(study.source)||
     !Array.isArray(study.recordings)||!study.recordings.length||study.recordings.length>1000||
     !Array.isArray(study.engines)||!study.engines.length||study.engines.length>10||
@@ -49,7 +53,7 @@ export function evaluatePairedStudy(study,{earlyMs=300,lateMs=2000}={}){
  const bounded=(events,durationMs)=>Array.isArray(events)&&events.length<=1000&&events.every(e=>e&&Number.isFinite(e.timeMs)&&e.timeMs>=0&&e.timeMs<=durationMs);
  for(const r of study.recordings){
   if(!r||!safeId(r.id)||recordings.has(r.id)||!['hafs','warsh'].includes(r.edition)||
-     !conditions.includes(r.condition)||!Number.isInteger(r.durationMs)||r.durationMs<1||r.durationMs>3600000||
+     !conditions.includes(r.condition)||!Number.isFinite(r.durationMs)||r.durationMs<=0||r.durationMs>3600000||
      !bounded(r.expected,r.durationMs))fail();
   // Reuse the original coordinate/class validation even before pairing.
   evaluateRecitation([{id:r.id,edition:r.edition,expected:r.expected,detected:[]}],{earlyMs,lateMs});
@@ -83,7 +87,7 @@ export function evaluatePairedStudy(study,{earlyMs=300,lateMs=2000}={}){
   const seen=new Set(),rows=[];
   for(const result of engine.results){
    const r=recordings.get(result?.recordingId);
-   if(!r||seen.has(r.id)||!bounded(result.detected,r.durationMs))fail();
+   if(!r||seen.has(r.id)||!bounded(result.detected,r.durationMs+postAudioMs))fail();
    seen.add(r.id);rows.push({r,detected:result.detected});
   }
   const byCondition={},byEdition={};
@@ -98,6 +102,6 @@ export function evaluatePairedStudy(study,{earlyMs=300,lateMs=2000}={}){
   reports.push({id:engine.id,overall:aggregate(rows),byCondition,byEdition});
  }
  return {version:1,corpusId:study.corpusId,source:study.source,
-  acousticAccuracyVerified:false,recordings:recordings.size,matchingWindowMs:{early:earlyMs,late:lateMs},
+  acousticAccuracyVerified:false,recordings:recordings.size,postAudioMs,matchingWindowMs:{early:earlyMs,late:lateMs},
   reports};
 }

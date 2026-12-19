@@ -41,7 +41,7 @@ function until(promise,signal,ms){
 // The caller loads an engine and creates/subscribes to a session exactly as
 // for a live attempt. This owns a fresh capture afterwards, including cleanup.
 // A successful replay is transport evidence, never recognition accuracy.
-export async function replayThroughCapture({capture,bytes,Context=globalThis.AudioContext,signal,setupTimeoutMs=15000,tailMs=250}={}){
+export async function replayThroughCapture({capture,bytes,Context=globalThis.AudioContext,signal,setupTimeoutMs=15000,tailMs=250,onPlaybackStart,onPlaybackEnd}={}){
  if(!(capture instanceof RecitationCapture)||!capture.engine||!capture.session||capture.stream||capture.context||capture.signal.aborted||capture.mic)throw Error('fresh prepared capture required');
  if(!Number.isFinite(setupTimeoutMs)||setupTimeoutMs<1||setupTimeoutMs>60000||!Number.isFinite(tailMs)||tailMs<0||tailMs>1000)throw Error('invalid replay timing');
  let context,destination,source,timer,ended=false,flushed=false,result;
@@ -63,8 +63,12 @@ export async function replayThroughCapture({capture,bytes,Context=globalThis.Aud
   if(!started||capture.signal.aborted)throw Error('replay interrupted');
   const start=context.currentTime;
   const playing=new Promise(resolve=>{source.addEventListener('ended',()=>{ended=true;resolve()},{once:true})});
+  // Developer timing observers sample the host clock immediately around
+  // scheduling and the ended notification; neither alters model timestamps.
+  onPlaybackStart?.(start);
   source.start(start);
   await until(playing,capture.signal,Math.ceil(pcm.length/16)+setupTimeoutMs);
+  onPlaybackEnd?.(context.currentTime);
   // Let the same SDK drain the final worklet packets; this trailing silence
   // is fixed/reported and must not be interpreted as annotated speech.
   if(tailMs)await until(new Promise(resolve=>{timer=setTimeout(resolve,tailMs)}),capture.signal,tailMs+setupTimeoutMs);
