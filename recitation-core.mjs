@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V287';
+export const RECITATION_BUILD='V288';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -631,19 +631,46 @@ export function recitationCoach(sessions,{surah,counts}={}){
     r.mode!=='reading'&&r.score!==null&&['stopped','completed'].includes(r.reason)&&
     r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
     r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
- const row=reviewPlan(valid,{surah,limit:1})[0];
- if(!row)return null;
- const frequency=new Map();
- const repairedAt=valid.filter(r=>r.mode==='memorization'&&r.from===row.ayah&&r.to===row.ayah&&r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0).reduce((latest,r)=>Math.max(latest,r.startedAt),-Infinity);
+ const first=coachPriorities(valid.filter(r=>r.endedAt<=Date.now()),surah)[0];
+ return first?first.difficulty:null;
+}
+
+// One priority per verse. A clean targeted retry resets both the word
+// recurrence and the class counts, even when a new flag appears later.
+function coachPriorities(valid,surah){
+ const reset=new Map(),verses=new Map();
  for(const r of valid){
-  if(r.endedAt<repairedAt)continue;
-  const kinds=new Set(r.errors.filter(e=>e.state==='confirmed'&&e.location.ayah===row.ayah).map(e=>e.errorClass));
-  for(const kind of kinds)frequency.set(kind,(frequency.get(kind)||0)+1);
+  if(r.mode==='memorization'&&r.from===r.to&&r.complete===true&&r.recognized===r.total&&
+     r.score===100&&r.hints===0&&!r.errors.length)
+   reset.set(r.from,Math.max(reset.get(r.from)??-Infinity,r.startedAt));
  }
- const errorClass=ERROR_CLASSES.filter(kind=>frequency.has(kind))
-    .sort((a,b)=>frequency.get(b)-frequency.get(a))[0];
- if(!errorClass)return null;
- return {surah,ayah:row.ayah,errorClass,sessions:frequency.get(errorClass)};
+ for(const r of valid){
+  const seen=new Set(),seenKinds=new Set();
+  for(const e of r.errors){
+   const {ayah,word}=e.location,kind=e.errorClass;
+   if(e.state!=='confirmed'||r.endedAt<(reset.get(ayah)??-Infinity))continue;
+   const key=ayah+':'+kind,point=key+':'+word;
+   if(seen.has(point))continue;
+   seen.add(point);
+   if(!verses.has(ayah))verses.set(ayah,{ayah,kinds:new Map(),points:0,recurrence:0,lastAt:-Infinity});
+   const verse=verses.get(ayah);
+   if(!verse.kinds.has(kind))verse.kinds.set(kind,{sessions:0,words:new Map()});
+   const group=verse.kinds.get(kind);
+   if(!seenKinds.has(key)){seenKinds.add(key);group.sessions++;}
+   if(!group.words.has(word)){verse.points++;group.words.set(word,{word,count:0,lastAt:-Infinity});}
+   const hit=group.words.get(word);
+   hit.count++;hit.lastAt=Math.max(hit.lastAt,r.endedAt);
+   verse.recurrence=Math.max(verse.recurrence,hit.count);
+   verse.lastAt=Math.max(verse.lastAt,r.endedAt);
+  }
+ }
+ return [...verses.values()].sort((a,b)=>b.recurrence-a.recurrence||b.points-a.points||b.lastAt-a.lastAt||a.ayah-b.ayah)
+  .slice(0,3).map(({ayah,kinds})=>{
+   const errorClass=ERROR_CLASSES.filter(kind=>kinds.has(kind)).sort((a,b)=>kinds.get(b).sessions-kinds.get(a).sessions)[0];
+   const {sessions,words}=kinds.get(errorClass);
+   const {word,count}=[...words.values()].sort((a,b)=>b.count-a.count||b.lastAt-a.lastAt||a.word-b.word)[0];
+   return {difficulty:{surah,ayah,errorClass,sessions},word,count};
+  });
 }
 
 // Rebuild a conservative review schedule from the retained local history.
@@ -1622,7 +1649,8 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
  const retake=latest&&latest.hints===0?{surah,ayah:latest.from,endAyah:latest.to,mode:latest.mode,
   cueAyah:latest.cueAyah??null,referenceId:latest.id,endedAt:latest.endedAt,score:latest.score}:null;
  // A clean later targeted attempt already defers a historical difficulty.
- const difficulty=recitationCoach(personal,{surah,counts});
+ const priorities=coachPriorities(personal,surah);
+ const difficulty=priorities[0]?.difficulty??null;
  const targeted=personal.filter(selfAssessmentEligible);
  const assessment=targeted.at(-1);
  const byVerse=new Map(targeted.map(r=>[r.from,r]));
@@ -1646,7 +1674,7 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
   const next=plan?.tasks.find(r=>r.kind==='learn'||r.kind==='exam');
   if(next)task={...next};
  }
- return {surah,trend,week,retake,difficulty,task,assessed:personal.length,assessment:assessment?{id:assessment.id,endedAt:assessment.endedAt,ayah:assessment.from,value:assessment.selfAssessment??null}:null};
+ return {surah,trend,week,retake,difficulty,priorities,task,assessed:personal.length,assessment:assessment?{id:assessment.id,endedAt:assessment.endedAt,ayah:assessment.from,value:assessment.selfAssessment??null}:null};
 }
 
 

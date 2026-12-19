@@ -226,3 +226,19 @@ Avant préparation, le coach relit le dernier résultat et refuse une propositio
 périmée. Le microphone ne démarre que si l'utilisateur le demande ensuite. Aucune
 nouvelle donnée persistée, aucune note modifiée, aucune transmission. Traductions
 dans les cinq langues. Aucun modèle neuronal intégré.
+
+## V288 — Choisir un verset à retravailler
+
+Dans « Quelles sont mes difficultés ? », Noor AI propose jusqu’à trois versets
+de la sourate chargée. Pour chaque verset, il indique le type de signalement
+le plus fréquent et le numéro du mot le plus souvent associé à ce type.
+Les deux compteurs peuvent différer si la position varie entre les séances.
+La position donnée par le suivi reste indicative, notamment pour un ajout ou
+un passage sauté. Elle ne permet pas de juger la prononciation.
+
+Une séance compte une seule fois par type et par position. Une réussite
+complète en mémorisation sur un verset isolé, sans aide ni signalement,
+écarte du classement les signalements antérieurs pour ce verset. Si la
+difficulté revient, sa fréquence repart des nouvelles séances. Le bouton de
+chaque verset revérifie la proposition avant de préparer la mémorisation.
+Il laisse le microphone éteint et conserve les résultats enregistrés.

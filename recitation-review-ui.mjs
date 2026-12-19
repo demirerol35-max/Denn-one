@@ -379,17 +379,23 @@ export function mountRecitationReview(doc=globalThis.document){
     if(!difficulty){
      add('p',tr(advice.assessed?'coachEmpty':'noorDifficultyNoData'),answer);return;
     }
-    add('p',tr('coachTarget',difficulty),answer);
-    add('p',tr(difficulty.errorClass),answer);add('p',tr('coach_'+difficulty.errorClass),answer);
+    for(const [index,entry] of advice.priorities.entries()){
+     const item=add('div','',answer),row=entry.difficulty;
+     item.dataset.noorVerse=String(row.ayah);
+     if(index)item.style.cssText='border-top:1px solid #b89a56;margin-top:12px;padding-top:8px';
+     add('p',tr('coachTarget',row),item);
+     add('p',tr(row.errorClass)+' · '+tr('noorFlagPosition',entry),item);
+     add('p',tr('coach_'+row.errorClass),item);
+     const retry=add('button',tr(index?'noorRetryVerse':'noorDifficultyPrepare',row),item);
+     retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-difficulty-'+row.ayah;
+     retry.addEventListener('click',()=>{
+      if(exerciseBusy()){say('reviewPlanBusy');return;}
+      const fresh=getNoor()?.priorities[index];
+      if(!fresh||JSON.stringify(fresh)!==JSON.stringify(entry)){render();say('coachChanged');return;}
+      prepare(fresh.difficulty);
+     });
+    }
     add('p',tr('noorProgressLimit'),answer);
-    const retry=add('button',tr('noorDifficultyPrepare'),answer);
-    retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-difficulty-prepare';
-    retry.addEventListener('click',()=>{
-     if(exerciseBusy()){say('reviewPlanBusy');return;}
-     const fresh=getNoor()?.difficulty;
-     if(!fresh||JSON.stringify(fresh)!==JSON.stringify(difficulty)){render();say('coachChanged');return;}
-     prepare(fresh);
-    });
     return;
    }
    if(topic==='askPlan'){

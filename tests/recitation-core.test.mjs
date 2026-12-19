@@ -1427,3 +1427,50 @@ test('Noor retake preserves scored continuation range and excludes assisted, inv
  assert.equal(advice.retake,null);
  assert.equal(advice.trend,null);
 });
+
+test('Noor ranks up to three distinct verses using only recurrence since the last clean retry',async()=>{
+ const {readNoorCoach,recitationCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts},s=storage();
+ const rows=[];
+ function attempt(ayah,words,mode='memorization'){
+  const now=1000+rows.length*200;
+  const a=new RecitationAttempt({...cfg,from:ayah,to:ayah,mode,now,id:'a'+now});
+  for(let w=1;w<=counts[ayah-1];w++)a.position({type:'position',state:'locked',expected:ref(w,ayah),observed:[{word:ref(w,ayah)}]});
+  words.forEach((word,i)=>a.checker({...error(),id:'e'+i,location:ref(word,ayah)}));
+  rows.push(a.finish('stopped',now+100));
+ }
+ function advice(){
+  s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:rows}));
+  return readNoorCoach(s,{...cfg,now:10000});
+ }
+ attempt(1,[2]);attempt(1,[2]);attempt(1,[2]);attempt(1,[]);
+ attempt(2,[1,1,2]);attempt(2,[1]);attempt(3,[3]);attempt(4,[4]);attempt(1,[3,3]);
+ const list=advice().priorities;
+ assert.deepEqual(list.map(r=>r.difficulty.ayah),[2,1,4]);
+ assert.deepEqual(list[0],{difficulty:{surah:112,ayah:2,errorClass:'wrong_word',sessions:2},word:1,count:2});
+ assert.deepEqual(list[1],{difficulty:{surah:112,ayah:1,errorClass:'wrong_word',sessions:1},word:3,count:1});
+ assert.deepEqual(recitationCoach(rows,cfg),list[0].difficulty);
+ assert.deepEqual(advice().difficulty,list[0].difficulty);
+ attempt(2,[]);attempt(2,[1],'teacher');attempt(2,[1],'reading');
+ assert.deepEqual(advice().priorities.map(r=>r.difficulty.ayah),[1,4,3]);
+ attempt(1,[]);attempt(4,[]);attempt(3,[]);
+ assert.deepEqual(advice().priorities,[]);
+});
+
+test('Noor separates counts for a type of flag from counts at a specific word',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const cfg={surah:112,counts:[4,2,4,5]},s=storage();
+ for(const [i,word] of [2,3,2,3].entries()){
+  const a=new RecitationAttempt({...cfg,mode:'memorization',from:1,to:1,id:'mixed'+i,now:i*200});
+  a.position(event(1));
+  a.checker({...error(),location:ref(word)});
+  a.checker({...error('uncertain'),id:'ambiguous',location:ref(1)});
+  a.checker({...error('resolved'),id:'withdrawn',location:ref(4)});
+  assert.ok(saveResult(s,a.finish('stopped',i*200+100)));
+ }
+ const before=s.getItem(HISTORY_KEY);
+ const advice=readNoorCoach(s,{...cfg,now:800});
+ assert.deepEqual(advice.priorities,[{difficulty:{surah:112,ayah:1,errorClass:'wrong_word',sessions:4},word:3,count:2}]);
+ assert.equal(s.getItem(HISTORY_KEY),before);
+ assert.equal(readNoorCoach(s,{...cfg,now:500}).priorities[0].word,2);
+});

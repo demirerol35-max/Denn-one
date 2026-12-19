@@ -1303,3 +1303,31 @@ test('Noor progress revalidates the last saved exercise before preparation',asyn
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+test('Noor lets the learner choose the second flagged verse without requesting audio',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const counts=[4,2,4,5],base=Date.now()-10000;
+  for(const [i,ayah] of [1,2,1].entries()){
+   const now=base+500*i,word={surah:112,ayah,word:1};
+   const a=new RecitationAttempt({id:'priority-'+i,now,surah:112,counts,from:ayah,to:ayah,mode:'memorization'});
+   a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+   a.checker({type:'checker',id:'flag',errorClass:'wrong_word',state:'confirmed',location:{...word,word:2},timeMs:1});
+   saveResult(localStorage,a.finish('stopped',now+100));
+  }
+ });
+ await page.locator('#noor-coach-open').click();
+ await page.locator('[data-topic="askDifficulty"]').click();
+ const rows=page.locator('#noor-answer [data-noor-verse]');
+ await expect(rows).toHaveCount(2);
+ await expect(rows.first()).toContainText('mot 2 dans 2 séance(s)');
+ await expect(rows.last()).toContainText('mot 2 dans 1 séance(s)');
+ const before=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await rows.last().getByRole('button',{name:'Préparer le verset 2',exact:true}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(before);
+});
