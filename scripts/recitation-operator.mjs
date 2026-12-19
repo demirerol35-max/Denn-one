@@ -4,13 +4,16 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {MODEL_RESOURCES,RUNTIME_RESOURCES} from '../recitation-model-prep.mjs';
 import {REPLAY_MEASUREMENT_POLICY} from './recitation-measured-replay.mjs';
+import {TRANSPORT_PROBE_POLICY,summarizeTransportProbes} from './recitation-transport-calibration.mjs';
 export const OPERATOR_ORIGIN='https://noor-replay.invalid';
 const ROOT=new URL('../',import.meta.url);
 const MAX_CHUNK=262144,MODEL_LOAD_TIMEOUT=120000;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const sourcePaths=['recitation-core.mjs','recitation-capture.mjs','recitation-model-prep.mjs',
- 'scripts/recitation-replay.mjs','scripts/recitation-measured-replay.mjs','scripts/recitation-operator-page.mjs'];
+ 'scripts/recitation-replay.mjs','scripts/recitation-measured-replay.mjs','scripts/recitation-operator-page.mjs',
+ 'scripts/recitation-transport-calibration.mjs','scripts/recitation-calibration-page.mjs'];
 const html='<!doctype html><meta charset="utf-8"><title>Noor local replay</title><button disabled>Replay</button><script type="module" src="/scripts/recitation-operator-page.mjs"></script>';
+const calibrationHTML='<!doctype html><meta charset="utf-8"><title>Noor local transport calibration</title><button disabled>Probe</button><script type="module" src="/scripts/recitation-calibration-page.mjs"></script>';
 const securityHeaders={
  'cache-control':'no-store','x-content-type-options':'nosniff',
  'referrer-policy':'no-referrer','permissions-policy':'microphone=(), camera=(), geolocation=()',
@@ -24,7 +27,7 @@ const item=(body,contentType)=>({body,contentType});
 // The only browser-visible files are these finite, known source paths and
 // verified public model/runtime assets. No root directory is ever served.
 export async function buildOperatorPageResources(root=ROOT){
- const resources=new Map([['/',item(html,'text/html')]]);
+ const resources=new Map([['/',item(html,'text/html')],['/calibration',item(calibrationHTML,'text/html')]]);
  for(const path of sourcePaths)resources.set('/'+path,item(await readFile(new URL(path,root)),'text/javascript'));
  return resources;
 }
@@ -58,6 +61,32 @@ const timeout=(promise,ms)=>{
 async function waitStatus(page,states,ms){
  await page.waitForFunction(states=>states.includes(window.noorOperator?.status()),states,{timeout:ms});
  return page.evaluate(()=>window.noorOperator.status());
+}
+// Run three independent synthetic probes in fresh pages before any private
+// WAV enters the browser. Always preserve failed and unvisited trials.
+export async function calibrateOperatorContext(context,{signal}={}){
+ const trials=[];
+ for(let i=0;i<TRANSPORT_PROBE_POLICY.trials;i++){
+  if(signal?.aborted)break;
+  let page;
+  const cancel=()=>{void page?.close().catch(()=>{})};
+  try{
+   page=await context.newPage();
+   signal?.addEventListener('abort',cancel,{once:true});
+   if(signal?.aborted)throw Error('operator cancelled');
+   const operation=(async()=>{
+    await page.goto(OPERATOR_ORIGIN+'/calibration',{waitUntil:'domcontentloaded',timeout:15000});
+    await page.waitForFunction(()=>window.noorCalibration?.status()==='ready',null,{timeout:15000});
+    await page.locator('button').click();
+    await page.waitForFunction(()=>['complete','failed'].includes(window.noorCalibration?.status()),null,{timeout:15000});
+    return page.evaluate(()=>window.noorCalibration.result());
+   })();
+   const trial=await timeout(operation,30000);
+   trials.push(signal?.aborted?null:trial);
+  }catch{trials.push(null)}
+  finally{signal?.removeEventListener('abort',cancel);await page?.close().catch(()=>{})}
+ }
+ return summarizeTransportProbes(trials);
 }
 // Each recording uses a fresh page and a fresh loaded capture. No trace,
 // video, screenshot, browser console forwarding or request logging.

@@ -5,7 +5,7 @@ import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {OPERATOR_ORIGIN,installOperatorRoutes,buildOperatorPageResources,buildOperatorResources,executeOperatorStudy} from '../scripts/recitation-operator.mjs';
+import {OPERATOR_ORIGIN,installOperatorRoutes,buildOperatorPageResources,buildOperatorResources,calibrateOperatorContext,executeOperatorStudy} from '../scripts/recitation-operator.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 test('intercept only exact local allowlisted GET routes and close every websocket',async()=>{
  let http,websocket;
@@ -32,12 +32,13 @@ test('page resource map is finite and model resources cannot bypass their pinned
  const root=await mkdtemp(join(tmpdir(),'noor-operator-test-'));
  try{
   const paths=['recitation-core.mjs','recitation-capture.mjs','recitation-model-prep.mjs',
-   'scripts/recitation-replay.mjs','scripts/recitation-measured-replay.mjs','scripts/recitation-operator-page.mjs','vendor/tilawa/tilawa.mjs'];
+   'scripts/recitation-replay.mjs','scripts/recitation-measured-replay.mjs','scripts/recitation-operator-page.mjs',
+   'scripts/recitation-transport-calibration.mjs','scripts/recitation-calibration-page.mjs','vendor/tilawa/tilawa.mjs'];
   for(const path of [...paths,'recordings/R0001.wav','manifest.json']){
    await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),'fixture');
   }
   const url=pathToFileURL(root+'/'),resources=await buildOperatorPageResources(url);
-  assert.equal(resources.size,7);
+  assert.equal(resources.size,10);assert.ok(resources.has('/calibration'));
   assert.ok(!resources.has('/manifest.json'));assert.ok(!resources.has('/recordings/R0001.wav'));
   await assert.rejects(buildOperatorResources({root:url,modelBytes:Buffer.alloc(1),referenceBytes:Buffer.alloc(1)}),/asset integrity mismatch/);
  }finally{await rm(root,{recursive:true,force:true})}
@@ -89,4 +90,22 @@ test('cancellation marks an active replay failed and leaves unvisited recordings
  assert.ok(f.buffers[0].every(x=>x===0));
  const unaudited=mockStudy();unaudited.study.plan.wordCoordinateParityVerified=false;
  await assert.rejects(executeOperatorStudy({study:unaudited.study,replay:async()=>complete()}),/audited replay study required/);
+});
+
+test('operator calibration uses a fresh page per trial and preserves failed/missing attempts on cancellation',async()=>{
+ let pages=0,closed=0;
+ const controller=new AbortController();
+ const good={source:'synthetic_stream_worklet',passed:true,maxAbsoluteRenderOffsetMs:10,renderSpreadMs:2,minHostMinusRenderMs:1,maxHostMinusRenderMs:10,durationErrorMs:2};
+ const context={async newPage(){
+  const index=++pages;
+  return {async goto(url){assert.equal(url,OPERATOR_ORIGIN+'/calibration')},async waitForFunction(){},
+   locator(){return {async click(){}}},async evaluate(){
+    if(index===2){controller.abort();throw Error('interrupted')}
+    return good;
+   },async close(){closed++}};
+ }};
+ const result=await calibrateOperatorContext(context,{signal:controller.signal});
+ assert.equal(pages,2);assert.ok(closed>=2);
+ assert.equal(result.passedTrials,1);assert.equal(result.failedTrials,1);assert.equal(result.missingTrials,1);
+ assert.equal(result.transportProbePassed,false);
 });

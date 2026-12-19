@@ -1540,3 +1540,22 @@ test('isolated operator page stages hashed synthetic audio, denies network and m
   expect(await check.evaluate(()=>window.noorOperator.status())).toBe('failed');
  }finally{await context.close()}
 });
+
+
+test('isolated operator runs three synthetic Web Audio frame-clock probes before private replay',async({browser})=>{
+ const {buildOperatorPageResources,installOperatorRoutes,calibrateOperatorContext}=await import('../scripts/recitation-operator.mjs');
+ const context=await browser.newContext({serviceWorkers:'block',permissions:[],acceptDownloads:false});
+ try{
+  await installOperatorRoutes(context,await buildOperatorPageResources());
+  await context.addInitScript(()=>{navigator.mediaDevices.getUserMedia=()=>{throw Error('real microphone forbidden')}});
+  const result=await calibrateOperatorContext(context);
+  expect(result.transportProbePassed).toBe(true);
+  expect(result.passedTrials).toBe(3);
+  expect(result.failedTrials+result.missingTrials).toBe(0);
+  expect(result.summary.maxAbsoluteRenderOffsetMs).toBeLessThanOrEqual(160);
+  expect(result.summary.maxRenderSpreadMs).toBeLessThanOrEqual(80);
+  expect(result.sampleOnsetCalibrated).toBe(false);
+  expect(result.modelClockCalibrated).toBe(false);
+  expect(context.pages()).toHaveLength(0);
+ }finally{await context.close()}
+});

@@ -437,3 +437,68 @@ fixtures nor the local Node tests run a true acoustic model. The real
 asset bundle and consented recordings were unavailable during this
 implementation, so the complete real-model CLI remains to be validated
 in a protected environment before study use.
+
+
+## V299 — synthetic stream-clock preflight
+
+The isolated operator now has a standalone synthetic timing probe. It does
+not accept any user recording or load any speech engine. It generates an exact
+one-second 16 kHz PCM16 mono WAV with three 440 Hz, 80 ms bursts starting at
+160, 480 and 800 ms. The existing replay transport delivers it into a
+MediaStreamDestination and a MediaStreamSource in the same AudioContext.
+A developer-only AudioWorklet detects threshold crossings after a 30 ms
+silence hold, and posts **only** the first render frame of each pulse and
+the context sample rate. Its output is muted. No microphone, waveform
+retention, external server or new production hook is involved.
+
+Run on the same authorized offline machine and Chromium installation
+as the local operator. No corpus/reference/model is required for this step:
+
+```sh
+npm run calibrate:recitation:transport
+```
+
+The V298 real-study CLI also runs this preflight automatically **before
+preparing the private corpus or sending any private WAV to its browser**.
+Each attempt uses a new page and AudioContext and a trusted button click.
+Three out of three must pass; a missing, invalid, timed-out or extra marker
+never counts as success. A cancellation or failure prints an incomplete
+preflight report and exits nonzero before starting the study.
+
+For each synthetic burst, compare the detected audio-context render frame
+with its expected offset from the scheduling origin. Separately sample the
+host monotonic clock when the worklet message arrives. The difference
+between host arrival elapsed time and context-relative render time includes
+clock-origin mismatch and callback delivery; it is **not** an independent
+measurement of hardware capture latency. Also check the end-of-source
+host/context duration against the exact 1,000 ms WAV. The provisional,
+fixed transport acceptance limits are:
+
+- Absolute onset render offset at most 160 ms; spread of three offsets
+  at most 80 ms in a trial.
+- Host elapsed minus render time between -80 and +250 ms.
+- Host duration, context duration and their mutual difference within
+  the existing 250 ms replay tolerance.
+- Exact marker count, strictly increasing frames, nondecreasing host
+  arrivals and the declared context sample rate.
+
+These deliberately conservative thresholds are engineering checks, not
+calibrated clinical/acoustic limits or a comparison with another app. The
+aggregate preflight retains successful, failed and missing trial counts,
+worst observed drift/spread/delivery ranges across successful trials, and
+whether all trials passed. No absolute host timestamps, raw frames or
+audio are included in the aggregate. Do not retry selectively or adjust
+the reported detection times using the offsets. The actual engine's
+resampler, phonetic model timestamp origin, microphone path, UI painting
+and per-recording processing are still uncalibrated; all corresponding
+verification flags remain false. The preflight does not certify acoustic
+accuracy even when green.
+
+The regression uses a genuine browser AudioWorklet with only a synthetic
+tone; Node tests cover the deterministic WAV, clock tolerance, missing
+or malformed pulses, jitter, delayed callbacks and interrupted aggregate
+runs. The local execution environment lacks an executable Chromium, so
+the new live-browser scenario is for CI to verify. No actual model or
+consented human recordings were evaluated. Next: use the measurement
+on real Android/iOS device test setups, collect qualified/consented audio,
+and measure actual delivered errors, not just synthetic transport.
