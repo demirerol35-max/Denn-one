@@ -1,0 +1,76 @@
+name: Activate qualified Tilawa 2.5.1 in test app
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - review/tilawa-v251-installation
+    paths:
+      - '.github/workflows/activate-tilawa-v251.yml'
+permissions:
+  contents: read
+jobs:
+  activate:
+    if: github.ref == 'refs/heads/review/tilawa-v251-installation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Confirm Quran coordinate parity against prior reviewed reference
+        shell: bash
+        run: |
+          cd vendor/tilawa/v251
+          sha256sum -c SHA256SUMS
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 https://tilawa.dev/v1/reference/ref-v2.json -o "$RUNNER_TEMP/ref-v2.json"
+          echo "f236384ea91e81ad554ba2777bc4073c3ff41e34120343a8a474571c577b7727  $RUNNER_TEMP/ref-v2.json" | sha256sum -c -
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/ref-v2.json'));
+          const b=JSON.parse(fs.readFileSync('assets/reference/ref-v3.json'));
+          assert.equal(a.version,'ref-v2');assert.equal(b.version,'ref-v3');
+          assert.equal(a.ayahs.length,6236);assert.equal(b.ayahs.length,6236);
+          for(let i=0;i<a.ayahs.length;i++){
+            const x=a.ayahs[i],y=b.ayahs[i];
+            assert.equal(x.s,y.s);assert.equal(x.a,y.a);
+            assert.equal(x.w.length,y.w.length,`word coordinate mismatch at ${x.s}:${x.a}`);
+          }
+          console.log('All 6236 verse word counts match the previously reviewed reference (structural check, not acoustic accuracy).');
+          JS
+      - name: Wire the latest engine into the shared web and Android source
+        run: |
+          python scripts/activate-tilawa-v251.py
+          node scripts/stamp-web-shell.mjs --write
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/stamp-web-shell.mjs --check
+          node scripts/csp-apply-hashes.mjs --check
+          node --check recitation-v251-prep.mjs
+      - name: Run existing and new unit tests
+        run: |
+          npm ci
+          npm test
+          python3 -m unittest discover -s tests -p web_beta_package_test.py
+      - name: Run browser recitation regression tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:recitation
+      - name: Commit only after all gates pass (private test branch only)
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vision.html recitation-core.mjs recitation-i18n.mjs recitation-v251-prep.mjs service-worker.js android/app/build.gradle.kts android/app/src/main/java/com/deenone/prayers/BundledWebContent.kt tests/tilawa-local-runtime.test.mjs tests/recitation-core.test.mjs tests/recitation.spec.cjs
+          git commit -m "feat(recitation): activate verified Tilawa 2.5.1 for V309 private test"
+          python3 scripts/package-web-beta.py --output "$RUNNER_TEMP/Noor-Al-Imene-V309-Web-test.zip"
+          git push origin HEAD:refs/heads/review/tilawa-v251-installation
+          echo "Activated test commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-V309-web-test-only
+          path: ${{ runner.temp }}/Noor-Al-Imene-V309-Web-test.zip
+          if-no-files-found: error
+          retention-days: 7
