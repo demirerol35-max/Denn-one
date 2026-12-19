@@ -242,3 +242,23 @@ complète en mémorisation sur un verset isolé, sans aide ni signalement,
 difficulté revient, sa fréquence repart des nouvelles séances. Le bouton de
 chaque verset revérifie la proposition avant de préparer la mémorisation.
 Il laisse le microphone éteint et conserve les résultats enregistrés.
+
+## V289 — Du signalement à l'exercice ciblé
+
+Pour chacun des versets proposés dans « Quelles sont mes difficultés ? »,
+l'apprenant peut afficher à sa demande les mots autour du repère indiqué.
+Le texte provient exclusivement des segments de l'édition déjà chargée
+dans l'interface d'entraînement. Les espaces, signes et segments d'origine
+sont conservés ; la position est mise en évidence sans déduire une erreur
+de prononciation. Si le texte et les coordonnées disponibles ne correspondent
+pas, aucun extrait n'est inventé. Un seul extrait est ouvert à la fois.
+
+Pour un signalement de type passage sauté sur un verset autre que le
+premier de la sourate, l'apprenant peut aussi préparer un examen de
+continuation. Le verset précédent sert d'amorce et seul le verset cible
+est évalué. Le choix reste facultatif et la proposition est revérifiée au
+clic. La préparation, le changement de sujet et le démarrage d'une
+récitation ferment les extraits. Aucun enregistrement audio supplémentaire,
+aucun téléchargement de données ni changement des résultats existants.
+Les commandes d'aperçu et de préparation sont disponibles dans les cinq
+langues.

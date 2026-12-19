@@ -1,4 +1,4 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
@@ -61,6 +61,26 @@ export function mountRecitationReview(doc=globalThis.document){
   const start=doc.getElementById('tilawa-try'),classicStop=doc.getElementById('practice-stop');
   return !start||start.disabled||doc.hidden||Boolean(classicStop&&!classicStop.disabled);
  }
+ function closeNoorContexts(){
+  for(const preview of body.querySelectorAll('[data-noor-context]')){
+   preview.replaceChildren();preview.hidden=true;
+   const control=body.querySelector('[aria-controls="'+preview.id+'"]');
+   if(control){control.setAttribute('aria-expanded','false');control.textContent=tr('noorShowContext');}
+  }
+ }
+ function loadedWordContext(entry){
+  const {surah,ayah}=entry.difficulty;
+  const max=Number(doc.getElementById('practice-jump-verse')?.max);
+  if(exerciseBusy()||loadedSurah()!==surah||!Number.isInteger(max)||max<1||max>286)return null;
+  const verses=[];let words=[];
+  for(const node of doc.querySelectorAll('#practice-page .practice-word,#practice-page .practice-verse-number')){
+   if(node.classList.contains('practice-word'))words.push(node.textContent);
+   else{verses.push(words);words=[];}
+  }
+  if(words.length||verses.length!==max||
+     verses.some((v,i)=>!v.length||v.length!==win.deenTilawaWordCount?.(surah,i+1)))return null;
+  return noorWordContext(verses[ayah-1],entry.word,win.deenTilawaWordCount?.(surah,ayah));
+ }
  function prepare(row,exam=false){
   const get=id=>doc.getElementById(id);
   const selector=get('practice-surah'),start=get('tilawa-try'),mode=get('tilawa-mode'),first=get('practice-jump-verse'),last=get('tilawa-last-verse');
@@ -72,6 +92,7 @@ export function mountRecitationReview(doc=globalThis.document){
   if(continuation&&(!Number.isInteger(row.cueAyah)||row.cueAyah<1||row.cueAyah!==row.ayah-1||!win.deenTilawaWordCount?.(row.surah,row.cueAyah))){say('reviewPlanSelect',{surah:row.surah});return;}
   const beginning=continuation?row.cueAyah:row.ayah;
   if(Number(selector.value)!==row.surah||!Number.isInteger(Number(first.max))||!Number.isInteger(row.ayah)||!Number.isInteger(end)||row.ayah<1||end<row.ayah||end>Number(first.max)||!win.deenTilawaWordCount?.(row.surah,row.ayah)||!win.deenTilawaWordCount?.(row.surah,end)){say('reviewPlanSelect',{surah:row.surah});return;}
+  closeNoorContexts();
   if(!win.deenTilawaGoToVerse?.(row.surah,beginning)){say('reviewPlanSelect',{surah:row.surah});return;}
   mode.value=exam?'exam':'memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
   if(exam)prompt.value=continuation?'continue':'start';
@@ -386,6 +407,26 @@ export function mountRecitationReview(doc=globalThis.document){
      add('p',tr('coachTarget',row),item);
      add('p',tr(row.errorClass)+' · '+tr('noorFlagPosition',entry),item);
      add('p',tr('coach_'+row.errorClass),item);
+     const previewButton=add('button',tr('noorShowContext'),item);
+     previewButton.type='button';previewButton.className='outline';previewButton.dataset.reviewFocus='noor-context-'+row.ayah;
+     const preview=add('div','',item);preview.id='noor-context-'+row.ayah;preview.dataset.noorContext='';preview.hidden=true;
+     previewButton.setAttribute('aria-controls',preview.id);previewButton.setAttribute('aria-expanded','false');
+     previewButton.onclick=()=>{
+      if(exerciseBusy()){closeNoorContexts();say('reviewPlanBusy');return;}
+      if(!preview.hidden){closeNoorContexts();return;}
+      const fresh=getNoor()?.priorities[index];
+      if(!fresh||JSON.stringify(fresh)!==JSON.stringify(entry)){render();say('coachChanged');return;}
+      closeNoorContexts();
+      const excerpt=loadedWordContext(fresh);
+      if(!excerpt){say('noorContextUnavailable');return;}
+      add('p',tr('noorContextRange',excerpt),preview);
+      const arabic=add('p','',preview);arabic.dir='rtl';arabic.lang='ar';arabic.className='noor-example';
+      arabic.style.cssText='font-size:1.55rem;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere';
+      arabic.append(doc.createTextNode(excerpt.before));
+      const mark=add('mark',excerpt.focus,arabic);mark.style.cssText='background:#e8c86d;color:#202818;border-radius:4px';
+      arabic.append(doc.createTextNode(excerpt.after));
+      preview.hidden=false;previewButton.setAttribute('aria-expanded','true');previewButton.textContent=tr('noorHideContext');
+     };
      const retry=add('button',tr(index?'noorRetryVerse':'noorDifficultyPrepare',row),item);
      retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-difficulty-'+row.ayah;
      retry.addEventListener('click',()=>{
@@ -394,6 +435,21 @@ export function mountRecitationReview(doc=globalThis.document){
       if(!fresh||JSON.stringify(fresh)!==JSON.stringify(entry)){render();say('coachChanged');return;}
       prepare(fresh.difficulty);
      });
+     const continuation=noorContinuationExercise(entry,dailySuggestion().counts);
+     if(continuation){
+      add('p',tr('noorJoinStep',continuation),item);
+      const join=add('button',tr('noorPracticeJoin',continuation),item);
+      join.type='button';join.className='outline';join.dataset.reviewFocus='noor-join-'+row.ayah;
+      join.onclick=()=>{
+       if(exerciseBusy()){say('reviewPlanBusy');return;}
+       const fresh=getNoor()?.priorities[index];
+       const current=noorContinuationExercise(fresh,dailySuggestion().counts);
+       if(!fresh||JSON.stringify(fresh)!==JSON.stringify(entry)||JSON.stringify(current)!==JSON.stringify(continuation)){
+        render();say('coachChanged');return;
+       }
+       prepare(current,true);
+      };
+     }
     }
     add('p',tr('noorProgressLimit'),answer);
     return;
@@ -871,6 +927,16 @@ export function mountRecitationReview(doc=globalThis.document){
   if(!liveStart.disabled&&betaTraceStatus()==='active')clearBetaTrace();
   if(panel.open)render();
  }).observe(liveStart,{attributes:true,attributeFilter:['disabled']});
+ // Classic speech recognition has a separate stop button. Remove any
+ // revealed practice excerpt as soon as that exercise starts as well.
+ const classicStop=doc.getElementById('practice-stop');
+ if(classicStop){
+  let classicBusy=!classicStop.disabled;
+  new win.MutationObserver(()=>{
+   if(classicBusy===!classicStop.disabled)return;
+   classicBusy=!classicStop.disabled;if(panel.open)render();
+  }).observe(classicStop,{attributes:true,attributeFilter:['disabled']});
+ }
  const discardTrace=()=>{topic=null;clearBetaTrace();if(panel.open)render();};
  win.addEventListener('pagehide',discardTrace);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)discardTrace();});

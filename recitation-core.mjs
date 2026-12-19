@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V288';
+export const RECITATION_BUILD='V289';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -671,6 +671,32 @@ function coachPriorities(valid,surah){
    const {word,count}=[...words.values()].sort((a,b)=>b.count-a.count||b.lastAt-a.lastAt||a.word-b.word)[0];
    return {difficulty:{surah,ayah,errorClass,sessions},word,count};
   });
+}
+
+// Preview the exact already-loaded display segments around a tracker position.
+// Keep the original spaces and joined glyphs; never reconstruct the Quran text
+// from normalized tracker tokens or an error event.
+export function noorWordContext(words,word,expectedCount){
+ if(!Array.isArray(words)||!Number.isInteger(expectedCount)||expectedCount<1||expectedCount>1000||
+    words.length!==expectedCount||!Number.isInteger(word)||word<1||word>words.length||
+    Array.from(words).some(value=>typeof value!=='string'||!value.trim()||value.length>200))return null;
+ let start=Math.max(0,word-3),end=Math.min(words.length,word+2);
+ // Keep any adjacent pieces of the same printed word at the excerpt edges.
+ while(start>0&&!/\s$/u.test(words[start-1]))start--;
+ while(end<words.length&&!/\s$/u.test(words[end-1]))end++;
+ if(end-start>9)return null;
+ return {first:start+1,last:end,before:words.slice(start,word-1).join(''),
+  focus:words[word-1],after:words.slice(word,end).join('')};
+}
+
+// Optional continuation practice after a skipped-passage flag. A cue is
+// the preceding verse; the assessed interval starts with the flagged verse.
+export function noorContinuationExercise(entry,counts){
+ const row=entry?.difficulty;
+ if(row?.errorClass!=='skipped_passage'||!Number.isInteger(row.surah)||row.surah<1||row.surah>114||
+    !validHafizCounts(counts)||counts.length!==HAFIZ_VERSE_TOTALS[row.surah-1]||
+    !Number.isInteger(row.ayah)||row.ayah<2||row.ayah>counts.length)return null;
+ return {surah:row.surah,ayah:row.ayah,endAyah:row.ayah,mode:'exam',cueAyah:row.ayah-1};
 }
 
 // Rebuild a conservative review schedule from the retained local history.

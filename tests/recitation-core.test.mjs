@@ -1474,3 +1474,37 @@ test('Noor separates counts for a type of flag from counts at a specific word',a
  assert.equal(s.getItem(HISTORY_KEY),before);
  assert.equal(readNoorCoach(s,{...cfg,now:500}).priorities[0].word,2);
 });
+
+test('Noor extracts an exact word context and preserves original joined segments and markers',async()=>{
+ const {noorWordContext,practiceVerse}=await import('../recitation-core.mjs');
+ const original='قُلْ هُوَ اللَّهُ أَحَدٌ';
+ const words=practiceVerse(112,1,original).words;
+ assert.deepEqual(noorWordContext(words,2,4),{first:1,last:4,before:words[0],focus:words[1],after:words.slice(2).join('')});
+ const marked=practiceVerse(2,2,'۞ هُوَ ۚ ٱللَّهُ ۖ').words;
+ const excerpt=noorWordContext(marked,1,2);
+ assert.equal(excerpt.before+excerpt.focus+excerpt.after,marked.join(''));
+ const segments=['أَ ', 'بَ ', 'جَ ', 'بَعْدَ','مَا ', 'دَ ','هَ ','وَ '];
+ // The cut would otherwise start or finish inside the printed compound.
+ const beginning=noorWordContext(segments,7,8);
+ assert.equal(beginning.first,4);assert.equal(beginning.last,8);
+ assert.equal(beginning.before+beginning.focus+beginning.after,segments.slice(3).join(''));
+ const ending=noorWordContext(segments,2,8);
+ assert.equal(ending.last,5);
+ assert.equal(ending.before+ending.focus+ending.after,segments.slice(0,5).join(''));
+ for(const [w,word,count] of [[words,0,4],[words,5,4],[words,2,5],[words,1,0],
+   [[null],1,1],[Array(1),1,1],[[' '],1,1],[Array(12).fill('أ'),6,12],[null,1,1]]){
+  assert.equal(noorWordContext(w,word,count),null);
+ }
+});
+
+test('Noor proposes a continuation exam only for a valid skipped-passage review with a preceding verse',async()=>{
+ const {noorContinuationExercise}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],entry={difficulty:{surah:112,ayah:2,errorClass:'skipped_passage',sessions:1},word:1,count:1};
+ assert.deepEqual(noorContinuationExercise(entry,counts),{surah:112,ayah:2,endAyah:2,mode:'exam',cueAyah:1});
+ for(const change of [{ayah:1},{ayah:5},{surah:113},{errorClass:'wrong_word'},{ayah:2.5}]){
+  assert.equal(noorContinuationExercise({...entry,difficulty:{...entry.difficulty,...change}},counts),null);
+ }
+ assert.equal(noorContinuationExercise(entry,[4,2]),null);
+ assert.equal(noorContinuationExercise(entry,[4,0,4,5]),null);
+ assert.equal(noorContinuationExercise(null,counts),null);
+});
