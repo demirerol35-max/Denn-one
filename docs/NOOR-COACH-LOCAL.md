@@ -112,3 +112,91 @@ Format d'échange (exemple de structure incomplet : un seul vecteur sur les 396 
 Entrée bornée à 32 Mio, dimension comprise entre 2 et 2048, couverture exacte des identifiants, vecteurs finis non nuls, empreinte du corpus correspondante. Le rapport contient des mesures par langue et par famille, sans question recopiée. La candidature ne passe le filtre du corpus que si elle améliore les règles sans aucune erreur de sujet ni acceptation hors périmètre sur les deux ensembles. Même en cas de réussite, `activationAllowed` reste faux. Exiger une recette sur d'autres questions inédites (sans réoptimiser sur le holdout), la vérification des licences et un essai physique avant une intégration.
 
 Les tests emploient des vecteurs synthétiques artificiels, dont des cas parfaits fabriqués à partir des étiquettes, **uniquement pour vérifier le calcul et la logique de rejet**. Ils ne constituent pas une mesure de la qualité d'un modèle neuronal. Aucun encodeur neuronal ni ses poids n'ont été exécutés ou intégrés dans cette étape. Il reste à obtenir les vecteurs d'un candidat réel, à les évaluer, puis à mesurer le coût sur Android et iOS.
+
+### Lanceur d'encodeur local (laboratoire uniquement)
+
+`scripts/noor-semantic-encode.py` accepte les deux candidats documentés, dont
+les fiches de modèle indiquent un encodeur BERT à 384 dimensions. Paramètres
+distincts : MiniLM, texte non préfixé et plafond de 128 jetons ; E5, préfixe
+`query: ` pour chaque texte de la comparaison symétrique et plafond de 512 jetons.
+Pour chaque lot, le lanceur calcule la moyenne des représentations des jetons
+non rembourrés et normalise le résultat. Un dépassement de longueur est bloquant
+(plutôt qu'une troncature silencieuse). Exécution sur CPU, float32, limite de taille
+de lot et de nombre de threads. Il n'est ni inclus dans l'APK ni ajouté au Web.
+
+Sources de l'implémentation (consultées le 19 décembre 2026) :
+[MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2),
+[E5](https://huggingface.co/intfloat/multilingual-e5-small),
+[configuration MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/blob/main/config.json),
+[configuration E5](https://huggingface.co/intfloat/multilingual-e5-small/blob/main/config.json),
+[Transformers hors connexion](https://huggingface.co/docs/transformers/installation),
+[chargement des poids](https://huggingface.co/docs/transformers/main_classes/model),
+[Tokenizers par lots](https://huggingface.co/docs/tokenizers/python/latest/quicktour.html).
+
+#### Recette réelle à réaliser sur un poste de laboratoire
+- Choisir une révision immuable et vérifier indépendamment sa licence et les
+  SHA-256 des trois fichiers nécessaires (`config.json`, `tokenizer.json`,
+  `model.safetensors`). Les répertoires publiés listent le poids Safetensors
+  d'environ 471 Mo pour chacun ; prévoir aussi l'espace pour la copie de contrôle
+  temporaire et la mémoire CPU. Cette taille n'est pas celle d'un futur modèle mobile.
+- Préparer un environnement Python isolé avec les versions CPU **revues et
+  verrouillées** de PyTorch, Transformers, Tokenizers et Safetensors. Conserver
+  leurs versions/hashes dans le dossier de recette. Le script ne les installe pas
+  et ne télécharge rien. Aucun runtime ML n'est nécessaire pour les tests unitaires.
+- Préparer hors du dépôt un manifeste JSON dont l'empreinte est approuvée
+  indépendamment du répertoire local. Exemple de forme (les chaînes entre chevrons
+  sont des valeurs à renseigner, pas des empreintes validées) :
+
+```json
+{
+  "version": 1,
+  "modelId": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "revision": "<revision immuable hexadecimale>",
+  "license": "Apache-2.0",
+  "files": {
+    "config.json": "<sha256>",
+    "tokenizer.json": "<sha256>",
+    "model.safetensors": "<sha256>"
+  }
+}
+```
+
+  Pour E5, utiliser `intfloat/multilingual-e5-small` et la licence déclarée
+  `MIT`, après vérification. La révision doit être composée de 40 ou
+  64 caractères hexadécimaux, et chaque SHA-256 de 64. Aucun manifeste approuvé
+  ni poids réel n'est fourni par ce commit. Ne pas fabriquer une empreinte sur
+  des fichiers non contrôlés puis la présenter comme preuve de provenance.
+
+```sh
+npm run --silent benchmark:noor:semantic -- --inputs > /chemin/prive/noor-inputs.json
+python3 scripts/noor-semantic-encode.py \
+  --inputs /chemin/prive/noor-inputs.json \
+  --model-dir /chemin/prive/modele \
+  --manifest /chemin/prive/manifest.json \
+  --manifest-sha256 EMPREINTE_APPROUVEE \
+  --verify-only
+```
+
+  Si ce contrôle réussit, **couper le réseau au niveau du système**, puis répéter
+  la commande sans `--verify-only`, en redirigeant la sortie vers
+  `/chemin/prive/noor-vectors.json`. Le lanceur impose également les drapeaux
+  hors connexion avant les imports ML, charge exclusivement les trois fichiers
+  hachés dans un répertoire temporaire privé et ne charge que la classe BERT
+  standard et Safetensors (pas de poids pickle ni code distant). Le contrôle
+  de la licence et de la provenance reste de la responsabilité du laboratoire.
+  Les drapeaux hors connexion ne remplacent pas une isolation réseau système.
+  Ne pas transmettre de données personnelles à ce protocole.
+
+```sh
+npm run --silent benchmark:noor:semantic -- --vectors /chemin/prive/noor-vectors.json
+```
+
+- Le rapport agrégé et les temps de chargement/encodage affichés sur stderr
+  permettent de comparer les deux exécutions CPU. Ne pas interpréter ces durées
+  comme une mesure de latence ou d'autonomie d'un téléphone. Conserver les rapports
+  de laboratoire séparés de l'application ; la mesure indépendante reste nécessaire.
+- Tests du contrat du lanceur :
+  `python3 -m unittest discover -s tests -p noor_semantic_encoder_test.py`.
+  La CI les exécute sans bibliothèque ML ni téléchargement de modèle. Les
+  fichiers de test sont volontairement factices ; le parcours neuronal complet
+  n'a pas été exécuté dans cet environnement (poids et dépendances absents).

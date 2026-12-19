@@ -24,6 +24,8 @@ jobs:
         run: node scripts/check-news-publication.mjs
       - run: npm ci
       - run: npm test
+      - name: Test offline Noor encoder contract (no model or ML dependency)
+        run: python3 -m unittest discover -s tests -p noor_semantic_encoder_test.py
   recitation-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -84,3 +86,4 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
