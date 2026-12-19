@@ -132,3 +132,35 @@ same capture contract (avoid any production debug microphone hook), test
 it with synthetic audio, then run C0 on real consented recordings when
 the teacher and collection are ready. No real voices or models were run
 by the preflight tests, and no accuracy or superiority claim is supported.
+
+## V294 — isolated file-as-input transport
+
+The developer adapter is not loaded by the application; it lives in
+`scripts/recitation-replay.mjs`. It accepts a frozen-format PCM16 mono 16 kHz
+WAV as bytes, a fresh `RecitationCapture` with a loaded engine and a prepared,
+subscribed session. It creates a private Web Audio `MediaStreamDestination`
+and passes that stream through the existing `capture.listen()` contract, not
+through a replacement of the production microphone UI or SDK. It starts
+playback only after listen succeeds, does not connect to speakers, waits for
+source end, uses a fixed 250 ms trailing interval by default and drains and
+closes the capture. Interruption, timeouts and incomplete drains reject the
+replay, rather than counting a failed run as a clean session. No real
+microphone permission, audio persistence, server transfer or model is added.
+
+The transport result includes input duration, rate, actual AudioContext
+rate, scheduled context start and trailing interval. Web Audio may resample;
+this is a timed transport path, not bit-identical model input. The scheduled
+context start is **not** a model-event timestamp. A future benchmark runner
+must calibrate the offset from session-relative events to recording-relative
+time, validate the fixed timing policy across platforms, use the same
+checker/decision events as the production UI and pair the results with the
+frozen corpus. Do not use the transport result itself as a detection list.
+
+`tests/recitation-replay.test.mjs` exercises the format, ownership, cancellation,
+timeout and drain contract with a fake SDK. A Chromium regression sends a
+synthetic tone through an actual Web Audio MediaStream and verifies received
+signal, no microphone request and cleanup. It does not initialize Tilawa,
+measure word recognition or validate mobile browsers. Never load private
+recordings into a published developer page or serve a private corpus via the
+repository's static server. Continue with event-clock alignment, reference
+parity, a local-only operator runner and teacher-approved real audio.

@@ -1445,3 +1445,24 @@ test('learner can dispute a personal flag locally without rewriting the machine 
  await expect(entry.getByRole('button',{name:'Je conteste ce signalement'})).toBeVisible();
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+test('isolated WAV replay crosses the real browser MediaStream capture path without a microphone',async({page})=>{
+ await page.route('**/replay-test-page',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><button>Replay</button>'}));
+ await page.goto('/replay-test-page');
+ await page.locator('button').evaluate(btn=>btn.addEventListener('click',async()=>{
+  try{
+   const {runReplayBrowserFixture}=await import('/tests/fixtures/recitation-replay-browser.mjs');
+   window.replayResult=await runReplayBrowserFixture();
+  }catch(e){window.replayResult={error:e.message}}
+ },{once:true}));
+ await page.locator('button').click();
+ await expect.poll(()=>page.evaluate(()=>window.replayResult??null),{timeout:10000}).not.toBeNull();
+ const result=await page.evaluate(()=>window.replayResult);
+ expect(result.error).toBeUndefined();
+ expect(result.rms).toBeGreaterThan(.1);
+ expect(result.released).toBe(true);
+ expect(result.microphoneRequests).toBe(0);
+ expect(result.drains).toBe(1);
+ expect(result.report.audioDurationMs).toBe(600);
+ expect(result.report.acousticAccuracyVerified).toBe(false);
+});
