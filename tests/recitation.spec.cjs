@@ -23,7 +23,7 @@ async function openPractice(page,source=verses) {
   });
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.hostname === '127.0.0.1' && url.pathname.endsWith('/vendor/tilawa/tilawa.mjs')) return route.fulfill({ body: tilawa, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
+    if (url.hostname === '127.0.0.1' && url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs')) return route.fulfill({ body: tilawa, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
     if (url.hostname === 'api.alquran.cloud' && /\/surah\/112\/ar.alafasy$/.test(url.pathname)) return route.fulfill({ json: { code: 200, data: { ayahs: source.map((text, i) => ({ text, page: 604, numberInSurah: i + 1 })) } } });
     if (url.hostname !== '127.0.0.1') return route.abort();
     return route.continue();
@@ -1644,22 +1644,32 @@ test('slow initial acquisition gives neutral localized guidance without a hint i
 test('read-only offline resource verification identifies incomplete cache without microphone or download',async({page})=>{
  await openPractice(page);
  await page.evaluate(async()=>{
-  await caches.delete('tilawa-models');await caches.delete('deen-tilawa-runtime-rc1');
-  const cache=await caches.open('tilawa-models');
-  await cache.put('https://tilawa.models/spliced-clean-lite@1-int8/model.onnx',new Response(new Uint8Array(3)));
+  await caches.delete('noor-tilawa-v251-models');await caches.delete('deen-tilawa-runtime-v251');
+  const cache=await caches.open('noor-tilawa-v251-models');
+  await cache.put('https://tilawa.models/tilawa-v3-lite-c16-l256-int8@1/model.onnx',new Response(new Uint8Array(3)));
  });
  const requested=[];
  page.on('request',req=>{if(/tilawa\.dev|\/vendor\/tilawa\//.test(req.url()))requested.push(req.url());});
  await page.locator('#tilawa-check-cache').click();
  await expect(page.locator('#tilawa-try')).toBeEnabled();
- await expect(page.locator('#tilawa-status')).toContainText('0/5 ressources vocales valides');
- await expect(page.locator('#tilawa-status')).toContainText('manquantes : 4, invalides : 1');
+ await expect(page.locator('#tilawa-status')).toContainText('0/6 ressources vocales valides');
+ await expect(page.locator('#tilawa-status')).toContainText('manquantes : 5, invalides : 1');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(requested).toEqual([]);
  const state=await page.evaluate(async()=>{
-  const keys=await caches.keys(),cache=await caches.open('tilawa-models');
-  const response=await cache.match('https://tilawa.models/spliced-clean-lite@1-int8/model.onnx');
-  return {runtime:keys.includes('deen-tilawa-runtime-rc1'),bytes:(await response.arrayBuffer()).byteLength};
+  const keys=await caches.keys(),cache=await caches.open('noor-tilawa-v251-models');
+  const response=await cache.match('https://tilawa.models/tilawa-v3-lite-c16-l256-int8@1/model.onnx');
+  return {runtime:keys.includes('deen-tilawa-runtime-v251'),bytes:(await response.arrayBuffer()).byteLength};
  });
  expect(state).toEqual({runtime:false,bytes:3});
+});
+
+test('v5 pronunciation notes remain provisional advice and clear when withdrawn',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const banner=page.locator('#deen-pronunciation-notes');
+ const event={...issue('v5-note','missing_shadda'),v:1,timeMs:200};
+ await emit(page,{...event,state:'suspected'});await expect(banner).toBeHidden();
+ await emit(page,event);await expect(banner).toContainText('Shadda à vérifier');
+ await emit(page,{...event,state:'uncertain',timeMs:300});await expect(banner).toBeHidden();
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
 });

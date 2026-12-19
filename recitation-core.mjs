@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V308';
+export const RECITATION_BUILD='V309';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -87,6 +87,7 @@ export class RecitationAttempt {
   }
   locate(ref) { return validRef(ref, this.surah, this.counts, this.from, this.to); }
   position(event) {
+    this.positionWithdrawals=[];
     if (this.finished || event?.type !== 'position' ||
         !['locked','lost','ambiguous','acquiring'].includes(event.state)) return null;
     // The pinned Tilawa SDK timestamps events in audio milliseconds. A newer
@@ -98,6 +99,13 @@ export class RecitationAttempt {
       if (!Number.isFinite(event.timeMs) || event.timeMs < 0 ||
           event.timeMs < this.lastPositionTimeMs) return null;
       this.lastPositionTimeMs = event.timeMs;
+    }
+    // V3 can explicitly withdraw a declared opening that was assigned to the wrong ayah.
+    if(event.v===1&&event.referenceVersion==='ref-v3'&&Number.isFinite(event.timeMs)&&event.timeMs>=0&&event.state==='locked'&&!event.hold&&!event.spanHold&&Array.isArray(event.withdrawn)){
+      for(const value of event.withdrawn.slice(0,1000)){
+        const ref=this.locate(value);
+        if(ref&&this.recognized.delete(keyOf(ref))){this.positionWithdrawals.push(ref);if(this.lastPosition&&keyOf(this.lastPosition)===keyOf(ref))this.lastPosition=null;}
+      }
     }
     const initial=!this.startedLock;
     if(event.state==='locked')this.startedLock=true;
@@ -150,7 +158,7 @@ export class RecitationAttempt {
     // Only the initial acquisition describes a fresh alignment. Later spans
     // can start at an old origin even after skipped or relocated words.
     this.openingEnd=null;
-    if(initial&&event.v===1&&event.referenceVersion==='ref-v2'&&
+    if(initial&&event.v===1&&['ref-v2','ref-v3'].includes(event.referenceVersion)&&
        Number.isFinite(event.timeMs)&&event.timeMs>0&&!event.relocated&&
        confidence===1&&candidate.cost===0&&candidate.per===0&&
        observed.ayah===this.from&&observed.word>=2&&observed.word<=8){

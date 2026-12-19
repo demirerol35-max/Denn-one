@@ -48,6 +48,7 @@ val bundleWebShell by tasks.registering(Sync::class) {
         include("community/feed-client.mjs", "community/feed-view.mjs", "community/contract.mjs", "community/video-link.mjs")
         include("community/video-mount-controller.mjs", "community/video-player.mjs", "community/video-frame.mjs", "community/meta-reader-frame.mjs")
         include("community/video-services.mjs", "community/video-resolution-client.mjs", "community/meta-render-client.mjs")
+        include("vendor/tilawa/v251/tilawa.mjs", "vendor/tilawa/v251/tilawa.mjs.LEGAL.txt", "vendor/tilawa/v251/assets/**", "vendor/tilawa/v251/licenses/**", "vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.mjs", "vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.wasm")
         exclude("service-worker.js")
     }
     from(rootProject.projectDir.parentFile.resolve("service-worker.js"))

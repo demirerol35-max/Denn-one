@@ -24,6 +24,7 @@ class BundledWebContent(context: Context) {
                     "json", "webmanifest" -> "application/json"
                     "svg" -> "image/svg+xml"
                     "webp" -> "image/webp"
+                    "wasm" -> "application/wasm"
                     else -> "application/octet-stream"
                 }
                 WebResourceResponse(mime, "UTF-8", 200, "OK", mapOf("Cache-Control" to "no-cache", "X-Content-Type-Options" to "nosniff"), stream)

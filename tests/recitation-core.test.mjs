@@ -1754,3 +1754,13 @@ test('acquisition never infers a pause from missing timestamps or from time befo
  fresh.position(event(2,{state:'lost',timeMs:6000}));
  assert.equal(fresh.trackingGuidance(),null);
 });
+
+test('v3 explicit withdrawal removes previously recognized location',()=>{
+ const attempt=new RecitationAttempt({surah:1,counts:[4,4],mode:'memorization'});
+ const ref=word=>({surah:1,ayah:1,word});
+ const event=(word,timeMs)=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state:'locked',expected:ref(word),observed:[{word:ref(word),confidence:1}]});
+ assert.ok(attempt.position(event(1,100)));assert.ok(attempt.recognized.has('1:1'));
+ attempt.position({...event(2,200),withdrawn:[ref(1)]});
+ assert.ok(!attempt.recognized.has('1:1'));assert.ok(attempt.recognized.has('1:2'));
+ assert.deepEqual(attempt.positionWithdrawals,[ref(1)]);
+});
