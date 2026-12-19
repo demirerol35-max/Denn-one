@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V292';
+export const RECITATION_BUILD='V301';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -1373,16 +1373,45 @@ export function createBetaDiagnostic(result,{issue,condition='unspecified'}={}){
 let betaTrace={state:'off'};
 export function betaTraceStatus(){return betaTrace.state;}
 export function clearBetaTrace(){betaTrace={state:'off'};}
-export function armBetaTrace(){
+export function armBetaTrace({clock=()=>globalThis.performance?.now()}={}){
  if(betaTrace.state==='active')return false;
- betaTrace={state:'armed'};return true;
+ betaTrace={state:'armed',clock};return true;
+}
+// Use only an optional monotonic clock; never collect a wall-clock time.
+// Round host measurements to 50 ms, reject missing, reversed or excessive times.
+function traceClock(clock){
+ try{const t=clock();return Number.isFinite(t)&&t>=0?t:null;}catch{return null;}
+}
+function traceElapsed(trace){
+ const t=traceClock(trace.clock);
+ if(t===null||trace.origin===null||t<trace.lastHost||t-trace.origin>600000)return null;
+ trace.lastHost=t;
+ return Math.round((t-trace.origin)/50)*50;
 }
 function beginBetaTrace(attempt){
- const armed=betaTrace.state==='armed';
+ const {state,clock}=betaTrace;
  clearBetaTrace();
- if(armed&&['reading','memorization'].includes(attempt.mode))
+ if(state==='armed'&&['reading','memorization'].includes(attempt.mode)){
+  const origin=traceClock(clock);
   betaTrace={state:'active',owner:attempt,passage:{surah:attempt.surah,from:attempt.from,to:attempt.to,mode:attempt.mode},
-   events:[],lastSignature:null,omitted:0,untimed:0};
+   events:[],lastSignature:null,omitted:0,untimed:0,clock,origin,lastHost:origin,transport:{}};
+ }
+}
+// Called only after model load and after the existing listener is ready.
+// The values describe host setup and callback delivery, not acoustic latency.
+export function markBetaTraceTransport(attempt,stage,sampleRate){
+ const trace=betaTrace;
+ if(trace.state!=='active'||trace.owner!==attempt)return;
+ const transport=trace.transport;
+ if(stage==='modelReady'&&transport.modelReadyMs===undefined){
+  const elapsed=traceElapsed(trace);
+  if(elapsed!==null)transport.modelReadyMs=elapsed;
+ }else if(stage==='inputReady'&&transport.inputReadyMs===undefined&&transport.modelReadyMs!==undefined){
+  const elapsed=traceElapsed(trace);
+  if(elapsed===null)return;
+  transport.inputReadyMs=elapsed;
+  if(Number.isInteger(sampleRate)&&sampleRate>=8000&&sampleRate<=192000)transport.sampleRateHz=sampleRate;
+ }
 }
 function recordBetaTrace(attempt,event,fields){
  if(betaTrace.state!=='active'||betaTrace.owner!==attempt)return;
@@ -1392,19 +1421,20 @@ function recordBetaTrace(attempt,event,fields){
  if(signature===betaTrace.lastSignature)return;
  betaTrace.lastSignature=signature;
  if(t>600000||betaTrace.events.length>=500){betaTrace.omitted=Math.min(100000,betaTrace.omitted+1);return;}
- betaTrace.events.push({...fields,audioMs:Math.round(t)});
+ const hostElapsedMs=betaTrace.transport.inputReadyMs===undefined?null:traceElapsed(betaTrace);
+ betaTrace.events.push({...fields,audioMs:Math.round(t),...(hostElapsedMs===null?{}:{hostElapsedMs})});
 }
 function finishBetaTrace(attempt,reason){
  if(betaTrace.state!=='active'||betaTrace.owner!==attempt)return;
  if(!['stopped','completed'].includes(reason)){clearBetaTrace();return;}
- const {passage,events,omitted,untimed}=betaTrace;
- betaTrace={state:'ready',report:{version:1,kind:'recitation-beta-trace',build:RECITATION_BUILD,passage,reason,
-  events,omitted,untimed}};
+ const {passage,events,omitted,untimed,transport}=betaTrace;
+ betaTrace={state:'ready',report:{version:2,kind:'recitation-beta-trace',build:RECITATION_BUILD,passage,reason,
+  transport,events,omitted,untimed}};
 }
 export function readBetaTrace(){
  if(betaTrace.state!=='ready')return null;
  const r=betaTrace.report;
- return {...r,passage:{...r.passage},events:r.events.map(e=>({...e}))};
+ return {...r,passage:{...r.passage},transport:{...r.transport},events:r.events.map(e=>({...e}))};
 }
 
 

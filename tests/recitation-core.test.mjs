@@ -1654,3 +1654,55 @@ test('personal flag disputes are reversible, private, preserve raw scores and ch
  const malformed={...r,errors:r.errors.map(e=>({...e,disputed:'true'}))};
  assert.equal(saveResult(s,malformed),false);
 });
+
+
+test('consented transport trace reports rounded relative host timings only, isolated from history',async()=>{
+ const {armBetaTrace,clearBetaTrace,readBetaTrace,markBetaTraceTransport}=await import('../recitation-core.mjs');
+ let now=10000,reads=0;const clock=()=>{reads++;return now;};
+ try{
+  clearBetaTrace();
+  armBetaTrace({clock});const a=make();
+  a.position(event(1,{timeMs:50})); // No input ready yet.
+  now=11234;markBetaTraceTransport(a,'modelReady');
+  now=11576;markBetaTraceTransport(a,'inputReady',48000);
+  now=11810;a.position(event(2,{timeMs:700}));
+  now=11899;a.position(event(2,{timeMs:750})); // Duplicate accepted signature.
+  now=12107;a.checker(error('confirmed',1000));
+  const result=a.finish('stopped',3000),trace=readBetaTrace();
+  assert.equal(trace.version,2);
+  assert.deepEqual(trace.transport,{modelReadyMs:1250,inputReadyMs:1600,sampleRateHz:48000});
+  assert.equal(trace.events[0].hostElapsedMs,undefined);
+  assert.equal(trace.events[1].hostElapsedMs,1800);
+  assert.equal(trace.events[2].hostElapsedMs,2100);
+  assert.equal(result.transport,undefined);
+  trace.transport.sampleRateHz=1;
+  assert.equal(readBetaTrace().transport.sampleRateHz,48000);
+  assert.doesNotMatch(JSON.stringify(readBetaTrace()),/origin|lastHost|startedAt|endedAt|attempt/);
+  const old=reads;const normal=make();markBetaTraceTransport(normal,'modelReady');normal.finish();
+  assert.equal(reads,old);assert.equal(readBetaTrace(),null);
+  armBetaTrace({clock});const exam=make('exam');
+  markBetaTraceTransport(exam,'modelReady');exam.finish();
+  assert.equal(reads,old);assert.equal(readBetaTrace(),null);
+ }finally{clearBetaTrace();}
+});
+
+test('transport diagnostics reject invalid clocks, stale owners, and excessive elapsed times',async()=>{
+ const {armBetaTrace,clearBetaTrace,readBetaTrace,markBetaTraceTransport}=await import('../recitation-core.mjs');
+ try{
+  let now=1000;const old=make();armBetaTrace({clock:()=>now});const a=make();
+  markBetaTraceTransport(old,'modelReady');
+  now=900;markBetaTraceTransport(a,'modelReady');
+  now=1050;markBetaTraceTransport(a,'inputReady',48000); // out of order
+  now=1100;markBetaTraceTransport(a,'modelReady');
+  now=1200;markBetaTraceTransport(a,'inputReady',999999);
+  now=601001;a.position(event(1,{timeMs:400}));
+  a.finish();const trace=readBetaTrace();
+  assert.deepEqual(trace.transport,{modelReadyMs:100,inputReadyMs:200});
+  assert.equal(trace.events[0].hostElapsedMs,undefined);
+  armBetaTrace({clock:()=>{throw Error('unavailable')}});const b=make();
+  markBetaTraceTransport(b,'modelReady');markBetaTraceTransport(b,'inputReady',48000);
+  b.position(event(1,{timeMs:200}));b.finish();
+  assert.deepEqual(readBetaTrace().transport,{});
+  assert.equal(readBetaTrace().events[0].hostElapsedMs,undefined);
+ }finally{clearBetaTrace();}
+});

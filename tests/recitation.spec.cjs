@@ -1004,7 +1004,16 @@ test('temporary trace is armed explicitly and erased without changing saved resu
  await expect(trace.locator('#deen-trace-preview')).toBeHidden();
  await trace.locator('#deen-trace-show').click();
  const report=JSON.parse(await trace.locator('#deen-trace-preview').inputValue());
- expect(report.events).toHaveLength(3);expect(report.events[1]).toEqual({type:'position',state:'lost',audioMs:1500});
+ expect(report.version).toBe(2);
+ expect(report.transport.modelReadyMs).toBeGreaterThanOrEqual(0);
+ expect(report.transport.inputReadyMs).toBeGreaterThanOrEqual(report.transport.modelReadyMs);
+ expect(report.transport.sampleRateHz).toBeGreaterThanOrEqual(8000);
+ expect(report.events).toHaveLength(3);
+ expect(report.events[1]).toMatchObject({type:'position',state:'lost',audioMs:1500});
+ for(const event of report.events){
+  expect(event.hostElapsedMs).toBeGreaterThanOrEqual(report.transport.inputReadyMs);
+  expect(event.hostElapsedMs%50).toBe(0);
+ }
  const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  expect(saved).not.toContain('recitation-beta-trace');
  await trace.locator('#deen-trace-discard').click();

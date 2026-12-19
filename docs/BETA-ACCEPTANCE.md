@@ -20,6 +20,10 @@ Après `npm ci`, lancer `npm test`, `node scripts/check-prayer-week.mjs`, `node 
 
 Les versions des rapports correspondent au logiciel qui les exporte. Une séance sauvegardée peut être plus ancienne. Pour un essai comparable, créer une nouvelle séance dans la version testée.
 
+### Diagnostic volontaire V301 (rapport de trace v2)
+
+Sur Galaxy et iPhone, activer le diagnostic avant une séance personnelle, lancer Récite intelligente, arrêter, puis examiner le rapport temporaire. Comparer les essais à froid (modèle non préparé) et à chaud, avec accord du lecteur. `transport.modelReadyMs` et `transport.inputReadyMs` indiquent le temps écoulé depuis la création de la séance jusqu’au modèle chargé puis au retour du listener prêt (permission micro comprise). `sampleRateHz` indique la fréquence de l’AudioContext, pas celle du modèle. `hostElapsedMs` indique la réception d’un changement accepté sur cette même horloge; `audioMs` vient du SDK. Horloge hôte arrondie à 50 ms, limitée à dix minutes; champs absents si indisponibles. **Ne pas soustraire les deux horloges pour annoncer une latence acoustique** : leurs origines ne sont pas synchronisées. Ce rapport n’est ni une mesure de prononciation ni un corpus de référence. Vérifier l’effacement au retrait du consentement, à l’interruption, au passage en arrière-plan, au changement de rubrique ou à la prochaine séance; aucun enregistrement vocal, examen ni stockage ajouté.
+
 ## Candidat de référence — V231 (16 décembre 2026)
 - Commit `862bc9c98add922fbc357517af1a20f74ada7111`, branche review/duas-audio-v86.
 - 8/8 workflows push réussis : Android 49777369706, Home 49777369748, Mushaf éditions 49777369480, dépendances 49777369707, régression 49777369423, récitation 49777369490, Mushaf navigateur 49777369561, offline 49777369636.
