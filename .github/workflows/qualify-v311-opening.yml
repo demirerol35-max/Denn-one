@@ -1,0 +1,84 @@
+name: Qualify V311 initial recitation tracking
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - review/tilawa-v251-installation
+    paths:
+      - '.github/workflows/qualify-v311-opening.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/review/tilawa-v251-installation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Apply tightly scoped V311 opening tracker and regression tests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def read(p): return Path(p).read_text(encoding="utf-8")
+          def write(p,s): Path(p).write_text(s,encoding="utf-8")
+          def replace(p,a,b):
+           s=read(p)
+           assert s.count(a)==1,(p,a[:100],s.count(a))
+           write(p,s.replace(a,b,1))
+          replace("recitation-core.mjs","    this.startedLock=false; this.openingEnd=null;","    this.startedLock=false; this.openingEnd=null; this.v3AcceptedLock=false;\n    this.positionAdditions=[]; this.positionWithdrawals=[];")
+          replace("recitation-core.mjs","    this.positionWithdrawals=[];\n    if (this.finished","    this.positionAdditions=[]; this.positionWithdrawals=[];\n    if (this.finished")
+          replace("recitation-core.mjs","    if(Number.isFinite(event.timeMs)&&event.timeMs<=86400000){\n      this.trackingObserved=true;","    const v3=event.v===1&&event.referenceVersion==='ref-v3';\n    const firstV3=v3&&!this.v3AcceptedLock;\n    if(v3)this.v3AcceptedLock=true;\n    if(Number.isFinite(event.timeMs)&&event.timeMs<=86400000){\n      this.trackingObserved=true;")
+          replace("recitation-core.mjs","    this.openingEnd=null;\n    if(initial&&event.v===1&&['ref-v2','ref-v3'].includes(event.referenceVersion)&&\n       Number.isFinite(event.timeMs)&&event.timeMs>0&&!event.relocated&&\n       confidence===1&&candidate.cost===0&&candidate.per===0&&\n       observed.ayah===this.from&&observed.word>=2&&observed.word<=8){\n      const start=this.locate(candidate.span?.start),end=this.locate(candidate.span?.end);\n      const expected=this.locate(event.expected);\n      if(start?.ayah===this.from&&start.word===1&&end&&keyOf(end)===keyOf(observed)&&\n         expected&&keyOf(expected)===keyOf(observed)){\n        this.openingEnd=observed.word;\n        for(let word=1;word<observed.word;word++)this.recognized.add(this.from+':'+word);\n      }\n    }\n    this.recognized.add(keyOf(observed)); this.lastPosition = observed;","    const include=ref=>{\n      const key=keyOf(ref);\n      if(!this.recognized.has(key)){\n        this.recognized.add(key);\n        this.positionAdditions.push(ref);\n      }\n    };\n    this.openingEnd=null;\n    const practice=this.mode==='reading'||this.mode==='memorization';\n    const start=this.locate(candidate.span?.start),end=this.locate(candidate.span?.end);\n    const expected=this.locate(event.expected);\n    const anchored=Number.isFinite(event.timeMs)&&event.timeMs>0&&!event.relocated&&\n      start?.word===1&&end&&keyOf(end)===keyOf(observed)&&\n      expected&&keyOf(expected)===keyOf(observed);\n    // SDK V3 reports the complete acquisition span, not just its end.\n    // Accept only its first usable, locked, bounded onset in practice. The\n    // limits mirror the pinned tracker (minimum lock confidence 0.08,\n    // maximum cost and phoneme error rate 0.35); they are NOT tajwid grades.\n    // No invented words outside the declared span; later spans can be stale.\n    if(firstV3&&practice&&anchored&&(!event.withdrawn||event.withdrawn.length===0)&&\n       (this.mode==='reading'||start.ayah===this.from)&&\n       (end.ayah===start.ayah||end.ayah===start.ayah+1)&&\n       confidence>=0.08&&Number.isFinite(candidate.cost)&&candidate.cost>=0&&candidate.cost<=0.35&&\n       Number.isFinite(candidate.per)&&candidate.per>=0&&candidate.per<=0.35){\n      const length=(end.ayah===start.ayah?end.word:this.counts[start.ayah-1]+end.word);\n      // A short positive span may cross the immediate verse boundary,\n      // as happens during the initial acquisition of Al-Fatiha.\n      if(length>=2&&length<=8){\n        if(end.ayah===start.ayah)this.openingEnd=end.word;\n        for(let ayah=start.ayah;ayah<=end.ayah;ayah++){\n          const last=ayah===end.ayah?end.word:this.counts[ayah-1];\n          for(let word=1;word<=last;word++)include({surah:this.surah,ayah,word});\n        }\n      }\n    // Preserve the exact legacy and exam policy: no relaxed span credit\n    // in scored examinations, and no hints drawn from either path.\n    }else if(initial&&event.v===1&&(event.referenceVersion==='ref-v2'||(v3&&!practice))&&\n       anchored&&confidence===1&&candidate.cost===0&&candidate.per===0&&\n       start.ayah===this.from&&observed.ayah===this.from&&observed.word>=2&&observed.word<=8){\n      this.openingEnd=observed.word;\n      for(let word=1;word<observed.word;word++)include({surah:this.surah,ayah:this.from,word});\n    }\n    include(observed); this.lastPosition = observed;")
+          replace("vision.html",".practice-word.is-tilawa-preview{background:rgba(28,143,112,.20)!important;color:#135b46!important;border-bottom:2px solid #188c70;border-radius:3px}",".practice-word.is-tilawa-preview{background:rgba(28,143,112,.20)!important;color:#135b46!important;border-bottom:2px solid #188c70;border-radius:3px} .practice-word.is-tilawa-tracked:not(.tilawa-memory-hidden):not(.tilawa-error):not(.tilawa-omission){background:rgba(28,143,112,.20)!important;color:#135b46!important;border-radius:3px}")
+          replace("vision.html","el.classList.remove('is-tilawa-preview');el.classList.toggle('tilawa-memory-hidden'","el.classList.remove('is-tilawa-preview','is-tilawa-tracked');el.classList.toggle('tilawa-memory-hidden'")
+          replace("vision.html","window.deenTilawaMemoryHide=(verse,word)=>{const item=(byVerse[verse]||[])[word-1];if(item)item.el.classList.add('tilawa-memory-hidden')};","window.deenTilawaMemoryHide=(verse,word)=>{const item=(byVerse[verse]||[])[word-1];if(item)item.el.classList.add('tilawa-memory-hidden')};window.deenTilawaTrack=loc=>{if(Number(loc?.surah)!==Number(surah.value))return;const item=(byVerse[loc.ayah]||[])[loc.word-1];if(item)item.el.classList.add('is-tilawa-tracked')};window.deenTilawaUntrack=loc=>{if(Number(loc?.surah)!==Number(surah.value))return;const item=(byVerse[loc.ayah]||[])[loc.word-1];if(item)item.el.classList.remove('is-tilawa-tracked','is-tilawa-preview')};")
+          replace("vision.html","window.deenTilawaClear=()=>{page.querySelectorAll('.practice-word.is-tilawa-preview').forEach(el=>el.classList.remove('is-tilawa-preview'))};","window.deenTilawaClear=()=>{page.querySelectorAll('.practice-word.is-tilawa-preview,.practice-word.is-tilawa-tracked').forEach(el=>el.classList.remove('is-tilawa-preview','is-tilawa-tracked'))};")
+          replace("vision.html","  if(running&&memoryMode&&!examActive)for(const loc of studyAttempt.positionWithdrawals||[])window.deenTilawaMemoryHide?.(loc.ayah,loc.word);\n  if(accepted&&running&&!examActive)position(e);","  if(running&&!examActive){\n   for(const loc of studyAttempt.positionWithdrawals||[]){\n    window.deenTilawaUntrack?.(loc);\n    if(memoryMode)window.deenTilawaMemoryHide?.(loc.ayah,loc.word);\n   }\n   for(const loc of studyAttempt.positionAdditions||[]){\n    window.deenTilawaTrack?.(loc);\n    if(memoryMode)window.deenTilawaMemoryReveal?.(loc.ayah,loc.word);\n   }\n   if(accepted)position(e);\n  }")
+          replace("recitation-core.mjs","RECITATION_BUILD='V310'","RECITATION_BUILD='V311'")
+          replace("service-worker.js","deen-one-shell-v310","deen-one-shell-v311")
+          write("tests/recitation-core.test.mjs",read("tests/recitation-core.test.mjs")+"\nconst v3Acquisition=(end=ref(4),start=ref(1),patch={})=>({\n type:'position',v:1,referenceVersion:'ref-v3',timeMs:2040,state:'locked',expected:end,\n observed:[{word:end,span:{start,end},confidence:.65,cost:.08,per:.1}],...patch\n});\ntest('V311: real-shaped first V3 locked span restores tracked opening after a hold, not during it',()=>{\n for(const mode of ['reading','memorization']){\n  const a=make(mode);\n  a.position(v3Acquisition(ref(2),ref(1),{timeMs:1000,spanHold:true}));\n  assert.deepEqual([...a.recognized],[]);\n  a.position(v3Acquisition());\n  assert.deepEqual([...a.recognized],['1:1','1:2','1:3','1:4']);\n  assert.deepEqual(a.positionAdditions,[ref(1),ref(2),ref(3),ref(4)]);\n  a.position(v3Acquisition(ref(2,2),ref(1,2),{timeMs:3000}));\n  assert.deepEqual(a.positionAdditions,[ref(2,2)]);\n  assert.equal(a.recognized.has('2:1'),false);\n }\n});\ntest('V311: first V3 span can explicitly cover one adjacent ayah; withdrawal removes its tracking',()=>{\n const a=make('reading');\n a.position(v3Acquisition(ref(1,2)));\n assert.deepEqual([...a.recognized],['1:1','1:2','1:3','1:4','2:1']);\n const later=v3Acquisition(ref(2,2),ref(2,2),{timeMs:3000,withdrawn:[ref(1),ref(2)]});\n a.position(later);\n assert.deepEqual(a.positionWithdrawals,[ref(1),ref(2)]);\n assert.deepEqual(a.positionAdditions,[ref(2,2)]);\n assert.deepEqual([...a.recognized],['1:3','1:4','2:1','2:2']);\n});\ntest('V311: no guessed start, invalid metrics, later jump, unrelated span or exam credit',()=>{\n for(const patch of [{confidence:.079},{cost:.36},{cost:-.01},{per:.36},{per:undefined},{span:null},\n  {span:{start:ref(2),end:ref(4)}},{span:{start:ref(1,2),end:ref(4)}}]){\n  const a=make(),e=v3Acquisition();Object.assign(e.observed[0],patch);a.position(e);\n  assert.deepEqual([...a.recognized],['1:4']);\n }\n for(const patch of [{relocated:{to:ref(4)}},{withdrawn:[ref(1)]},{expected:ref(3)}]){\n  const a=make('reading');a.position(v3Acquisition(ref(4),ref(1),patch));\n  assert.deepEqual([...a.recognized],['1:4']);\n }\n const far=make('reading');far.position(v3Acquisition(ref(1,3)));assert.deepEqual([...far.recognized],['3:1']);\n const a=make();a.position(v3Acquisition(ref(2),ref(2)));a.position(v3Acquisition());\n assert.deepEqual([...a.recognized],['1:2','1:4']);\n for(const mode of ['exam','teacher']){\n  const exam=make(mode);exam.position(v3Acquisition());assert.deepEqual([...exam.recognized],['1:4']);\n }\n});\n")
+          write("tests/recitation.spec.cjs",read("tests/recitation.spec.cjs")+"\ntest('V311: V3 opening becomes cumulatively tracked in practice; a model withdrawal untracks it',async({page})=>{\n await openPractice(page);await startMemory(page);\n const opening={...position(1,4),v:1,referenceVersion:'ref-v3',timeMs:2040};\n Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(1,4)},confidence:.65,cost:.08,per:.1});\n await emit(page,{...opening,spanHold:true,timeMs:1000});\n await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);\n await emit(page,opening);\n await expect(page.locator('.is-tilawa-tracked')).toHaveCount(4);\n await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(11);\n await expect(page.locator('.is-tilawa-preview')).toHaveCount(1);\n const later={...position(2,1),v:1,referenceVersion:'ref-v3',timeMs:3000,withdrawn:[ref(1,1),ref(1,2)]};\n await emit(page,later);\n await expect(page.locator('.is-tilawa-tracked')).toHaveCount(3);\n await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(12);\n await expect(page.locator('#practice-page .practice-word').first()).not.toHaveClass(/is-tilawa-tracked/);\n await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();\n await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);\n});\ntest('V311: guided reading tracks the explicitly observed start across the immediate verse boundary',async({page})=>{\n await openPractice(page);\n await page.locator('#tilawa-mode').selectOption('reading');\n await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);\n const opening={...position(2,1),v:1,referenceVersion:'ref-v3',timeMs:2040};\n Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(2,1)},confidence:.65,cost:.08,per:.1});\n await emit(page,opening);\n await expect(page.locator('.is-tilawa-tracked')).toHaveCount(5);\n await emit(page,position(3,3));\n await expect(page.locator('.is-tilawa-tracked')).toHaveCount(6);\n await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(0);\n await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();\n});\ntest('V311: approximate initial V3 alignment does not reveal or silently score opening words in exams',async({page})=>{\n await openPractice(page);\n await page.locator('#tilawa-mode').selectOption('exam');\n await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);\n const opening={...position(1,4),v:1,referenceVersion:'ref-v3',timeMs:2040};\n Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(1,4)},confidence:.65,cost:.08,per:.1});\n await emit(page,opening);\n await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);\n await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(15);\n await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();\n expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1))).toMatchObject({total:15,recognized:1});\n});\n")
+          
+          PY
+          node scripts/stamp-web-shell.mjs --write
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/stamp-web-shell.mjs --check
+          node scripts/csp-apply-hashes.mjs --check
+          node --check recitation-core.mjs
+      - name: Existing and new unit and packaging tests
+        run: |
+          npm ci
+          npm test
+          python3 -m unittest discover -s tests -p web_beta_package_test.py
+      - name: Browser recitation regression (including first acquisition and withdrawal)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:recitation
+      - name: Real offline runtime and Quran reader regression
+        run: npx playwright test --config playwright.quran.config.cjs
+      - name: Commit only on success
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vision.html recitation-core.mjs service-worker.js tests/recitation-core.test.mjs tests/recitation.spec.cjs
+          git commit -m "fix(recitation): V311 track the explicit V3 opening span in practice"
+          python3 scripts/package-web-beta.py --output "$RUNNER_TEMP/Noor-Al-Imene-V311-Web-test.zip"
+          git push origin HEAD:refs/heads/review/tilawa-v251-installation
+          echo "Qualified V311: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v311-browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-V311-web-test
+          path: ${{ runner.temp }}/Noor-Al-Imene-V311-Web-test.zip
+          if-no-files-found: error
+          retention-days: 7
