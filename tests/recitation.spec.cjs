@@ -66,6 +66,23 @@ test('same-origin Tilawa worklet loads in the real browser without opening the r
   expect(result).toEqual({opened:true,registered:true,requested:0});
 });
 
+test('classical practice aligns Al-Fatiha standard transcription while preserving the original Quran text',async({page})=>{
+  await openPractice(page);
+  const fatiha=['بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ','ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ','ٱلرَّحْمَٰنِ ٱلرَّحِيمِ','مَٰلِكِ يَوْمِ ٱلدِّينِ','إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ','ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ','صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ'];
+  await page.route('**/v1/surah/1/ar.alafasy',route=>route.fulfill({json:{code:200,data:{ayahs:fatiha.map((text,i)=>({text,page:1,numberInSurah:i+1}))}}}));
+  await page.locator('#practice-surah').selectOption('1');
+  await expect(page.locator('#practice-page .practice-word')).toHaveCount(29);
+  const original=await page.locator('#practice-page .practice-word').allTextContents();
+  await page.locator('#practice-transcript').evaluate(el=>{
+    el.value='بسم الله الرحمن الرحيم الحمد لله رب العالمين الرحمن الرحيم مالك يوم الدين إياك نعبد وإياك نستعين اهدنا الصراط المستقيم صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين';
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  await expect(page.locator('#practice-page .is-recognized')).toHaveCount(29);
+  await expect(page.locator('#practice-page .is-uncertain')).toHaveCount(0);
+  expect(await page.locator('#practice-page .practice-word').allTextContents()).toEqual(original);
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
+
 test('only locked words reveal individually; uncertain positions do not move the highlight', async ({ page }) => {
   await openPractice(page); await startMemory(page);
   await emit(page, position(1, 1));
