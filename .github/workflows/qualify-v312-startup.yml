@@ -1,0 +1,201 @@
+name: Qualify V312 startup callback retention
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - review/tilawa-v251-installation
+    paths:
+      - '.github/workflows/qualify-v312-startup.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/review/tilawa-v251-installation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Apply tightly scoped V312 startup buffer and regression tests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          
+          def replace(p,a,b):
+           p=Path(p);s=p.read_text();assert s.count(a)==1,(str(p),a[:80],s.count(a));p.write_text(s.replace(a,b,1))
+          def append(p,s):
+           p=Path(p);p.write_text(p.read_text()+s)
+          
+          replace('recitation-capture.mjs','  controller = new AbortController();\n  get signal() { return this.controller.signal; }','''  controller = new AbortController();
+            inputStarting = false;
+            startupEvents = [];
+            startupOverflow = false;
+            startupCommitted = false;
+            get signal() { return this.controller.signal; }
+          
+            // SDK callbacks may arrive after permission and worklet setup has begun,
+            // but before listen() returns its microphone handle. Never score or reveal
+            // them until the handle is actually ready. No PCM/level events are retained.
+            bufferStartupEvent(event){
+              if(this.startupCommitted||(!this.inputStarting&&!this.mic)||this.signal.aborted||!['position','checker'].includes(event?.type))return false;
+              if(this.startupOverflow)return true;
+              try{
+                const serialized=JSON.stringify(event);
+                if(this.startupEvents.length>=128||!serialized||serialized.length>32768)throw Error('startup-buffer');
+                this.startupEvents.push(JSON.parse(serialized));
+              }catch{this.startupOverflow=true;this.startupEvents.length=0;}
+              return true;
+            }
+            takeStartupEvents(){
+              const events=this.startupEvents;
+              this.startupEvents=[];
+              this.startupCommitted=Boolean(this.mic&&!this.signal.aborted&&!this.startupOverflow);
+              return this.startupCommitted?events:[];
+            }''')
+          replace('recitation-capture.mjs','    try{mic=await this.engine.listen(this.session,{prepared,onError:interrupted,onLevel:monitor});}','''    this.inputStarting=true;
+              try{mic=await this.engine.listen(this.session,{prepared,onError:interrupted,onLevel:monitor});}''')
+          replace('recitation-capture.mjs','      this.failureKey=workletFailed||!context.audioWorklet?\'micAudioProcessor\':inputFailure(error,\'micAudioSetup\');\n      throw error;\n    }finally{restore();}','''      this.startupEvents.length=0;
+                this.failureKey=workletFailed||!context.audioWorklet?'micAudioProcessor':inputFailure(error,'micAudioSetup');
+                throw error;
+              }finally{this.inputStarting=false;restore();}''')
+          replace('recitation-capture.mjs','    if (!this.closing) {\n      this.controller.abort();','''    if (!this.closing) {
+                this.startupEvents.length=0;
+                this.controller.abort();''')
+          replace('vision.html',' // Only a previously active session may deliver buffered events on stop.\n if(!running&&!owner.mic)return;',''' // Input events received during SDK setup belong to this capture only.
+           // Before permission, or after cancellation, there is nothing to replay.
+           if(!running&&!owner.startupCommitted){owner.bufferStartupEvent(e);return;}
+           if(!running&&!owner.mic)return;''')
+          replace('vision.html',"  markBetaTraceTransport(studyAttempt,'inputReady',owner.context?.sampleRate);\n  if(!canListen())return end('interrupted');\n  running=true;\n  refreshRecovery();\n  loading=false;\n  say(memoryMode?'challenge':'active',memoryMode?{surah:chapter,from:memoryFrom,to:memoryTo}:{});",'''  if(!canListen())return end('interrupted');
+            // A bounded queue must never leave an apparently successful partial score.
+            if(owner.startupOverflow)return end('interrupted','micAudioSetup');
+            running=true;
+            refreshRecovery();
+            loading=false;
+            say(memoryMode?'challenge':'active',memoryMode?{surah:chapter,from:memoryFrom,to:memoryTo}:{});
+            for(const event of owner.takeStartupEvents())acceptEvent(owner,event);
+            // Replayed callbacks have audio timestamps, but no measured host arrival time.
+            markBetaTraceTransport(studyAttempt,'inputReady',owner.context?.sampleRate);''')
+          replace('recitation-core.mjs',"RECITATION_BUILD='V311'","RECITATION_BUILD='V312'")
+          replace('service-worker.js','deen-one-shell-v311','deen-one-shell-v312')
+          replace('tests/fixtures/tilawa.cjs',"    async listen(session,{onLevel}) { state.level=onLevel; state.listening = true; return { async stop() { state.listening = false; state.stopped++; } }; },",'''    async listen(session,{onLevel}) {
+                state.level=onLevel;
+                if(state.delayListen) await new Promise(resolve=>{state.releaseListen=resolve;});
+                if(state.failListen)throw Error('listen');
+                state.listening = true;
+                return { async stop() { state.listening = false; state.stopped++; } };
+              },''')
+          append('tests/recitation-capture.test.mjs', '''
+          
+          test('V312: startup callbacks are retained exactly until a successful microphone handle',async()=>{
+           const {capture,devices,Context}=fixture();const entered=Promise.withResolvers(),pending=Promise.withResolvers();
+           const first={type:'position',timeMs:2040,observed:[{word:{surah:1,ayah:1,word:4}}]};
+           assert.equal(capture.bufferStartupEvent(first),false);
+           capture.engine.listen=()=>{entered.resolve();return pending.promise;};
+           const opening=capture.listen(assert.fail,devices,Context);await entered.promise;
+           assert.equal(capture.bufferStartupEvent({type:'pcm',data:[0]}),false);
+           assert.equal(capture.bufferStartupEvent(first),true);first.observed[0].word.word=99;
+           assert.equal(capture.bufferStartupEvent({type:'checker',state:'resolved'}),true);
+           assert.equal(capture.inputStarting,true);
+           pending.resolve({async stop(){}});assert.equal(await opening,true);
+           assert.equal(capture.inputStarting,false);
+           assert.equal(capture.bufferStartupEvent({type:'position',timeMs:2200}),true); // handle exists; UI not committed yet
+           assert.deepEqual(capture.takeStartupEvents(),[{type:'position',timeMs:2040,observed:[{word:{surah:1,ayah:1,word:4}}]},{type:'checker',state:'resolved'},{type:'position',timeMs:2200}]);
+           assert.equal(capture.startupCommitted,true);assert.equal(capture.bufferStartupEvent({type:'position'}),false);
+           assert.deepEqual(capture.takeStartupEvents(),[]);await capture.close();
+          });
+          test('V312: no early callbacks survive a rejected or cancelled startup',async()=>{
+           for(const fail of [true,false]){
+            const {capture,devices,Context}=fixture();const entered=Promise.withResolvers(),pending=Promise.withResolvers();
+            capture.engine.listen=()=>{entered.resolve();return pending.promise;};
+            const opening=capture.listen(assert.fail,devices,Context);await entered.promise;
+            capture.bufferStartupEvent({type:'position',timeMs:400});
+            if(fail){pending.reject(Error('setup'));await assert.rejects(opening,/setup/);await capture.close();}
+            else{await capture.close();assert.equal(capture.bufferStartupEvent({type:'position',timeMs:900}),false);pending.resolve({async stop(){}});assert.equal(await opening,false);}
+            assert.deepEqual(capture.takeStartupEvents(),[]);assert.equal(capture.startupEvents.length,0);
+           }
+          });
+          test('V312: overflowing or uncloneable startup queue invalidates the batch',async()=>{
+           for(const malformed of [false,true]){
+            const {capture,devices,Context}=fixture();const entered=Promise.withResolvers(),pending=Promise.withResolvers();
+            capture.engine.listen=()=>{entered.resolve();return pending.promise;};
+            const opening=capture.listen(assert.fail,devices,Context);await entered.promise;
+            if(malformed){const e={type:'position'};e.self=e;capture.bufferStartupEvent(e);}
+            else for(let i=0;i<129;i++)capture.bufferStartupEvent({type:'position',timeMs:i});
+            assert.equal(capture.startupOverflow,true);assert.equal(capture.startupEvents.length,0);
+            pending.resolve({async stop(){}});await opening;assert.deepEqual(capture.takeStartupEvents(),[]);await capture.close();
+           }
+          });
+          ''')
+          append('tests/recitation.spec.cjs','''
+          
+          test('V312: first locked words during actual SDK startup reveal only after the microphone is ready',async({page})=>{
+           await openPractice(page);
+           await page.evaluate(()=>{window.tilawaFixture.delayPermission=true;window.tilawaFixture.delayListen=true;});
+           await page.locator('#tilawa-mode').selectOption('memorization');await page.locator('#tilawa-try').click();
+           await expect.poll(()=>page.evaluate(()=>!!window.tilawaFixture.grant)).toBe(true);
+           await emit(page,position(2,2)); // Nothing is scored before permission.
+           await page.evaluate(()=>window.tilawaFixture.grant());
+           await expect.poll(()=>page.evaluate(()=>!!window.tilawaFixture.releaseListen)).toBe(true);
+           const opening={...position(1,4),v:1,referenceVersion:'ref-v3',timeMs:2040};
+           Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(1,4)},confidence:.65,cost:.08,per:.1});
+           await emit(page,opening);
+           await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+           await page.evaluate(()=>window.tilawaFixture.releaseListen());
+           await expect(page.locator('.is-tilawa-tracked')).toHaveCount(4);
+           await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(11);
+           await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+           expect((await historyOf(page)).at(-1)).toMatchObject({recognized:4});
+          });
+          test('V312: rejected microphone setup cannot score queued startup events',async({page})=>{
+           await openPractice(page);await page.evaluate(()=>{window.tilawaFixture.delayListen=true;window.tilawaFixture.failListen=true;});
+           await page.locator('#tilawa-mode').selectOption('memorization');await page.locator('#tilawa-try').click();
+           await expect.poll(()=>page.evaluate(()=>!!window.tilawaFixture.releaseListen)).toBe(true);
+           await emit(page,position(1,1));await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+           await page.evaluate(()=>window.tilawaFixture.releaseListen());
+           await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+           expect(await historyOf(page)).toEqual([]);
+          });
+          ''')
+          
+          PY
+          node scripts/stamp-web-shell.mjs --write
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/stamp-web-shell.mjs --check
+          node scripts/csp-apply-hashes.mjs --check
+          node --check recitation-core.mjs
+      - name: Existing and new unit and packaging tests
+        run: |
+          npm ci
+          npm test
+          python3 -m unittest discover -s tests -p web_beta_package_test.py
+      - name: Browser recitation regression (including pre-ready events and cancellation)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:recitation
+      - name: Real offline runtime and Quran reader regression
+        run: npx playwright test --config playwright.quran.config.cjs
+      - name: Commit only on success
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vision.html recitation-core.mjs recitation-capture.mjs service-worker.js tests/recitation-capture.test.mjs tests/fixtures/tilawa.cjs tests/recitation.spec.cjs
+          git commit -m "fix(recitation): V312 retain early SDK callbacks only after microphone readiness"
+          python3 scripts/package-web-beta.py --output "$RUNNER_TEMP/Noor-Al-Imene-V312-Web-test.zip"
+          git push origin HEAD:refs/heads/review/tilawa-v251-installation
+          echo "Qualified V312: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v312-browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-V312-web-test
+          path: ${{ runner.temp }}/Noor-Al-Imene-V312-Web-test.zip
+          if-no-files-found: error
+          retention-days: 7
