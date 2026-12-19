@@ -1706,3 +1706,51 @@ test('transport diagnostics reject invalid clocks, stale owners, and excessive e
   assert.equal(readBetaTrace().events[0].hostElapsedMs,undefined);
  }finally{clearBetaTrace();}
 });
+
+
+test('initial acquisition guidance requires four seconds of explicitly timed uncertainty and never changes the score',()=>{
+ for(const mode of ['reading','memorization','exam','teacher']){
+  const a=make(mode);
+  assert.equal(a.trackingGuidance(),null);
+  a.position(event(1,{state:'acquiring'})); // No audio timestamp.
+  a.position(event(1,{state:'acquiring',timeMs:1000}));
+  a.position(event(1,{state:'lost',timeMs:4999.9}));
+  assert.equal(a.trackingGuidance(),null);
+  a.position(event(1,{state:'ambiguous',timeMs:5000}));
+  assert.deepEqual(a.trackingGuidance(),{kind:'acquiring'});
+  // A stale or zero-confidence lock cannot clear the message or award a word.
+  assert.equal(a.position(event(1,{timeMs:4999})),null);
+  assert.equal(a.position(event(1,{timeMs:5100,observed:[{word:ref(1),confidence:0}]})),null);
+  assert.deepEqual(a.trackingGuidance(),{kind:'acquiring'});
+  assert.equal(a.summary().recognized,0);assert.equal(a.summary().score,null);
+  assert.equal(a.summary().activeErrors,0);assert.equal(a.summary().hints,0);
+  a.position(event(1,{timeMs:5200}));
+  assert.equal(a.trackingGuidance(),null);
+  a.position(event(2,{state:'lost',timeMs:6000}));
+  a.position(event(2,{state:'ambiguous',timeMs:7500}));
+  assert.deepEqual(a.trackingGuidance(),['exam','teacher'].includes(mode)?{kind:'exam'}:{kind:'practice',surah:112,ayah:1});
+  a.position(event(2,{timeMs:7600}));
+  const r=a.finish();assert.equal(a.trackingGuidance(),null);
+  assert.equal(r.recognized,2);assert.equal(r.activeErrors,0);assert.equal(r.hints,0);
+  if(mode!=='teacher')assert.deepEqual(r.tracking,{recoveries:1,longestMs:1600});
+  assert.equal(r.acquisitionGap,undefined);
+ }
+});
+
+test('acquisition never infers a pause from missing timestamps or from time before the first status',()=>{
+ const a=make();
+ a.position(event(1,{state:'lost',timeMs:50000}));
+ assert.equal(a.trackingGuidance(),null);
+ a.position(event(1,{state:'ambiguous'}));
+ a.position(event(1,{state:'lost',timeMs:53999}));
+ assert.equal(a.trackingGuidance(),null);
+ a.position(event(1,{state:'lost',timeMs:54000}));
+ assert.deepEqual(a.trackingGuidance(),{kind:'acquiring'});
+ const r=a.finish('interrupted');assert.equal(a.trackingGuidance(),null);
+ assert.equal(r.tracking,undefined);assert.equal(r.score,null);
+ const fresh=make();assert.equal(fresh.trackingGuidance(),null);
+ fresh.position(event(1)); // A valid but untimed lock also ends initial acquisition.
+ fresh.position(event(2,{state:'lost',timeMs:1000}));
+ fresh.position(event(2,{state:'lost',timeMs:6000}));
+ assert.equal(fresh.trackingGuidance(),null);
+});

@@ -1572,3 +1572,30 @@ test('isolated operator runs three synthetic Web Audio frame-clock probes before
   expect(context.pages()).toHaveLength(0);
  }finally{await context.close()}
 });
+
+
+test('slow initial acquisition gives neutral localized guidance without a hint in practice or exams',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const banner=page.locator('#deen-tracking-recovery');
+ const hidden=await page.locator('.tilawa-memory-hidden').count();
+ await emit(page,{...position(1,1,'acquiring'),timeMs:1000});
+ await emit(page,{...position(1,1,'lost'),timeMs:4999});
+ await expect(banner).toBeHidden();
+ await emit(page,{...position(1,1,'ambiguous'),timeMs:5000});
+ await expect(banner).toBeVisible();
+ await expect(banner).toContainText('Ce message ne signale pas une faute.');
+ await expect(banner.getByRole('button')).toBeHidden();
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(hidden);
+ await emit(page,{...position(1,1),timeMs:5200});
+ await expect(banner).toBeHidden();
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await page.locator('#tilawa-mode').selectOption('exam');
+ await page.locator('#practice-jump-verse').fill('1');await page.locator('#tilawa-last-verse').fill('2');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,{...position(1,1,'acquiring'),timeMs:1000});
+ await emit(page,{...position(1,1,'lost'),timeMs:5000});
+ await expect(banner).toBeVisible();
+ await expect(banner.getByRole('button')).toBeHidden();
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
+ await page.locator('#tilawa-stop').click();await expect(banner).toBeHidden();
+});

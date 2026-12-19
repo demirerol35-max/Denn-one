@@ -1,6 +1,8 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V301';
+export const RECITATION_BUILD='V302';
 const TRACKING_RECOVERY_MS=1500;
+// Conservative UX threshold; not a calibrated model parameter or a silence timer.
+const TRACKING_ACQUISITION_MS=4000;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
 export const HISTORY_KEY = 'deen-recitation-history-v1';
@@ -77,6 +79,7 @@ export class RecitationAttempt {
     this.startedLock=false; this.openingEnd=null;
     this.trackingLocked=false; this.trackingGap=null; this.trackingObserved=false;
     this.trackingUncertainAt=null;
+    this.acquisitionGap=null;this.acquisitionUncertainAt=null;
     this.trackingRecoveries=0; this.trackingLongestMs=0;
     this.unseenWithdrawals = new Map();
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
@@ -99,11 +102,17 @@ export class RecitationAttempt {
     const initial=!this.startedLock;
     if(event.state==='locked')this.startedLock=true;
     if (event.state !== 'locked' || event.hold || event.spanHold) {
-      // Only explicit, timestamped tracker uncertainty after a valid lock.
+      // Only explicit, timestamped tracker uncertainty. Before the first
+      // valid lock it can inform the learner, but never count as a recovery.
       // No inference from elapsed wall-clock time, silence or missing events.
-      if(this.trackingLocked&&Number.isFinite(event.timeMs)&&event.timeMs<=86400000){
-        if(this.trackingGap===null)this.trackingGap=event.timeMs;
-        this.trackingUncertainAt=event.timeMs;
+      if(Number.isFinite(event.timeMs)&&event.timeMs<=86400000){
+        if(this.trackingLocked){
+          if(this.trackingGap===null)this.trackingGap=event.timeMs;
+          this.trackingUncertainAt=event.timeMs;
+        }else if(!this.lastPosition){
+          if(this.acquisitionGap===null)this.acquisitionGap=event.timeMs;
+          this.acquisitionUncertainAt=event.timeMs;
+        }
       }
       recordBetaTrace(this,event,{type:'position',state:event.hold||event.spanHold?'hold':event.state});
       return null;
@@ -135,6 +144,7 @@ export class RecitationAttempt {
     // Untimestamped valid locks still preserve legacy scoring, but cannot
     // establish a measured recovery or be used to time a subsequent gap.
     this.trackingGap=null;this.trackingUncertainAt=null;
+    this.acquisitionGap=null;this.acquisitionUncertainAt=null;
     recordBetaTrace(this,event,{type:'position',state:'locked',ayah:observed.ayah,word:observed.word});
     // The pinned SDK waits for several phonemes before its first lock.
     // Only the initial acquisition describes a fresh alignment. Later spans
@@ -157,7 +167,10 @@ export class RecitationAttempt {
   }
   // No wall-clock inference and no location disclosure in exams.
   trackingGuidance(){
-    if(this.finished||this.trackingGap===null||this.trackingUncertainAt===null||
+    if(this.finished)return null;
+    if(!this.lastPosition&&this.acquisitionGap!==null&&this.acquisitionUncertainAt!==null&&
+       this.acquisitionUncertainAt-this.acquisitionGap>=TRACKING_ACQUISITION_MS)return {kind:'acquiring'};
+    if(this.trackingGap===null||this.trackingUncertainAt===null||
        this.trackingUncertainAt-this.trackingGap<TRACKING_RECOVERY_MS||!this.lastPosition)return null;
     if(this.mode==='exam'||this.mode==='teacher')return {kind:'exam'};
     return {kind:'practice',surah:this.lastPosition.surah,ayah:this.lastPosition.ayah};
