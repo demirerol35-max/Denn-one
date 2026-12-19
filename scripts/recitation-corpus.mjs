@@ -5,7 +5,8 @@ import {readFile,lstat,realpath} from 'node:fs/promises';
 import {resolve,relative,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {HAFIZ_VERSE_TOTALS} from '../recitation-core.mjs';
-import {evaluateRecitation} from './recitation-benchmark.mjs';
+import {evaluateRecitation,evaluatePairedStudy} from './recitation-benchmark.mjs';
+import {REPLAY_MEASUREMENT_POLICY} from './recitation-measured-replay.mjs';
 
 const KINDS=['wrong_word','omitted_word','added_word','skipped_passage'];
 const LEVELS=['beginner','intermediate','hafiz'];
@@ -87,7 +88,7 @@ function summarize(rows){
 // The manifest itself and every WAV remain outside Git. Only aggregate
 // statistics and a commitment to the exact manifest bytes leave this tool.
 // Pseudonyms, paths, raw audio, labels and consent records are not output.
-export async function validateRecitationCorpus(directory,{repositoryRoot=ROOT}={}){
+async function inspectPrivateCorpus(directory,{repositoryRoot=ROOT}={}){
  const root=await realpath(resolve(directory)),repo=await realpath(repositoryRoot);
  requireValid(!inside(repo,root)&&!inside(root,repo),'corpus must be outside the repository');
  const manifestBytes=await privateFile(root,resolve(root,'manifest.json'),10_000_000);
@@ -164,7 +165,7 @@ export async function validateRecitationCorpus(directory,{repositoryRoot=ROOT}={
  // Synthetic noisy copies require provenance to their original recording;
  // don't let them inflate the independent primary corpus or its freeze.
  need(!rows.some(r=>r.environment==='synthetic_noise'),'synthetic-noise-variants-require-separate-study');
- return {version:1,corpusId:manifest.corpusId,source:manifest.source,edition:'hafs',
+ const report={version:1,corpusId:manifest.corpusId,source:manifest.source,edition:'hafs',
   manifestSha256:sha(manifestBytes),audioFilesHashVerified:rows.length,passages:passages.size,
   acousticAccuracyVerified:false,summary:all,bySplit,byLevel,quality,
   primarySummary:summarize(rows.filter(r=>r.environment!=='synthetic_noise')),
@@ -174,4 +175,89 @@ export async function validateRecitationCorpus(directory,{repositoryRoot=ROOT}={
   // This is a declared human-review gate, not evidence that consent or labels
   // are genuine, and it never certifies word-reference parity or accuracy.
   humanApprovalsIndependentlyVerified:false};
+ return {root,rows,report};
+}
+
+export async function validateRecitationCorpus(directory,options){
+ return (await inspectPrivateCorpus(directory,options)).report;
+}
+
+
+// Local operator handoff. Bind the study to exact manifest bytes and a
+// single speaker-disjoint split. Labels never enter the engine-facing plan.
+// No web server, automatic replay, persistence or network is introduced.
+export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROOT,split,manifestSha256}={}){
+ requireValid(SPLITS.includes(split)&&isSha(manifestSha256),'explicit split and manifest commitment required');
+ const {root,rows,report}=await inspectPrivateCorpus(directory,{repositoryRoot});
+ requireValid(report.manifestSha256===manifestSha256,'manifest commitment mismatch');
+ requireValid(report.quality.rejectedRecordings===0,'replay requires accepted WAV quality');
+ if(report.source==='annotated_audio')requireValid(report.freezeChecksPassed,'real corpus not ready to freeze');
+ const selected=rows.filter(r=>r.split===split);
+ requireValid(selected.length>0,'selected split is empty');
+ const byId=new Map(selected.map(r=>[r.id,r]));
+ const policy=REPLAY_MEASUREMENT_POLICY;
+ const condition=r=>r.environment==='quiet'?'quiet':r.environment==='synthetic_noise'?'background_noise':'other';
+ const inputs=Object.freeze(selected.map(r=>Object.freeze({
+  recordingId:r.id,audioSha256:r.sha256,durationMs:r.durationMs,passage:Object.freeze({
+   surah:r.passage.surah,from:r.passage.from,to:r.passage.to
+  })
+ })));
+ const plan=Object.freeze({version:1,source:report.source,corpusId:report.corpusId,edition:'hafs',
+  split,manifestSha256,postAudioMs:policy.postAudioMs,inputs});
+ const invalid=()=>{throw Error('invalid replay study results')};
+ return Object.freeze({
+  plan,
+  // Read once per replay. Do not serve the private corpus through HTTP.
+  async readAudio(recordingId){
+   const row=byId.get(recordingId);
+   requireValid(row,'recording not in selected split');
+   let bytes;
+   try{bytes=await privateFile(root,resolve(root,'recordings',row.id+'.wav'),MAX_WAV)}
+   catch{throw Error('private replay WAV unavailable')}
+   requireValid(sha(bytes)===row.sha256,'replay WAV SHA-256 mismatch');
+   return bytes;
+  },
+  // A result is a declaration by the local operator, not proof that the
+  // engine ran. Never score a selectively incomplete comparison.
+  evaluate(engineRuns){
+   if(!Array.isArray(engineRuns)||engineRuns.length<1||engineRuns.length>10)invalid();
+   const seenEngines=new Set(),engines=[],completion=[];
+   for(const engine of engineRuns){
+    if(!engine||!safeKey(engine.id,/^[A-Za-z0-9_-]{1,80}$/)||seenEngines.has(engine.id)||
+       engine.manifestSha256!==manifestSha256||engine.split!==split||
+       !Array.isArray(engine.results)||engine.results.length>selected.length)invalid();
+    seenEngines.add(engine.id);
+    const seen=new Set(),results=[];
+    let failed=0;
+    for(const result of engine.results){
+     const row=byId.get(result?.recordingId);
+     if(!row||seen.has(row.id)||result.audioSha256!==row.sha256)invalid();
+     seen.add(row.id);
+     if(result.status==='failed'){
+      // Failed/rejected work cannot masquerade as an empty successful list.
+      if(result.detected!==undefined)invalid();
+      failed++;continue;
+     }
+     if(result.status!=='complete'||!Array.isArray(result.detected)||result.detected.length>policy.maxDetections||
+        !result.detected.every(e=>labelValid(e,row.passage,row.durationMs+policy.postAudioMs)&&e.state==='confirmed'))invalid();
+     // Discard any additional callback metadata before evaluation.
+     results.push({recordingId:row.id,detected:result.detected.map(e=>({
+      surah:e.surah,ayah:e.ayah,word:e.word,errorClass:e.errorClass,state:e.state,timeMs:e.timeMs
+     }))});
+    }
+    const missing=selected.length-seen.size;
+    completion.push({id:engine.id,completed:results.length,failed,missing});
+    engines.push({id:engine.id,results});
+   }
+   const complete=completion.every(e=>e.failed===0&&e.missing===0);
+   const summary={version:1,source:report.source,corpusId:report.corpusId,manifestSha256,split,
+    recordings:selected.length,complete,completion,acousticAccuracyVerified:false,
+    referenceParityVerified:false,humanApprovalsIndependentlyVerified:false};
+   if(!complete)return {...summary,benchmark:null};
+   const recordings=selected.map(r=>({id:r.id,edition:r.edition,condition:condition(r),
+    durationMs:r.durationMs,expected:r.expected.map(e=>({surah:e.surah,ayah:e.ayah,word:e.word,errorClass:e.errorClass,timeMs:e.timeMs}))}));
+   return {...summary,benchmark:evaluatePairedStudy({version:1,source:report.source,corpusId:report.corpusId,
+    postAudioMs:policy.postAudioMs,recordings,engines})};
+  }
+ });
 }

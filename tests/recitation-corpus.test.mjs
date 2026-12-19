@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdtemp,writeFile,mkdir,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {inspectCorpusWav,validateRecitationCorpus} from '../scripts/recitation-corpus.mjs';
+import {inspectCorpusWav,validateRecitationCorpus,prepareRecitationReplayStudy} from '../scripts/recitation-corpus.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 function wave({rate=16000,samples=1600,signal=1000,variant=0}={}){
  const b=Buffer.alloc(44+samples*2);
@@ -164,4 +164,81 @@ test('a structurally complete simulated corpus still cannot freeze as real audio
   assert.deepEqual(result.blockers,['real-annotated-audio-required']);
   assert.equal(result.freezeChecksPassed,false);
  }finally{await rm(directory,{recursive:true,force:true})}
+});
+
+async function prepared(directory,split='dev'){
+ const {manifestSha256}=await validateRecitationCorpus(directory);
+ return prepareRecitationReplayStudy(directory,{split,manifestSha256});
+}
+function engine(plan,results,id='candidate'){
+ return {id,split:plan.split,manifestSha256:plan.manifestSha256,results};
+}
+function outcome(input,detected=[]){
+ return {recordingId:input.recordingId,audioSha256:input.audioSha256,status:'complete',detected};
+}
+test('local replay plan exposes only committed inputs for the explicitly selected split',async()=>{
+ await withCorpus(async({directory,manifest,save})=>{
+  const study=await prepared(directory);
+  assert.equal(study.plan.inputs.length,1);assert.equal(study.plan.split,'dev');
+  assert.equal(study.plan.inputs[0].recordingId,'R0001');
+  assert.equal(study.plan.inputs[0].durationMs,100);
+  assert.equal(study.plan.postAudioMs,4500);
+  assert.doesNotMatch(JSON.stringify(study.plan),/speaker|S001|S002|expected|consent|labelsReviewed|R0002|\.wav/);
+  assert.equal(hash(await study.readAudio('R0001')),study.plan.inputs[0].audioSha256);
+  await assert.rejects(study.readAudio('R0002'),/selected split/);
+  await assert.rejects(study.readAudio('../manifest.json'),/selected split/);
+  await writeFile(join(directory,'recordings','R0001.wav'),wave({variant:23}));
+  await assert.rejects(study.readAudio('R0001'),/SHA-256 mismatch/);
+  await writeFile(join(directory,'recordings','R0001.wav'),wave({variant:1}));
+  manifest.approvals={passages:true};await save();
+  await assert.rejects(prepareRecitationReplayStudy(directory,{split:'dev',manifestSha256:study.plan.manifestSha256}),/commitment mismatch/);
+  await assert.rejects(prepareRecitationReplayStudy(directory,{}),/explicit split/);
+ });
+});
+test('paired replay retains EOF callback latency and excludes all incomplete engine scores',async()=>{
+ await withCorpus(async({directory})=>{
+  const study=await prepared(directory),p=study.plan,input=p.inputs[0];
+  const detection={surah:112,ayah:1,word:2,errorClass:'omitted_word',state:'confirmed',timeMs:140,privateMetadata:'never expose'};
+  const ok=engine(p,[outcome(input,[detection])]);
+  const incomplete=study.evaluate([ok,engine(p,[],'missing')]);
+  assert.equal(incomplete.complete,false);assert.equal(incomplete.benchmark,null);
+  assert.deepEqual(incomplete.completion,[{id:'candidate',completed:1,failed:0,missing:0},{id:'missing',completed:0,failed:0,missing:1}]);
+  const failed=study.evaluate([ok,engine(p,[{recordingId:input.recordingId,audioSha256:input.audioSha256,status:'failed'}],'broken')]);
+  assert.equal(failed.complete,false);assert.equal(failed.completion[1].failed,1);assert.equal(failed.benchmark,null);
+  const completed=study.evaluate([ok,engine(p,[outcome(input)],'silent')]);
+  assert.equal(completed.complete,true);assert.equal(completed.benchmark.reports[0].overall.tp,1);
+  assert.equal(completed.benchmark.reports[0].overall.latencyMs.p95,120);
+  assert.equal(completed.benchmark.reports[0].overall.durationMs,100);
+  assert.equal(completed.benchmark.reports[1].overall.fn,1);
+  assert.equal(completed.referenceParityVerified,false);assert.equal(completed.acousticAccuracyVerified,false);
+  assert.doesNotMatch(JSON.stringify(completed),/R0001|S001|privateMetadata|never expose/);
+ });
+});
+test('result commitment, audio hash, split, passage and bounded alerts are mandatory',async()=>{
+ await withCorpus(async({directory})=>{
+  const study=await prepared(directory),p=study.plan,input=p.inputs[0];
+  const row=outcome(input);
+  const alert={surah:112,ayah:1,word:2,errorClass:'omitted_word',state:'confirmed',timeMs:50};
+  const rejects=[
+   {...engine(p,[row]),manifestSha256:'0'.repeat(64)},
+   {...engine(p,[row]),split:'test'},
+   engine(p,[{...row,audioSha256:'0'.repeat(64)}]),
+   engine(p,[{...row,recordingId:'R0002'}]),
+   engine(p,[{...row,status:'failed'}]),
+   engine(p,[{...row,status:'unknown'}]),
+   ...[{ayah:3},{surah:113},{timeMs:4601},{state:'uncertain'},{word:0}].map(change=>engine(p,[outcome(input,[{...alert,...change}])]))
+  ];
+  for(const entry of rejects)assert.throws(()=>study.evaluate([entry]),/invalid replay study/);
+  assert.throws(()=>study.evaluate([engine(p,[row]),engine(p,[row])]),/invalid replay study/);
+ });
+});
+test('real audio declarations cannot bypass freeze gates and rejected audio cannot be replayed as pilot',async()=>{
+ await withCorpus(async({directory,manifest,save})=>{
+  manifest.source='annotated_audio';await save();
+  await assert.rejects(prepared(directory),/not ready to freeze/);
+  manifest.source='synthetic';
+  const low=wave({signal:0,variant:1});
+  manifest.recordings[0].sha256=hash(low);await writeFile(join(directory,'recordings','R0001.wav'),low);await save();
+  await assert.rejects(prepared(directory),/accepted WAV quality/);
+ });
 });

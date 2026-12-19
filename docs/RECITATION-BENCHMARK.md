@@ -218,3 +218,73 @@ and source code. Before running a real study, build a protected local
 operator runner, verify the full Hafs word-reference parity, calibrate
 sample timing/SDK timestamps, collect and freeze independently reviewed
 consented recordings, and then compare engines under the same conditions.
+
+
+## V296 — private committed replay plan and completeness gate
+
+The Node-side `prepareRecitationReplayStudy(directory, {split, manifestSha256})`
+in `scripts/recitation-corpus.mjs` now connects the private corpus preflight to
+the paired evaluator. Obtain the manifest commitment from the preflight, record
+it independently, and select exactly one of `dev` or `test`. Never mix
+development and held-out speakers in a score. A different manifest, rejected
+WAV quality, empty split, or real-audio corpus that has not passed the declared
+freeze checks blocks preparation. Synthetic fixtures remain explicitly synthetic.
+
+In a private, local Node operator process:
+
+```js
+import {prepareRecitationReplayStudy} from './scripts/recitation-corpus.mjs';
+const study = await prepareRecitationReplayStudy('/private/noor-corpus-v1', {
+  split: 'test',
+  manifestSha256: approvedManifestDigest
+});
+// The plan excludes annotations, speaker IDs and demographic/consent fields.
+const input = study.plan.inputs[0];
+const wav = await study.readAudio(input.recordingId);
+```
+
+The plan's per-recording metadata includes only a pseudonymous recording ID,
+committed WAV SHA-256, actual duration and passage coordinates. The operator
+must keep it private as well. Each explicit audio read checks the committed
+hash again; no private paths, raw audio, or references are included in a
+report. The plan is private, not a file to publish or an HTTP endpoint.
+The Node wrapper does not load a model or bridge WAV contents into a browser.
+Use the isolated V295 adapter in a separately protected local environment
+with verified reference counts, from a user gesture. The engine receives
+no expected labels. Do not copy private audio into the app's public folders.
+
+Collect one result for every input per candidate. For each successful replay
+use its V295 `measurement.detected` array (not the raw SDK events); if any
+stage fails, record a failed outcome with no `detected` property:
+
+```js
+const entries = [{
+  id: 'candidate-a', split: study.plan.split,
+  manifestSha256: study.plan.manifestSha256,
+  results: [
+    {recordingId: input.recordingId, audioSha256: input.audioSha256,
+      status: 'complete', detected: measurement.detected}
+    // include all other selected inputs exactly once
+  ]
+}];
+const result = study.evaluate(entries);
+```
+
+An explicit `failed` result or a missing recording prevents **all** scores
+from being computed until the comparison is complete. Aggregate completion
+counts still distinguish completed, failed and missing runs per engine.
+Duplicate, unknown, wrong-split or wrong-hash entries and invalid confirmed
+alerts are rejected even in an incomplete run. Delivery retains the fixed
+4500 ms post-audio allowance; audio exposure is still the measured WAV
+duration. The resulting aggregate report does not disclose recording IDs
+or expected labels. Condition is quiet, synthetic background noise, or
+other; outdoor/vehicle/home are not automatically assumed noisy.
+
+The operator's declared result/hash is not proof of actual model execution;
+reference parity, human approvals and acoustic accuracy remain explicitly
+unverified. Do not use a result from a different WAV or convert a capture
+failure into an empty successful list. The preflight still checks only
+bounded word coordinates, not full reference parity. Next: independently
+verify the exact pinned ref-v2 and practice edition, and implement a
+protected local user-gesture runner and clock calibration. Tests here use
+synthetic WAVs and fake event results; no real collection has begun.
