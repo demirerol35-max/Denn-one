@@ -63,7 +63,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vision.html recitation-core.mjs recitation-i18n.mjs recitation-v251-prep.mjs service-worker.js android/app/build.gradle.kts android/app/src/main/java/com/deenone/prayers/BundledWebContent.kt tests/tilawa-local-runtime.test.mjs tests/recitation-core.test.mjs tests/recitation.spec.cjs
+          git add vision.html recitation-core.mjs recitation-i18n.mjs recitation-v251-prep.mjs service-worker.js android/app/build.gradle.kts android/app/src/main/java/com/deenone/prayers/BundledWebContent.kt tests/tilawa-local-runtime.test.mjs tests/tilawa-runtime-cache.test.mjs tests/recitation-core.test.mjs tests/recitation.spec.cjs
           git commit -m "feat(recitation): activate verified Tilawa 2.5.1 for V309 private test"
           python3 scripts/package-web-beta.py --output "$RUNNER_TEMP/Noor-Al-Imene-V309-Web-test.zip"
           git push origin HEAD:refs/heads/review/tilawa-v251-installation
