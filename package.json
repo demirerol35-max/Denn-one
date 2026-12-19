@@ -9,6 +9,7 @@
     "check:support-release": "node scripts/check-support-contact.mjs --release",
     "check:play-listing": "node scripts/check-play-listing.mjs",
     "benchmark:recitation": "node scripts/run-recitation-benchmark.mjs",
+    "validate:recitation-corpus": "node scripts/run-recitation-corpus.mjs",
     "benchmark:noor": "node scripts/run-noor-intent-benchmark.mjs",
     "benchmark:noor:prototype": "node scripts/run-noor-intent-prototype.mjs",
     "benchmark:noor:semantic": "node scripts/run-noor-intent-semantic.mjs"
