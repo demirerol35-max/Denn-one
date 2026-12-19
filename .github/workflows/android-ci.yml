@@ -17,6 +17,7 @@ on:
       - 'privacy/*.mjs'
       - 'vendor/supabase/supabase.mjs'
       - 'scripts/check-prayer-week.mjs'
+      - 'scripts/package-web-beta.py'
       - 'scripts/android-prepare-device-tests.sh'
       - 'scripts/setup-android-test-signing.sh'
       - 'tests/android-test-signing.sh'
@@ -37,6 +38,7 @@ on:
       - 'privacy/*.mjs'
       - 'vendor/supabase/supabase.mjs'
       - 'scripts/check-prayer-week.mjs'
+      - 'scripts/package-web-beta.py'
       - 'scripts/android-prepare-device-tests.sh'
       - 'scripts/setup-android-test-signing.sh'
       - 'tests/android-test-signing.sh'
@@ -91,7 +93,7 @@ jobs:
         run: |
           echo "DEEN_VERSION_CODE=$((1000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "DEEN_VERSION_NAME=0.2.0-v3.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-          printf 'Source commit: %s\nBranch: %s\nWeb entry: https://demirerol35-max.github.io/Denn-one/vision.html\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > build-info.txt
+          printf 'Source commit: %s\nBranch: %s\nWeb entry: https://demirerol35-max.github.io/Denn-one/vision.html\nWeb package: same source commit; hosted URL may lag\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > build-info.txt
       - name: Validate web scripts and weekly prayer bridge
         run: node ../scripts/check-prayer-week.mjs && node --check ../android-reminders.js && node ../scripts/csp-apply-hashes.mjs --check
       - name: Set up Java 17
@@ -122,6 +124,8 @@ jobs:
         run: gradle --no-daemon --console=plain :app:lintDebug
       - name: Build debug APK
         run: gradle --no-daemon --console=plain :app:assembleDebug
+      - name: Verify Android and web source parity before signing
+        run: python3 ../scripts/package-web-beta.py --verify-apk app/build/outputs/apk/debug/app-debug.apk
       - name: Verify approved opening artwork in the APK
         run: |
           set -euo pipefail

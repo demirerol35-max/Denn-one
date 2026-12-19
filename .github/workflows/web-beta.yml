@@ -1,0 +1,52 @@
+name: Web beta package
+on:
+  push:
+    branches: ['review/recitation-intelligence-v261', 'review/duas-audio-v86']
+    paths:
+      - '*.html'
+      - '*.mjs'
+      - '*.js'
+      - '*.css'
+      - '*.svg'
+      - '*.webp'
+      - '*.webmanifest'
+      - 'data/**'
+      - 'privacy/**'
+      - 'community/**'
+      - 'vendor/**'
+      - 'tilawa-assets/NPL-1.2.txt'
+      - 'README.md'
+      - 'ADHAN-CREDITS.md'
+      - 'scripts/package-web-beta.py'
+      - 'tests/web_beta_package_test.py'
+      - '.github/workflows/web-beta.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm version and CSP
+        run: node scripts/csp-apply-hashes.mjs --check
+      - name: Test packaging gates
+        run: python3 -m unittest discover -s tests -p web_beta_package_test.py
+      - name: Package exact static web revision
+        run: python3 scripts/package-web-beta.py --output "$RUNNER_TEMP/Noor-Al-Imene-Web-beta.zip"
+      - name: Archive the web beta candidate (no hosting or deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-web-beta-candidate
+          path: ${{ runner.temp }}/Noor-Al-Imene-Web-beta.zip
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0
