@@ -43,6 +43,29 @@ const position = (ayah, word, state = 'locked') => ({ type: 'position', state, e
 const issue = (id, errorClass, state = 'confirmed') => ({ type: 'checker', id, state, errorClass, location: ref(1, 2), confidence: 1 });
 const emit = (page, event) => page.evaluate(e => window.tilawaFixture.emit(e), event);
 
+test('same-origin Tilawa worklet loads in the real browser without opening the real microphone',async({page})=>{
+  await openPractice(page);
+  const result=await page.evaluate(async()=>{
+    const {RecitationCapture}=await import('./recitation-capture.mjs');
+    const capture=new RecitationCapture({preferStaticWorklet:true});
+    const track=Object.assign(new EventTarget(),{readyState:'live',stop(){this.readyState='ended';}});
+    const stream={getAudioTracks:()=>[track],getTracks:()=>[track]};
+    let node;
+    capture.engine={async listen(_, {prepared}){
+      // The deliberately invalid Blob URL can never satisfy this test;
+      // the static tap must actually register in the browser's worklet.
+      await prepared.context.audioWorklet.addModule('blob:invalid-tap');
+      node=new AudioWorkletNode(prepared.context,'tilawa-tap');
+      return {async stop(){node.disconnect();node.port.close();}};
+    }};
+    try{
+      const opened=await capture.listen(()=>{}, {getUserMedia:async()=>stream}, AudioContext);
+      return {opened,registered:!!node,requested:window.tilawaFixture.requested};
+    }finally{await capture.close();}
+  });
+  expect(result).toEqual({opened:true,registered:true,requested:0});
+});
+
 test('only locked words reveal individually; uncertain positions do not move the highlight', async ({ page }) => {
   await openPractice(page); await startMemory(page);
   await emit(page, position(1, 1));

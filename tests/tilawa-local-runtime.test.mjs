@@ -20,3 +20,9 @@ test('Tilawa vendor files match recorded SHA256 hashes',()=>{
   assert.equal(createHash('sha256').update(readFileSync(new URL(match[2],base))).digest('hex'),match[1],match[2]);
  }
 });
+test('local fallback worklet is exactly the pinned Tilawa tap',()=>{
+ const sdk=readFileSync(new URL('../vendor/tilawa/tilawa.mjs',import.meta.url),'utf8');
+ const match=sdk.match(/var WORKLET = `([^`]+)`;/);
+ assert.ok(match);
+ assert.equal(readFileSync(new URL('../recitation-worklet.js',import.meta.url),'utf8'),match[1]+'\n');
+});

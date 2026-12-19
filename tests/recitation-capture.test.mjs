@@ -225,3 +225,52 @@ test('gesture primes just one audio context, without requesting a mic before the
  pending.primeAudio(Context);await pending.close();
  assert.equal(closed,2);assert.equal(pending.context,null);
 });
+
+test('worklet chooses native static or Web Blob first; only the other equivalent source is retried',async()=>{
+ for(const [preferStatic,failFirst] of [[true,false],[true,true],[false,false],[false,true]]){
+  const {capture,devices,Context}=fixture(),urls=[];
+  capture.preferStaticWorklet=preferStatic;
+  const original=async url=>{urls.push(url);if(failFirst&&urls.length===1)throw Error('load');};
+  class Audio extends Context{audioWorklet={addModule:original};}
+  capture.engine.listen=async(_, {prepared})=>{
+   await prepared.context.audioWorklet.addModule('blob:tap');
+   return {async stop(){}};
+  };
+  await capture.listen(assert.fail,devices,Audio);
+  const names=urls.map(url=>url==='blob:tap'?'blob':url.endsWith('/recitation-worklet.js')?'static':'unexpected');
+  assert.deepEqual(names,failFirst?(preferStatic?['static','blob']:['blob','static']):[preferStatic?'static':'blob']);
+  assert.equal(capture.context.audioWorklet.addModule,original);
+  await capture.close();
+ }
+});
+test('module failure has its own diagnostic, releases input and does not request another microphone',async()=>{
+ const {capture,devices,Context,track}=fixture();
+ let opened=0,loads=0;
+ const get=devices.getUserMedia;
+ devices.getUserMedia=async()=>{opened++;return get();};
+ class Audio extends Context{audioWorklet={async addModule(){loads++;throw new Error('module');}};}
+ capture.engine.listen=async(_, {prepared})=>prepared.context.audioWorklet.addModule('blob:tap');
+ await assert.rejects(capture.listen(assert.fail,devices,Audio),/module/);
+ assert.equal(capture.failureKey,'micAudioProcessor');
+ assert.equal(loads,2);assert.equal(opened,1);
+ await capture.close();assert.equal(track.readyState,'ended');
+});
+test('a cancelled capture never tries another worklet source',async()=>{
+ const {capture,devices,Context}=fixture(),pending=Promise.withResolvers(),entered=Promise.withResolvers();
+ let loads=0;
+ class Audio extends Context{audioWorklet={async addModule(){loads++;entered.resolve();return pending.promise;}};}
+ capture.engine.listen=async(_, {prepared})=>prepared.context.audioWorklet.addModule('blob:tap');
+ const opening=capture.listen(assert.fail,devices,Audio);
+ await entered.promise;await capture.close();pending.reject(Error('load'));
+ await assert.rejects(opening,/load/);assert.equal(loads,1);
+});
+test('only unsupported microphone constraints retry once; denial and busy input do not retry',async()=>{
+ for(const [name,key,retry] of [['OverconstrainedError',null,true],['NotAllowedError','micDenied',false],['NotReadableError','micBusy',false],['NotFoundError','micNoDevice',false]]){
+  const {capture,devices,Context,stream}=fixture(),args=[];
+  devices.getUserMedia=async constraints=>{args.push(constraints);if(args.length===1)throw new DOMException('input',name);return stream;};
+  const opening=capture.listen(assert.fail,devices,Context);
+  if(retry){assert.equal(await opening,true);assert.deepEqual(args[1],{audio:true});}
+  else{await assert.rejects(opening);assert.equal(capture.failureKey,key);}
+  assert.equal(args.length,retry?2:1);await capture.close();
+ }
+});

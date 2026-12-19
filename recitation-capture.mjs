@@ -21,6 +21,40 @@ function stopTracks(stream) {
     });
   } catch {}
 }
+const WORKLET_URL=new URL('./recitation-worklet.js',import.meta.url).href;
+function inputFailure(error,fallback){
+  if(error?.reason==='denied'||['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name))return 'micDenied';
+  if(['NotReadableError','TrackStartError'].includes(error?.name))return 'micBusy';
+  if(['NotFoundError','DevicesNotFoundError'].includes(error?.name))return 'micNoDevice';
+  if(['OverconstrainedError','ConstraintNotSatisfiedError'].includes(error?.name))return 'micConstraints';
+  return fallback;
+}
+// Tilawa's pinned runtime loads its tap from a Blob URL. Some embedded
+// browsers cannot load that URL in an AudioWorklet. The local module is
+// byte-for-byte identical; never substitute arbitrary remote modules.
+// Scope the override to this capture's own AudioWorklet and restore it
+// once listen settles. Do not retry a cancelled capture.
+function workletCompatibility(context,signal,preferStatic,onFailure){
+  const worklet=context.audioWorklet;
+  if(typeof worklet?.addModule!=='function')return ()=>{};
+  const original=worklet.addModule;
+  const descriptor=Object.getOwnPropertyDescriptor(worklet,'addModule');
+  const load=(url,options)=>original.call(worklet,url,options);
+  try{
+    Object.defineProperty(worklet,'addModule',{configurable:true,writable:true,value:async(url,options)=>{
+      if(!String(url).startsWith('blob:'))return load(url,options);
+      if(signal.aborted)throw new DOMException('Aborted','AbortError');
+      const first=preferStatic?WORKLET_URL:url,second=preferStatic?url:WORKLET_URL;
+      try{return await load(first,options);}
+      catch(error){
+        if(signal.aborted)throw error;
+        try{return await load(second,options);}
+        catch(failure){onFailure();throw failure;}
+      }
+    }});
+  }catch{return ()=>{};}
+  return ()=>{try{if(descriptor)Object.defineProperty(worklet,'addModule',descriptor);else delete worklet.addModule;}catch{}};
+}
 // The pinned SDK emits an RMS level about every 20 ms, using the existing
 // worklet. Only a sustained change produces a UI update. Neither the samples
 // nor the numeric levels leave the callback. This is not a voice detector.
@@ -36,8 +70,9 @@ export function inputLevelMonitor(notify){
  };
 }
 export class RecitationCapture {
-  constructor({cleanupTimeoutMs=2000,onInputLevel}={}) {
+  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false}={}) {
     this.onInputLevel=onInputLevel;
+    this.preferStaticWorklet=preferStaticWorklet;
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
   }
   controller = new AbortController();
@@ -66,16 +101,25 @@ export class RecitationCapture {
 
   async listen(onInterrupted, devices = navigator.mediaDevices, Context = globalThis.AudioContext) {
     if (this.signal.aborted) return false;
-    const stream = await devices.getUserMedia({
-      audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}
-    });
+    this.failureKey=null;
+    let stream;
+    try{
+      try{
+        stream=await devices.getUserMedia({
+          audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+        });
+      }catch(error){
+        if(this.signal.aborted||inputFailure(error)!=='micConstraints')throw error;
+        stream=await devices.getUserMedia({audio:true});
+      }
+    }catch(error){this.failureKey=inputFailure(error,'micUnavailable');throw error;}
     if (this.signal.aborted) {
       stopTracks(stream);
       return false;
     }
     this.stream = stream;
     const tracks = stream.getAudioTracks().filter(track => track.readyState === 'live');
-    if (!tracks.length) throw new DOMException('No live track', 'NotFoundError');
+    if (!tracks.length){this.failureKey='micNoDevice';throw new DOMException('No live track','NotFoundError');}
     let notified=false;
     const interrupted = () => {
       if (this.signal.aborted || notified) return;
@@ -83,7 +127,8 @@ export class RecitationCapture {
       onInterrupted();
     };
     for (const track of tracks) track.addEventListener('ended', interrupted, {once:true,signal:this.signal});
-    if(!this.context||this.context.state==='closed')this.context = new Context();
+    try{if(!this.context||this.context.state==='closed')this.context = new Context();}
+    catch(error){this.failureKey='micAudioSetup';throw error;}
     const prepared = {
       context:this.context, stream:Promise.resolve(stream), release:() => this.releaseInput()
     };
@@ -106,7 +151,13 @@ export class RecitationCapture {
       if(!this.signal.aborted&&!notified)this.onInputLevel?.(key);
     });
     checkInput();
-    const mic = await this.engine.listen(this.session, {prepared,onError:interrupted,onLevel:monitor});
+    let mic,workletFailed=false;
+    const restore=workletCompatibility(context,this.signal,this.preferStaticWorklet,()=>{workletFailed=true;});
+    try{mic=await this.engine.listen(this.session,{prepared,onError:interrupted,onLevel:monitor});}
+    catch(error){
+      this.failureKey=workletFailed||!context.audioWorklet?'micAudioProcessor':inputFailure(error,'micAudioSetup');
+      throw error;
+    }finally{restore();}
     if (this.signal.aborted) {
       await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);
       return false;
