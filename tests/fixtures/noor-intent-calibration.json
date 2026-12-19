@@ -1,0 +1,457 @@
+[
+  {
+    "id": "q1001",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Sur quel exercice me concentrer aujourd’hui ?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q1002",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "As-tu des conseils pour mieux retenir les mots des versets ?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q1003",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Pour quelle raison le suivi vocal perd ma position ?",
+    "expected": "askSound"
+  },
+  {
+    "id": "q1004",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Comment produire la résonance nasale de la ghounna ?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q1005",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Mes scores évoluent-ils dans le bon sens ?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q1006",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Quel passage me résiste encore le plus souvent ?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q1007",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Donne-moi mes échéances de révision Hafiz pour la semaine.",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q1008",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Quelle tâche du Coran passe avant les autres ?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q1009",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Qu’est-ce qui est permis pendant le ramadan ?",
+    "expected": null
+  },
+  {
+    "id": "q1010",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Comment progresser en allemand ?",
+    "expected": null
+  },
+  {
+    "id": "q1011",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Pourquoi le micro de mon téléphone grésille en appel ?",
+    "expected": null
+  },
+  {
+    "id": "q1012",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Quel exercice de sport faire aujourd’hui ?",
+    "expected": null
+  },
+  {
+    "id": "q1013",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Je veux apprendre à mémoriser les capitales.",
+    "expected": null
+  },
+  {
+    "id": "q1014",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Which practice task should I focus on today?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q1015",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Can you suggest a routine for committing ayat to memory?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q1016",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Why does voice tracking lose my position?",
+    "expected": "askSound"
+  },
+  {
+    "id": "q1017",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "How should nasal resonance in ghunnah sound?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q1018",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Have my scores improved since earlier sessions?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q1019",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Which verses do I struggle to recite most often?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q1020",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "List my Hafiz review deadlines for this week.",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q1021",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Which Quran training task has the highest priority?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q1022",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "What is allowed during Ramadan?",
+    "expected": null
+  },
+  {
+    "id": "q1023",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "How can I progress in German?",
+    "expected": null
+  },
+  {
+    "id": "q1024",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Why does my phone microphone crackle during calls?",
+    "expected": null
+  },
+  {
+    "id": "q1025",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "What workout should I do today?",
+    "expected": null
+  },
+  {
+    "id": "q1026",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "I want to memorize the capitals of countries.",
+    "expected": null
+  },
+  {
+    "id": "q1027",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Bugünkü çalışmada hangi alıştırmaya odaklanmalıyım?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q1028",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Ayetleri hafızada tutmak için bir çalışma düzeni önerir misin?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q1029",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Ses takibi neden konumumu kaybediyor?",
+    "expected": "askSound"
+  },
+  {
+    "id": "q1030",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Gunne yaparken burun rezonansı nasıl olmalı?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q1031",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Önceki oturumlarıma göre puanlarım yükseldi mi?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q1032",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "En çok hangi ayetleri okurken takılıyorum?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q1033",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Bu haftaki hafızlık tekrar tarihlerimi göster.",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q1034",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Kur’an genelinde hangi çalışma öncelikli?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q1035",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Ramazanda neler yapılabilir?",
+    "expected": null
+  },
+  {
+    "id": "q1036",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Almancamı nasıl geliştirebilirim?",
+    "expected": null
+  },
+  {
+    "id": "q1037",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Telefonumun mikrofonu aramalarda neden cızırtı yapıyor?",
+    "expected": null
+  },
+  {
+    "id": "q1038",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bugün hangi spor hareketini yapmalıyım?",
+    "expected": null
+  },
+  {
+    "id": "q1039",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Ülkelerin başkentlerini ezberlemek istiyorum.",
+    "expected": null
+  },
+  {
+    "id": "q1040",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Auf welche Übung soll ich mich heute konzentrieren?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q1041",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Kannst du mir eine Lernroutine für das Einprägen der Verse empfehlen?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q1042",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Weshalb verliert die Spracherkennung meine Position?",
+    "expected": "askSound"
+  },
+  {
+    "id": "q1043",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Wie soll die nasale Resonanz der Ghunnah klingen?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q1044",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Sind meine Bewertungen im Vergleich zu früher besser geworden?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q1045",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Bei welchen Versen stocke ich beim Rezitieren am häufigsten?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q1046",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Zeige meine Hafiz-Wiederholungstermine für diese Woche.",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q1047",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Welche Koran-Lernaufgabe hat Vorrang?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q1048",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Was ist im Ramadan erlaubt?",
+    "expected": null
+  },
+  {
+    "id": "q1049",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Wie kann ich mein Deutsch verbessern?",
+    "expected": null
+  },
+  {
+    "id": "q1050",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Warum rauscht das Mikrofon meines Telefons bei Anrufen?",
+    "expected": null
+  },
+  {
+    "id": "q1051",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welche Sportübung soll ich heute machen?",
+    "expected": null
+  },
+  {
+    "id": "q1052",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Ich möchte die Hauptstädte der Länder auswendig lernen.",
+    "expected": null
+  },
+  {
+    "id": "q1053",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "على أي تمرين أركز في تدريب اليوم؟",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q1054",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "هل تقترح طريقة تدريب تساعدني على تثبيت الآيات؟",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q1055",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "لماذا يفقد التتبع الصوتي موضعي؟",
+    "expected": "askSound"
+  },
+  {
+    "id": "q1056",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "كيف ينبغي أن يكون الرنين الأنفي للغنة؟",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q1057",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "هل ارتفعت درجاتي مقارنة بجلساتي السابقة؟",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q1058",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "في أي الآيات أتوقف أكثر أثناء التلاوة؟",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q1059",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "اعرض مواعيد مراجعة الحفظ لهذا الأسبوع.",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q1060",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أي تمرين قرآني له الأولوية الآن؟",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q1061",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "ما الأمور الجائزة في رمضان؟",
+    "expected": null
+  },
+  {
+    "id": "q1062",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "كيف أطور لغتي الألمانية؟",
+    "expected": null
+  },
+  {
+    "id": "q1063",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "لماذا يصدر ميكروفون هاتفي ضجيجا أثناء المكالمات؟",
+    "expected": null
+  },
+  {
+    "id": "q1064",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "ما التمرين الرياضي الذي أفعله اليوم؟",
+    "expected": null
+  },
+  {
+    "id": "q1065",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "أريد حفظ عواصم الدول.",
+    "expected": null
+  }
+]

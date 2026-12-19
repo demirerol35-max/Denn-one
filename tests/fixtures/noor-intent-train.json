@@ -1,0 +1,766 @@
+[
+  {
+    "topic": "askPlan",
+    "text": "Que travailler aujourd’hui"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Que dois-je réviser aujourd’hui"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Quel est mon programme"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Quel est mon exercice du jour"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Mon programme du jour"
+  },
+  {
+    "topic": "askPlan",
+    "text": "What should I practise today"
+  },
+  {
+    "topic": "askPlan",
+    "text": "What should I practice today"
+  },
+  {
+    "topic": "askPlan",
+    "text": "What should I review today"
+  },
+  {
+    "topic": "askPlan",
+    "text": "What is my plan today"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Today's plan"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Bugün ne çalışayım"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Bugün ne tekrar etmeliyim"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Bugünkü programım"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Bugünkü alıştırmam"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Was soll ich heute üben"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Was soll ich heute wiederholen"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Was ist mein Plan für heute"
+  },
+  {
+    "topic": "askPlan",
+    "text": "Mein Tagesplan"
+  },
+  {
+    "topic": "askPlan",
+    "text": "ماذا أتدرّب عليه اليوم"
+  },
+  {
+    "topic": "askPlan",
+    "text": "ماذا أراجع اليوم"
+  },
+  {
+    "topic": "askPlan",
+    "text": "ما برنامج اليوم"
+  },
+  {
+    "topic": "askPlan",
+    "text": "ما تمريني اليوم"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Comment m’entraîner"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Comment mémoriser"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Comment apprendre par cœur"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Comment réviser un verset"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Méthode de mémorisation"
+  },
+  {
+    "topic": "askMethod",
+    "text": "How should I practise"
+  },
+  {
+    "topic": "askMethod",
+    "text": "How should I practice"
+  },
+  {
+    "topic": "askMethod",
+    "text": "How do I memorize"
+  },
+  {
+    "topic": "askMethod",
+    "text": "How can I memorise"
+  },
+  {
+    "topic": "askMethod",
+    "text": "How to memorize a verse"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Memorization method"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Nasıl çalışayım"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Nasıl ezberlerim"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Nasıl ezber yaparım"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Ezber yöntemi"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Wie soll ich üben"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Wie lerne ich auswendig"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Wie kann ich einen Vers auswendig lernen"
+  },
+  {
+    "topic": "askMethod",
+    "text": "Lernmethode"
+  },
+  {
+    "topic": "askMethod",
+    "text": "كيف أتدرّب"
+  },
+  {
+    "topic": "askMethod",
+    "text": "كيف أحفظ"
+  },
+  {
+    "topic": "askMethod",
+    "text": "كيف أحفظ آية"
+  },
+  {
+    "topic": "askMethod",
+    "text": "طريقة الحفظ"
+  },
+  {
+    "topic": "askSound",
+    "text": "Pourquoi le suivi décroche"
+  },
+  {
+    "topic": "askSound",
+    "text": "Pourquoi le micro ne me suit pas"
+  },
+  {
+    "topic": "askSound",
+    "text": "Le micro ne me reconnaît pas"
+  },
+  {
+    "topic": "askSound",
+    "text": "Problème de microphone"
+  },
+  {
+    "topic": "askSound",
+    "text": "Perte de suivi"
+  },
+  {
+    "topic": "askSound",
+    "text": "Why does tracking stop"
+  },
+  {
+    "topic": "askSound",
+    "text": "Why does the microphone not recognize me"
+  },
+  {
+    "topic": "askSound",
+    "text": "Microphone problem"
+  },
+  {
+    "topic": "askSound",
+    "text": "Tracking loss"
+  },
+  {
+    "topic": "askSound",
+    "text": "Why is tracking lost"
+  },
+  {
+    "topic": "askSound",
+    "text": "Takip neden kesiliyor"
+  },
+  {
+    "topic": "askSound",
+    "text": "Mikrofon beni tanımıyor"
+  },
+  {
+    "topic": "askSound",
+    "text": "Mikrofon sorunu"
+  },
+  {
+    "topic": "askSound",
+    "text": "Takip kaybı"
+  },
+  {
+    "topic": "askSound",
+    "text": "Warum setzt die Erkennung aus"
+  },
+  {
+    "topic": "askSound",
+    "text": "Warum erkennt mich das Mikrofon nicht"
+  },
+  {
+    "topic": "askSound",
+    "text": "Mikrofonproblem"
+  },
+  {
+    "topic": "askSound",
+    "text": "Erkennung verloren"
+  },
+  {
+    "topic": "askSound",
+    "text": "لماذا تنقطع المتابعة"
+  },
+  {
+    "topic": "askSound",
+    "text": "لماذا لا يتعرف الميكروفون على صوتي"
+  },
+  {
+    "topic": "askSound",
+    "text": "مشكلة الميكروفون"
+  },
+  {
+    "topic": "askSound",
+    "text": "انقطاع التتبع"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Comment prononcer نّ et مّ"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Comment prononcer la ghounna"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Comment faire la ghounna"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Qu’est-ce que la ghounna"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Ghounna"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Ghunna"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "How do I pronounce نّ and مّ"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "How do I pronounce ghunnah"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "What is ghunnah"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Ghunnah"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "نّ ve مّ nasıl okunur"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Gunne nasıl okunur"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Gunne nedir"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Gunne"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Wie spreche ich نّ und مّ aus"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Wie spricht man Ghunnah aus"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "Was ist Ghunnah"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "كيف أنطق النون والميم المشدّدتين"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "كيف أنطق الغنة"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "ما هي الغنة"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "ما الغنة"
+  },
+  {
+    "topic": "askTajwid",
+    "text": "الغنة"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Est-ce que je progresse"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Est-ce que je m’améliore"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Quelle est ma progression"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Comment je progresse"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Mes progrès"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Am I improving"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Am I making progress"
+  },
+  {
+    "topic": "askProgress",
+    "text": "How am I progressing"
+  },
+  {
+    "topic": "askProgress",
+    "text": "My progress"
+  },
+  {
+    "topic": "askProgress",
+    "text": "İlerliyor muyum"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Gelişiyor muyum"
+  },
+  {
+    "topic": "askProgress",
+    "text": "İlerlemem nasıl"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Meine Fortschritte"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Mache ich Fortschritte"
+  },
+  {
+    "topic": "askProgress",
+    "text": "Werde ich besser"
+  },
+  {
+    "topic": "askProgress",
+    "text": "هل أتحسن"
+  },
+  {
+    "topic": "askProgress",
+    "text": "هل أتقدم"
+  },
+  {
+    "topic": "askProgress",
+    "text": "كيف هو تقدمي"
+  },
+  {
+    "topic": "askProgress",
+    "text": "ما مدى تقدمي"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Quelles sont mes difficultés"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Quels sont mes points faibles"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Quel verset dois-je retravailler"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Où sont mes erreurs"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Mes difficultés"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "What are my difficulties"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "What are my weak points"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Which verse should I work on again"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Where are my mistakes"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "My difficulties"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Nerede zorlanıyorum"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Zayıf noktalarım neler"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Hangi ayeti tekrar çalışmalıyım"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Wo habe ich Schwierigkeiten"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Was sind meine Schwächen"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "Welchen Vers soll ich erneut üben"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "ما هي صعوباتي"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "أين أخطئ"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "ما الآية التي أحتاج إلى مراجعتها"
+  },
+  {
+    "topic": "askDifficulty",
+    "text": "ما نقاط ضعفي"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Quelles sont mes révisions Hafiz cette semaine"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Que dois-je réviser cette semaine"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Mon programme Hafiz de la semaine"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Mes révisions de la semaine"
+  },
+  {
+    "topic": "askWeek",
+    "text": "What are my Hafiz reviews this week"
+  },
+  {
+    "topic": "askWeek",
+    "text": "What should I review this week"
+  },
+  {
+    "topic": "askWeek",
+    "text": "My weekly Hafiz schedule"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Bu haftaki hafızlık tekrarlarım neler"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Bu hafta ne tekrar etmeliyim"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Haftalık hafızlık programım"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Welche Hafiz-Wiederholungen habe ich diese Woche"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Was soll ich diese Woche wiederholen"
+  },
+  {
+    "topic": "askWeek",
+    "text": "Mein Hafiz-Wochenplan"
+  },
+  {
+    "topic": "askWeek",
+    "text": "ما مراجعات الحفظ هذا الأسبوع"
+  },
+  {
+    "topic": "askWeek",
+    "text": "ماذا أراجع هذا الأسبوع"
+  },
+  {
+    "topic": "askWeek",
+    "text": "برنامج الحفظ الأسبوعي"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Quel est mon prochain exercice toutes sourates confondues"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Quelle sourate dois-je travailler"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Quel est mon prochain exercice du Coran"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Mon programme du Coran"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "What is my next exercise across surahs"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Which surah should I practise"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "What is my next Quran exercise"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "My Quran training plan"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Tüm surelerde sonraki alıştırmam ne"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Hangi sureyi çalışmalıyım"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Kur’an çalışma programım"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Was ist meine nächste Übung über alle Suren"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Welche Sure soll ich üben"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "Mein Koran-Lernprogramm"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "ما تمريني التالي في جميع السور"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "أي سورة أتدرب عليها"
+  },
+  {
+    "topic": "askGlobal",
+    "text": "ما برنامجي للقرآن"
+  },
+  {
+    "topic": null,
+    "text": "Comment réparer un téléphone"
+  },
+  {
+    "topic": null,
+    "text": "Mon micro est cassé, combien coûte une réparation"
+  },
+  {
+    "topic": null,
+    "text": "Donne une fatwa sur le crédit"
+  },
+  {
+    "topic": null,
+    "text": "Quelle est la direction de la Qibla"
+  },
+  {
+    "topic": null,
+    "text": "Je veux apprendre les mathématiques"
+  },
+  {
+    "topic": null,
+    "text": "Est-ce légal de voyager"
+  },
+  {
+    "topic": null,
+    "text": "How do I fix a broken computer"
+  },
+  {
+    "topic": null,
+    "text": "What is the price of a microphone"
+  },
+  {
+    "topic": null,
+    "text": "Tell me the legal ruling on interest"
+  },
+  {
+    "topic": null,
+    "text": "What is the weather tomorrow"
+  },
+  {
+    "topic": null,
+    "text": "How do I learn to play piano"
+  },
+  {
+    "topic": null,
+    "text": "Can I get a loan"
+  },
+  {
+    "topic": null,
+    "text": "Telefonumu nasıl tamir ederim"
+  },
+  {
+    "topic": null,
+    "text": "Mikrofonun fiyatı ne kadar"
+  },
+  {
+    "topic": null,
+    "text": "Faiz hakkında fetva ver"
+  },
+  {
+    "topic": null,
+    "text": "Yarın hava nasıl"
+  },
+  {
+    "topic": null,
+    "text": "Piyano çalmayı nasıl öğrenirim"
+  },
+  {
+    "topic": null,
+    "text": "Banka kredisi alabilir miyim"
+  },
+  {
+    "topic": null,
+    "text": "Wie repariere ich einen kaputten Computer"
+  },
+  {
+    "topic": null,
+    "text": "Was kostet ein Mikrofon"
+  },
+  {
+    "topic": null,
+    "text": "Gib ein religiöses Urteil zu Zinsen"
+  },
+  {
+    "topic": null,
+    "text": "Wie wird das Wetter morgen"
+  },
+  {
+    "topic": null,
+    "text": "Wie lerne ich Klavier zu spielen"
+  },
+  {
+    "topic": null,
+    "text": "Kann ich einen Kredit erhalten"
+  },
+  {
+    "topic": null,
+    "text": "كيف أصلح الهاتف"
+  },
+  {
+    "topic": null,
+    "text": "كم سعر الميكروفون"
+  },
+  {
+    "topic": null,
+    "text": "أفتني في الفوائد البنكية"
+  },
+  {
+    "topic": null,
+    "text": "كيف يكون الطقس غدا"
+  },
+  {
+    "topic": null,
+    "text": "كيف أتعلم العزف على البيانو"
+  },
+  {
+    "topic": null,
+    "text": "هل يمكنني الحصول على قرض"
+  }
+]

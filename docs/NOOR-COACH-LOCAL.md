@@ -52,3 +52,29 @@ Deux questions supplémentaires mettent en relation Noor AI, les échéances Haf
 
 ## V286 — formulations polies et fautes de frappe
 Les phrases exactes restent le socle. Le champ accepte quelques marqueurs de politesse explicites en début/fin de question dans les cinq langues. Un seul mot substantiel (au moins cinq lettres dans les deux formes, même script latin ou arabe) d'une phrase entière peut comporter une insertion, suppression, substitution ou transposition adjacente. Seules les questions à sujet unique sont proposées ; une approximation ambiguë, une question composite, une faute sur un mot court ou un sujet inconnu ne déclenche pas de réponse. Le libellé « sujet probable » demande une confirmation, révoquée dès nouvelle saisie. Aucune conversation générative, conservation de texte ou requête réseau. Les questions libres sur des sujets non couverts restent hors périmètre.
+
+
+## Évaluation comparative locale — 19 décembre 2026 (laboratoire, application V286 inchangée)
+
+### Corpus et reproductibilité
+- `npm run benchmark:noor` : 140 questions synthétiques rédigées pour le projet, 28 par langue, réparties en 40 libellés guidés, 20 variantes, 40 reformulations inédites et 40 questions hors sujet. Huit intentions autorisées. Le corpus est public et non représentatif d'un usage réel ; remplacer/compléter par une recette indépendante consentie avant déploiement.
+- `npm run benchmark:noor -- --questions` : exporter les questions avec identifiants neutres, sans famille ni étiquette attendue. Ne fournir au modèle ni le fichier d'évaluation étiqueté, ni les réponses attendues. `npm run benchmark:noor -- --predictions /chemin/prive/predictions.json` : tableau d'objets `{id,topic}`, topic = identifiant autorisé ou null pour l'abstention. Rejette les identifiants manquants, réutilisés, étrangers et les sorties libres. Les rapports n'incluent pas le texte.
+- `npm run benchmark:noor:prototype` : expérimentation en Node sans dépendance, modèle de plus proches voisins (caractères et mots pondérés). 191 exemples d'entraînement synthétiques issus des formulations V286 et négatifs distincts ; seuils calibrés sur 65 autres questions, puis mesure sur le corpus figé de 140. Aucun contenu, modèle ou appel réseau ajouté au client.
+
+| Mesure (corpus synthétique figé) | Règles V286 | Prototype local (non activé) |
+| --- | ---: | ---: |
+| Intentions correctement reconnues, sur 100 questions pertinentes | 60 | 63 |
+| Reformulations inédites reconnues, sur 40 | 0 | 3 |
+| Mauvais sujet, sur 100 | 0 | 0 |
+| Questions hors sujet acceptées à tort, sur 40 | 0 | 7 |
+| Questions hors sujet correctement refusées, sur 40 | 40 | 33 |
+
+Le seuil (similarité 0,45, marge 0,30) a été retenu sur le corpus de développement distinct avec 3/40 questions pertinentes reconnues et 0/25 hors sujet acceptées. L'évaluation figée révèle ensuite les sept faux rapprochements. **Prototype refusé pour production ; aucune activation.** Ne pas recalibrer sur ce corpus puis réutiliser ses mesures comme évaluation indépendante. Ce résultat porte uniquement sur l'intention textuelle et ne démontre ni précision acoustique, ni validité religieuse, ni performance sur téléphone.
+
+### Prochaine expérimentation : représentations sémantiques multilingues locales
+Sources techniques consultées le 19 décembre 2026 :
+- [paraphrase-multilingual-MiniLM-L12-v2, fiche du modèle](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) : candidat de représentation sémantique multilingue ; licence Apache-2.0 affichée. [Fichiers ONNX](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/onnx) : une variante quantifiée ARM64 est listée à environ 118 MB pour les poids seuls. Vérifier opérateurs, taille complète, provenance et licence de la révision retenue ; ne pas présumer compatibilité Android/iOS ou qualité dans les cinq langues.
+- [multilingual-e5-small, fiche du modèle](https://huggingface.co/intfloat/multilingual-e5-small) : candidat alternatif, vecteurs de taille 384 et licence MIT affichée. [Répertoire ONNX](https://huggingface.co/intfloat/multilingual-e5-small/tree/main/onnx) : un fichier int8 prévu pour AVX512 est listé ; ne pas l'assimiler à un fichier mobile ARM compatible.
+- [ONNX Runtime Mobile](https://onnxruntime.ai/docs/get-started/with-mobile.html) : piste client natif Android et iOS. [Transformers.js, ressources locales](https://huggingface.co/docs/transformers.js/custom_usage) : piste Web, configuration explicite sans récupération distante des modèles et avec fichiers WASM locaux.
+
+Ne pas télécharger ni intégrer les poids avant vérification de leur empreinte, de la licence, des dépendances et d'une installation volontaire. Le modèle proposé ne doit retourner qu'une intention parmi huit ou l'abstention ; toute réponse reste sourcée et confirmée par l'utilisateur. Mesurer les faux rapprochements sur un nouveau corpus indépendant, la mémoire, la latence et le fonctionnement en mode avion sur les appareils physiques. Aucun poids téléchargé ni modèle neuronal exécuté ici, aucun service payant ni recours réseau introduit dans l'application.

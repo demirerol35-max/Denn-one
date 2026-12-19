@@ -8,7 +8,9 @@
     "check:support": "node scripts/check-support-contact.mjs --check",
     "check:support-release": "node scripts/check-support-contact.mjs --release",
     "check:play-listing": "node scripts/check-play-listing.mjs",
-    "benchmark:recitation": "node scripts/run-recitation-benchmark.mjs"
+    "benchmark:recitation": "node scripts/run-recitation-benchmark.mjs",
+    "benchmark:noor": "node scripts/run-noor-intent-benchmark.mjs",
+    "benchmark:noor:prototype": "node scripts/run-noor-intent-prototype.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",
