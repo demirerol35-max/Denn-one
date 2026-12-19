@@ -1,0 +1,112 @@
+name: V310 offline and APK parity correction
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - review/tilawa-v251-installation
+    paths:
+      - '.github/workflows/qualify-v310.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/review/tilawa-v251-installation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Correct active runtime regression, labels and exact shared assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          def read(p): return Path(p).read_text(encoding="utf-8")
+          def write(p,s): Path(p).write_text(s,encoding="utf-8")
+          def replace(p,a,b):
+           s=read(p)
+           assert a in s,(p,a)
+           write(p,s.replace(a,b))
+          replace("recitation-core.mjs","RECITATION_BUILD='V309'","RECITATION_BUILD='V310'")
+          replace("service-worker.js","deen-one-shell-v309","deen-one-shell-v310")
+          s=read("vision.html")
+          assert len(re.findall(r"Tilawa[- ]1\.0",s))==12
+          s=re.sub(r"Tilawa([- ])1\.0",r"Tilawa\g<1>2.5.1",s)
+          write("vision.html",s)
+          p="scripts/package-web-beta.py"
+          s=read(p)
+          anchor='WEB_REQUIRED = {'
+          assert anchor in s
+          s=s.replace(anchor, '''# Exact runtime used by Android, plus the bundled license notices.
+          TILAWA_V251_SHARED = {
+              "vendor/tilawa/v251/tilawa.mjs",
+              "vendor/tilawa/v251/tilawa.mjs.LEGAL.txt",
+              "vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.mjs",
+              "vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.wasm",
+              "vendor/tilawa/v251/assets/models/tilawa-v3-lite-c16-l256-int8/1/model.onnx",
+              "vendor/tilawa/v251/assets/models/tilawa-v5-word-microscope-int8/1/model.onnx",
+              "vendor/tilawa/v251/assets/reference/ref-v3.json",
+          }
+          WEB_REQUIRED = {''',1)
+          s=s.replace('    "tilawa-assets/NPL-1.2.txt",\n}', '    "tilawa-assets/NPL-1.2.txt",\n} | TILAWA_V251_SHARED',1)
+          s=s.replace('        or path in CLIENT_FILES','        or path in CLIENT_FILES\n        or path in TILAWA_V251_SHARED\n        or path.startswith("vendor/tilawa/v251/licenses/")',1)
+          assert '} | TILAWA_V251_SHARED' in s
+          write(p,s)
+          p="tests/web_beta_package_test.py"
+          s=read(p)
+          anchor='        self.assertGreater(web.verify_apk(self.repo, apk), 0)'
+          assert anchor in s
+          s=s.replace(anchor,anchor+'''
+                  # All active model/runtime files must be part of the shared inventory.
+                  self.assertTrue(all(web.shared_path(path) for path in web.TILAWA_V251_SHARED))
+                  active_model = "vendor/tilawa/v251/assets/models/tilawa-v5-word-microscope-int8/1/model.onnx"
+                  corrupted = self.root / "bad-model.apk"
+                  self.build_apk(corrupted, active_model)
+                  with self.assertRaisesRegex(ValueError, "content mismatch"):
+                      web.verify_apk(self.repo, corrupted)
+                  self.assertFalse(web.shared_path("vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.asyncify.wasm"))
+                  self.assertTrue(web.shared_path("vendor/tilawa/v251/licenses/node_modules/@tilawa/core/LICENSE"))''',1)
+          write(p,s)
+          write("tests/tilawa-runtime-offline.spec.cjs","const {test,expect}=require('@playwright/test');\n\n// Real pinned JS/WASM resources, real CacheStorage and service worker.\n// Real models are prepared locally; no real speech or microphone is simulated as successful.\ntest('prepared Tilawa runtime survives a fresh document with the network disabled',async({page,context})=>{\n test.setTimeout(180000);\n const origin='http://127.0.0.1:8765';\n let networkCut=false;\n const blocked=[];\n await context.route('**/*',route=>{\n  if(networkCut){blocked.push(route.request().url());return route.abort('internetdisconnected');}\n  if(new URL(route.request().url()).origin===origin)return route.continue();\n  return route.abort();\n });\n await context.addInitScript(()=>sessionStorage.setItem('deen-opening-shown','1'));\n await page.goto('/vision.html');\n await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:20000}).toBe(true);\n const prepared=await page.evaluate(async()=>{\n  const {prepareTilawaResources,RUNTIME_CACHE,RUNTIME_RESOURCES,checkTilawaResources}=await import('./recitation-v251-prep.mjs');\n  const before=await caches.has(RUNTIME_CACHE);\n  const result=await prepareTilawaResources({baseURL:document.baseURI});\n  const audit=await checkTilawaResources({baseURL:document.baseURI});\n  const cache=await caches.open(RUNTIME_CACHE);\n  const keys=(await cache.keys()).map(r=>new URL(r.url).pathname).sort();\n  return {before,result,audit,keys,expected:RUNTIME_RESOURCES.map(r=>'/'+r.path).sort()};\n });\n expect(prepared.before).toBe(false);\n expect(prepared.result).toEqual({modelCached:true,runtimeCached:true,bytes:65721577});\n expect(prepared.audit).toEqual({total:6,verified:6,missing:0,invalid:0,bytes:65721577});\n expect(prepared.keys).toEqual(prepared.expected);\n // Close the original document, avoiding a success from the JS module map.\n await page.close();\n networkCut=true;\n await context.setOffline(true);\n const offline=await context.newPage();\n await offline.goto(origin+'/vision.html');\n await expect(offline).toHaveTitle(/Noor Al-Imene/);\n await expect.poll(()=>offline.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);\n const result=await offline.evaluate(async()=>{\n  const {RUNTIME_RESOURCES}=await import('./recitation-v251-prep.mjs');\n  const sdk=await import('./vendor/tilawa/v251/tilawa.mjs');\n  const loader=await import('./vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.mjs');\n  const wasm=RUNTIME_RESOURCES.find(r=>r.type==='application/wasm');\n  const response=await fetch('./'+wasm.path,{cache:'no-store'});\n  const type=response.headers.get('content-type');\n  const bytes=await response.arrayBuffer();\n  const compiled=await WebAssembly.compile(bytes);\n  const engine=await sdk.createTilawa({});\n  const model=engine.model.id, verifier=engine.model.wordVerifier?.id;\n  await engine.dispose();\n  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');\n  // Chromium's navigator.onLine can stay true with network emulation and\n  // intercepted routes. Require a real uncached request to fail instead.\n  let networkBlocked=false;\n  try{const response=await fetch('./tilawa-offline-network-probe.json?fresh='+Date.now(),{cache:'no-store'});networkBlocked=!response.ok;}catch{networkBlocked=true;}\n  let queryBlocked=false;\n  try{const invalid=await fetch('./'+wasm.path+'?unprepared=1',{cache:'no-store'});queryBlocked=!invalid.ok;}catch{queryBlocked=true;}\n  return {model,verifier,sdk:typeof sdk.createTilawa,loader:typeof loader.default,type,bytes:bytes.byteLength,digest,expected:wasm.sha256,compiled:compiled instanceof WebAssembly.Module,queryBlocked,networkBlocked};\n });\n expect(result).toMatchObject({model:'tilawa-v3-lite-c16-l256-int8',verifier:'tilawa-v5-word-microscope-int8',sdk:'function',loader:'function',type:'application/wasm',bytes:28312028,compiled:true,queryBlocked:true,networkBlocked:true});\n expect(result.digest).toBe(result.expected);\n // The page route must independently block the uncached probe; successful\n // SDK/WASM imports above are served by the active worker, not a live route.\n expect(blocked.some(url=>url.includes('/tilawa-offline-network-probe.json?fresh='))).toBe(true);\n});\n")
+          
+          PY
+          node scripts/stamp-web-shell.mjs --write
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/stamp-web-shell.mjs --check
+          node scripts/csp-apply-hashes.mjs --check
+      - name: Unit and packaging regression
+        run: |
+          npm ci
+          npm test
+          python3 -m unittest discover -s tests -p web_beta_package_test.py
+      - name: Real offline runtime and Quran browser regression
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test --config playwright.quran.config.cjs
+      - name: Recitation browser regression
+        run: npm run test:recitation
+      - name: Commit only on success
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vision.html recitation-core.mjs service-worker.js scripts/package-web-beta.py tests/web_beta_package_test.py tests/tilawa-runtime-offline.spec.cjs
+          git commit -m "fix(recitation): qualify V310 offline V5 engine and Android parity"
+          python3 scripts/package-web-beta.py --output "$RUNNER_TEMP/Noor-Al-Imene-V310-Web-test.zip"
+          git push origin HEAD:refs/heads/review/tilawa-v251-installation
+          echo "Qualified V310: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v310-browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-V310-web-test
+          path: ${{ runner.temp }}/Noor-Al-Imene-V310-Web-test.zip
+          if-no-files-found: error
+          retention-days: 7
