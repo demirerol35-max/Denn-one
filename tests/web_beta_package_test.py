@@ -84,6 +84,15 @@ const TILAWA_RUNTIME_URLS = new Set(['./vendor/tilawa/tilawa.mjs'].map(x=>x));
         apk = self.root / "good.apk"
         self.build_apk(apk)
         self.assertGreater(web.verify_apk(self.repo, apk), 0)
+        # All active model/runtime files must be part of the shared inventory.
+        self.assertTrue(all(web.shared_path(path) for path in web.TILAWA_V251_SHARED))
+        active_model = "vendor/tilawa/v251/assets/models/tilawa-v5-word-microscope-int8/1/model.onnx"
+        corrupted = self.root / "bad-model.apk"
+        self.build_apk(corrupted, active_model)
+        with self.assertRaisesRegex(ValueError, "content mismatch"):
+            web.verify_apk(self.repo, corrupted)
+        self.assertFalse(web.shared_path("vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.asyncify.wasm"))
+        self.assertTrue(web.shared_path("vendor/tilawa/v251/licenses/node_modules/@tilawa/core/LICENSE"))
         broken = self.root / "bad.apk"
         self.build_apk(broken, "vision.html")
         with self.assertRaisesRegex(ValueError, "content mismatch"):

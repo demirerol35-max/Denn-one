@@ -23,6 +23,16 @@ CLIENT_FILES = {
         "video-resolution-client.mjs", "meta-render-client.mjs",
     )),
 }
+# Exact runtime used by Android, plus the bundled license notices.
+TILAWA_V251_SHARED = {
+    "vendor/tilawa/v251/tilawa.mjs",
+    "vendor/tilawa/v251/tilawa.mjs.LEGAL.txt",
+    "vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.mjs",
+    "vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.wasm",
+    "vendor/tilawa/v251/assets/models/tilawa-v3-lite-c16-l256-int8/1/model.onnx",
+    "vendor/tilawa/v251/assets/models/tilawa-v5-word-microscope-int8/1/model.onnx",
+    "vendor/tilawa/v251/assets/reference/ref-v3.json",
+}
 WEB_REQUIRED = {
     "index.html", "vision.html", "manifest.webmanifest", "service-worker.js",
     "recitation-core.mjs", "noor-opening.webp", "privacy-policy.html",
@@ -30,7 +40,7 @@ WEB_REQUIRED = {
     "vendor/tilawa/tilawa.mjs", "vendor/tilawa/runtime/ort-wasm-simd-threaded.jsep.mjs",
     "vendor/tilawa/runtime/ort-wasm-simd-threaded.jsep.wasm",
     "tilawa-assets/NPL-1.2.txt",
-}
+} | TILAWA_V251_SHARED
 
 
 def run_git(repo, *args):
@@ -54,6 +64,8 @@ def shared_path(path):
     return (
         (len(p.parts) == 1 and (p.suffix in ROOT_SUFFIXES or path == "noor-opening.webp"))
         or path in CLIENT_FILES
+        or path in TILAWA_V251_SHARED
+        or path.startswith("vendor/tilawa/v251/licenses/")
         or (len(p.parts) == 2 and p.parts[0] == "data" and p.suffix == ".json")
     )
 
