@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V310';
+export const RECITATION_BUILD='V311';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -76,7 +76,8 @@ export class RecitationAttempt {
     this.remoteAssignment = remoteAssignment ? Object.freeze(remoteAssignment) : null;
     this.recognized = new Set(); this.hints = new Set(); this.errors = new Map(); this.lastPosition = null; this.finished = null;
     this.lastPositionTimeMs = -Infinity;
-    this.startedLock=false; this.openingEnd=null;
+    this.startedLock=false; this.openingEnd=null; this.v3AcceptedLock=false;
+    this.positionAdditions=[]; this.positionWithdrawals=[];
     this.trackingLocked=false; this.trackingGap=null; this.trackingObserved=false;
     this.trackingUncertainAt=null;
     this.acquisitionGap=null;this.acquisitionUncertainAt=null;
@@ -87,7 +88,7 @@ export class RecitationAttempt {
   }
   locate(ref) { return validRef(ref, this.surah, this.counts, this.from, this.to); }
   position(event) {
-    this.positionWithdrawals=[];
+    this.positionAdditions=[]; this.positionWithdrawals=[];
     if (this.finished || event?.type !== 'position' ||
         !['locked','lost','ambiguous','acquiring'].includes(event.state)) return null;
     // The pinned Tilawa SDK timestamps events in audio milliseconds. A newer
@@ -137,6 +138,9 @@ export class RecitationAttempt {
       const expected = this.locate(event.expected);
       if (!expected || keyOf(expected) !== keyOf(observed)) return null;
     }
+    const v3=event.v===1&&event.referenceVersion==='ref-v3';
+    const firstV3=v3&&!this.v3AcceptedLock;
+    if(v3)this.v3AcceptedLock=true;
     if(Number.isFinite(event.timeMs)&&event.timeMs<=86400000){
       this.trackingObserved=true;
       if(this.trackingGap!==null){
@@ -157,20 +161,49 @@ export class RecitationAttempt {
     // The pinned SDK waits for several phonemes before its first lock.
     // Only the initial acquisition describes a fresh alignment. Later spans
     // can start at an old origin even after skipped or relocated words.
-    this.openingEnd=null;
-    if(initial&&event.v===1&&['ref-v2','ref-v3'].includes(event.referenceVersion)&&
-       Number.isFinite(event.timeMs)&&event.timeMs>0&&!event.relocated&&
-       confidence===1&&candidate.cost===0&&candidate.per===0&&
-       observed.ayah===this.from&&observed.word>=2&&observed.word<=8){
-      const start=this.locate(candidate.span?.start),end=this.locate(candidate.span?.end);
-      const expected=this.locate(event.expected);
-      if(start?.ayah===this.from&&start.word===1&&end&&keyOf(end)===keyOf(observed)&&
-         expected&&keyOf(expected)===keyOf(observed)){
-        this.openingEnd=observed.word;
-        for(let word=1;word<observed.word;word++)this.recognized.add(this.from+':'+word);
+    const include=ref=>{
+      const key=keyOf(ref);
+      if(!this.recognized.has(key)){
+        this.recognized.add(key);
+        this.positionAdditions.push(ref);
       }
+    };
+    this.openingEnd=null;
+    const practice=this.mode==='reading'||this.mode==='memorization';
+    const start=this.locate(candidate.span?.start),end=this.locate(candidate.span?.end);
+    const expected=this.locate(event.expected);
+    const anchored=Number.isFinite(event.timeMs)&&event.timeMs>0&&!event.relocated&&
+      start?.word===1&&end&&keyOf(end)===keyOf(observed)&&
+      expected&&keyOf(expected)===keyOf(observed);
+    // SDK V3 reports the complete acquisition span, not just its end.
+    // Accept only its first usable, locked, bounded onset in practice. The
+    // limits mirror the pinned tracker (minimum lock confidence 0.08,
+    // maximum cost and phoneme error rate 0.35); they are NOT tajwid grades.
+    // No invented words outside the declared span; later spans can be stale.
+    if(firstV3&&practice&&anchored&&(!event.withdrawn||event.withdrawn.length===0)&&
+       (this.mode==='reading'||start.ayah===this.from)&&
+       (end.ayah===start.ayah||end.ayah===start.ayah+1)&&
+       confidence>=0.08&&Number.isFinite(candidate.cost)&&candidate.cost>=0&&candidate.cost<=0.35&&
+       Number.isFinite(candidate.per)&&candidate.per>=0&&candidate.per<=0.35){
+      const length=(end.ayah===start.ayah?end.word:this.counts[start.ayah-1]+end.word);
+      // A short positive span may cross the immediate verse boundary,
+      // as happens during the initial acquisition of Al-Fatiha.
+      if(length>=2&&length<=8){
+        if(end.ayah===start.ayah)this.openingEnd=end.word;
+        for(let ayah=start.ayah;ayah<=end.ayah;ayah++){
+          const last=ayah===end.ayah?end.word:this.counts[ayah-1];
+          for(let word=1;word<=last;word++)include({surah:this.surah,ayah,word});
+        }
+      }
+    // Preserve the exact legacy and exam policy: no relaxed span credit
+    // in scored examinations, and no hints drawn from either path.
+    }else if(initial&&event.v===1&&(event.referenceVersion==='ref-v2'||(v3&&!practice))&&
+       anchored&&confidence===1&&candidate.cost===0&&candidate.per===0&&
+       start.ayah===this.from&&observed.ayah===this.from&&observed.word>=2&&observed.word<=8){
+      this.openingEnd=observed.word;
+      for(let word=1;word<observed.word;word++)include({surah:this.surah,ayah:this.from,word});
     }
-    this.recognized.add(keyOf(observed)); this.lastPosition = observed;
+    include(observed); this.lastPosition = observed;
     return observed;
   }
   // No wall-clock inference and no location disclosure in exams.

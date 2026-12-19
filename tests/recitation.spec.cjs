@@ -1673,3 +1673,47 @@ test('v5 pronunciation notes remain provisional advice and clear when withdrawn'
  await emit(page,{...event,state:'uncertain',timeMs:300});await expect(banner).toBeHidden();
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
 });
+
+test('V311: V3 opening becomes cumulatively tracked in practice; a model withdrawal untracks it',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ const opening={...position(1,4),v:1,referenceVersion:'ref-v3',timeMs:2040};
+ Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(1,4)},confidence:.65,cost:.08,per:.1});
+ await emit(page,{...opening,spanHold:true,timeMs:1000});
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+ await emit(page,opening);
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(4);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(11);
+ await expect(page.locator('.is-tilawa-preview')).toHaveCount(1);
+ const later={...position(2,1),v:1,referenceVersion:'ref-v3',timeMs:3000,withdrawn:[ref(1,1),ref(1,2)]};
+ await emit(page,later);
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(3);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(12);
+ await expect(page.locator('#practice-page .practice-word').first()).not.toHaveClass(/is-tilawa-tracked/);
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+});
+test('V311: guided reading tracks the explicitly observed start across the immediate verse boundary',async({page})=>{
+ await openPractice(page);
+ await page.locator('#tilawa-mode').selectOption('reading');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ const opening={...position(2,1),v:1,referenceVersion:'ref-v3',timeMs:2040};
+ Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(2,1)},confidence:.65,cost:.08,per:.1});
+ await emit(page,opening);
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(5);
+ await emit(page,position(3,3));
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(6);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(0);
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+});
+test('V311: approximate initial V3 alignment does not reveal or silently score opening words in exams',async({page})=>{
+ await openPractice(page);
+ await page.locator('#tilawa-mode').selectOption('exam');
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ const opening={...position(1,4),v:1,referenceVersion:'ref-v3',timeMs:2040};
+ Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(1,4)},confidence:.65,cost:.08,per:.1});
+ await emit(page,opening);
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(15);
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1))).toMatchObject({total:15,recognized:1});
+});

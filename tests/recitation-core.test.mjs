@@ -1764,3 +1764,48 @@ test('v3 explicit withdrawal removes previously recognized location',()=>{
  assert.ok(!attempt.recognized.has('1:1'));assert.ok(attempt.recognized.has('1:2'));
  assert.deepEqual(attempt.positionWithdrawals,[ref(1)]);
 });
+
+const v3Acquisition=(end=ref(4),start=ref(1),patch={})=>({
+ type:'position',v:1,referenceVersion:'ref-v3',timeMs:2040,state:'locked',expected:end,
+ observed:[{word:end,span:{start,end},confidence:.65,cost:.08,per:.1}],...patch
+});
+test('V311: real-shaped first V3 locked span restores tracked opening after a hold, not during it',()=>{
+ for(const mode of ['reading','memorization']){
+  const a=make(mode);
+  a.position(v3Acquisition(ref(2),ref(1),{timeMs:1000,spanHold:true}));
+  assert.deepEqual([...a.recognized],[]);
+  a.position(v3Acquisition());
+  assert.deepEqual([...a.recognized],['1:1','1:2','1:3','1:4']);
+  assert.deepEqual(a.positionAdditions,[ref(1),ref(2),ref(3),ref(4)]);
+  a.position(v3Acquisition(ref(2,2),ref(1,2),{timeMs:3000}));
+  assert.deepEqual(a.positionAdditions,[ref(2,2)]);
+  assert.equal(a.recognized.has('2:1'),false);
+ }
+});
+test('V311: first V3 span can explicitly cover one adjacent ayah; withdrawal removes its tracking',()=>{
+ const a=make('reading');
+ a.position(v3Acquisition(ref(1,2)));
+ assert.deepEqual([...a.recognized],['1:1','1:2','1:3','1:4','2:1']);
+ const later=v3Acquisition(ref(2,2),ref(2,2),{timeMs:3000,withdrawn:[ref(1),ref(2)]});
+ a.position(later);
+ assert.deepEqual(a.positionWithdrawals,[ref(1),ref(2)]);
+ assert.deepEqual(a.positionAdditions,[ref(2,2)]);
+ assert.deepEqual([...a.recognized],['1:3','1:4','2:1','2:2']);
+});
+test('V311: no guessed start, invalid metrics, later jump, unrelated span or exam credit',()=>{
+ for(const patch of [{confidence:.079},{cost:.36},{cost:-.01},{per:.36},{per:undefined},{span:null},
+  {span:{start:ref(2),end:ref(4)}},{span:{start:ref(1,2),end:ref(4)}}]){
+  const a=make(),e=v3Acquisition();Object.assign(e.observed[0],patch);a.position(e);
+  assert.deepEqual([...a.recognized],['1:4']);
+ }
+ for(const patch of [{relocated:{to:ref(4)}},{withdrawn:[ref(1)]},{expected:ref(3)}]){
+  const a=make('reading');a.position(v3Acquisition(ref(4),ref(1),patch));
+  assert.deepEqual([...a.recognized],['1:4']);
+ }
+ const far=make('reading');far.position(v3Acquisition(ref(1,3)));assert.deepEqual([...far.recognized],['3:1']);
+ const a=make();a.position(v3Acquisition(ref(2),ref(2)));a.position(v3Acquisition());
+ assert.deepEqual([...a.recognized],['1:2','1:4']);
+ for(const mode of ['exam','teacher']){
+  const exam=make(mode);exam.position(v3Acquisition());assert.deepEqual([...exam.recognized],['1:4']);
+ }
+});
