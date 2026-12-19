@@ -1493,3 +1493,50 @@ test('measured WAV replay uses browser delivery clock, deduplicates visible flag
  expect(measurement.modelClockCalibrated).toBe(false);
  expect(measurement.acousticAccuracyVerified).toBe(false);
 });
+
+
+test('isolated operator page stages hashed synthetic audio, denies network and measures a trusted replay',async({browser})=>{
+ const {createHash}=require('node:crypto');
+ const {buildOperatorPageResources,installOperatorRoutes,replayInOperatorContext}=await import('../scripts/recitation-operator.mjs');
+ const resources=await buildOperatorPageResources();
+ // Synthetic checker fixture only; the real CLI cannot substitute this
+ // runtime because buildOperatorResources checks the production asset hashes.
+ resources.set('/vendor/tilawa/tilawa.mjs',{contentType:'text/javascript',body:
+ 'import {MODEL_RESOURCES} from "../../recitation-model-prep.mjs";\n'+
+ 'export async function createTilawa(){\n'+
+ ' const pin=MODEL_RESOURCES.find(r=>r.path.endsWith("/model.onnx"));let subscriber,interval,source,emitted=false;\n'+
+ ' const flag=(id,timeMs)=>({type:"checker",id,errorClass:"wrong_word",location:{surah:112,ayah:1,word:2},state:"confirmed",timeMs});\n'+
+ ' const session={subscribe(fn){subscriber=fn;return ()=>{subscriber=null}},async end(){},dispose(){}};\n'+
+ ' return {model:{tier:"lite",sha256:pin.sha256},startMemorization(){return session},\n'+
+ ' async listen(s,{prepared}){const stream=await prepared.stream,context=prepared.context;source=context.createMediaStreamSource(stream);const analyser=context.createAnalyser();analyser.fftSize=1024;source.connect(analyser);const frames=new Float32Array(1024);\n'+
+ ' interval=setInterval(()=>{analyser.getFloatTimeDomainData(frames);if(!emitted&&frames.some(v=>Math.abs(v)>.1)){emitted=true;subscriber?.(flag("first",0));}},15);\n'+
+ ' return {async stop(){clearInterval(interval);source.disconnect();subscriber?.(flag("drain",580));await s.end()}}},async dispose(){clearInterval(interval)}};\n'+
+ '}'});
+ const context=await browser.newContext({serviceWorkers:'block',permissions:[],acceptDownloads:false});
+ try{
+  await installOperatorRoutes(context,resources);
+  await context.addInitScript(()=>{navigator.mediaDevices.getUserMedia=()=>{throw Error('real microphone forbidden')}});
+  const data=Buffer.alloc(44+9600*2);
+  data.write('RIFF',0);data.writeUInt32LE(data.length-8,4);data.write('WAVEfmt ',8);
+  data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);
+  data.writeUInt32LE(16000,24);data.writeUInt32LE(32000,28);data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);
+  data.write('data',36);data.writeUInt32LE(9600*2,40);
+  for(let i=0;i<9600;i++)data.writeInt16LE(Math.round(16000*Math.sin(i*Math.PI*2*440/16000)),44+i*2);
+  const input={audioSha256:createHash('sha256').update(data).digest('hex'),durationMs:600,passage:{surah:112,from:1,to:1,counts:[4]}};
+  const result=await replayInOperatorContext(context,input,data);
+  expect(result.audioDurationMs).toBe(600);
+  expect(result.detected).toHaveLength(2);expect(result.detected[1].timeMs).toBeGreaterThan(600);
+  expect(context.pages()).toHaveLength(0);
+  const check=await context.newPage();
+  await check.goto('https://noor-replay.invalid/');
+  expect(await check.evaluate(async()=>{try{await fetch('https://outside.invalid/');return false}catch{return true}})).toBe(true);
+  expect(await check.evaluate(async()=>{try{await fetch('/recordings/R0001.wav');return false}catch{return true}})).toBe(true);
+  // A second page can stage an invalid file but may never enable playback.
+  await check.waitForFunction(()=>window.noorOperator?.status()==='ready');
+  await check.evaluate(meta=>window.noorOperator.begin(meta),{...input,byteLength:data.length,audioSha256:'0'.repeat(64)});
+  await check.evaluate(chunk=>window.noorOperator.append(chunk),data.toString('base64'));
+  expect(await check.evaluate(()=>window.noorOperator.seal())).toBe(false);
+  await expect(check.locator('button')).toBeDisabled();
+  expect(await check.evaluate(()=>window.noorOperator.status())).toBe('failed');
+ }finally{await context.close()}
+});

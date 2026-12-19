@@ -368,3 +368,72 @@ any genuine study, run the audit against approved exact files, review
 the lexical differences, then implement the protected local user-gesture
 runner and perform device timing calibration. No real voices or models
 were evaluated by these tests.
+
+
+## V298 — protected local single-candidate operator
+
+The local CLI now connects the V297 audited plan to the V295 measured
+replay adapter for the **pinned Tilawa lite model**, using Chromium with the
+production WASM provider and one thread. It does not publish an application
+page or change any production application script. It does not implement a
+second speech engine, mobile-device calibration or a live test corpus.
+
+On an authorized, trusted **offline local development machine**, prepare
+the dependency/browser installation beforehand (the repository's existing
+Playwright version and Chromium), the independently committed and
+teacher-reviewed private corpus, the exact reference and model assets,
+and the reviewed Hafs edition snapshot. Run from the repository root:
+
+```sh
+npm run benchmark:recitation:local -- /private/corpus /local/ref-v2.json /local/ar.alafasy.json /local/model.onnx <manifest-sha256> dev
+```
+
+Use the independently frozen manifest digest, and replace `dev` with
+`test` only for the held-out study after development/calibration. Do not
+put any private audio or annotations in Git, a developer site, a public
+static server or browser artifacts. Do not enable protocol debug logs,
+tracing, recording, HAR or screenshots. The CLI rejects common debug
+environment variables and logs only an aggregate report or a generic failure.
+
+There is **no listening HTTP server**: the nonpersistent browser context
+blocks service workers and Playwright intercepts requests to a reserved
+synthetic HTTPS origin. It fulfils only exact GET requests for the fixed
+developer page modules and pinned model/runtime bytes. Unknown paths,
+origins, methods, query strings and WebSockets are blocked. A restrictive
+page policy additionally prohibits real microphone, camera and geolocation
+access. All model/reference/runtime sizes and SHA-256 digests are checked
+before the browser receives them. A short in-memory SDK cache contains
+public assets only. Never rely on request routing as a security boundary
+against browser or dependency vulnerabilities; disconnect the authorized
+test machine from networks as a defence-in-depth step.
+
+Each recording uses a fresh page/capture/model instance. Node checks the
+frozen WAV hash again, sends the bytes directly over the local automation
+connection in bounded chunks (not over an HTTP resource), and the page
+checks SHA-256 before enabling replay. Playwright sends a trusted click
+that starts Web Audio and the measured memorization adapter. Only confirmed
+accepted alert coordinates and delivery times return to the local evaluator.
+The page and Node clear their WAV buffers best-effort; neither claims secure
+memory erasure, since browser/automation copies may exist. The page closes
+after each recording. The runner does not print individual alerts, labels,
+recording IDs or audio. Do not use shared or remote browser sessions.
+
+Execution is sequential with no automatic retries or selective omission.
+A failed setup, invalid measurement, timeout, invalid alert or cancellation
+is not an empty successful session. Attempted failures are kept; unvisited
+recordings are missing. The existing completeness gate excludes all scores
+for incomplete runs; the CLI then exits nonzero. Even for a complete run,
+sample onset, model clock, microphone-path comparability and acoustic
+accuracy remain unverified. A report from this single candidate is not a
+league table or a comparison with another app. Full paired comparisons
+still need another candidate adapter and the same frozen inputs/policy.
+
+Tests cover routing/asset boundaries, failure accounting, cancellation,
+bounded delivery and metadata stripping. A Chromium regression uses a
+synthetic tone and fake checker under the isolated operator page; it
+checks that the real Web Audio transport produces accepted callbacks and
+that tampered data and unknown network/file requests fail. Neither these
+fixtures nor the local Node tests run a true acoustic model. The real
+asset bundle and consented recordings were unavailable during this
+implementation, so the complete real-model CLI remains to be validated
+in a protected environment before study use.
