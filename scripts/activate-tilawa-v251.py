@@ -155,6 +155,13 @@ test('active 2.5.1 SDK, complete resource manifest and exact worklet are pinned'
 });
 """
 write(p,t)
+# The service worker now owns only the v251 runtime paths and cache.
+# Assert the same exact-path/cache and request restrictions, plus explicit
+# isolation from the previous SDK; keep the old model-prep tests for replay.
+p="tests/tilawa-runtime-cache.test.mjs"
+t=replace(read(p),"from '../recitation-model-prep.mjs'","from '../recitation-v251-prep.mjs'")
+t=replace(t," assert.deepEqual(fetched,[]);"," assert.deepEqual(fetched,[]);\n assert.equal(dispatch(scope+'vendor/tilawa/tilawa.mjs'),undefined);\n assert.equal(dispatch(scope+'vendor/tilawa/runtime/ort-wasm-simd-threaded.jsep.wasm'),undefined);")
+write(p,t)
 p="tests/recitation.spec.cjs"
 t=read(p)
 t=replace(t,"url.pathname.endsWith('/vendor/tilawa/tilawa.mjs')","url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs')")
