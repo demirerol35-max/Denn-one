@@ -1,19 +1,27 @@
 // Noor Al-Imene: cache only the static application shell, never user/API data.
-const CACHE = 'deen-one-shell-v306';
+const CACHE = 'deen-one-shell-v307';
 const SHELL = ['./duas-audio.mjs', './duas-quran.mjs', './duas-daily.mjs', './duas-preferences.mjs', './duas-view.mjs', './learning-layout.mjs', './back-navigation.mjs', './menu-layout.mjs', './community/feed-client.mjs', './community/feed-view.mjs', './community/contract.mjs', './community/video-link.mjs', './community/video-mount-controller.mjs', './community/video-player.mjs', './community/video-frame.mjs', './community/meta-reader-frame.mjs', './community/video-services.mjs', './community/video-resolution-client.mjs', './community/meta-render-client.mjs', './prophet-stories.mjs', './prophet-book.mjs', './prophet-adam-earth.svg', './prophet-adam-knowledge.svg', './prophet-adam-garden.svg', './prophet-adam-trial.svg', './prophet-adam-repentance.svg', './prophet-adam-guidance.svg', './qudsi-arabic.mjs', './duas.css', './discover-live.mjs', './discover-photos.mjs', './discover-art.mjs', './discover-news.mjs', './discover-content.mjs', './discover-view.mjs', './discover.css', './events-view.mjs', './events-calendar.mjs', './events-content.mjs', './events.css', './private-files.mjs', './privacy/progress-backup.mjs', './privacy/quran-progress.mjs', './privacy/quran-backup-ui.mjs', './quran-player-ui.mjs', './quran-search.mjs', './data/quran-divisions.json', './quran-reader.css', './quran-reader.mjs', './quran-audio.mjs', './quran-reader-i18n.mjs', './home-visual.css', './home-polish.js', './home-reflections.mjs', './home-reflection-view.mjs', './home-prayer.mjs', './home-daily.mjs', './prayer-offline-bridge.mjs', './prayer-journal.mjs', './fasting-times.mjs', './mushaf-focus.mjs','./prayer-response-cache.mjs', './prayer-cache.mjs', './prayer-calendar.mjs', './prayer-offline.mjs', './vendor/supabase/supabase.mjs', './recitation-review-ui.mjs', './recitation-core.mjs', './recitation-capture.mjs', './recitation-worklet.js', './recitation-classic-match.mjs', './recitation-model-prep.mjs', './recitation-i18n.mjs', './remote-exams-ui.mjs', './remote-exams-crypto.mjs', './', './index.html', './vision.html', './noor-design.css', './noor-design.mjs', './spiritual-progress.mjs', './noor-rosette.svg', './privacy-policy.html', './terms-of-use.html', './delete-account.html', './account-deletion.mjs', './manifest.webmanifest', './deen-one-icon.svg', './opening-artwork.js', './noor-opening.webp', './mosques.js', './mosque-network.mjs', './android-reminders.js', './android-reminders.js?v=20261129', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122', "./mosques.js?v=20261122-drafts2", "./welcome.js?v=20261122-auth-only9", "./account.js?v=20261122-syntax-fix13", "./home-customization.js?v=3", "./home-background.js?v=1", "./home-density.js?v=1", "./home-shortcuts.js?v=1", "./home-clock-style.js?v=1", "./home-opacity.js?v=1"];
 const TILAWA_RUNTIME_CACHE = 'deen-tilawa-runtime-rc1';
 const TILAWA_RUNTIME_URLS = new Set(['./vendor/tilawa/tilawa.mjs','./vendor/tilawa/runtime/ort-wasm-simd-threaded.jsep.mjs','./vendor/tilawa/runtime/ort-wasm-simd-threaded.jsep.wasm'].map(path=>new URL(path,self.registration.scope).href));
-const SHELL_URLS = new Set(SHELL.map(path => { const url = new URL(path, self.registration.scope); return url.pathname + url.search; }));
+// Revision-qualified public code bypasses the browser's HTTP cache and an
+// older controlling worker. Preserve independently pinned vendor/model URLs.
+const SHELL_REVISION='V'+CACHE.match(/v(\d+)$/)[1];
+const STAMPED_SHELL=SHELL.filter(path=>/\.(?:mjs|js|css)(?:\?|$)/.test(path)&&!path.startsWith('./vendor/'))
+  .map(path=>path+(path.includes('?')?'&':'?')+'shell='+SHELL_REVISION);
+const shellPath=path=>{const url=new URL(path,self.registration.scope);return url.pathname+url.search;};
+const STAMPED_URLS=new Set(STAMPED_SHELL.map(shellPath));
+const SHELL_URLS = new Set([...SHELL,...STAMPED_SHELL].map(shellPath));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
     // A single missing optional asset must not prevent the app shell from installing.
-    await Promise.all(SHELL.map(async path => {
-      try { await cache.add(path); } catch (error) { console.warn('Noor Al-Imene: offline asset unavailable', path, error); }
+    await Promise.all([...SHELL,...STAMPED_SHELL].map(async path => {
+      try { await cache.add(new Request(new URL(path,self.registration.scope),{cache:'reload'})); } catch (error) { console.warn('Noor Al-Imene: offline asset unavailable', path, error); }
     }));
     // Do not activate a new shell if its main page or the discovery module graph is incomplete.
     // Keep the previous worker/cache intact when a deployment is incomplete.
     const required = ['./prayer-journal.mjs', './recitation-capture.mjs', './recitation-worklet.js', './recitation-classic-match.mjs', './recitation-model-prep.mjs', './quran-reader.mjs', './quran-reader-i18n.mjs', './vision.html', './noor-design.css', './noor-design.mjs', './spiritual-progress.mjs', './noor-rosette.svg', './recitation-review-ui.mjs', './recitation-core.mjs', './recitation-i18n.mjs', './community/feed-client.mjs', './community/feed-view.mjs', './community/contract.mjs', './community/video-link.mjs', './community/video-mount-controller.mjs', './community/video-player.mjs', './community/video-frame.mjs', './community/meta-reader-frame.mjs', './community/video-services.mjs', './community/video-resolution-client.mjs', './community/meta-render-client.mjs', './duas-audio.mjs', './duas-quran.mjs', './duas-daily.mjs', './duas-preferences.mjs', './duas-view.mjs', './learning-layout.mjs', './back-navigation.mjs', './menu-layout.mjs', './prophet-stories.mjs', './prophet-book.mjs', './prophet-adam-earth.svg', './prophet-adam-knowledge.svg', './prophet-adam-garden.svg', './prophet-adam-trial.svg', './prophet-adam-repentance.svg', './prophet-adam-guidance.svg', './qudsi-arabic.mjs', './duas.css', './discover-view.mjs', './discover-content.mjs', './discover-news.mjs', './discover-art.mjs', './discover-photos.mjs', './discover-live.mjs', './discover.css'];
-    const missing = (await Promise.all(required.map(async path => (await cache.match(path)) ? null : path))).filter(Boolean);
+    const requiredStamped=required.filter(path=>/\.(?:mjs|js|css)$/.test(path)&&!path.startsWith('./vendor/')).map(path=>path+'?shell='+SHELL_REVISION);
+    const missing = (await Promise.all([...required,...requiredStamped].map(async path => (await cache.match(path)) ? null : path))).filter(Boolean);
     if (missing.length) {
       await caches.delete(CACHE);
       throw new Error('Noor Al-Imene: incomplete offline shell: ' + missing.join(', '));
@@ -43,13 +51,22 @@ self.addEventListener('fetch', event => {
   // Arbitrary query strings (and any private parameters) remain outside the cache.
   if (url.origin !== self.location.origin || !SHELL_URLS.has(url.pathname + url.search)) return;
   const key = new Request(url.origin + url.pathname + url.search);
-  event.respondWith(fetch(request).then(response => {
-    if (response.ok && response.type === 'basic') {
-      const copy = response.clone();
-      event.waitUntil(caches.open(CACHE).then(cache => cache.put(key, copy)));
+  event.respondWith((async()=>{
+    let cache;
+    try{cache=await caches.open(CACHE);}catch{}
+    // A stamped asset has a single identity for this shell. Read only the
+    // current cache; never silently mix in assets from an older cache.
+    if(STAMPED_URLS.has(url.pathname+url.search)){
+      try{const saved=await cache?.match(key);if(saved)return saved;}catch{}
     }
-    return response;
-  }).catch(async () => (await caches.match(key)) || Response.error()));
+    try{
+      const response=await fetch(new Request(request,{cache:'reload'}));
+      if(response.ok&&response.type==='basic'){
+        try{await cache?.put(key,response.clone());}catch{}
+      }
+      return response;
+    }catch{try{return (await cache?.match(key))||Response.error();}catch{return Response.error();}}
+  })());
 });
 
 

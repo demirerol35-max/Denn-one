@@ -3,14 +3,18 @@ const {test,expect}=require('@playwright/test');
 // import transform can otherwise introduce CommonJS exports into ESM.
 
 const times={Fajr:'06:00',Sunrise:'07:30',Dhuhr:'12:00',Asr:'15:00',Maghrib:'17:00',Isha:'19:00'};
-async function openHome(page,{language='fr',now='2026-12-04T10:59:58Z',offset=0}={}){
+async function openHome(page,{language='fr',now='2026-12-04T10:59:58Z',offset=0,staleCore=false}={}){
  await page.clock.install({time:new Date(now)});
  await page.addInitScript(({language,offset})=>{
   sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language',language);localStorage.setItem('deen-hijri-offset',String(offset));
   localStorage.setItem('deen-home-location-mode','manual');localStorage.setItem('deen-prayer-location',JSON.stringify({city:'Mulhouse',country:'FR',method:'12'}));
  },{language,offset});
  await page.route('**/*',async r=>{
-  const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();
+  const u=new URL(r.request().url());if(u.hostname==='127.0.0.1'){
+   if(staleCore&&u.pathname.endsWith('/recitation-core.mjs')&&!u.searchParams.has('shell'))
+    return r.fulfill({contentType:'application/javascript',body:"export const RECITATION_BUILD='V1';"});
+   return r.continue();
+  }
   if(u.hostname==='api.aladhan.com'){
    if(u.pathname.includes('calendar'))return r.abort();
    let d=u.pathname.match(/\d{2}-\d{2}-\d{4}/)?.[0];
@@ -29,6 +33,22 @@ async function openHome(page,{language='fr',now='2026-12-04T10:59:58Z',offset=0}
  await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
  await expect(page.locator('#home-prayer-times .prayer-item')).toHaveCount(5);
 }
+test('old HTTP-cached core cannot hide the direct recitation shortcuts after a web update',async({page})=>{
+ const errors=[],cores=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{const u=new URL(r.url());if(u.pathname.endsWith('/recitation-core.mjs'))cores.push(u.searchParams.get('shell'));});
+ await openHome(page,{staleCore:true});
+ const shortcuts=page.locator('.noor-quick button');
+ await expect(shortcuts).toHaveCount(4);
+ await expect(shortcuts.first()).toHaveText('Récite toi-même');
+ await shortcuts.first().click();
+ await expect(page.locator('#self-training')).toBeVisible();
+ await expect(page.locator('#noor-coach-open')).toBeVisible();
+ expect(cores.length).toBeGreaterThan(0);
+ expect(cores.every(v=>/^V\d+$/.test(v))).toBe(true);
+ expect(new Set(cores).size).toBe(1);
+ expect(errors).toEqual([]);
+});
 for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and bottom navigation: ${language}`,async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await openHome(page,{language});
  await expect(page.locator('html')).toHaveAttribute('dir',language==='ar'?'rtl':'ltr');
