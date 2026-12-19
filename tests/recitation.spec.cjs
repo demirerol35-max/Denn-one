@@ -1599,3 +1599,27 @@ test('slow initial acquisition gives neutral localized guidance without a hint i
  await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(6);
  await page.locator('#tilawa-stop').click();await expect(banner).toBeHidden();
 });
+
+
+test('read-only offline resource verification identifies incomplete cache without microphone or download',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  await caches.delete('tilawa-models');await caches.delete('deen-tilawa-runtime-rc1');
+  const cache=await caches.open('tilawa-models');
+  await cache.put('https://tilawa.models/spliced-clean-lite@1-int8/model.onnx',new Response(new Uint8Array(3)));
+ });
+ const requested=[];
+ page.on('request',req=>{if(/tilawa\.dev|\/vendor\/tilawa\//.test(req.url()))requested.push(req.url());});
+ await page.locator('#tilawa-check-cache').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(page.locator('#tilawa-status')).toContainText('0/5 ressources vocales valides');
+ await expect(page.locator('#tilawa-status')).toContainText('manquantes : 4, invalides : 1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(requested).toEqual([]);
+ const state=await page.evaluate(async()=>{
+  const keys=await caches.keys(),cache=await caches.open('tilawa-models');
+  const response=await cache.match('https://tilawa.models/spliced-clean-lite@1-int8/model.onnx');
+  return {runtime:keys.includes('deen-tilawa-runtime-rc1'),bytes:(await response.arrayBuffer()).byteLength};
+ });
+ expect(state).toEqual({runtime:false,bytes:3});
+});

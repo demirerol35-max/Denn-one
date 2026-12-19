@@ -27,6 +27,9 @@ Sur Galaxy et iPhone, activer le diagnostic avant une séance personnelle, lance
 ### V302 — acquisition initiale lente
 Si le SDK émet explicitement des états incertains pendant au moins quatre secondes audio avant le premier mot reconnu, une invitation neutre apparaît, sans navigation ni réponse, y compris en examen. La première reconnaissance valide efface l’invitation; une absence de callbacks, une pause ou un temps de chargement ne la déclenche pas à eux seuls. Les quatre secondes sont un seuil d’interface conservateur à vérifier avec de vraies récitations, pas une mesure de précision. Aucun changement de note, de reprises de suivi comptées ou d’enregistrement des données. Refaire le scénario en lecture, mémorisation, examen et plusieurs langues sur appareils physiques.
 
+### V303 — contrôle cache vocal en lecture seule
+Dans Récite intelligente, « Vérifier les ressources hors ligne » compare les cinq ressources épinglées (modèle, référence et runtime) présentes dans les deux caches nommés au manifeste de taille et SHA-256. Aucun téléchargement, création de cache, suppression, démarrage du micro ni session d’apprentissage. Les ressources absentes/invalides sont comptées et le bouton de préparation reste le moyen explicite de réparer avec Internet. Annulation par Arrêter ou sortie de la rubrique. Tester cache vide, incomplet et complet sur appareil ; même 5/5 n’atteste ni la disponibilité de la sourate, ni la prise en charge du runtime par le service worker, ni le fonctionnement effectif de la récitation en mode avion.
+
 ## Candidat de référence — V231 (16 décembre 2026)
 - Commit `862bc9c98add922fbc357517af1a20f74ada7111`, branche review/duas-audio-v86.
 - 8/8 workflows push réussis : Android 49777369706, Home 49777369748, Mushaf éditions 49777369480, dépendances 49777369707, régression 49777369423, récitation 49777369490, Mushaf navigateur 49777369561, offline 49777369636.

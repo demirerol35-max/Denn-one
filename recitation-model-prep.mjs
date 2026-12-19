@@ -92,11 +92,15 @@ export async function prepareTilawaModel({signal,onProgress=()=>{},cacheStorage=
 
 // Runtime resources are explicitly prepared, not preloaded on installation.
 // The service worker serves only these exact static paths from this cache.
+function runtimeBase(baseURL){
+ const base=new URL('./',baseURL);
+ if(!['https:','http:'].includes(base.protocol)||base.username||base.password||base.search||base.hash)throw Error('runtime');
+ return base;
+}
 export async function prepareTilawaRuntime({baseURL,signal,onProgress=()=>{},cacheStorage=globalThis.caches,cryptoRef=globalThis.crypto,fetchImpl=globalThis.fetch,storage=globalThis.navigator?.storage,idleTimeoutMs=30000}={}){
  abort(signal);
  if(!cacheStorage?.open||!cryptoRef?.subtle||typeof fetchImpl!=='function')throw Error('storage');
- const base=new URL('./',baseURL);
- if(!['https:','http:'].includes(base.protocol)||base.username||base.password||base.search||base.hash)throw Error('runtime');
+ const base=runtimeBase(baseURL);
  const cache=await cacheStorage.open(RUNTIME_CACHE);
  let complete=0;
  for(const resource of RUNTIME_RESOURCES){
@@ -123,4 +127,36 @@ export async function prepareTilawaResources(options={}){
  await prepareTilawaModel({...options,onProgress:n=>onProgress(n,PREPARATION_BYTES)});
  await prepareTilawaRuntime({...options,onProgress:n=>onProgress(MODEL_BYTES+n,PREPARATION_BYTES)});
  return {modelCached:true,runtimeCached:true,bytes:PREPARATION_BYTES};
+}
+
+// Explicit read-only cache audit. Use CacheStorage.match with the exact cache
+// name (opening a nonexistent cache would create it). No fetch, no writes,
+// microphone, service-worker registration or offline-recognition claim.
+export async function checkTilawaResources({baseURL,signal=new AbortController().signal,onProgress=()=>{},cacheStorage=globalThis.caches,cryptoRef=globalThis.crypto}={}){
+ abort(signal);
+ if(typeof cacheStorage?.match!=='function'||typeof cryptoRef?.subtle?.digest!=='function')throw Error('storage');
+ const base=runtimeBase(baseURL);
+ const targets=[
+  ...MODEL_RESOURCES.map(resource=>({resource,target:url(resource),cacheName:'tilawa-models'})),
+  ...RUNTIME_RESOURCES.map(resource=>({resource,target:new URL(resource.path,base).href,cacheName:RUNTIME_CACHE}))
+ ];
+ const result={total:targets.length,verified:0,missing:0,invalid:0,bytes:0};
+ for(const {resource,target,cacheName} of targets){
+  abort(signal);
+  const response=await abortable(()=>cacheStorage.match(target,{cacheName}),signal);
+  abort(signal);
+  if(!response)result.missing++;
+  else{
+   let bytes;
+   try{bytes=await bounded(response,resource.bytes,signal,()=>{});}
+   catch{abort(signal);}
+   if(bytes&&await abortable(()=>verified(bytes,resource,cryptoRef),signal)){
+    abort(signal);
+    result.verified++;result.bytes+=resource.bytes;
+   }else{abort(signal);result.invalid++;}
+  }
+  onProgress(result.verified+result.missing+result.invalid,result.total);
+ }
+ abort(signal);
+ return result;
 }
