@@ -2,7 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
+import {shellStamp} from '../scripts/stamp-web-shell.mjs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+function stampedScript(asset){
+ const {assets,stamp}=shellStamp(read('service-worker.js'));
+ const path='./'+asset;
+ assert.ok(assets.includes(path),asset+' must belong to the public offline shell');
+ return 'src="'+stamp(path)+'"';
+}
 test('Noor Al-Imene is the public name while identifiers and backup compatibility are preserved',()=>{
  const manifest=JSON.parse(read('manifest.webmanifest'));assert.equal(manifest.name,'Noor Al-Imene');assert.equal(manifest.short_name,'Noor Al-Imene');assert.equal(manifest.id,'./');assert.equal(manifest.start_url,'./vision.html');
  const html=read('vision.html');assert.ok(html.includes('NOOR AL-IMENE'));assert.ok(html.includes('<title>Noor Al-Imene'));assert.ok(html.includes("application:'Deen One'"));assert.ok(html.includes("data.application!=='Deen One'"));assert.ok(html.includes('deen-app-theme'));
@@ -13,7 +20,7 @@ test('Noor Al-Imene is the public name while identifiers and backup compatibilit
 
 test('approved opening artwork has a local optional path and a shared compact app icon',()=>{
  const html=read('vision.html'),script=read('opening-artwork.js'),shell=read('service-worker.js');
- assert.ok(html.includes('src="./opening-artwork.js"'));
+ assert.ok(html.includes(stampedScript('opening-artwork.js')));
  assert.ok(html.includes('object-fit:contain'));
  assert.ok(html.includes('id="deen-opening-skip"'));
  assert.ok(html.includes('src="./deen-one-icon.svg"'));
@@ -78,7 +85,7 @@ test('opening keeps native and web loading colors aligned and preserves a bounde
 });
 
 test('home polish script is packaged in the offline shell',()=>{
- assert.ok(read('vision.html').includes('src="./home-polish.js"'));
+ assert.ok(read('vision.html').includes(stampedScript('home-polish.js')));
  assert.ok(read('service-worker.js').includes("'./home-polish.js'"));
 });
 

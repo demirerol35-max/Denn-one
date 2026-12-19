@@ -2,20 +2,31 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import {shellStamp,stampHtml} from './stamp-web-shell.mjs';
 
 const html = readFileSync(new URL('../vision.html', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+assert.equal(stampHtml(html,worker),html,'Web shell links and import map must be stamped for the current release');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No inline scripts found');
+let importMaps=0;
 for (const [index, script] of scripts.entries()) {
   const filename = 'vision.html inline script #' + index;
   const opening = script[0].slice(0, script[0].indexOf('>') + 1);
-  if (/\btype\s*=\s*["']module["']/i.test(opening)) {
+  if (/\btype\s*=\s*["']importmap["']/i.test(opening)) {
+    // Import maps are JSON, not executable JS. Validate the entire map
+    // against the expected public shell graph rather than skipping it.
+    assert.match(opening,/\bid\s*=\s*["']noor-shell-importmap["']/i);
+    assert.deepEqual(JSON.parse(script[1]),{imports:shellStamp(worker).imports},filename);
+    assert.ok(++importMaps===1,'Only one shell import map is allowed');
+  } else if (/\btype\s*=\s*["']module["']/i.test(opening)) {
     const checked = spawnSync(process.execPath, ['--input-type=module', '--check'], {input:script[1],encoding:'utf8'});
     assert.equal(checked.status, 0, filename + '\n' + checked.stderr);
   } else {
     new vm.Script(script[1], { filename });
   }
 }
+assert.equal(importMaps,1,'Missing release-qualified import map');
 
 const start = html.indexOf('async function fetchPrayerJson');
 const end = html.indexOf('async function loadPrayerTimes', start);
