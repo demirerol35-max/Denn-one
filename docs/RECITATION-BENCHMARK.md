@@ -288,3 +288,83 @@ bounded word coordinates, not full reference parity. Next: independently
 verify the exact pinned ref-v2 and practice edition, and implement a
 protected local user-gesture runner and clock calibration. Tests here use
 synthetic WAVs and fake event results; no real collection has begun.
+
+
+## V297 — exact reference pin and verse-coordinate audit
+
+The pinned Tilawa runtime generates its word indices from `asset.ayahs`,
+using each row's `s`, `a` and `w` array. The reference is **not** the older
+`tilawa-assets/zipformer_quran.json` or `tilawa-assets/quran.json` file.
+`scripts/recitation-reference-audit.mjs` verifies the exact byte length and
+SHA-256 of `reference/ref-v2.json` against the application's
+`MODEL_RESOURCES` before accepting it. It then checks all 114 surahs and
+6,236 verses in canonical order and compares the word count of every verse
+to the production `practiceVerse()` splitter for the app's `ar.alafasy`
+edition. The known pinned reference has 77,433 word positions. Equal total
+counts alone are insufficient; any per-verse count or text reconstruction
+mismatch prevents a trusted coordinate audit.
+
+Obtain the exact pinned reference and a locally preserved, source-reviewed
+snapshot of the Hafs practice edition. This utility intentionally does not
+download any files: use either a full successful `/quran/ar.alafasy` API
+response or a JSON array containing all 114 successful
+`/surah/N/ar.alafasy` responses in order, as used in production. Preserve
+the original Arabic text; never edit a verse to make this audit pass.
+
+```sh
+npm run audit:recitation-reference -- /local/ref-v2.json /local/ar.alafasy.json
+```
+
+The report exposes aggregate counts, bounded mismatch examples (coordinates
+and counts only), a conservative lexical diagnostic across aligned words,
+and both SHA-256 commitments. A nonzero exit indicates invalid data or
+failed coordinate parity. The lexical diagnostic ignores marks and
+formatting but not spelling differences. It cannot certify authenticity,
+reading tradition, orthographic equivalence, phonetic correctness or
+Tajwid; a matching count does not prove that the correct words appear.
+The declared edition identifier and locally committed snapshot also do not
+prove the source. Independent source and qualified-teacher review remain
+required.
+
+A real replay study now additionally requires the trusted **in-memory**
+audit created by the exact production pin. A JSON report, forged boolean,
+older model reference or synthetic fixture cannot unlock it. In the private
+local operator process:
+
+```js
+import {readFile} from 'node:fs/promises';
+import {verifyPinnedReferenceCoordinates} from './scripts/recitation-reference-audit.mjs';
+import {prepareRecitationReplayStudy} from './scripts/recitation-corpus.mjs';
+const coordinateAudit = verifyPinnedReferenceCoordinates(
+  await readFile('/local/ref-v2.json'),
+  await readFile('/local/ar.alafasy.json')
+);
+const study = await prepareRecitationReplayStudy('/private/noor-corpus-v1', {
+  split: 'test',
+  manifestSha256: approvedManifestDigest,
+  coordinateAudit
+});
+// For each engine result envelope, include the identical
+// referenceCommitment: study.plan.referenceCommitment.
+```
+
+When the structural audit passes, the plan provides full pinned surah
+word-count arrays in each `input.passage.counts` for direct use by the V295
+adapter. All reference and auxiliary annotations in the corpus are bounded
+to those actual per-verse counts, and all confirmed engine alerts must obey
+the same bounds. The digests of the reference and practice edition accompany
+each engine's result envelope. Synthetic structural tests may still work
+without an audit but are explicitly unverified. No private WAV or label data
+is written or transmitted by this gate.
+
+The reported `wordCoordinateParityVerified` is strictly a count/order/
+reconstruction assertion for the supplied snapshot and exact pin. The
+broader `referenceParityVerified`, textual authenticity, human approvals
+and acoustic accuracy are not certified by this tool. V297 tests exercise
+the production splitter on generated structural fixtures across all
+6,236 verse slots and reject tampered or incomplete data; they do not
+include the actual pinned reference or a downloaded live edition. Before
+any genuine study, run the audit against approved exact files, review
+the lexical differences, then implement the protected local user-gesture
+runner and perform device timing calibration. No real voices or models
+were evaluated by these tests.

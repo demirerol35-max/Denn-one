@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {HAFIZ_VERSE_TOTALS} from '../recitation-core.mjs';
 import {evaluateRecitation,evaluatePairedStudy} from './recitation-benchmark.mjs';
 import {REPLAY_MEASUREMENT_POLICY} from './recitation-measured-replay.mjs';
+import {referenceCountsFor} from './recitation-reference-audit.mjs';
 
 const KINDS=['wrong_word','omitted_word','added_word','skipped_passage'];
 const LEVELS=['beginner','intermediate','hafiz'];
@@ -186,12 +187,20 @@ export async function validateRecitationCorpus(directory,options){
 // Local operator handoff. Bind the study to exact manifest bytes and a
 // single speaker-disjoint split. Labels never enter the engine-facing plan.
 // No web server, automatic replay, persistence or network is introduced.
-export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROOT,split,manifestSha256}={}){
+export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROOT,split,manifestSha256,coordinateAudit}={}){
  requireValid(SPLITS.includes(split)&&isSha(manifestSha256),'explicit split and manifest commitment required');
  const {root,rows,report}=await inspectPrivateCorpus(directory,{repositoryRoot});
  requireValid(report.manifestSha256===manifestSha256,'manifest commitment mismatch');
  requireValid(report.quality.rejectedRecordings===0,'replay requires accepted WAV quality');
  if(report.source==='annotated_audio')requireValid(report.freezeChecksPassed,'real corpus not ready to freeze');
+ const wordCoordinateParityVerified=referenceCountsFor(coordinateAudit,1)!==null;
+ requireValid((report.source==='synthetic'&&coordinateAudit===undefined)||wordCoordinateParityVerified,'verified pinned word-coordinate audit required');
+ const referenceCommitment=wordCoordinateParityVerified?Object.freeze({
+  referenceSha256:coordinateAudit.referenceSha256,editionSha256:coordinateAudit.editionSha256
+ }):null;
+ const wordInReference=(row,e)=>!wordCoordinateParityVerified||e.word<=referenceCountsFor(coordinateAudit,row.passage.surah)[e.ayah-1];
+ requireValid(rows.every(row=>row.expected.every(e=>wordInReference(row,e))&&row.eventsOther.every(e=>wordInReference(row,e))),
+  'annotation exceeds audited verse word count');
  const selected=rows.filter(r=>r.split===split);
  requireValid(selected.length>0,'selected split is empty');
  const byId=new Map(selected.map(r=>[r.id,r]));
@@ -199,11 +208,12 @@ export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROO
  const condition=r=>r.environment==='quiet'?'quiet':r.environment==='synthetic_noise'?'background_noise':'other';
  const inputs=Object.freeze(selected.map(r=>Object.freeze({
   recordingId:r.id,audioSha256:r.sha256,durationMs:r.durationMs,passage:Object.freeze({
-   surah:r.passage.surah,from:r.passage.from,to:r.passage.to
+   surah:r.passage.surah,from:r.passage.from,to:r.passage.to,
+   ...(wordCoordinateParityVerified?{counts:referenceCountsFor(coordinateAudit,r.passage.surah)}:{})
   })
  })));
  const plan=Object.freeze({version:1,source:report.source,corpusId:report.corpusId,edition:'hafs',
-  split,manifestSha256,postAudioMs:policy.postAudioMs,inputs});
+  split,manifestSha256,postAudioMs:policy.postAudioMs,wordCoordinateParityVerified,referenceCommitment,inputs});
  const invalid=()=>{throw Error('invalid replay study results')};
  return Object.freeze({
   plan,
@@ -225,6 +235,8 @@ export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROO
    for(const engine of engineRuns){
     if(!engine||!safeKey(engine.id,/^[A-Za-z0-9_-]{1,80}$/)||seenEngines.has(engine.id)||
        engine.manifestSha256!==manifestSha256||engine.split!==split||
+       (wordCoordinateParityVerified&&(engine.referenceCommitment?.referenceSha256!==referenceCommitment.referenceSha256||
+        engine.referenceCommitment?.editionSha256!==referenceCommitment.editionSha256))||
        !Array.isArray(engine.results)||engine.results.length>selected.length)invalid();
     seenEngines.add(engine.id);
     const seen=new Set(),results=[];
@@ -239,7 +251,7 @@ export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROO
       failed++;continue;
      }
      if(result.status!=='complete'||!Array.isArray(result.detected)||result.detected.length>policy.maxDetections||
-        !result.detected.every(e=>labelValid(e,row.passage,row.durationMs+policy.postAudioMs)&&e.state==='confirmed'))invalid();
+        !result.detected.every(e=>labelValid(e,row.passage,row.durationMs+policy.postAudioMs)&&e.state==='confirmed'&&wordInReference(row,e)))invalid();
      // Discard any additional callback metadata before evaluation.
      results.push({recordingId:row.id,detected:result.detected.map(e=>({
       surah:e.surah,ayah:e.ayah,word:e.word,errorClass:e.errorClass,state:e.state,timeMs:e.timeMs
@@ -252,7 +264,7 @@ export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROO
    const complete=completion.every(e=>e.failed===0&&e.missing===0);
    const summary={version:1,source:report.source,corpusId:report.corpusId,manifestSha256,split,
     recordings:selected.length,complete,completion,acousticAccuracyVerified:false,
-    referenceParityVerified:false,humanApprovalsIndependentlyVerified:false};
+    referenceParityVerified:false,wordCoordinateParityVerified,referenceCommitment,humanApprovalsIndependentlyVerified:false};
    if(!complete)return {...summary,benchmark:null};
    const recordings=selected.map(r=>({id:r.id,edition:r.edition,condition:condition(r),
     durationMs:r.durationMs,expected:r.expected.map(e=>({surah:e.surah,ayah:e.ayah,word:e.word,errorClass:e.errorClass,timeMs:e.timeMs}))}));

@@ -163,6 +163,13 @@ test('a structurally complete simulated corpus still cannot freeze as real audio
   assert.equal(result.summary.speakers,30);
   assert.deepEqual(result.blockers,['real-annotated-audio-required']);
   assert.equal(result.freezeChecksPassed,false);
+  // Synthetic PCM and fake declarations only: the structure alone must not
+  // open the real-study path without the independently pinned reference.
+  manifest.source='annotated_audio';
+  await writeFile(join(directory,'manifest.json'),JSON.stringify(manifest));
+  const declared=await validateRecitationCorpus(directory);
+  assert.equal(declared.freezeChecksPassed,true);
+  await assert.rejects(prepareRecitationReplayStudy(directory,{split:'test',manifestSha256:declared.manifestSha256}),/verified pinned word-coordinate audit required/);
  }finally{await rm(directory,{recursive:true,force:true})}
 });
 
@@ -240,5 +247,18 @@ test('real audio declarations cannot bypass freeze gates and rejected audio cann
   const low=wave({signal:0,variant:1});
   manifest.recordings[0].sha256=hash(low);await writeFile(join(directory,'recordings','R0001.wav'),low);await save();
   await assert.rejects(prepared(directory),/accepted WAV quality/);
+ });
+});
+
+test('synthetic study does not claim coordinate verification and counterfeit proof is rejected',async()=>{
+ await withCorpus(async({directory})=>{
+  const study=await prepared(directory);
+  assert.equal(study.plan.wordCoordinateParityVerified,false);
+  assert.equal(study.plan.referenceCommitment,null);
+  await assert.rejects(prepareRecitationReplayStudy(directory,{split:study.plan.split,
+   manifestSha256:study.plan.manifestSha256,coordinateAudit:{pinnedReferenceVerified:true,wordCoordinateParityVerified:true}}),
+   /verified pinned word-coordinate audit required/);
+  const completed=study.evaluate([engine(study.plan,[outcome(study.plan.inputs[0])])]);
+  assert.equal(completed.wordCoordinateParityVerified,false);
  });
 });
