@@ -279,3 +279,34 @@ L'historique, les résultats et le calendrier Hafiz ne sont pas modifiés.
 Le recalcul utilise les résultats locaux déjà disponibles, sans microphone
 automatique ni réseau. Une réussite de suivi ne constitue pas une attestation
 de maîtrise ni une validation du tajwid.
+
+## V291 — Première étape de l'audit indépendant V289 : décisions prudentes
+
+`classifyAttempt` centralise les décisions de suivi. Un mot non observé n'est
+pas une faute prouvée. Le seuil provisoire de 10 % de mots non observés rend
+une séance non concluante (sauf indice explicite) et évite la perte ou
+l'avancement des acquis sur cette base. Une seule alerte distincte non
+corroborée, une autocorrection ou un doute donne « à vérifier », sans remise
+à zéro. Une alerte répétée dans une séance antérieure comparable après la
+dernière réussite, ou plusieurs positions distinctes avec une couverture
+suffisante, déclenche une révision ; seuls les versets signalés peuvent
+perdre leur validation de bloc. Les indices restent une aide explicite
+sur la plage, faute de coordonnées d'indices conservées dans l'historique.
+
+Dans l'historique, le détail distingue mots suivis et non observés.
+L'apprenant peut contester ou rétablir un signalement personnel (hors
+enseignant), sans transformer sa déclaration en vérité acoustique.
+La contestation conserve le signalement original et le score, est
+conservée dans les sauvegardes privées et l'écarte des conseils ciblés
+calculés à partir des événements. Les checkpoints déjà écrits (Hafiz,
+échéances et enchaînements) ne sont pas recalculés rétroactivement :
+ils peuvent contenir des progrès dont les séances ont été évincées.
+Une restauration sûre des échéances affectées sera un chantier distinct.
+Le seuil de couverture et la logique de révision restent à valider sur
+de vraies récitations. Le test de parité ref-v2 intégral est également à faire.
+
+Les anciennes assertions qui exigeaient une remise à zéro après un unique
+signalement peu couvert sont remplacées par des vérifications du maintien
+du niveau ; des tests supplémentaires imposent le retrait ciblé en cas de
+difficulté corroborée, la contestation réversible et la préservation des
+données brutes. Ni l'acoustique ni le tajwid ne sont validés par ces tests.

@@ -542,7 +542,7 @@ test('spaced review advances only on due calendar days and caps at 30 days',asyn
  const advanced=[...rows,clean(5,'d'),clean(12,'e'),clean(26,'f'),clean(56,'g')];
  assert.deepEqual(spacedVerseReview(advanced,{...cfg,now:date(56)})[0],{surah:112,ayah:1,level:5,dueDay:'2026-03-27',due:false});
 });
-test('confirmed difficulties reset spaced review; uncertain and partial attempts do not',async()=>{
+test('low-coverage and isolated flags preserve the existing spaced review; well-observed repeated flags reset it',async()=>{
  const {spacedVerseReview}=await import('../recitation-core.mjs');
  const date=d=>new Date(2026,0,d,12).getTime();
  const create=(d,id)=>new RecitationAttempt({surah:112,counts:[4,2,4,5],from:1,to:1,mode:'memorization',now:date(d)-1000,id});
@@ -551,7 +551,10 @@ test('confirmed difficulties reset spaced review; uncertain and partial attempts
  const c=create(3,'difficulty');c.position(event(1));c.checker(error());const failed=c.finish('stopped',date(3));
  const cfg={surah:112,counts:[4,2,4,5],now:date(3)};
  assert.equal(spacedVerseReview([clean,neutral],cfg)[0].level,1);
- assert.deepEqual(spacedVerseReview([failed,clean,neutral,clean],cfg),[{surah:112,ayah:1,level:0,dueDay:'2026-01-03',due:true}]);
+ assert.deepEqual(spacedVerseReview([failed,clean,neutral,clean],cfg),[{surah:112,ayah:1,level:1,dueDay:'2026-01-02',due:true}]);
+ const fullFlag=(d,id)=>{const a=create(d,id);for(const w of [1,2,3,4])a.position(event(w));a.checker(error());return a.finish('stopped',date(d));};
+ assert.equal(spacedVerseReview([clean,fullFlag(2,'first-flag')],cfg)[0].level,1);
+ assert.deepEqual(spacedVerseReview([clean,fullFlag(2,'first-flag'),fullFlag(3,'repeat')],cfg),[{surah:112,ayah:1,level:0,dueDay:'2026-01-03',due:true}]);
  assert.equal(spacedVerseReview([clean,failed],{...cfg,now:date(2)})[0].level,1);
  assert.deepEqual(spacedVerseReview([{...failed,reason:'interrupted'}],cfg),[]);
 });
@@ -673,7 +676,9 @@ test('durable spaced review survives eviction, backup and subsequent difficulty'
  assert.deepEqual(readSpacedVerseReview(restored,{...cfg,counts:[5,2,4,5],now:day(5)}),[]);
  const bad=makeTarget(5,'difficulty');bad.position(event(1));bad.checker(error());
  assert.equal(saveResult(restored,bad.finish('stopped',day(5))),true);
- assert.equal(readSpacedVerseReview(restored,{...cfg,now:day(5)})[0].level,0);
+ assert.equal(readSpacedVerseReview(restored,{...cfg,now:day(5)})[0].level,2);
+ const explicit=makeTarget(6,'assisted');explicit.position(event(1));explicit.hint(ref(1));assert.ok(saveResult(restored,explicit.finish('stopped',day(6))));
+ assert.equal(readSpacedVerseReview(restored,{...cfg,now:day(6)})[0].level,0);
 });
 test('spaced checkpoint validation rejects impossible dates and strips unknown fields',async()=>{
  const {sanitizeRecitationBackup}=await import('../recitation-core.mjs');
@@ -1566,4 +1571,86 @@ test('Noor never clears a skipped passage after an assisted, incomplete, ambiguo
  }
  s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[flagged,clean]}));
  assert.equal(readNoorCoach(s,{...cfg,now:500}).difficulty,null);
+});
+
+test('classification separates unobserved, resolved, disputed, isolated and distinct repeated points',async()=>{
+ const {classifyAttempt}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts,from:1,to:1,mode:'memorization'};
+ function record(id,now,{words=[1,2,3,4],flags=[],hint=false}={}){
+  const a=new RecitationAttempt({...cfg,id,now});
+  for(const w of words)a.position(event(w));
+  for(const [i,[word,state]] of flags.entries())a.checker({...error(state),id:'flag'+i,location:ref(word)});
+  if(hint)a.hint(ref(1));
+  return a.finish('stopped',now+10);
+ }
+ const clean=record('clean',100);
+ const partial=record('partial',200,{words:[1,2,3]});
+ const first=record('first',300,{flags:[[2,'confirmed'],[2,'confirmed']]});
+ const second=record('second',400,{flags:[[2,'confirmed']]});
+ assert.equal(classifyAttempt(clean).grade,'good');
+ assert.equal(classifyAttempt(partial).grade,'inconclusive');
+ assert.equal(classifyAttempt(record('no-voice',220,{words:[]})).grade,'unassessed');
+ assert.equal(classifyAttempt(first).grade,'hard'); // duplicate position is not two errors
+ assert.deepEqual(classifyAttempt(second,{prior:[first]}),{grade:'again',reason:'repeated-point',targets:[1]});
+ assert.equal(classifyAttempt(second,{prior:[{...first,surah:113}]}).grade,'hard');
+ assert.equal(classifyAttempt(second,{prior:[first,record('repair',350)]}).grade,'hard');
+ assert.equal(classifyAttempt(second,{prior:[{...first,endedAt:410}]}).grade,'hard');
+ assert.equal(classifyAttempt({...first,errors:first.errors.map(e=>({...e,disputed:true}))}).grade,'hard');
+ const a=new RecitationAttempt({...cfg,id:'self-correct',now:500});
+ for(const w of [1,2,3,4])a.position(event(w));
+ a.checker(error());a.checker(error('resolved',2));
+ assert.equal(classifyAttempt(a.finish('stopped',510)).grade,'hard');
+ assert.equal(classifyAttempt(record('hint',600,{hint:true})).grade,'again');
+ assert.deepEqual(classifyAttempt(record('two-points',700,{flags:[[1,'confirmed'],[2,'confirmed']]})).targets,[1]);
+});
+
+test('Hafiz retains other verses and validated blocks after a reliably observed targeted difficulty',async()=>{
+ const {hafizChapterPlan}=await import('../recitation-core.mjs');
+ const counts=[1,2,1,1,1,1],cfg={surah:112,counts,now:10000};
+ const rows=[];
+ function attempt(id,from,to,mode,now,flags=[]){
+  const a=new RecitationAttempt({surah:112,counts,id,from,to,mode,now});
+  for(let ayah=from;ayah<=to;ayah++)for(let w=1;w<=counts[ayah-1];w++)
+   a.position({type:'position',state:'locked',expected:ref(w,ayah),observed:[{word:ref(w,ayah)}]});
+  flags.forEach(([ayah,word],i)=>a.checker({...error(),id:'e'+i,location:ref(word,ayah)}));
+  return a.finish('stopped',now+10);
+ }
+ for(let a=1;a<=6;a++)rows.push(attempt('learn'+a,a,a,'memorization',100*a));
+ rows.push(attempt('block1',1,5,'exam',700),attempt('block2',6,6,'exam',800),attempt('chapter',1,6,'exam',900));
+ assert.equal(hafizChapterPlan(rows,cfg).stage,'review');
+ rows.push(attempt('isolated',1,6,'exam',1000,[[2,1]]));
+ assert.equal(hafizChapterPlan(rows,cfg).learned,6);
+ rows.push(attempt('repeat',1,6,'exam',1100,[[2,1]]));
+ let plan=hafizChapterPlan(rows,cfg);
+ assert.equal(plan.learned,5);assert.equal(plan.passed,1);assert.deepEqual(plan.next,{from:2,to:2,mode:'memorization'});
+});
+
+test('personal flag disputes are reversible, private, preserve raw scores and checkpoints and survive backup',async()=>{
+ const {setFlagDisputed,readNoorCoach,readSpacedVerseReview,readHafizChapterPlan,sanitizeRecitationBackup,reviewPlan,classifyAttempt}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts},s=storage();
+ const make=(now,id)=>new RecitationAttempt({...cfg,from:1,to:1,mode:'memorization',now,id});
+ const clean=make(100,'clean');for(const w of [1,2,3,4])clean.position(event(w));
+ assert.ok(saveResult(s,clean.finish('stopped',200)));
+ const a=make(300,'flagged');for(const w of [1,2,3,4])a.position(event(w));a.checker(error());a.checker({...error(),id:'duplicate'});
+ const r=a.finish('stopped',400);assert.ok(saveResult(s,r));
+ const before=JSON.parse(s.getItem(HISTORY_KEY));const ref={id:r.id,surah:r.surah,endedAt:r.endedAt,errorId:'e'};
+ assert.equal(readNoorCoach(s,{...cfg,now:500}).difficulty.errorClass,'wrong_word');
+ assert.equal(setFlagDisputed(s,{...ref,endedAt:401},true),false);
+ assert.equal(setFlagDisputed(s,ref,true),true);
+ const after=JSON.parse(s.getItem(HISTORY_KEY));
+ assert.deepEqual(after.sessions.at(-1),{...r,errors:r.errors.map(e=>({...e,disputed:true}))});
+ assert.deepEqual(after.hafiz,before.hafiz);assert.deepEqual(after.spaced,before.spaced);
+ assert.equal(readHafizChapterPlan(s,cfg).learned,1);
+ assert.equal(readSpacedVerseReview(s,cfg)[0].level,1);
+ assert.equal(readNoorCoach(s,{...cfg,now:500}).difficulty,null);
+ assert.deepEqual(reviewPlan(readHistory(s)),[]);
+ assert.equal(classifyAttempt(after.sessions.at(-1)).grade,'hard');
+ const safe=JSON.parse(sanitizeRecitationBackup(HISTORY_KEY,s.getItem(HISTORY_KEY)));
+ assert.ok(safe.sessions.at(-1).errors.every(e=>e.disputed===true));
+ assert.equal(setFlagDisputed(s,ref,false),true);
+ assert.deepEqual(JSON.parse(s.getItem(HISTORY_KEY)),before);
+ const teacher={...r,id:'teacher',mode:'teacher'};assert.ok(saveResult(s,teacher));
+ assert.equal(setFlagDisputed(s,{...ref,id:'teacher'},true),false);
+ const malformed={...r,errors:r.errors.map(e=>({...e,disputed:'true'}))};
+ assert.equal(saveResult(s,malformed),false);
 });

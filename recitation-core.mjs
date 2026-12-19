@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V290';
+export const RECITATION_BUILD='V291';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -255,9 +255,41 @@ function isResult(r) {
     (r.remoteAssignment == null || (r.mode==='teacher' && validAssignment(r.remoteAssignment) && matchingRange(r.remoteAssignment,r))) &&
     Number.isInteger(r.hints) && r.hints >= 0 && r.hints <= r.total && Array.isArray(r.errors) && r.errors.length <= 2000 &&
     r.errors.every(e => e && typeof e.id === 'string' && ERROR_CLASSES.includes(e.errorClass) &&
-      ['confirmed','resolved','uncertain'].includes(e.state) && e.location?.surah === r.surah &&
+      ['confirmed','resolved','uncertain'].includes(e.state) &&
+      (e.disputed===undefined||(e.disputed===true&&e.state==='confirmed'&&['memorization','exam'].includes(r.mode))) && e.location?.surah === r.surah &&
       Number.isInteger(e.location.ayah) && e.location.ayah >= r.from && e.location.ayah <= r.to &&
       Number.isInteger(e.location.word) && e.location.word >= 1 && e.location.word <= 1000);
+}
+// Preserve tracker evidence and the original score. An unobserved word is
+// insufficient evidence, not proof of an error. This policy is provisional
+// until real, annotated acoustic recordings are available.
+const activeReviewFlag=e=>e.state==='confirmed'&&e.disputed!==true;
+const cleanEvidence=r=>r?.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&Array.isArray(r.errors)&&r.errors.length===0;
+const reviewPoint=e=>e.errorClass+':'+e.location.ayah+':'+e.location.word;
+export function classifyAttempt(r,{prior=[],maxUnobserved=0.10}={}){
+ const answer=(grade,reason,targets=[])=>({grade,reason,targets});
+ if(!isResult(r)||!['memorization','exam'].includes(r.mode)||r.score===null||
+    !['stopped','completed'].includes(r.reason))return answer('unassessed','not-assessed');
+ if(!Number.isFinite(maxUnobserved)||maxUnobserved<0||maxUnobserved>1)maxUnobserved=0.10;
+ const unobserved=(r.total-r.recognized)/r.total;
+ const active=[...new Map(r.errors.filter(activeReviewFlag).map(e=>[reviewPoint(e),e])).values()];
+ if(r.hints>0)return answer('again','hint',Array.from({length:r.to-r.from+1},(_,i)=>r.from+i));
+ if(unobserved>maxUnobserved)return answer('inconclusive','tracker-coverage');
+ if(active.length>=2)return answer('again','multiple-points',[...new Set(active.map(e=>e.location.ayah))].sort((a,b)=>a-b));
+ if(active.length===1){
+  const [e]=active;
+  const previous=distinctSessions(Array.isArray(prior)?prior:[]).filter(p=>p.id!==r.id&&p.surah===r.surah&&
+   ['memorization','exam'].includes(p.mode)&&['stopped','completed'].includes(p.reason)&&p.endedAt<r.startedAt&&
+   p.from<=e.location.ayah&&p.to>=e.location.ayah&&p.score!==null).sort(compareHafiz);
+  // A clean later attempt resets earlier flags for that verse. Overlapping
+  // attempts and duplicate checker IDs do not establish repetition.
+  const cleanAt=previous.filter(cleanEvidence).at(-1)?.startedAt??-Infinity;
+  const repeated=previous.some(p=>p.endedAt>=cleanAt&&
+   (p.total-p.recognized)/p.total<=maxUnobserved&&p.errors.some(x=>activeReviewFlag(x)&&reviewPoint(x)===reviewPoint(e)));
+  return repeated?answer('again','repeated-point',[e.location.ayah]):answer('hard','single-flag-to-verify');
+ }
+ if(cleanEvidence(r))return answer('good','clean');
+ return answer('hard',r.errors.some(e=>e.disputed===true)?'disputed':'self-corrected-or-partial');
 }
 export function readHistory(storage) {
   try { const data = JSON.parse(storage.getItem(HISTORY_KEY) || 'null'); return data?.version === 1 && Array.isArray(data.sessions) ? data.sessions.filter(isResult).slice(-200) : []; }
@@ -324,7 +356,7 @@ export function progression(sessions, now = Date.now()) {
     // Recurrence means the number of sessions with this word/error class,
     // not the number of checker IDs emitted during one session.
     const seen = new Set();
-    for (const e of r.errors) if (e.state === 'confirmed') {
+    for (const e of r.errors) if (activeReviewFlag(e)) {
       const key = `${r.surah}:${e.location.ayah}:${e.location.word}:${e.errorClass}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -356,9 +388,7 @@ export function saveDailyVerseGoal(storage,target){
 function completedVerseDays(sessions,now){
   const days=new Map();
   for(const r of distinctSessions(sessions)){
-    if(r.mode!=='memorization'||r.from!==r.to||r.complete!==true||
-       r.recognized!==r.total||r.score!==100||r.hints!==0||r.errors.length!==0||
-       !['stopped','completed'].includes(r.reason)||r.endedAt>now)continue;
+    if(r.mode!=='memorization'||r.from!==r.to||classifyAttempt(r).grade!=='good'||r.endedAt>now)continue;
     const day=dayKey(r.endedAt),verses=days.get(day)||new Set();
     verses.add(r.surah+':'+r.from);
     days.set(day,verses);
@@ -405,7 +435,7 @@ export function examProgress(sessions,{surah=null}={}){
   const valid=distinctSessions(sessions).filter(r=>r.mode==='exam'&&(surah===null||r.surah===surah));
   const assessed=valid.filter(r=>r.score!==null&&['stopped','completed'].includes(r.reason));
   const recent=assessed.slice().sort((a,b)=>b.endedAt-a.endedAt||b.startedAt-a.startedAt||a.id.localeCompare(b.id));
-  const clean=assessed.filter(r=>r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0);
+  const clean=assessed.filter(r=>classifyAttempt(r).grade==='good');
   return {attempts:valid.length,assessed:assessed.length,unassessed:valid.length-assessed.length,
     clean:clean.length,average:assessed.length?Math.round(assessed.reduce((n,r)=>n+r.score,0)/assessed.length):null,
     latest:recent.length?recent[0].score:null};
@@ -422,9 +452,7 @@ export function reviewPlan(sessions,{limit=10,surah=null}={}){
   // hints or checker events can defer a historical priority. This is
   // evidence from the local tracker, not certification of tajwid.
   for(const r of valid){
-    if(r.mode!=='memorization'||r.from!==r.to||r.complete!==true||
-       r.recognized!==r.total||r.score!==100||r.hints!==0||r.errors.length!==0||
-       !['stopped','completed'].includes(r.reason))continue;
+    if(r.mode!=='memorization'||r.from!==r.to||classifyAttempt(r).grade!=='good')continue;
     const key=r.surah+':'+r.from;
     practiced.set(key,Math.max(practiced.get(key)??-Infinity,r.startedAt));
   }
@@ -567,7 +595,7 @@ export function sanitizeRecitationBackup(key,raw){
   const result={id:r.id,surah:r.surah,from:r.from,to:r.to,mode:r.mode,cueAyah:Number.isInteger(r.cueAyah)?r.cueAyah:null,
    startedAt:r.startedAt,endedAt:r.endedAt,durationMs:r.durationMs,reason:['stopped','completed','interrupted'].includes(r.reason)?r.reason:'stopped',
    total:r.total,recognized:r.recognized,coverage:percentage(r.recognized,r.total),score:r.score,complete:r.complete===true,hints:r.hints,
-   errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true})),
+   errors:r.errors.map(e=>({id:e.id.slice(0,160),errorClass:e.errorClass,state:e.state,location:{surah:e.location.surah,ayah:e.location.ayah,word:e.location.word},timeMs:Number.isFinite(e.timeMs)&&e.timeMs>=0?e.timeMs:0,selfCorrected:e.selfCorrected===true,...(e.disputed===true?{disputed:true}:{})})),
    activeErrors:r.errors.filter(e=>e.state==='confirmed').length,corrections:r.errors.filter(e=>e.selfCorrected===true&&e.state==='resolved').length,teacher:null};
   if(r.tracking&&r.mode!=='teacher')result.tracking={recoveries:r.tracking.recoveries,longestMs:r.tracking.longestMs};
   if(r.selfAssessment!==undefined)result.selfAssessment=r.selfAssessment;
@@ -655,7 +683,7 @@ function coachPriorities(valid,surah){
    const cutoff=Math.max(reset.get(ayah)??-Infinity,
     kind==='skipped_passage'?(transitionReset.get(ayah)??-Infinity):-Infinity);
    // Overlapping or later attempts are not evidence from before the retry.
-   if(e.state!=='confirmed'||r.endedAt<cutoff)continue;
+   if(!activeReviewFlag(e)||r.endedAt<cutoff)continue;
    const key=ayah+':'+kind,point=key+':'+word;
    if(seen.has(point))continue;
    seen.add(point);
@@ -746,15 +774,14 @@ function advanceSpaced(sessions,{surah,counts,now=Date.now()}={},checkpoint){
     r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime())&&
     r.score!==null&&['stopped','completed'].includes(r.reason)&&
     r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to))).sort(compareHafiz);
- for(const r of valid){
+ for(const [index,r] of valid.entries()){
   if(last&&compareHafiz(r,last)<=0)continue;
   const ayah=r.from,day=dayKey(r.endedAt),prior=states.get(ayah);
-  const difficult=r.hints>0||r.errors.some(e=>e.state==='confirmed');
-  const clean=r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
-  if(!difficult&&!clean)continue;
+  const {grade}=classifyAttempt(r,{prior:valid.slice(0,index)});
+  if(grade!=='again'&&grade!=='good')continue;
   if(!validDateKey(day))continue;
   last={endedAt:r.endedAt,startedAt:r.startedAt,id:r.id};
-  if(difficult){states.set(ayah,{level:0,dueDay:day});continue;}
+  if(grade==='again'){states.set(ayah,{level:0,dueDay:day});continue;}
   if(prior&&day<prior.dueDay)continue;
   const level=Math.min(SPACED_INTERVALS.length,(prior?.level??0)+1);
   const next=new Date(r.endedAt);next.setHours(12,0,0,0);next.setDate(next.getDate()+SPACED_INTERVALS[level-1]);
@@ -880,15 +907,14 @@ function advanceHafiz(sessions,{surah,counts,now=Date.now()}={},checkpoint){
     r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
     r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)))
     .sort(compareHafiz);
- for(const r of valid){
+ for(const [index,r] of valid.entries()){
   if(last&&compareHafiz(r,last)<=0)continue;
-  const difficulty=r.hints>0||r.errors.some(e=>e.state==='confirmed');
-  const clean=r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
-  if(!difficulty&&!clean)continue;
+  const {grade,targets}=classifyAttempt(r,{prior:valid.slice(0,index)});
+  if(grade!=='again'&&grade!=='good')continue;
   last={endedAt:r.endedAt,startedAt:r.startedAt,id:r.id};
-  if(difficulty){
-   for(let ayah=r.from;ayah<=r.to;ayah++)learned.delete(ayah);
-   groups.forEach((g,i)=>{if(g.from<=r.to&&g.to>=r.from)passed.delete(i+1);});
+  if(grade==='again'){
+   for(const ayah of targets)learned.delete(ayah);
+   groups.forEach((g,i)=>{if(targets.some(ayah=>g.from<=ayah&&g.to>=ayah))passed.delete(i+1);});
    chapterPassed=false;continue;
   }
   if(r.mode==='memorization'&&r.from===r.to){learned.add(r.from);continue;}
@@ -1021,7 +1047,7 @@ export function chooseAdaptiveExam(sessions,{surah,counts,learned=[],scheduled=[
  // Avoid an immediate repeat of a clean autonomous exam when another
  // candidate exists, without dropping an unresolved difficult start.
  const latest=valid.filter(r=>r.mode==='exam').sort(compareHafiz).at(-1);
- const clean=latest?.complete===true&&latest.recognized===latest.total&&latest.score===100&&latest.hints===0&&latest.errors.length===0;
+ const clean=classifyAttempt(latest).grade==='good';
  const pool=clean&&candidates.length>1&&weights.has(latest.from)?candidates.filter(([a])=>a!==latest.from):candidates;
  const draw=random();
  if(!Number.isFinite(draw)||draw<0||draw>1)return null;
@@ -1079,8 +1105,8 @@ function continuationAttempts(sessions,{surah,counts,now=Date.now()}={}){
     r.endedAt<=now&&r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
     r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
 }
-const cleanContinuation=r=>r.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&r.errors.length===0;
-const difficultContinuation=r=>r.errors.some(e=>e.state==='confirmed'&&e.errorClass!=='added_word'&&
+const cleanContinuation=r=>classifyAttempt(r).grade==='good';
+const difficultContinuation=r=>r.errors.some(e=>activeReviewFlag(e)&&e.errorClass!=='added_word'&&
  e.location.ayah===r.from&&e.location.word<=2);
 function advanceTransitions(sessions,{surah,counts,now=Date.now()}={},checkpoint){
  if(!Array.isArray(sessions)||!Number.isInteger(surah)||surah<1||surah>114||!validHafizCounts(counts)||!Number.isFinite(now))return null;
@@ -1735,3 +1761,29 @@ export function setSelfAssessment(storage,{id,endedAt,surah},value){
  }catch{return false;}
 }
 
+
+// Learner's local review annotation, not verified evidence. Keep the engine
+// outcome, score and existing durable checkpoints unchanged. Changing a past
+// result must not replay/overwrite older progress that may already be evicted.
+export function setFlagDisputed(storage,{id,endedAt,surah,errorId},disputed){
+ if(typeof disputed!=='boolean'||typeof errorId!=='string')return false;
+ try{
+  const raw=JSON.parse(storage.getItem(HISTORY_KEY)||'null');
+  if(raw?.version!==1||!Array.isArray(raw.sessions)||raw.sessions.length>200)return false;
+  const index=raw.sessions.findLastIndex(r=>isResult(r)&&r.id===id);
+  if(index<0)return false;
+  const r=raw.sessions[index];
+  if(r.endedAt!==endedAt||r.surah!==surah||!['memorization','exam'].includes(r.mode)||
+     !['stopped','completed'].includes(r.reason)||r.endedAt>Date.now())return false;
+  const flag=r.errors.find(e=>e.id===errorId&&e.state==='confirmed');
+  if(!flag)return false;
+  const errors=r.errors.map(e=>{
+   if(e.state!=='confirmed'||reviewPoint(e)!==reviewPoint(flag))return e;
+   const next={...e};
+   if(disputed)next.disputed=true;else delete next.disputed;
+   return next;
+  });
+  raw.sessions[index]={...r,errors};
+  storage.setItem(HISTORY_KEY,JSON.stringify(raw));return true;
+ }catch{return false;}
+}

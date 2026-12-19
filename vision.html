@@ -2124,13 +2124,13 @@ save.addEventListener('click',()=>{try{localStorage.setItem('deen-quran-font',$(
 window.addEventListener('beforeunload',()=>{if(pending){const q=Number(localStorage.getItem('deen-quran-font'));const u=Number(localStorage.getItem('deen-ui-size'));if(q>=24&&q<=48)$('app-arabic-size').value=String(q);if(u>=90&&u<=130)$('app-ui-size').value=String(u)}})
 })();
 </script><script type="module" id="deen-tilawa-integration">
-import {RECITATION_BUILD,RecitationAttempt,saveResult,readHistory,progression,selectPassage,teacherReview,startRemoteAttempt} from './recitation-core.mjs';
+import {RECITATION_BUILD,RecitationAttempt,saveResult,readHistory,progression,selectPassage,teacherReview,startRemoteAttempt,classifyAttempt,setFlagDisputed} from './recitation-core.mjs';
 import {RecitationCapture} from './recitation-capture.mjs';
 import {prepareTilawaResources} from './recitation-model-prep.mjs';
 import {mountRemoteExams} from './remote-exams-ui.mjs';
 import {t as studyText,language as studyLanguage} from './recitation-i18n.mjs';
 const studyPanel=document.createElement('details');
-studyPanel.className='practice-details';
+studyPanel.className='practice-details';studyPanel.id='deen-study-history';
 studyPanel.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:12px 0';
 const studyHeading=document.createElement('summary'),studyBody=document.createElement('div');
 studyPanel.append(studyHeading,studyBody);
@@ -2138,6 +2138,7 @@ document.getElementById('practice-status').before(studyPanel);
 function renderStudyHistory(){
  const lang=studyLanguage(),tr=(key,params)=>studyText(key,params,lang);
  studyPanel.dir=lang==='ar'?'rtl':'ltr';studyHeading.textContent=tr('history');
+ const openSessions=new Set(Array.from(studyBody.querySelectorAll('details[open]')).map(el=>el.dataset.sessionId));
  studyBody.replaceChildren();
  const add=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el};
  let sessions=[];try{sessions=readHistory(localStorage)}catch{}
@@ -2146,17 +2147,36 @@ function renderStudyHistory(){
  if(stats.average!==null)add(studyBody,'p',tr('average',{score:stats.average}));
  if(!sessions.length)add(studyBody,'p',tr('empty'));
  for(const result of sessions.slice().reverse()){
-  const entry=document.createElement('details');entry.style.cssText='border-top:1px solid #b89a56;padding:8px 0';studyBody.append(entry);
+  const entry=document.createElement('details');entry.dataset.sessionId=result.id;entry.open=openSessions.has(result.id);entry.style.cssText='border-top:1px solid #b89a56;padding:8px 0';studyBody.append(entry);
   add(entry,'summary',new Date(result.startedAt).toLocaleString(lang)+' · '+tr(result.mode)+' · '+result.surah+':'+result.from+'–'+result.to);
   add(entry,'p',result.recognized+' / '+result.total+' · '+result.coverage+'%');
   if(result.score!==null)add(entry,'p',tr('score',{score:result.score}));
-  for(const error of result.errors.filter(e=>e.state==='confirmed'))add(entry,'p',error.location.ayah+':'+error.location.word+' · '+tr(error.errorClass));
+  const personal=['memorization','exam'].includes(result.mode);
+  const reviewOutcome=personal?classifyAttempt(result,{prior:sessions}):null;
+  if(personal){
+   add(entry,'p',tr('attemptCoverage',{observed:result.recognized,total:result.total,unobserved:result.total-result.recognized}));
+   add(entry,'p',tr('attempt_'+reviewOutcome.grade));
+  }
+  for(const error of result.errors.filter(e=>e.state==='confirmed')){
+   add(entry,'p',error.location.ayah+':'+error.location.word+' · '+tr(error.errorClass)+(error.disputed?' · '+tr('disputeMarked'):''));
+   if(personal&&['stopped','completed'].includes(result.reason)){
+    const button=add(entry,'button',tr(error.disputed?'disputeUndo':'disputeFlag'));
+    button.type='button';button.className='outline';button.dataset.disputeFlag=error.id;
+    button.addEventListener('click',()=>{
+     if(!setFlagDisputed(localStorage,{id:result.id,endedAt:result.endedAt,surah:result.surah,errorId:error.id},!error.disputed)){
+      add(entry,'p',tr('saveFailed'));return;
+     }
+     renderStudyHistory();
+    });
+   }
+  }
+  if(personal&&result.errors.some(e=>e.state==='confirmed'))add(entry,'p',tr('disputeNote'));
   if(!result.remoteAssignment?.encrypted){
   const exportButton=add(entry,'button',tr('export'));exportButton.type='button';exportButton.className='outline';
   exportButton.addEventListener('click',async()=>{
    const lines=[tr(result.mode),new Date(result.startedAt).toLocaleString(lang),result.surah+':'+result.from+'–'+result.to,result.recognized+' / '+result.total];
    if(result.score!==null)lines.push(tr('score',{score:result.score}));
-   for(const e of result.errors.filter(e=>e.state==='confirmed'))lines.push(e.location.ayah+':'+e.location.word+' · '+tr(e.errorClass));
+   for(const e of result.errors.filter(e=>e.state==='confirmed'))lines.push(e.location.ayah+':'+e.location.word+' · '+tr(e.errorClass)+(e.disputed?' · '+tr('disputeMarked'):''));
    if(result.teacher)lines.push(tr(result.teacher.outcome),result.teacher.note||'');
    const report=lines.join('\n');
    if(navigator.share){try{await navigator.share({title:tr(result.mode),text:report});return}catch(e){if(e.name==='AbortError')return}}
@@ -2291,6 +2311,7 @@ async function end(reason='stopped',failure=null){
  else if(reason==='interrupted'||!flushed)say('interrupted');
  else if(!hadMic)say('cancelled');
  else if(!result)say('unassessed');
+ else if(classifyAttempt(result).grade==='inconclusive')say('attempt_inconclusive');
  else if(confirmedMistakes.size)say('mistakes',{n:confirmedMistakes.size});
  else say('stopped');
 }

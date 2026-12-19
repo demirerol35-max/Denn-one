@@ -721,7 +721,9 @@ test('spaced review schedules a clean targeted verse and prepares a difficult on
  await expect(spaced).toContainText('Prochaine révision : verset 1');
  await page.locator('#practice-jump-verse').fill('2');await page.locator('#tilawa-last-verse').fill('2');
  await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
- await emit(page,position(2,1));await emit(page,{...issue('spaced-omit','omitted_word'),location:ref(2,2)});
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await emit(page,{...issue('spaced-wrong','wrong_word'),location:ref(2,1)});
+ await emit(page,{...issue('spaced-omit','omitted_word'),location:ref(2,2)});
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
  await expect(spaced).toContainText('1 à réviser maintenant');
  const before=await page.evaluate(()=>window.tilawaFixture.requested);
@@ -1410,5 +1412,36 @@ test('Noor updates an unresolved transition after a clean continuation while ret
  await expect(row).toContainText('Mot différent');
  await expect(row).toContainText('mot 2 dans 1 séance(s)');
  await expect(row.getByRole('button',{name:'Préparer l’enchaînement 1 → 2',exact:true})).toHaveCount(0);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
+
+test('learner can dispute a personal flag locally without rewriting the machine score or opening the mic',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const counts=[4,2,4,5],base=Date.now()-4000;
+  const a=new RecitationAttempt({id:'local-dispute',now:base,surah:112,counts,from:1,to:1,mode:'memorization'});
+  for(const w of [1,2,3,4]){
+   const word={surah:112,ayah:1,word:w};
+   a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+  }
+  a.checker({type:'checker',id:'disputed-example',errorClass:'wrong_word',state:'confirmed',location:{surah:112,ayah:1,word:2},timeMs:1});
+  saveResult(localStorage,a.finish('stopped',base+100));
+ });
+ const history=page.locator('#deen-study-history');
+ await history.locator(':scope > summary').click();
+ const entry=history.locator('[data-session-id="local-dispute"]');
+ await entry.locator(':scope > summary').click();
+ await expect(entry).toContainText('Score indicatif : 75 %');
+ await expect(entry).toContainText('Mots suivis : 4/4');
+ await entry.getByRole('button',{name:'Je conteste ce signalement'}).click();
+ await expect(entry).toContainText('Signalement contesté par l’apprenant');
+ await expect(entry).toContainText('Score indicatif : 75 %');
+ await expect(entry.getByRole('button',{name:'Annuler ma contestation'})).toBeVisible();
+ const value=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.find(r=>r.id==='local-dispute'));
+ expect(value.errors[0].disputed).toBe(true);
+ expect(value.score).toBe(75);
+ await entry.getByRole('button',{name:'Annuler ma contestation'}).click();
+ await expect(entry.getByRole('button',{name:'Je conteste ce signalement'})).toBeVisible();
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
