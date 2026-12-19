@@ -1,0 +1,201 @@
+// One owner per attempt, including while a permission dialog or model load is pending.
+// The pinned Tilawa runtime accepts a prepared stream, so we can stop a track even
+// before listen() resolves and observe permission revocation without a second probe.
+// A hung runtime must not keep audio tracks or the exercise UI hostage.
+// Each cleanup operation has its own bounded wait; late rejections are
+// handled by Promise.race. A timeout is not a successful flush.
+async function boundedCleanup(action,ms) {
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(action).then(()=>true,()=>false),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(false),ms);})
+    ]);
+  } finally { clearTimeout(timer); }
+}
+// Use the same best-effort release path for late permissions and active input.
+function stopTracks(stream) {
+  try {
+    stream?.getTracks().forEach(track=>{
+      try { if(track.readyState!=='ended')track.stop(); } catch {}
+    });
+  } catch {}
+}
+const WORKLET_URL=new URL('./recitation-worklet.js',import.meta.url).href;
+function inputFailure(error,fallback){
+  if(error?.reason==='denied'||['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name))return 'micDenied';
+  if(['NotReadableError','TrackStartError'].includes(error?.name))return 'micBusy';
+  if(['NotFoundError','DevicesNotFoundError'].includes(error?.name))return 'micNoDevice';
+  if(['OverconstrainedError','ConstraintNotSatisfiedError'].includes(error?.name))return 'micConstraints';
+  return fallback;
+}
+// Tilawa's pinned runtime loads its tap from a Blob URL. Some embedded
+// browsers cannot load that URL in an AudioWorklet. The local module is
+// byte-for-byte identical; never substitute arbitrary remote modules.
+// Scope the override to this capture's own AudioWorklet and restore it
+// once listen settles. Do not retry a cancelled capture.
+function workletCompatibility(context,signal,preferStatic,onFailure){
+  const worklet=context.audioWorklet;
+  if(typeof worklet?.addModule!=='function')return ()=>{};
+  const original=worklet.addModule;
+  const descriptor=Object.getOwnPropertyDescriptor(worklet,'addModule');
+  const load=(url,options)=>original.call(worklet,url,options);
+  try{
+    Object.defineProperty(worklet,'addModule',{configurable:true,writable:true,value:async(url,options)=>{
+      if(!String(url).startsWith('blob:'))return load(url,options);
+      if(signal.aborted)throw new DOMException('Aborted','AbortError');
+      const first=preferStatic?WORKLET_URL:url,second=preferStatic?url:WORKLET_URL;
+      try{return await load(first,options);}
+      catch(error){
+        if(signal.aborted)throw error;
+        try{return await load(second,options);}
+        catch(failure){onFailure();throw failure;}
+      }
+    }});
+  }catch{return ()=>{};}
+  return ()=>{try{if(descriptor)Object.defineProperty(worklet,'addModule',descriptor);else delete worklet.addModule;}catch{}};
+}
+// The pinned SDK emits an RMS level about every 20 ms, using the existing
+// worklet. Only a sustained change produces a UI update. Neither the samples
+// nor the numeric levels leave the callback. This is not a voice detector.
+export function inputLevelMonitor(notify){
+ let current=null,pending=null,count=0;
+ return db=>{
+  if(!Number.isFinite(db))return;
+  const next=db<=-55?'inputLow':db>=-3?'inputHigh':null;
+  if(next===current){count=0;pending=null;return;}
+  if(next!==pending){count=0;pending=next;}
+  if(++count<(next==='inputLow'?100:next==='inputHigh'?12:8))return;
+  current=next;count=0;pending=null;notify(current);
+ };
+}
+export class RecitationCapture {
+  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false}={}) {
+    this.onInputLevel=onInputLevel;
+    this.preferStaticWorklet=preferStaticWorklet;
+    this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
+  }
+  controller = new AbortController();
+  get signal() { return this.controller.signal; }
+
+  // Start the context during the user gesture, before the asynchronous
+  // model load. Do not request microphone access until listen().
+  primeAudio(Context=globalThis.AudioContext){
+    if(this.signal.aborted||this.context||!Context)return;
+    try{
+      this.context=new Context();
+      if(this.context.state==='suspended')Promise.resolve(this.context.resume()).catch(()=>{});
+    }catch{} // listen() can retry if the context could not be created.
+  }
+
+  async load(create) {
+    if (this.signal.aborted) return false;
+    const engine = await create(this.signal);
+    if (this.signal.aborted) {
+      await boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);
+      return false;
+    }
+    this.engine = engine;
+    return true;
+  }
+
+  async listen(onInterrupted, devices = navigator.mediaDevices, Context = globalThis.AudioContext) {
+    if (this.signal.aborted) return false;
+    this.failureKey=null;
+    let stream;
+    try{
+      try{
+        stream=await devices.getUserMedia({
+          audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+        });
+      }catch(error){
+        if(this.signal.aborted||inputFailure(error)!=='micConstraints')throw error;
+        stream=await devices.getUserMedia({audio:true});
+      }
+    }catch(error){this.failureKey=inputFailure(error,'micUnavailable');throw error;}
+    if (this.signal.aborted) {
+      stopTracks(stream);
+      return false;
+    }
+    this.stream = stream;
+    const tracks = stream.getAudioTracks().filter(track => track.readyState === 'live');
+    if (!tracks.length){this.failureKey='micNoDevice';throw new DOMException('No live track','NotFoundError');}
+    let notified=false;
+    const interrupted = () => {
+      if (this.signal.aborted || notified) return;
+      notified=true;
+      onInterrupted();
+    };
+    for (const track of tracks) track.addEventListener('ended', interrupted, {once:true,signal:this.signal});
+    try{if(!this.context||this.context.state==='closed')this.context = new Context();}
+    catch(error){this.failureKey='micAudioSetup';throw error;}
+    const prepared = {
+      context:this.context, stream:Promise.resolve(stream), release:() => this.releaseInput()
+    };
+    // A disconnected track may remain live while muted, and mobile audio
+    // sessions may enter the interrupted state without an ended event.
+    const context=this.context;
+    let timer;
+    const cancelTimer=()=>{clearTimeout(timer);timer=undefined;};
+    const unavailable=()=>tracks.every(t=>t.muted||t.readyState!=='live')||
+      ['interrupted','suspended','closed'].includes(context.state);
+    const checkInput=()=>{
+      if(!unavailable()||this.signal.aborted){cancelTimer();return;}
+      if(timer===undefined)timer=setTimeout(()=>{if(unavailable())interrupted();},2500);
+    };
+    this.signal.addEventListener('abort',cancelTimer,{once:true});
+    for(const track of tracks)for(const event of ['mute','unmute'])
+      track.addEventListener(event,checkInput,{signal:this.signal});
+    context.addEventListener?.('statechange',checkInput,{signal:this.signal});
+    const monitor=inputLevelMonitor(key=>{
+      if(!this.signal.aborted&&!notified)this.onInputLevel?.(key);
+    });
+    checkInput();
+    let mic,workletFailed=false;
+    const restore=workletCompatibility(context,this.signal,this.preferStaticWorklet,()=>{workletFailed=true;});
+    try{mic=await this.engine.listen(this.session,{prepared,onError:interrupted,onLevel:monitor});}
+    catch(error){
+      this.failureKey=workletFailed||!context.audioWorklet?'micAudioProcessor':inputFailure(error,'micAudioSetup');
+      throw error;
+    }finally{restore();}
+    if (this.signal.aborted) {
+      await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);
+      return false;
+    }
+    this.mic = mic;
+    return true;
+  }
+
+  releaseInput() {
+    const stream=this.stream,context=this.context;
+    this.stream=null;
+    this.context=null;
+    // One broken track or AudioContext must not prevent release of the rest.
+    stopTracks(stream);
+    try { if(context&&context.state!=='closed')Promise.resolve(context.close()).catch(()=>{}); } catch {}
+  }
+
+  close() {
+    if (!this.closing) {
+      this.controller.abort();
+      this.closing = this.drain();
+    }
+    return this.closing;
+  }
+
+  async drain() {
+    // Tilawa's stop flushes pending audio and ends the session. Keep the
+    // subscriber attached until the last confirmed events have been delivered.
+    let flushed=true;
+    const wait=action=>boundedCleanup(action,this.cleanupTimeoutMs);
+    if(this.mic)flushed=await wait(()=>this.mic.stop());
+    this.releaseInput();
+    if(!['ended','disposed'].includes(this.session?.state)) {
+      if(!await wait(()=>this.session?.end()))flushed=false;
+    }
+    try { this.unsubscribe?.(); } catch {}
+    try { this.session?.dispose(); } catch {}
+    await wait(()=>this.engine?.dispose());
+    return flushed;
+  }
+}
