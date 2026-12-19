@@ -1508,3 +1508,62 @@ test('Noor proposes a continuation exam only for a valid skipped-passage review 
  assert.equal(noorContinuationExercise(entry,[4,0,4,5]),null);
  assert.equal(noorContinuationExercise(null,counts),null);
 });
+
+test('Noor clears only prior skipped-passage flags at a clean continuation entry and restores a new recurrence',async()=>{
+ const {readNoorCoach,recitationCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts},s=storage();
+ const rows=[];
+ function record(id,now,{from=2,to=from,mode='memorization',cueAyah=null,flags=[]}={}){
+  const a=new RecitationAttempt({...cfg,id,now,from,to,mode,cueAyah});
+  for(let ayah=from;ayah<=to;ayah++)for(let w=1;w<=counts[ayah-1];w++)
+   a.position({type:'position',state:'locked',expected:ref(w,ayah),observed:[{word:ref(w,ayah)}]});
+  flags.forEach(([ayah,word,errorClass],i)=>a.checker({...error(),id:'e'+i,errorClass,location:ref(word,ayah)}));
+  rows.push(a.finish('stopped',now+100));
+ }
+ const read=()=>{s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[...rows].reverse()}));return readNoorCoach(s,{...cfg,now:10000});};
+ record('skip1',100,{flags:[[2,1,'skipped_passage'],[2,2,'wrong_word']]});
+ record('skip2',300,{flags:[[2,1,'skipped_passage']]});
+ record('skip-inner',500,{from:3,flags:[[3,1,'skipped_passage']]});
+ assert.deepEqual(read().priorities.map(r=>[r.difficulty.ayah,r.difficulty.errorClass,r.count]),[[2,'skipped_passage',2],[3,'skipped_passage',1]]);
+ // A clean multi-verse continuation tests the transition after its cue,
+ // not every historical flag on adjacent verses.
+ record('continue',700,{from:2,to:3,mode:'exam',cueAyah:1});
+ let advice=read();
+ assert.deepEqual(advice.priorities.map(r=>[r.difficulty.ayah,r.difficulty.errorClass,r.count]),[[3,'skipped_passage',1],[2,'wrong_word',1]]);
+ assert.deepEqual(recitationCoach(rows,cfg),advice.difficulty);
+ const original=s.getItem(HISTORY_KEY);
+ assert.equal(readNoorCoach(s,{...cfg,now:10000}).assessed,4);
+ assert.equal(s.getItem(HISTORY_KEY),original);
+ record('new-skip',900,{flags:[[2,1,'skipped_passage']]});
+ advice=read();
+ const entry=advice.priorities.find(r=>r.difficulty.ayah===2);
+ assert.equal(entry.difficulty.sessions,1);
+ // The wrong-word flag is still present; a second fresh skip outranks it.
+ record('new-skip2',1100,{flags:[[2,1,'skipped_passage']]});
+ assert.deepEqual(read().priorities[0],{difficulty:{surah:112,ayah:2,errorClass:'skipped_passage',sessions:2},word:1,count:2});
+});
+
+test('Noor never clears a skipped passage after an assisted, incomplete, ambiguous or non-continuation exam',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],cfg={surah:112,counts},s=storage();
+ const bad=new RecitationAttempt({...cfg,id:'flag',now:100,from:2,to:2,mode:'memorization'});
+ bad.checker({...error(),errorClass:'skipped_passage',location:ref(1,2)});
+ const flagged=bad.finish('stopped',200);
+ const exam=new RecitationAttempt({...cfg,id:'exam',now:300,from:2,to:2,mode:'exam',cueAyah:1});
+ for(const w of [1,2])exam.position({type:'position',state:'locked',expected:ref(w,2),observed:[{word:ref(w,2)}]});
+ const clean=exam.finish('stopped',400);
+ const rows=[
+  {...clean,cueAyah:null},{...clean,cueAyah:2},{...clean,mode:'teacher'},
+  {...clean,mode:'reading'},{...clean,hints:1,score:50},
+  {...clean,recognized:1,score:50,complete:false},
+  {...clean,errors:[{id:'uncertain',errorClass:'wrong_word',state:'uncertain',location:ref(1,2)}]},
+  {...clean,reason:'interrupted'},{...clean,startedAt:110,endedAt:410},
+  {...clean,startedAt:600,endedAt:700}
+ ];
+ for(const r of rows){
+  s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[flagged,r]}));
+  assert.equal(readNoorCoach(s,{...cfg,now:500}).difficulty?.errorClass,'skipped_passage');
+ }
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[flagged,clean]}));
+ assert.equal(readNoorCoach(s,{...cfg,now:500}).difficulty,null);
+});

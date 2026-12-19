@@ -262,3 +262,20 @@ récitation ferment les extraits. Aucun enregistrement audio supplémentaire,
 aucun téléchargement de données ni changement des résultats existants.
 Les commandes d'aperçu et de préparation sont disponibles dans les cinq
 langues.
+
+## V290 — Actualiser le conseil après un enchaînement réussi
+
+Un examen de continuation complet, sans aide ni signalement (y compris les
+signalements incertains), avec tous les mots suivis et un score de 100 %,
+écarte du classement Noor les anciens signalements de passage sauté au verset
+qui suit immédiatement le repère. Même sur un examen de plusieurs versets,
+seul cet enchaînement ciblé est concerné. Les autres types de signalements et
+les difficultés des autres versets restent disponibles ; les nouvelles
+difficultés repartent des nouvelles séances. Un examen ordinaire, interrompu,
+partiel, aidé, futur ou une tentative chevauchant chronologiquement la séance
+de difficulté ne suffit pas à retirer la priorité.
+
+L'historique, les résultats et le calendrier Hafiz ne sont pas modifiés.
+Le recalcul utilise les résultats locaux déjà disponibles, sans microphone
+automatique ni réseau. Une réussite de suivi ne constitue pas une attestation
+de maîtrise ni une validation du tajwid.

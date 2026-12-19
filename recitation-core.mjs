@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V289';
+export const RECITATION_BUILD='V290';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -635,20 +635,27 @@ export function recitationCoach(sessions,{surah,counts}={}){
  return first?first.difficulty:null;
 }
 
-// One priority per verse. A clean targeted retry resets both the word
-// recurrence and the class counts, even when a new flag appears later.
+// One priority per verse. A clean targeted memorization retry resets the
+// verse's flags. A clean continuation tests the specific incoming transition:
+// defer only prior skipped-passage flags on the first assessed verse. Neither
+// result proves mastery; a new flag must start a new recurrence.
 function coachPriorities(valid,surah){
- const reset=new Map(),verses=new Map();
+ const reset=new Map(),transitionReset=new Map(),verses=new Map();
  for(const r of valid){
-  if(r.mode==='memorization'&&r.from===r.to&&r.complete===true&&r.recognized===r.total&&
-     r.score===100&&r.hints===0&&!r.errors.length)
+  if(!cleanContinuation(r))continue;
+  if(r.mode==='memorization'&&r.from===r.to)
    reset.set(r.from,Math.max(reset.get(r.from)??-Infinity,r.startedAt));
+  else if(r.mode==='exam'&&Number.isInteger(r.cueAyah)&&r.cueAyah>=1&&r.cueAyah===r.from-1)
+   transitionReset.set(r.from,Math.max(transitionReset.get(r.from)??-Infinity,r.startedAt));
  }
  for(const r of valid){
   const seen=new Set(),seenKinds=new Set();
   for(const e of r.errors){
    const {ayah,word}=e.location,kind=e.errorClass;
-   if(e.state!=='confirmed'||r.endedAt<(reset.get(ayah)??-Infinity))continue;
+   const cutoff=Math.max(reset.get(ayah)??-Infinity,
+    kind==='skipped_passage'?(transitionReset.get(ayah)??-Infinity):-Infinity);
+   // Overlapping or later attempts are not evidence from before the retry.
+   if(e.state!=='confirmed'||r.endedAt<cutoff)continue;
    const key=ayah+':'+kind,point=key+':'+word;
    if(seen.has(point))continue;
    seen.add(point);

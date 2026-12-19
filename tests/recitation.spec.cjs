@@ -1375,3 +1375,40 @@ test('Noor prepares a continuation exam from a skipped-passage flag and clears w
  // Finishing the exercise must not automatically reveal the preview again.
  await expect(answer.locator('mark')).toHaveCount(0);
 });
+
+test('Noor updates an unresolved transition after a clean continuation while retaining other flags',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const counts=[4,2,4,5],base=Date.now()-10000,word={surah:112,ayah:2,word:1};
+  for(let i=0;i<2;i++){
+   const now=base+i*500;
+   const a=new RecitationAttempt({id:'repair-skip-'+i,now,surah:112,counts,from:2,to:2,mode:'memorization'});
+   a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+   a.checker({type:'checker',id:'skip',errorClass:'skipped_passage',state:'confirmed',location:word,timeMs:1});
+   if(i===0)a.checker({type:'checker',id:'other',errorClass:'wrong_word',state:'confirmed',location:{...word,word:2},timeMs:2});
+   saveResult(localStorage,a.finish('stopped',now+100));
+  }
+ });
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),answer=page.locator('#noor-answer');
+ await panel.locator('[data-topic="askDifficulty"]').click();
+ const row=answer.locator('[data-noor-verse="2"]');
+ await expect(row.getByRole('button',{name:'Préparer l’enchaînement 1 → 2',exact:true})).toBeVisible();
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult,HISTORY_KEY}=await import('/recitation-core.mjs');
+  const now=Date.now()-1000,counts=[4,2,4,5];
+  const a=new RecitationAttempt({id:'repair-exam',now,surah:112,counts,from:2,to:2,mode:'exam',cueAyah:1});
+  for(const w of [1,2]){
+   const word={surah:112,ayah:2,word:w};
+   a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+  }
+  saveResult(localStorage,a.finish('stopped',now+100));
+  // Simulate the refresh triggered by changes to history in another view.
+  window.dispatchEvent(new StorageEvent('storage',{key:HISTORY_KEY}));
+ });
+ await expect(row).toContainText('Mot différent');
+ await expect(row).toContainText('mot 2 dans 1 séance(s)');
+ await expect(row.getByRole('button',{name:'Préparer l’enchaînement 1 → 2',exact:true})).toHaveCount(0);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
