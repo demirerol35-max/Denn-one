@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V286';
+export const RECITATION_BUILD='V287';
 const TRACKING_RECOVERY_MS=1500;
 export const MODES = ['reading', 'memorization', 'exam', 'teacher'];
 export const ERROR_CLASSES = ['wrong_word', 'omitted_word', 'skipped_passage', 'added_word'];
@@ -1601,14 +1601,26 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
  const sessions=readHistory(storage);
  const personal=distinctSessions(sessions).filter(r=>r.surah===surah&&['memorization','exam'].includes(r.mode)&&
   r.endedAt<=now&&r.to<=counts.length&&r.score!==null&&['stopped','completed'].includes(r.reason)&&
+  (r.cueAyah==null||(r.mode==='exam'&&Number.isInteger(r.cueAyah)&&r.cueAyah>=1&&r.cueAyah===r.from-1))&&
   r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
   r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to))).sort(compareHafiz);
  // Compare only like-for-like personal attempts, never different passages,
  // modes or continuation prompts. A score trend is not proof of mastery.
  const latest=personal.at(-1);
  const earlier=latest&&personal.slice(0,-1).reverse().find(r=>r.mode===latest.mode&&r.from===latest.from&&
-  r.to===latest.to&&r.cueAyah===latest.cueAyah&&r.hints===latest.hints&&r.endedAt<latest.startedAt);
+  r.to===latest.to&&(r.cueAyah??null)===(latest.cueAyah??null)&&r.hints===latest.hints&&r.endedAt<latest.startedAt);
  const trend=earlier?{previous:earlier.score,current:latest.score,delta:latest.score-earlier.score,from:latest.from,to:latest.to}:null;
+ // Seven local calendar days (including today), scored compatible sessions only.
+ // A partially recognized attempt is activity, not a successful verse.
+ const completed=weeklyVerseProgress(personal,{now});
+ const days=new Set(completed.days.map(row=>row.day));
+ const recent=personal.filter(row=>days.has(dayKey(row.endedAt)));
+ const week={assessed:recent.length,days:new Set(recent.map(row=>dayKey(row.endedAt))).size,
+  successes:completed.total};
+ // Repeat the last unassisted compatible assessment, preserving the scored
+ // interval and continuation cue, never replaying an arbitrary/random prompt.
+ const retake=latest&&latest.hints===0?{surah,ayah:latest.from,endAyah:latest.to,mode:latest.mode,
+  cueAyah:latest.cueAyah??null,referenceId:latest.id,endedAt:latest.endedAt,score:latest.score}:null;
  // A clean later targeted attempt already defers a historical difficulty.
  const difficulty=recitationCoach(personal,{surah,counts});
  const targeted=personal.filter(selfAssessmentEligible);
@@ -1634,7 +1646,7 @@ export function readNoorCoach(storage,{surah,counts,now=Date.now()}={}){
   const next=plan?.tasks.find(r=>r.kind==='learn'||r.kind==='exam');
   if(next)task={...next};
  }
- return {surah,trend,difficulty,task,assessed:personal.length,assessment:assessment?{id:assessment.id,endedAt:assessment.endedAt,ayah:assessment.from,value:assessment.selfAssessment??null}:null};
+ return {surah,trend,week,retake,difficulty,task,assessed:personal.length,assessment:assessment?{id:assessment.id,endedAt:assessment.endedAt,ayah:assessment.from,value:assessment.selfAssessment??null}:null};
 }
 
 
@@ -1661,3 +1673,4 @@ export function setSelfAssessment(storage,{id,endedAt,surah},value){
   storage.setItem(HISTORY_KEY,JSON.stringify(raw));return true;
  }catch{return false;}
 }
+

@@ -353,12 +353,27 @@ export function mountRecitationReview(doc=globalThis.document){
     if(!advice){add('p',tr('trainingUnavailable'),answer);return;}
     add('p',tr('noorPersonalAttempts',{count:advice.assessed}),answer);
     if(topic==='askProgress'){
+     add('p',tr('noorProgressWeek',advice.week),answer);
+     add('p',tr('noorProgressSuccesses',advice.week),answer);
      if(advice.trend){
       const trend=advice.trend;
       add('p',tr('noorTrend',{...trend,change:Math.abs(trend.delta)}),answer);
       add('p',tr(trend.delta>0?'noorTrendUp':trend.delta<0?'noorTrendDown':'noorTrendStable'),answer);
      }else add('p',tr('noorTrendEmpty'),answer);
-     add('p',tr('noorProgressLimit'),answer);return;
+     add('p',tr('noorProgressLimit'),answer);
+     const retake=advice.retake;
+     if(retake){
+      add('p',tr(retake.cueAyah!=null?'noorRetakeContinuation':retake.mode==='exam'?'noorRetakeExam':'noorRetakeMemory',retake),answer);
+      const retry=add('button',tr('noorRetakePrepare'),answer);
+      retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-progress-retake';
+      retry.addEventListener('click',()=>{
+       if(exerciseBusy()){say('reviewPlanBusy');return;}
+       const fresh=getNoor()?.retake;
+       if(!fresh||JSON.stringify(fresh)!==JSON.stringify(retake)){render();say('coachChanged');return;}
+       prepare(fresh,fresh.mode==='exam');
+      });
+     }else if(advice.assessed)add('p',tr('noorRetakeUnavailable'),answer);
+     return;
     }
     const difficulty=advice.difficulty;
     if(!difficulty){
@@ -872,3 +887,4 @@ export function mountRecitationReview(doc=globalThis.document){
  render();
 }
 if(typeof document!=='undefined')mountRecitationReview(document);
+

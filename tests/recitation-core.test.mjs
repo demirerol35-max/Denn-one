@@ -1373,3 +1373,57 @@ test('Noor suggests a single long-word typo without accepting partial or unrelat
  'please, please, please, how do I memorize?', 'Ghounnax', 'x'.repeat(NOOR_QUESTION_MAX+1),null,{},'']) 
   assert.equal(suggestNoorQuestion(text),null,String(text));
 });
+
+
+test('Noor seven-day progress counts assessed activity separately from unaided verse successes',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],s=storage(),now=new Date(2026,2,30,18).getTime(),cfg={surah:112,counts};
+ const date=(offset,hour=12)=>{const d=new Date(now);d.setDate(d.getDate()+offset);d.setHours(hour,0,0,0);return d.getTime();};
+ const row=(id,offset,words,{ayah=1,mode='memorization',reason='stopped',hour=12}={})=>{
+  const a=new RecitationAttempt({...cfg,id,mode,from:ayah,to:ayah,now:date(offset,hour)});
+  for(const w of words)a.position({type:'position',state:'locked',expected:ref(w,ayah),observed:[{word:ref(w,ayah)}]});
+  return a.finish(reason,date(offset,hour)+100);
+ };
+ const rows=[
+  row('old',-7,[1,2,3,4]),row('boundary',-6,[1,2,3,4]),
+  row('boundary-repeat',-6,[1,2,3,4],{hour:13}),row('partial',-2,[1]),
+  row('exam',-1,[1,2,3,4],{mode:'exam'}),
+  row('interrupted',0,[1,2],{reason:'interrupted'}),
+  row('reading',0,[1,2,3,4],{mode:'reading'}),row('silent',0,[]),
+  row('teacher',0,[1,2,3,4],{mode:'teacher'}),
+  row('today',0,[1,2],{ayah:2}),row('future',1,[1,2,3,4])
+ ];
+ // A restored duplicate ID cannot inflate either count.
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[...rows,rows[2]]}));
+ const advice=readNoorCoach(s,{...cfg,now});
+ assert.deepEqual(advice.week,{assessed:5,days:4,successes:2});
+ assert.equal(advice.assessed,6);
+ assert.deepEqual(advice.retake,{surah:112,ayah:2,endAyah:2,mode:'memorization',cueAyah:null,
+  referenceId:'today',endedAt:date(0)+100,score:100});
+ assert.deepEqual(readNoorCoach(storage(),{...cfg,now}).week,{assessed:0,days:0,successes:0});
+});
+
+test('Noor retake preserves scored continuation range and excludes assisted, invalid and future attempts',async()=>{
+ const {readNoorCoach}=await import('../recitation-core.mjs');
+ const counts=[4,2,4,5],s=storage(),now=new Date(2026,2,30,18).getTime(),cfg={surah:112,counts};
+ const make=(id,at,{hint=false,cueAyah=1,mode='exam'}={})=>{
+  const a=new RecitationAttempt({...cfg,id,mode,cueAyah,from:2,to:3,now:at});
+  a.position({type:'position',state:'locked',expected:ref(1,2),observed:[{word:ref(1,2)}]});
+  if(hint)a.hint(ref(2,2));
+  return a.finish('stopped',at+100);
+ };
+ const base=make('continuation',now-3000);
+ const malformed=make('bad-cue',now-2000,{cueAyah:2});
+ const future=make('future',now+2000);
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[base,malformed,future]}));
+ let advice=readNoorCoach(s,{...cfg,now});
+ assert.equal(advice.assessed,1);
+ assert.deepEqual(advice.retake,{surah:112,ayah:2,endAyah:3,mode:'exam',cueAyah:1,
+  referenceId:'continuation',endedAt:base.endedAt,score:base.score});
+ const assisted=make('assisted',now-1000,{hint:true});
+ s.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[base,assisted]}));
+ advice=readNoorCoach(s,{...cfg,now});
+ assert.equal(advice.assessed,2);
+ assert.equal(advice.retake,null);
+ assert.equal(advice.trend,null);
+});

@@ -200,3 +200,29 @@ npm run --silent benchmark:noor:semantic -- --vectors /chemin/prive/noor-vectors
   La CI les exécute sans bibliothèque ML ni téléchargement de modèle. Les
   fichiers de test sont volontairement factices ; le parcours neuronal complet
   n'a pas été exécuté dans cet environnement (poids et dépendances absents).
+
+
+
+## V287 — bilan de récitation et reprise comparable
+
+Dans **Récite toi-même → Noor AI → Est-ce que je progresse ?**, le coach présente
+les séances personnelles évaluées de la sourate chargée sur les sept derniers jours,
+le nombre de jours distincts d'activité et les réussites de versets en mémorisation
+sans aide. Une réussite est comptée une seule fois par verset et par jour, selon
+les règles existantes de l'objectif quotidien ; une séance partielle peut compter
+comme activité sans être comptée comme réussite. Les séances de lecture, enseignant,
+interrompues, non évaluées, futures ou incompatibles avec la référence chargée ne
+sont pas comptées. La fenêtre utilise les jours calendaires locaux de fin de séance
+et l'historique disponible sur l'appareil (maximum 200 séances enregistrées).
+Ces données ne mesurent ni la foi, ni la maîtrise définitive, ni la justesse du tajwid.
+
+Lorsque la dernière séance personnelle compatible a été évaluée sans aide, le bouton
+**Préparer le même passage** reprend son intervalle évalué et son mode. Pour un
+examen de continuation, le verset repère est conservé et n'entre pas dans l'intervalle
+évalué. Une nouvelle sélection aléatoire n'est pas effectuée ; le passage est connu
+lors de la reprise, ce qui ne reproduit pas l'effet de surprise d'un examen aléatoire.
+Les résultats restent des indicateurs de suivi et non des preuves de maîtrise.
+Avant préparation, le coach relit le dernier résultat et refuse une proposition
+périmée. Le microphone ne démarre que si l'utilisateur le demande ensuite. Aucune
+nouvelle donnée persistée, aucune note modifiée, aucune transmission. Traductions
+dans les cinq langues. Aucun modèle neuronal intégré.

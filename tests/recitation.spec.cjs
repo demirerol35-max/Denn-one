@@ -1184,6 +1184,9 @@ test('Noor answers progress and difficulty using comparable personal sessions an
  await panel.locator('[data-topic="askProgress"]').click();
  await expect(answer).toContainText('25 % → 50 %');
  await expect(answer).toContainText('Séances personnelles évaluées dans cette sourate : 2');
+ await expect(answer).toContainText('7 derniers jours dans cette sourate : 2 séance(s) évaluée(s)');
+ await expect(answer).toContainText('0 réussite(s) sans aide en mémorisation');
+ await expect(answer.getByRole('button',{name:'Préparer le même passage',exact:true})).toBeVisible();
  const input=page.locator('#noor-typed-question'),suggest=page.locator('#noor-typed-suggestion');
  await input.fill('Où sont mes erreurs ?');await input.press('Enter');
  await expect(answer).toBeEmpty();await suggest.locator('button').click();
@@ -1243,4 +1246,60 @@ test('Noor offers a tentative topic for typos, and only confirmation opens the l
  await expect(answer).toContainText('Écoute le verset 1');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('mémorsier');
+});
+
+
+
+test('Noor progress prepares the same continuation exam without starting the microphone',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const now=Date.now()-2000,counts=[4,2,4,5],word={surah:112,ayah:2,word:1};
+  const a=new RecitationAttempt({id:'retest-continuation',now,surah:112,counts,from:2,to:3,cueAyah:1,mode:'exam'});
+  a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+  saveResult(localStorage,a.finish('stopped',now+100));
+ });
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),answer=page.locator('#noor-answer');
+ await panel.locator('[data-topic="askProgress"]').click();
+ await expect(answer).toContainText('après le verset repère 1, réciter les versets 2–3');
+ const before=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await answer.getByRole('button',{name:'Préparer le même passage',exact:true}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('continue');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('3');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(before);
+});
+
+
+test('Noor progress revalidates the last saved exercise before preparation',async({page})=>{
+ await openPractice(page);
+ async function record(id,ayah,offset,clickStale=false){
+  await page.evaluate(async({id,ayah,offset,clickStale})=>{
+   const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+   const now=Date.now()-offset,counts=[4,2,4,5],word={surah:112,ayah,word:1};
+   const a=new RecitationAttempt({id,now,surah:112,counts,from:ayah,to:ayah,mode:'memorization'});
+   a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+   saveResult(localStorage,a.finish('stopped',now+100));
+   // Click in the same task as the save to exercise the stale guard before observers refresh.
+   if(clickStale)document.querySelector('[data-review-focus="noor-progress-retake"]').click();
+  },{id,ayah,offset,clickStale});
+ }
+ await record('retest-old',1,6000);
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),answer=page.locator('#noor-answer');
+ await panel.locator('[data-topic="askProgress"]').click();
+ await expect(answer).toContainText('Refaire les versets 1–1');
+ const originalMode=await page.locator('#tilawa-mode').inputValue();
+ await record('retest-new',2,1000,true);
+ await expect(panel.getByRole('status')).toContainText('Le conseil a changé');
+ await expect(answer).toContainText('Refaire les versets 2–2');
+ await expect(page.locator('#tilawa-mode')).toHaveValue(originalMode);
+ await answer.getByRole('button',{name:'Préparer le même passage',exact:true}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
