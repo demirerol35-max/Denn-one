@@ -5,13 +5,14 @@ import {readFile} from 'node:fs/promises';
 import {MODEL_RESOURCES,RUNTIME_RESOURCES} from '../recitation-model-prep.mjs';
 import {REPLAY_MEASUREMENT_POLICY} from './recitation-measured-replay.mjs';
 import {TRANSPORT_PROBE_POLICY,summarizeTransportProbes} from './recitation-transport-calibration.mjs';
+import {BASELINE_PROFILE,CHECKER_PROFILES,CHECKER_COMPARISON_VERSION,checkerProfile,comparisonOrder} from './recitation-checker-candidates.mjs';
 export const OPERATOR_ORIGIN='https://noor-replay.invalid';
 const ROOT=new URL('../',import.meta.url);
 const MAX_CHUNK=262144,MODEL_LOAD_TIMEOUT=120000;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const sourcePaths=['recitation-core.mjs','recitation-capture.mjs','recitation-model-prep.mjs',
  'scripts/recitation-replay.mjs','scripts/recitation-measured-replay.mjs','scripts/recitation-operator-page.mjs',
- 'scripts/recitation-transport-calibration.mjs','scripts/recitation-calibration-page.mjs'];
+ 'scripts/recitation-transport-calibration.mjs','scripts/recitation-calibration-page.mjs','scripts/recitation-checker-candidates.mjs'];
 const html='<!doctype html><meta charset="utf-8"><title>Noor local replay</title><button disabled>Replay</button><script type="module" src="/scripts/recitation-operator-page.mjs"></script>';
 const calibrationHTML='<!doctype html><meta charset="utf-8"><title>Noor local transport calibration</title><button disabled>Probe</button><script type="module" src="/scripts/recitation-calibration-page.mjs"></script>';
 const securityHeaders={
@@ -90,7 +91,8 @@ export async function calibrateOperatorContext(context,{signal}={}){
 }
 // Each recording uses a fresh page and a fresh loaded capture. No trace,
 // video, screenshot, browser console forwarding or request logging.
-export async function replayInOperatorContext(context,input,bytes,{signal}={}){
+export async function replayInOperatorContext(context,input,bytes,{signal,profileId=BASELINE_PROFILE}={}){
+ checkerProfile(profileId);
  if(signal?.aborted)throw Error('operator cancelled');
  if(!(bytes instanceof Uint8Array)||sha(bytes)!==input.audioSha256)throw Error('operator WAV commitment mismatch');
  const page=await context.newPage();
@@ -102,7 +104,7 @@ export async function replayInOperatorContext(context,input,bytes,{signal}={}){
    await page.goto(OPERATOR_ORIGIN+'/',{waitUntil:'domcontentloaded',timeout:MODEL_LOAD_TIMEOUT});
    if(await waitStatus(page,['ready','failed'],MODEL_LOAD_TIMEOUT)!=='ready')throw Error('operator model unavailable');
    await page.evaluate(meta=>window.noorOperator.begin(meta),{passage:input.passage,byteLength:bytes.length,
-    audioSha256:input.audioSha256,durationMs:input.durationMs});
+    audioSha256:input.audioSha256,durationMs:input.durationMs,profileId});
    for(let start=0;start<bytes.length;start+=MAX_CHUNK){
     if(signal?.aborted)throw Error('operator cancelled');
     const chunk=Buffer.from(bytes.subarray(start,start+MAX_CHUNK)).toString('base64');
@@ -117,37 +119,70 @@ export async function replayInOperatorContext(context,input,bytes,{signal}={}){
  }finally{signal?.removeEventListener('abort',cancel);await page.close().catch(()=>{})}
 }
 
-// Sequential, no retry after failures, no selective fast-path. Every
-// attempted recording contributes one complete/failed outcome. Cancellation
-// leaves remaining recordings missing. Disclose only aggregate results.
-export async function executeOperatorStudy({study,replay,engineId='tilawa-lite',signal}={}){
+// A failed setup/measurement is not an empty successful list. Verify
+// the declared profile, duration and alert bounds, then strip metadata.
+function requireAuditedStudy(study,replay){
  if(!study?.plan?.wordCoordinateParityVerified||!study.plan.referenceCommitment||
   typeof replay!=='function'||typeof study.readAudio!=='function'||typeof study.evaluate!=='function')throw Error('audited replay study required');
+}
+async function collectOutcome({study,input,replay,profileId,signal}){
+ const plan=study.plan,outcome={recordingId:input.recordingId,audioSha256:input.audioSha256};
+ let bytes;
+ try{
+  bytes=await study.readAudio(input.recordingId);
+  if(signal?.aborted)throw Error('operator cancelled');
+  const run=await replay(input,bytes,{signal,profileId});
+  if(signal?.aborted)throw Error('operator cancelled');
+  const passage=input.passage;
+  if(run?.profileId!==profileId||run.audioDurationMs!==input.durationMs||run.timing?.audioDurationMs!==input.durationMs||
+   !Array.isArray(run.detected)||run.detected.length>REPLAY_MEASUREMENT_POLICY.maxDetections||
+   !run.detected.every(e=>e&&e.state==='confirmed'&&e.surah===passage.surah&&
+     Number.isInteger(e.ayah)&&e.ayah>=passage.from&&e.ayah<=passage.to&&Number.isInteger(e.word)&&
+     e.word>=1&&e.word<=passage.counts[e.ayah-1]&&
+     ['wrong_word','omitted_word','skipped_passage','added_word'].includes(e.errorClass)&&
+     Number.isFinite(e.timeMs)&&e.timeMs>=0&&e.timeMs<=input.durationMs+plan.postAudioMs))throw Error('invalid measured result');
+  return {...outcome,status:'complete',detected:run.detected.map(e=>({
+   surah:e.surah,ayah:e.ayah,word:e.word,errorClass:e.errorClass,state:e.state,timeMs:e.timeMs
+  }))};
+ }catch{return {...outcome,status:'failed'}}
+ finally{bytes?.fill(0)}
+}
+function envelope(plan,id,results){
+ return {id,manifestSha256:plan.manifestSha256,split:plan.split,referenceCommitment:plan.referenceCommitment,results};
+}
+function operatorReport(report){
+ return {...report,operatorSource:'local_file_replay',sampleOnsetCalibrated:false,modelClockCalibrated:false,acousticAccuracyVerified:false};
+}
+// Single candidate: unchanged production policy, for dev or held-out test.
+export async function executeOperatorStudy({study,replay,engineId='tilawa-lite',signal}={}){
+ requireAuditedStudy(study,replay);
  const plan=study.plan,results=[];
  for(const input of plan.inputs){
   if(signal?.aborted)break;
-  let bytes;
-  const outcome={recordingId:input.recordingId,audioSha256:input.audioSha256};
-  try{
-   bytes=await study.readAudio(input.recordingId);
-   if(signal?.aborted)throw Error('operator cancelled');
-   const run=await replay(input,bytes,{signal});
-   if(signal?.aborted)throw Error('operator cancelled');
-   const passage=input.passage;
-   if(run?.audioDurationMs!==input.durationMs||run.timing?.audioDurationMs!==input.durationMs||
-    !Array.isArray(run.detected)||run.detected.length>REPLAY_MEASUREMENT_POLICY.maxDetections||
-    !run.detected.every(e=>e&&e.state==='confirmed'&&e.surah===passage.surah&&
-      Number.isInteger(e.ayah)&&e.ayah>=passage.from&&e.ayah<=passage.to&&Number.isInteger(e.word)&&
-      e.word>=1&&e.word<=passage.counts[e.ayah-1]&&
-      ['wrong_word','omitted_word','skipped_passage','added_word'].includes(e.errorClass)&&
-      Number.isFinite(e.timeMs)&&e.timeMs>=0&&e.timeMs<=input.durationMs+plan.postAudioMs))throw Error('invalid measured result');
-   results.push({...outcome,status:'complete',detected:run.detected.map(e=>({
-    surah:e.surah,ayah:e.ayah,word:e.word,errorClass:e.errorClass,state:e.state,timeMs:e.timeMs
-   }))});
-  }catch{results.push({...outcome,status:'failed'})}
-  finally{bytes?.fill(0)}
+  results.push(await collectOutcome({study,input,replay,profileId:BASELINE_PROFILE,signal}));
  }
- const report=study.evaluate([{id:engineId,manifestSha256:plan.manifestSha256,split:plan.split,
-  referenceCommitment:plan.referenceCommitment,results}]);
- return {...report,operatorSource:'local_file_replay',sampleOnsetCalibrated:false,modelClockCalibrated:false,acousticAccuracyVerified:false};
+ return {...operatorReport(study.evaluate([envelope(plan,engineId,results)])),
+  checkerProfile:checkerProfile(BASELINE_PROFILE)};
+}
+// Three fixed profiles on the exact same DEV recordings. The held-out
+// set is not used to select policies. No retry or model fallback. A new
+// verified WAV read and fresh capture/page for each (recording, profile).
+export async function executePolicyComparison({study,replay,signal}={}){
+ requireAuditedStudy(study,replay);
+ const plan=study.plan;
+ if(plan.split!=='dev')throw Error('checker policy comparison requires development split');
+ const results=new Map(CHECKER_PROFILES.map(p=>[p.id,[]]));
+ for(const [index,input] of plan.inputs.entries()){
+  if(signal?.aborted)break;
+  for(const profile of comparisonOrder(index)){
+   if(signal?.aborted)break;
+   results.get(profile.id).push(await collectOutcome({study,input,replay,profileId:profile.id,signal}));
+  }
+ }
+ const engines=CHECKER_PROFILES.map(p=>envelope(plan,p.engineId,results.get(p.id)));
+ const report=operatorReport(study.evaluate(engines));
+ return {...report,checkerComparison:{version:CHECKER_COMPARISON_VERSION,scope:'development_only',
+  modelSha256:MODEL_RESOURCES.find(r=>r.path.endsWith('/model.onnx')).sha256,
+  order:'rotating_three_profiles_per_recording',profiles:CHECKER_PROFILES,
+  productionPolicyChanged:false,automaticWinnerSelected:false}};
 }

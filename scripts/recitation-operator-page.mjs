@@ -4,6 +4,7 @@ import {RecitationCapture} from '../recitation-capture.mjs';
 import {selectPassage} from '../recitation-core.mjs';
 import {MODEL_RESOURCES} from '../recitation-model-prep.mjs';
 import {runMeasuredReplay} from './recitation-measured-replay.mjs';
+import {checkerProfile} from './recitation-checker-candidates.mjs';
 
 const button=document.querySelector('button'),capture=new RecitationCapture();
 const pin=MODEL_RESOURCES.find(r=>r.path.endsWith('/model.onnx'));
@@ -31,7 +32,7 @@ window.noorOperator=Object.freeze({
    Number.isFinite(meta.durationMs)&&meta.durationMs>0&&meta.durationMs<=600000);
   const passage=meta.passage;
   selectPassage({...passage,mode:'memorization'});
-  input={audioSha256:meta.audioSha256,durationMs:meta.durationMs,
+  input={audioSha256:meta.audioSha256,durationMs:meta.durationMs,profileId:checkerProfile(meta.profileId).id,
    passage:{surah:passage.surah,from:passage.from,to:passage.to,counts:[...passage.counts]}};
   bytes=new Uint8Array(meta.byteLength);offset=0;status='receiving';
  },
@@ -56,10 +57,10 @@ button.addEventListener('click',async event=>{
  try{
   // runMeasuredReplay creates/resumes Web Audio in this trusted activation,
   // then plays the staged WAV through the existing prepared-stream contract.
-  const completed=await runMeasuredReplay({capture,passage:input.passage,bytes});
-  need(completed.transport.audioDurationMs===input.durationMs&&
+  const completed=await runMeasuredReplay({capture,passage:input.passage,bytes,profileId:input.profileId});
+  need(completed.profileId===input.profileId&&completed.transport.audioDurationMs===input.durationMs&&
    completed.measurement.timing.audioDurationMs===input.durationMs);
-  outcome={audioDurationMs:completed.transport.audioDurationMs,
+  outcome={profileId:completed.profileId,audioDurationMs:completed.transport.audioDurationMs,
    detected:completed.measurement.detected,timing:completed.measurement.timing};
   clear();status='complete';
  }catch{await fail()}

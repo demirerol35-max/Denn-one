@@ -1504,10 +1504,10 @@ test('isolated operator page stages hashed synthetic audio, denies network and m
  resources.set('/vendor/tilawa/tilawa.mjs',{contentType:'text/javascript',body:
  'import {MODEL_RESOURCES} from "../../recitation-model-prep.mjs";\n'+
  'export async function createTilawa(){\n'+
- ' const pin=MODEL_RESOURCES.find(r=>r.path.endsWith("/model.onnx"));let subscriber,interval,source,emitted=false;\n'+
- ' const flag=(id,timeMs)=>({type:"checker",id,errorClass:"wrong_word",location:{surah:112,ayah:1,word:2},state:"confirmed",timeMs});\n'+
+ ' const pin=MODEL_RESOURCES.find(r=>r.path.endsWith("/model.onnx"));let subscriber,interval,source,emitted=false,selectedWord=2;\n'+
+ ' const flag=(id,timeMs)=>({type:"checker",id,errorClass:"wrong_word",location:{surah:112,ayah:1,word:selectedWord},state:"confirmed",timeMs});\n'+
  ' const session={subscribe(fn){subscriber=fn;return ()=>{subscriber=null}},async end(){},dispose(){}};\n'+
- ' return {model:{tier:"lite",sha256:pin.sha256},startMemorization(){return session},\n'+
+ ' return {model:{tier:"lite",sha256:pin.sha256},startMemorization(range,policy){if(policy?.confirm?.ms===1250&&policy.confirm.after==="delay")selectedWord=3;else if(policy?.minConfidence===.75)selectedWord=4;else if(policy!==undefined)throw Error("unknown fixture policy");return session},\n'+
  ' async listen(s,{prepared}){const stream=await prepared.stream,context=prepared.context;source=context.createMediaStreamSource(stream);const analyser=context.createAnalyser();analyser.fftSize=1024;source.connect(analyser);const frames=new Float32Array(1024);\n'+
  ' interval=setInterval(()=>{analyser.getFloatTimeDomainData(frames);if(!emitted&&frames.some(v=>Math.abs(v)>.1)){emitted=true;subscriber?.(flag("first",0));}},15);\n'+
  ' return {async stop(){clearInterval(interval);source.disconnect();subscriber?.(flag("drain",580));await s.end()}}},async dispose(){clearInterval(interval)}};\n'+
@@ -1524,8 +1524,12 @@ test('isolated operator page stages hashed synthetic audio, denies network and m
   for(let i=0;i<9600;i++)data.writeInt16LE(Math.round(16000*Math.sin(i*Math.PI*2*440/16000)),44+i*2);
   const input={audioSha256:createHash('sha256').update(data).digest('hex'),durationMs:600,passage:{surah:112,from:1,to:1,counts:[4]}};
   const result=await replayInOperatorContext(context,input,data);
-  expect(result.audioDurationMs).toBe(600);
+  expect(result.audioDurationMs).toBe(600);expect(result.profileId).toBe('baseline');expect(result.detected[0].word).toBe(2);
   expect(result.detected).toHaveLength(2);expect(result.detected[1].timeMs).toBeGreaterThan(600);
+  for(const [profileId,word] of [['faster',3],['conservative',4]]){
+   const alternative=await replayInOperatorContext(context,input,data,{profileId});
+   expect(alternative.profileId).toBe(profileId);expect(alternative.detected[0].word).toBe(word);
+  }
   expect(context.pages()).toHaveLength(0);
   const check=await context.newPage();
   await check.goto('https://noor-replay.invalid/');

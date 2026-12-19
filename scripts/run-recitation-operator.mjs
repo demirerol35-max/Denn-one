@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 import {MODEL_RESOURCES} from '../recitation-model-prep.mjs';
 import {verifyPinnedReferenceCoordinates} from './recitation-reference-audit.mjs';
 import {prepareRecitationReplayStudy} from './recitation-corpus.mjs';
-import {buildOperatorResources,installOperatorRoutes,calibrateOperatorContext,replayInOperatorContext,executeOperatorStudy} from './recitation-operator.mjs';
+import {buildOperatorResources,installOperatorRoutes,calibrateOperatorContext,replayInOperatorContext,executeOperatorStudy,executePolicyComparison} from './recitation-operator.mjs';
 const controller=new AbortController();
 const cancel=()=>controller.abort();
 process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
@@ -18,9 +18,10 @@ async function bounded(path,max){
  return bytes;
 }
 try{
- const [directory,referencePath,editionPath,modelPath,manifestSha256,split]=process.argv.slice(2);
- if(process.argv.length!==8||!directory||!referencePath||!editionPath||!modelPath||!manifestSha256||!split){
-  console.error('Usage: npm run benchmark:recitation:local -- /private/corpus /local/ref-v2.json /local/ar.alafasy.json /local/model.onnx <manifest-sha256> dev|test');
+ const args=process.argv.slice(2),[directory,referencePath,editionPath,modelPath,manifestSha256,split,mode]=args;
+ const compare=mode==='--compare';
+ if((args.length!==6&&!(args.length===7&&compare))||!directory||!referencePath||!editionPath||!modelPath||!manifestSha256||!['dev','test'].includes(split)||(compare&&split!=='dev')){
+  console.error('Usage: npm run benchmark:recitation:local -- /private/corpus /local/ref-v2.json /local/ar.alafasy.json /local/model.onnx <manifest-sha256> dev|test [--compare (dev only)]');
   process.exitCode=1;
  }else{
   // Reject debug instrumentation: protocol logs may include evaluation args.
@@ -44,7 +45,8 @@ try{
    process.exitCode=1;
   }else{
    const study=await prepareRecitationReplayStudy(directory,{split,manifestSha256,coordinateAudit});
-   const report=await executeOperatorStudy({study,signal:controller.signal,
+   const execute=compare?executePolicyComparison:executeOperatorStudy;
+   const report=await execute({study,signal:controller.signal,
     replay:(input,bytes,opt)=>replayInOperatorContext(context,input,bytes,opt)});
    console.log(JSON.stringify({...report,studyStarted:true,transportCalibration},null,2));
    if(!report.complete||controller.signal.aborted)process.exitCode=1;

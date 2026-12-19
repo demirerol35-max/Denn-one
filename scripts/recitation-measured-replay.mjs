@@ -4,6 +4,7 @@
 import {RecitationAttempt} from '../recitation-core.mjs';
 import {RecitationCapture} from '../recitation-capture.mjs';
 import {replayThroughCapture} from './recitation-replay.mjs';
+import {BASELINE_PROFILE,checkerPolicyFor} from './recitation-checker-candidates.mjs';
 
 // Fixed across engines and recordings; the 250 ms trailing silence plus
 // capture's bounded stop and session.end may extend delivery past EOF.
@@ -82,19 +83,21 @@ export function createReplayMeasurement({attempt,now=()=>performance.now()}={}){
 // Load the engine via capture.load() in the local operator environment, then
 // call this with verified passage word counts. Start the session here so the
 // measured path cannot use the free-reading mode or a different passage.
-export async function runMeasuredReplay({capture,passage,bytes,Context,signal,now}={}){
+export async function runMeasuredReplay({capture,passage,bytes,Context,signal,now,profileId=BASELINE_PROFILE}={}){
  if(!(capture instanceof RecitationCapture)||!capture.engine||capture.session||capture.unsubscribe||capture.stream||capture.context||capture.signal.aborted||capture.mic)throw Error('fresh loaded capture required');
  try{
   if(signal?.aborted)throw Error('replay interrupted');
   const {surah,counts,from,to}=passage??{};
   const attempt=new RecitationAttempt({surah,counts,from,to,mode:'memorization'});
   const probe=createReplayMeasurement({attempt,now});
-  capture.session=capture.engine.startMemorization({surah,fromAyah:attempt.from,toAyah:attempt.to});
+  const range={surah,fromAyah:attempt.from,toAyah:attempt.to};
+  const policy=checkerPolicyFor(profileId);
+  capture.session=policy===undefined?capture.engine.startMemorization(range):capture.engine.startMemorization(range,policy);
   capture.unsubscribe=capture.session.subscribe(event=>probe.receive(event,{active:!!capture.mic}));
   if(typeof capture.unsubscribe!=='function')throw Error('replay subscription cannot be detached');
   const transport=await replayThroughCapture({capture,bytes,Context,signal,tailMs:REPLAY_MEASUREMENT_POLICY.tailMs,
    onPlaybackStart:seconds=>probe.start(seconds),onPlaybackEnd:seconds=>probe.end(seconds)});
   if(signal?.aborted)throw Error('replay interrupted');
-  return {transport,measurement:probe.finish(transport)};
+  return {profileId,transport,measurement:probe.finish(transport)};
  }finally{await capture.close()}
 }

@@ -67,7 +67,7 @@ test('detection overflow cannot masquerade as zero errors',()=>{
  f.end();assert.throws(()=>f.finish(),/limit/);
 });
 function wave(){const b=Buffer.alloc(44+32000);b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(32000,40);return b}
-test('operator wrapper uses production memorization session, includes drain events, and releases ownership',async()=>{
+for(const [profileId,expectedPolicy] of [['baseline',undefined],['faster',{confirm:{after:'delay',ms:1250}}],['conservative',{minConfidence:.75}]])test('operator wrapper uses '+profileId+' policy, includes drain events, and releases ownership',async()=>{
  let clock=5000,read,closed=0,unsubscribed=0,released=0;
  const track=Object.assign(new EventTarget(),{readyState:'live',stop(){this.readyState='ended';released++}});
  const stream={getAudioTracks:()=>[track],getTracks:()=>[track]};
@@ -79,8 +79,9 @@ test('operator wrapper uses production memorization session, includes drain even
   async close(){this.state='closed'}
  }
  const capture=new RecitationCapture();
- capture.engine={startMemorization(range){assert.deepEqual(range,{surah:112,fromAyah:1,toAyah:1});return {subscribe(fn){read=fn;read(event('confirmed',10));return ()=>{unsubscribed++;read=null}},async end(){this.state='ended'},dispose(){}}},async listen(session,{prepared}){assert.equal(await prepared.stream,stream);return {async stop(){clock=6450;read(event('confirmed',950,{id:'drain'}));await session.end()}}},async dispose(){closed++}};
- const {measurement,transport}=await runMeasuredReplay({capture,passage,bytes:wave(),Context,now:()=>clock});
+ capture.engine={startMemorization(...args){const [range,policy]=args;assert.deepEqual(range,{surah:112,fromAyah:1,toAyah:1});assert.equal(args.length,expectedPolicy===undefined?1:2);assert.deepEqual(policy,expectedPolicy);return {subscribe(fn){read=fn;read(event('confirmed',10));return ()=>{unsubscribed++;read=null}},async end(){this.state='ended'},dispose(){}}},async listen(session,{prepared}){assert.equal(await prepared.stream,stream);return {async stop(){clock=6450;read(event('confirmed',950,{id:'drain'}));await session.end()}}},async dispose(){closed++}};
+ const {measurement,transport,profileId:actualProfile}=await runMeasuredReplay({capture,passage,bytes:wave(),Context,now:()=>clock,profileId});
+ assert.equal(actualProfile,profileId);
  assert.deepEqual(measurement.detected.map(e=>e.timeMs),[500,1450]);assert.equal(measurement.counts.ignoredBeforeActive,1);
  assert.equal(transport.audioDurationMs,1000);assert.equal(unsubscribed,1);assert.equal(closed,1);assert.equal(released,1);
 });

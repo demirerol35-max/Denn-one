@@ -502,3 +502,70 @@ the new live-browser scenario is for CI to verify. No actual model or
 consented human recordings were evaluated. Next: use the measurement
 on real Android/iOS device test setups, collect qualified/consented audio,
 and measure actual delivered errors, not just synthetic transport.
+
+
+## V300 — controlled checker-policy comparison
+
+The production app still uses the pinned Tilawa lite model with the
+SDK's existing default memorization policy. The three candidates below
+are **developer-only hypotheses**, not improved recognition models or
+new production settings:
+
+| Candidate | Confirmation delay | Minimum confidence | Count self-corrections |
+| --- | ---: | ---: | --- |
+| `baseline` | 2,500 ms | 0.60 | false |
+| `faster` | 1,250 ms | 0.60 | false |
+| `conservative` | 2,500 ms | 0.75 | false |
+
+The baseline calls the SDK's original one-argument `startMemorization`
+overload (no policy supplied). Each alternative changes exactly one
+existing SDK policy control via its supported second argument; all other
+defaults remain unchanged. The delay is a checker setting, **not** a
+measured end-to-end response time or a guarantee of how every error class
+is confirmed. Increasing minimum confidence may reduce false alerts,
+increase missed errors or delay confirmation. Earlier confirmation may
+increase false alerts or reduce tolerance for self-correction. Only real
+measurements can determine the trade-off.
+
+After the V297 exact reference audit and V299 transport preflight, use
+the same authorized private offline operator environment and frozen
+manifest:
+
+```sh
+npm run benchmark:recitation:local -- /private/corpus /local/ref-v2.json /local/ar.alafasy.json /local/model.onnx <manifest-sha256> dev --compare
+```
+
+The optional comparison flag is accepted **only** on the development
+split. Do not select or tune a policy on the held-out speakers. The
+existing command without this flag still runs only the unchanged baseline
+on either split. A future confirmatory study should freeze the chosen
+policy, acceptance criteria and analysis before using the held-out set.
+
+For every development recording, the local runner rechecks and rereads
+the same committed WAV independently for all three candidates. The fixed
+execution order rotates by recording (ABC, BCA, CAB) to distribute ordinal
+positions; there is never a random retry or selective omission. Each
+candidate run uses a fresh page, verified assets, the same model/reference,
+passage, WASM provider, capture/drain and actual host-time measurement.
+Only the explicitly selected profile reaches the page/SDK; the returned
+profile ID and duration must match the requested run. These are three
+checker policies on one model, not three separate acoustic architectures.
+
+Every candidate must complete every recording for the existing paired
+evaluator to compute any scores. Failed candidates remain failed,
+cancellation leaves explicit missing counts, and incomplete comparisons
+have no benchmark scores. A complete report uses the common matching
+window and includes the three per-candidate precision, recall, F1,
+false-alert exposure and delivery latency metrics, plus the fixed profile
+definitions, model digest, manifest/edition/reference commitments and
+rotation policy. No automated winner or production-policy change is
+authorized by this report. Keep all private results local; no recordings,
+individual labels or participant IDs enter the aggregate report.
+
+Node tests cover one-variable policy changes, the exact production
+overload, candidate identity, balanced order, lack of retries, bounds,
+cancellation, held-out restrictions and completeness. The browser test
+forwards all three policies to a synthetic checker fixture and verifies
+distinct fixture callbacks. This is a wiring test, not a real recognition
+comparison. The real model/corpus were not available during this
+implementation, so no precision, speed or superiority claim is made.
