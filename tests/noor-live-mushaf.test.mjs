@@ -167,3 +167,30 @@ test('all distinct review targets are reachable in bounded groups, and page clam
  assert.equal(m.reviewRows(3).total,24);assert.equal(m.sessionSummary().reviewCount,24);
  assert.deepEqual(m.position,ref(2,1));assert.equal(m.follow,true);
 });
+
+test('resume following during acquisition returns to last accepted page without inventing a lock',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));m.browse(604);
+ m.accept(pos(ref(113,1),200,{state:'lost'}));assert.equal(m.position,null);assert.equal(m.page,604);
+ m.resumeFollow();assert.equal(m.page,42);assert.equal(m.state,'searching');assert.equal(m.wordState(2,255,1),'tracked');
+ assert.equal(m.browseTarget,null);assert.equal(m.follow,true);
+ assert.equal(m.accept(pos(ref(1,1),199)),false);assert.equal(m.page,42);
+ assert.ok(m.accept(pos(ref(113,1),201)));assert.equal(m.lastDetectedPage,604);assert.equal(m.page,604);
+ assert.equal(m.wordState(113,1,1),'current');assert.deepEqual(m.sessionSummary().runs.map(r=>r.surah),[2,113]);
+ m.reset();assert.equal(m.lastDetectedPage,null);m.browse(42);m.resumeFollow();assert.equal(m.page,42);
+});
+test('malformed lock payloads cannot poison the time watermark or throw',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));
+ for(const observed of [null,[null],{length:1,0:{word:ref(1,1),confidence:.9}},[{word:ref(113,6),confidence:.9}],[{word:ref(1,1),confidence:0}]]){
+  assert.equal(m.accept(pos(ref(1,1),9999,{observed})),false);
+ }
+ assert.equal(m.lastTime,100);assert.equal(m.page,42);assert.equal(m.lastDetectedPage,42);
+ assert.ok(m.accept(pos(ref(1,1),101)));assert.equal(m.page,1);
+ m.accept(pos(ref(1,1),102,{hold:true}));assert.equal(m.lastTime,102);assert.equal(m.position,null);
+ assert.equal(m.accept(pos(ref(2,255),101)),false);
+});
+test('after listening stops, return to last detected page is manual and does not restore current word',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(113,1),100));m.position=null;m.state='idle';
+ const report=m.sessionSummary();m.browse(42);m.resumeFollow();
+ assert.equal(m.page,604);assert.equal(m.position,null);assert.equal(m.state,'idle');
+ assert.equal(m.wordState(113,1,1),'tracked');assert.deepEqual(m.sessionSummary(),report);
+});

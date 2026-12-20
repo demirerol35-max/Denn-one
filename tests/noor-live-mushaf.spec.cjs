@@ -73,6 +73,12 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  for(let i=1;i<=12;i++)await emit({...flag,id:'review-page-'+i,state:'resolved',location:{surah:2,ayah:i,word:1},timeMs:231+i});
  await expect(page.locator('#noor-live-issues')).toBeHidden();
  await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
+ await emit({...position(113,1,1,250),state:'lost',observed:[]});
+ await expect(page.locator('#noor-live-follow')).toContainText('dernière page détectée');
+ await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await expect(page.locator('#noor-live-state')).toContainText('Recherche du passage');
+ await expect(page.locator('[data-location="113:1:1"]')).not.toHaveAttribute('data-state','current');
+ await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await emit(position(1,1,1,300));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});
@@ -80,6 +86,11 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('#noor-live-summary')).toBeVisible();
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255','113:1','1:1']);
  await expect(page.locator('#noor-live-summary-review')).toContainText('0');
+ await page.locator('#noor-live-next').click();await expect(page.locator('#noor-live-page-number')).toContainText('2 / 604');
+ await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');
+ await expect(page.locator('#noor-live-state')).toContainText('Récitation arrêtée');
+ await expect(page.locator('[data-location="1:1:1"]')).not.toHaveAttribute('data-state','current');
+
  await page.locator('#noor-live-summary-hide').click();await expect(page.locator('#noor-live-summary')).toBeHidden();
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);
  await page.locator('#tilawa-mode').selectOption('memorization');await expect(page.locator('#noor-live-mushaf')).toBeHidden();await expect(toggle).toBeHidden();await expect(page.locator('.practice-mushaf')).toBeVisible();

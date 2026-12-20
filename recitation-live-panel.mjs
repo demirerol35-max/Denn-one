@@ -90,6 +90,13 @@ const summaryCopy={
  de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Übergänge werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','انتقالات أخرى غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
+const returnCopy={
+ fr:'Revenir à la dernière page détectée',
+ en:'Return to the last detected page',
+ tr:'Son algılanan sayfaya dön',
+ de:'Zur zuletzt erkannten Seite zurück',
+ ar:'العودة إلى آخر صفحة تم التعرف عليها'
+};
 const reviewCopy={
  fr:['Mot à vérifier','Mot possiblement omis','Mot possiblement ajouté','Passage à vérifier','Points à relire','Précédents','Suivants'],
  en:['Word to check','Possibly omitted word','Possibly added word','Passage to check','Review prompts','Previous','Next'],
@@ -140,7 +147,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  function clearSummary(){report=null;summaryRuns.replaceChildren();summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
- let live,index,loading,active=false,status=7,rendered=0,nodes=[],animation,touch,visible=false;
+ let live,index,loading,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
  let reviewSignature='',reviewPage=1;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
@@ -167,7 +174,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  function refreshGraphic(){if(visible&&live&&graphicToggle.checked)void graphicReader.show(live.page);}
 
  function say(i){status=i;const text=words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
- function render(){if(!live)return;const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;
+ function render(){if(!live)return;const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
   if(n!==rendered){const old=rendered;rendered=n;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
    for(const verse of index.page(n)){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
     for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
@@ -254,13 +261,13 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  function ensure(){if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
  function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else{graphicReader.clear();clearSummary();}}
- async function begin(signal){await ensure();if(signal?.aborted)return false;clearSummary();const selected=live.page;live.reset();reviewPage=1;live.page=selected;active=true;say(9);render();return true;}
+ async function begin(signal){await ensure();if(signal?.aborted)return false;clearSummary();const selected=live.page;live.reset();reviewPage=1;live.page=selected;active=true;lastFinishStatus=null;say(9);render();return true;}
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;report=live.sessionSummary(interrupted);live.position=null;live.state='idle';say(interrupted?17:11);render();renderSummary();}
+ function finish(interrupted=false){if(!live||!active)return;active=false;report=live.sessionSummary(interrupted);live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  search.oninput=updateSearch;retry.onclick=()=>void ensure().catch(()=>{});previous.disabled=next.disabled=follow.disabled=true;
  previous.onclick=()=>{if(live?.turn('previous')){say(15);render();}};next.onclick=()=>{if(live?.turn('next')){say(15);render();}};
- follow.onclick=()=>{if(!live)return;live.resumeFollow();say(active?(live.state==='locked'?10:9):8);render();};
+ follow.onclick=()=>{if(!live)return;live.resumeFollow();say(active?(live.state==='locked'?10:9):(lastFinishStatus??8));render();};
  for(const surface of [page,graphic]){surface.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});surface.addEventListener('touchcancel',()=>touch=null);surface.addEventListener('touchend',e=>{const t=touch;touch=null;if(!t||e.touches.length||!e.changedTouches.length)return;const dir=mushafSwipeDirection(e.changedTouches[0].clientX-t[0],e.changedTouches[0].clientY-t[1]);if(dir==='next')next.click();else if(dir==='previous')previous.click();},{passive:true});}
  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});translate();
  return {setVisible,begin,accept,finish};

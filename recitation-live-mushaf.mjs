@@ -106,21 +106,26 @@ export class HafsPageIndex {
 // passage mode; free reading never invents a whole-Quran accuracy percentage.
 export class LiveMushaf {
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
   browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;this.browseTarget=null;return true;}
   browseVerse(surah,ayah){if(!exactInt(surah,1,114)||!exactInt(ayah,1,286))return false;const verse=this.index.verse(surah,ayah);if(!verse||!this.browse(verse.page))return false;this.browseTarget={surah,ayah};return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}
-  resumeFollow(){this.follow=true;this.browseTarget=null;if(this.position)this.page=this.index.verse(this.position.surah,this.position.ayah).page;}
+  resumeFollow(){
+    this.follow=true;this.browseTarget=null;
+    // A previous page is only a navigation anchor, never a current lock.
+    if(this.lastDetectedPage!==null)this.page=this.lastDetectedPage;
+  }
   attempt(s){if(!this.attempts.has(s))this.attempts.set(s,new RecitationAttempt({surah:s,counts:this.index.counts[s-1],mode:'reading',traceEnabled:false}));return this.attempts.get(s);}
   accept(e){
     if(!e||!Number.isFinite(e.timeMs)||e.timeMs<0)return false;
     if(e.referenceVersion!==undefined&&e.referenceVersion!=='ref-v3')return false;
     if(e.type==='position'){
       if(!['locked','lost','ambiguous','acquiring'].includes(e.state)||e.timeMs<this.lastTime)return false;
-      this.lastTime=e.timeMs;
-      if(e.state!=='locked'||e.hold||e.spanHold){this.state='searching';this.position=null;return true;}
-      if(e.observed?.length!==1)return false;
-      const p=this.index.location(e.observed[0].word),confidence=e.observed[0].confidence;
+      if(e.state!=='locked'||e.hold||e.spanHold){this.lastTime=e.timeMs;this.state='searching';this.position=null;return true;}
+      // Invalid lock payloads must not advance the ordering watermark or
+      // block later genuine callbacks. A held/lost event still advances it.
+      if(!Array.isArray(e.observed)||e.observed.length!==1)return false;
+      const candidate=e.observed[0],p=this.index.location(candidate?.word),confidence=candidate?.confidence;
       if(!p||!Number.isFinite(confidence)||confidence<=0||confidence>1)return false;
       // A withdrawal may refer to a different surah during reacquisition.
       if(Array.isArray(e.withdrawn))for(const raw of e.withdrawn.slice(0,1000)){
@@ -128,7 +133,7 @@ export class LiveMushaf {
         if(attempt)attempt.position({...e,observed:[],withdrawn:[raw]});
       }
       if(!this.attempt(p.surah).position({...e,withdrawn:[]}))return false;
-      this.position=p;this.state='locked';if(this.follow)this.page=this.index.verse(p.surah,p.ayah).page;
+      this.lastTime=e.timeMs;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       // Record only accepted chapter transitions, not audio, raw SDK events,
       // confidence, timestamps, searches, or guesses during acquisition.
       if(p.surah!==this.lastRunSurah){
