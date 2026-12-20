@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {HafsPageIndex,LiveMushaf} from '../experiments/noor-live-mushaf/live-mushaf.mjs';
+const meta=JSON.parse(readFileSync(new URL('../experiments/noor-live-mushaf/page-index.json',import.meta.url)));
+// Synthetic coordinates only: no Quran text is invented or displayed by the app.
+// This keeps ordinary CI independent of the separately packaged model assets.
+const fake={version:'ref-v3',profile:{rewaya:'hafs'},ayahs:meta.surahs.flatMap(([s,n])=>Array.from({length:n},(_,i)=>({s,a:i+1,w:['fixtureA','fixtureB','fixtureC','fixtureD']})))};
+const idx=new HafsPageIndex(meta,fake);
+const ref=(surah,ayah,word=1)=>({surah,ayah,word});
+const pos=(word,timeMs,options={})=>({type:'position',v:1,referenceVersion:'ref-v3',state:'locked',observed:[{word,confidence:.85}],timeMs,...options});
+const err=(state,timeMs,location=ref(2,255,1),extra={})=>({type:'checker',id:'issue-1',errorClass:'wrong_word',state,timeMs,location,...extra});
+test('all 6236 verses are assigned once across 604 canonical page boundaries',()=>{
+ assert.equal(idx.byPage.flat().length,6236);assert.ok(idx.byPage.every(p=>p.length>0));assert.equal(new Set(idx.byPage.flat().map(x=>`${x.surah}:${x.ayah}`)).size,6236);
+ assert.equal(idx.verse(2,255).page,42);assert.equal(idx.verse(113,1).page,604);assert.equal(idx.verse(1,1).page,1);assert.deepEqual(idx.page(604).map(x=>x.surah).filter((x,i,a)=>i===0||x!==a[i-1]),[112,113,114]);
+});
+test('instant reference, multilingual page and juz queries, names and Arabic numerals',()=>{
+ for(const q of ['2:255','٢:٢٥٥','Ayat al-Kursi','Ayat al Kursi','آية الكرسي','Ayetel Kürsi'])assert.equal(idx.search(q)[0]?.ayah,255,q);
+ for(const q of ['page 604','sayfa 604','Seite 604','صفحة ٦٠٤'])assert.equal(idx.search(q)[0]?.page,604,q);
+ for(const q of ['juz 30','cüz 30','جزء ٣٠'])assert.equal(idx.search(q)[0]?.surah,78,q);
+ assert.equal(idx.search('Al-Fatiha')[0].surah,1);assert.equal(idx.search('الفلق')[0].surah,113);
+});
+test('invalid reference, page, location and foreign riwaya fail closed',()=>{
+ for(const q of ['2:999','0:1','page 0','page 605','juz 31',''])assert.deepEqual(idx.search(q),[],q);
+ assert.equal(idx.location(ref(113,6)),null);assert.equal(idx.location(ref(1,1,5)),null);
+ assert.throws(()=>new HafsPageIndex(meta,{...fake,profile:{rewaya:'warsh'}}));
+ assert.throws(()=>new HafsPageIndex({...meta,pages:[...meta.pages.slice(0,603),[1,1]]},fake));
+});
+test('single session follows Ayat al-Kursi, Al-Falaq, Al-Fatiha including backwards jump',()=>{
+ const m=new LiveMushaf(idx);let callback,subscriptions=0,updates=0;const session={subscribe(fn){subscriptions++;callback=fn;return ()=>{callback=null;};}};
+ const unsubscribe=m.subscribe(session,()=>updates++);
+ for(const [p,t,page] of [[ref(2,255,1),100,42],[ref(113,1,1),200,604],[ref(1,1,1),300,1]]){callback(pos(p,t));assert.equal(m.page,page);assert.deepEqual(m.position,p);}
+ assert.equal(subscriptions,1);assert.equal(updates,3);unsubscribe();assert.equal(callback,null);
+});
+test('ordinary consecutive verses trigger automatic page change',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,5),100));assert.equal(m.page,2);m.accept(pos(ref(2,6),200));assert.equal(m.page,3);
+});
+test('manual turns retain live position until follow is restored',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));assert.ok(m.turn('next'));assert.equal(m.page,43);assert.equal(m.follow,false);m.accept(pos(ref(113,1),200));assert.equal(m.page,43);m.resumeFollow();assert.equal(m.page,604);assert.equal(m.turn('next'),false);assert.equal(m.browse(0),false);
+});
+test('uncertain, held, malformed and stale position events cannot jump pages',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));m.accept(pos(ref(113,1),200,{state:'lost'}));assert.equal(m.state,'searching');assert.equal(m.position,null);assert.equal(m.page,42);
+ for(const e of [pos(ref(113,1),150),pos(ref(1,1),201,{hold:true}),pos(ref(1,1),202,{observed:[{word:ref(1,1),confidence:0}]}),pos(ref(113,6),203),pos(ref(1,1),204,{observed:[{word:ref(1,1),confidence:.9},{word:ref(2,1),confidence:.7}]})]){m.accept(e);assert.equal(m.page,42);}
+});
+test('confirmed warning is shown immediately; resolution removes it and stale events do not resurrect it',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));assert.equal(m.wordState(2,255,1),'current');assert.ok(m.accept(err('confirmed',101)));assert.equal(m.wordState(2,255,1),'review');assert.equal(m.issues().length,1);
+ assert.ok(m.accept(err('resolved',103)));assert.equal(m.wordState(2,255,1),'current');assert.equal(m.issues().length,0);assert.equal(m.accept(err('confirmed',102)),false);assert.equal(m.issues().length,0);
+});
+test('unconfirmed and unrelated checker flags cannot appear as errors',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));assert.equal(m.accept(err('uncertain',101)),false);assert.equal(m.accept(err('confirmed',100)),false);assert.equal(m.accept(err('confirmed',102,ref(1,1))),false);assert.equal(m.issues().length,0);
+});
+test('a checker ID cannot refer to a new word or chapter',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));m.accept(err('confirmed',101));m.accept(pos(ref(1,1),200));assert.equal(m.accept(err('resolved',201,ref(1,1))),false);assert.equal(m.issues().length,1);
+});
+test('relocation withdraws an earlier tracked word in another surah without crediting a skipped span',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));m.accept(pos(ref(113,1,3),200,{relocated:true,withdrawn:[ref(2,255)]}));assert.equal(m.wordState(2,255,1),'unseen');assert.equal(m.wordState(113,1,1),'unseen');assert.equal(m.wordState(113,1,3),'current');
+});
+test('transition is local, previous attempt data is reset at new session',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));m.accept(err('confirmed',101));m.reset();assert.equal(m.page,1);assert.equal(m.issues().length,0);assert.equal(m.wordState(2,255,1),'unseen');assert.ok(m.accept(pos(ref(1,1),1)));
+});
+
+test('real pinned Hafs reference matches V314 checksum and supports Arabic search',async()=>{
+ const {createHash}=await import('node:crypto');
+ const bytes=readFileSync(new URL('../vendor/tilawa/v251/assets/reference/ref-v3.json',import.meta.url));
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077');
+ const real=new HafsPageIndex(meta,JSON.parse(bytes));
+ const q=real.search('قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ');assert.equal(q[0].surah,113);assert.equal(q[0].page,604);
+ assert.equal(real.search('Ayat al-Kursi')[0].page,42);assert.equal(real.search('Al-Fatiha')[0].page,1);
+ assert.deepEqual(real.verse(1,1).words,JSON.parse(bytes).ayahs[0].w);
+ const live=new LiveMushaf(real);for(const [p,t,page] of [[ref(2,255,1),100,42],[ref(113,1,1),200,604],[ref(1,1,1),300,1]]){assert.ok(live.accept(pos(p,t)));assert.equal(live.page,page);}
+});
