@@ -69,3 +69,29 @@ test('real pinned Hafs reference matches V314 checksum and supports Arabic searc
  assert.deepEqual(real.verse(1,1).words,JSON.parse(bytes).ayahs[0].w);
  const live=new LiveMushaf(real);for(const [p,t,page] of [[ref(2,255,1),100,42],[ref(113,1,1),200,604],[ref(1,1,1),300,1]]){assert.ok(live.accept(pos(p,t)));assert.equal(live.page,page);}
 });
+
+test('session report only shows accepted chapters in order including a backward jump',()=>{
+ const m=new LiveMushaf(idx);
+ m.browse(604);assert.deepEqual(m.sessionSummary().runs,[]);
+ m.accept(pos(ref(2,255,1),100));m.accept(pos(ref(2,255,2),101));m.accept(pos(ref(2,256,1),102));
+ m.accept(pos(ref(112,1),103,{state:'ambiguous'}));m.accept(pos(ref(112,1),104));m.accept(pos(ref(113,1),105));m.accept(pos(ref(1,1),106));
+ m.accept(pos(ref(114,1),105));m.accept(pos(ref(113,1),107,{hold:true}));
+ assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:255,last:256},{surah:112,first:1,last:1},{surah:113,first:1,last:1},{surah:1,first:1,last:1}]);
+ assert.equal(m.sessionSummary().interrupted,false);assert.equal(m.sessionSummary(true).interrupted,true);
+});
+test('report is a snapshot, not an accuracy score or a raw event/audio trace',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));m.accept(err('confirmed',101));
+ const summary=m.sessionSummary();assert.deepEqual(Object.keys(summary).sort(),['interrupted','omitted','reviewCount','runs']);
+ assert.equal(summary.reviewCount,1);assert.deepEqual(Object.keys(summary.runs[0]).sort(),['first','last','surah']);
+ summary.runs[0].surah=99;assert.equal(m.sessionSummary().runs[0].surah,2);
+ m.accept(err('resolved',102));assert.equal(m.sessionSummary().reviewCount,0);
+ m.reset();assert.deepEqual(m.sessionSummary(),{runs:[],omitted:false,reviewCount:0,interrupted:false});
+});
+test('session report is bounded by chapter transitions, not the number of callback events',async()=>{
+ const {MAX_SESSION_RUNS}=await import('../recitation-live-mushaf.mjs');
+ const m=new LiveMushaf(idx);
+ for(let i=0;i<MAX_SESSION_RUNS;i++)m.accept(pos(ref(i%2+1,1),100+i));
+ const initial=m.sessionSummary();assert.equal(initial.runs.length,MAX_SESSION_RUNS);assert.equal(initial.omitted,false);
+ m.accept(pos(ref(3,1),1000));m.accept(pos(ref(3,2),1001));m.accept(pos(ref(2,2),1002));
+ assert.deepEqual(m.sessionSummary().runs,initial.runs);assert.equal(m.sessionSummary().omitted,true);
+});

@@ -21,3 +21,19 @@ Optional **Page graphique (si validée)** inside the V316 panel. It uses the ori
 The published Hafs manifest must be editorially reviewed **and** contain an additional `recitationPageIndexSha256` attestation equal to the exact live page index SHA-256 (`6fb95dd3f1efac75cb188a95ceb8cc41629a2e91c60d6ff6791e49dd4c7c0b65`). This field means that reviewers verified both the graphical edition and its page boundaries against the pinned text index. Do not generate it automatically from a file hash. Older reviewed manifests remain usable in the ordinary reader but are not automatically compatible with this view. The existing `scripts/prepare-mushaf.mjs` generates unreviewed artifacts and is unchanged. No graphic edition has been activated by V317. No word positions are inferred on the graphical page; the separate text remains the accessible correction surface. Synthetic browser image fixtures are not Quran pages.
 
 Additional unit tests cover compatibility, cancellation during loading and decoding, URL lifetimes, failed decode and retry. Browser scenarios exercise synchronized image changes alongside simulated native PCM and a fallback on missing compatibility or corrupt bytes. The real graphical pages still require documented editorial review, rights and attribution. Real microphone accuracy and Samsung device behavior still require qualification.
+
+## V318 — local listening summary
+
+After stopping a free Mushaf session, the panel shows the sequence of chapter detections accepted from the engine (first and last detected verse within each consecutive chapter), remaining confirmed review prompts and interrupted status. Entries are not assertions of what was actually recited; an earlier engine detection may later be corrected. No score, timing/latency claim, raw SDK event, audio, transcript, search text, identifiers, permanent storage, network analytics or export are added. The report is limited to 40 chapter transitions and explicitly marks truncation. It can be hidden, disappears when leaving free mode and is reset at the next session. All five UI languages are supported.
+
+Unit tests exercise ordered chapter transitions, ambiguous/held/stale events, manual browsing, snapshots, resolution, bounded memory and reset. The browser test checks the report after the same simulated single native PCM session, verifies no change to scored history, and checks hiding the report.
+
+### Real-phone pilot protocol (not an acoustic result)
+
+1. Update using the persistently signed APK from the existing test-signing branch; do not uninstall the previous application.
+2. Open Récite intelligente → reading mode → Mushaf libre — tout le Coran (test). Do not select or search a passage during this session.
+3. Start once. Recite Ayat al-Kursi (2:255), then Al-Ikhlas (112), Al-Falaq (113), and Al-Fatiha (1), with ordinary pauses. Stop once.
+4. Compare the detected sequence with the intended one. Note any wrong location, missed transition, delayed recognition, false warning or unresolved correction. Do not treat absence of an alert as evidence of correct tajweed.
+5. The V318 report can be viewed or deliberately shared by the tester as a screenshot; it is not automatically sent anywhere. Record device and app version separately if reporting a defect.
+6. Repeat in airplane mode only after preparation of the required offline model/reference assets. If data are not prepared, report the actual unavailable state. This is a separate qualification, not evidence that the whole app works offline.
+7. Actual audio quality, time to recognize each passage, false positives and pronunciation evaluation require real-device tests. Do not promote this experiment to the public branch until independently qualified.

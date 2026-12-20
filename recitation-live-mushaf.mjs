@@ -6,6 +6,7 @@ const posKey=p=>`${p.surah}:${p.ayah}:${p.word}`;
 const searchText=s=>normalizeQuranSearch(s).replace(/ٱ/g,'ا').replace(/[\u06d6-\u06ed]/gu,'').replace(/\s+/gu,' ').trim();
 const nameKey=s=>searchText(s).replace(/[^\p{L}\p{N}]/gu,'').replace(/(.)\1+/gu,'$1').replace(/^al(?=.)/,'');
 const exactInt=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+export const MAX_SESSION_RUNS=40;
 
 export class HafsPageIndex {
   constructor(metadata,reference) {
@@ -56,7 +57,7 @@ export class HafsPageIndex {
 // passage mode; free reading never invents a whole-Quran accuracy percentage.
 export class LiveMushaf {
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();}
+  reset(){this.page=1;this.follow=true;this.position=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
   browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}
   resumeFollow(){this.follow=true;if(this.position)this.page=this.index.verse(this.position.surah,this.position.ayah).page;}
@@ -77,7 +78,15 @@ export class LiveMushaf {
         if(attempt)attempt.position({...e,observed:[],withdrawn:[raw]});
       }
       if(!this.attempt(p.surah).position({...e,withdrawn:[]}))return false;
-      this.position=p;this.state='locked';if(this.follow)this.page=this.index.verse(p.surah,p.ayah).page;return true;
+      this.position=p;this.state='locked';if(this.follow)this.page=this.index.verse(p.surah,p.ayah).page;
+      // Record only accepted chapter transitions, not audio, raw SDK events,
+      // confidence, timestamps, searches, or guesses during acquisition.
+      if(p.surah!==this.lastRunSurah){
+        this.lastRunSurah=p.surah;
+        if(this.detectedRuns.length<MAX_SESSION_RUNS)this.detectedRuns.push({surah:p.surah,first:p.ayah,last:p.ayah});
+        else this.reportOmitted=true;
+      }else if(!this.reportOmitted)this.detectedRuns.at(-1).last=p.ayah;
+      return true;
     }
     if(e.type!=='checker')return false;
     const loc=this.index.location(e.location);if(!loc||!this.attempts.has(loc.surah)||typeof e.id!=='string'||!e.id||e.id.length>160)return false;
@@ -94,5 +103,12 @@ export class LiveMushaf {
     return attempt?.recognized.has(`${a}:${w}`)?'tracked':'unseen';
   }
   issues(){return [...this.attempts.values()].flatMap(a=>[...a.errors.values()].filter(e=>e.state==='confirmed'));}
+  // Snapshot of the engine's accepted detections, not independent evidence
+  // of what was recited. An initial detection can subsequently be withdrawn.
+  // Never save this report to account, device history, analytics or a trace.
+  sessionSummary(interrupted=false){
+    return {runs:this.detectedRuns.map(run=>({...run})),omitted:this.reportOmitted,reviewCount:this.issues().length,interrupted:interrupted===true};
+  }
+
   subscribe(session,onChange){if(typeof session?.subscribe!=='function')throw Error('Invalid Tilawa session');return session.subscribe(e=>{if(this.accept(e))onChange?.(this);});}
 }

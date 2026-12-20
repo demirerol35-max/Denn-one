@@ -83,6 +83,13 @@ const graphicCopy={
  de:['Grafische Seite (wenn geprüft)','Seite wird geprüft…','Grafische Seite nicht verfügbar oder ungeprüft. Der Text bleibt verfügbar.','Wort-für-Wort-Verfolgung','Grafische Hafs-Seite','Quelle'],
  ar:['صفحة مصورة (إن كانت معتمدة)','جارٍ التحقق من الصفحة…','الصفحة المصورة غير متاحة أو غير معتمدة. يبقى النص متاحًا.','متابعة كلمة بكلمة','صفحة مصورة برواية حفص','المصدر']
 };
+const summaryCopy={
+ fr:['Bilan de cette écoute','Sourates détectées par le moteur, dans l’ordre','Aucune sourate détectée avec suffisamment de certitude.','Détections du moteur : elles peuvent être corrigées. Ce bilan n’est ni une note ni une évaluation du tajwid. Aucun audio conservé.','Alertes restant à relire','Autres transitions non affichées.','Écoute interrompue','Masquer le bilan'],
+ en:['Listening summary','Surahs detected by the engine, in order','No surah detected with sufficient certainty.','Engine detections may be corrected. This is not a score or Tajweed assessment. No audio retained.','Review prompts remaining','Additional transitions not displayed.','Listening interrupted','Hide summary'],
+ tr:['Dinleme özeti','Motorun algıladığı sureler, sırasıyla','Yeterli kesinlikle sure algılanmadı.','Motorun algılamaları düzeltilebilir. Bu bir puan veya tecvid değerlendirmesi değildir. Ses saklanmaz.','Tekrar kontrol edilecek uyarılar','Diğer geçişler gösterilmiyor.','Dinleme kesildi','Özeti gizle'],
+ de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Übergänge werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
+ ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','انتقالات أخرى غير معروضة.','توقف الاستماع','إخفاء الملخص']
+};
 const copy={
  fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
  en:['Free Mushaf · Hafs','Tracking text uses reference pagination. Warnings are suggestions.','Surah, verse, Arabic word, page or Juz','Page','Previous','Next','Follow my recitation','Loading text…','Ready to recite','Finding passage…','Listening','Recitation stopped','Text unavailable. Try again.','No results','Review prompts','Manual navigation','Try again','Listening interrupted'],
@@ -106,6 +113,25 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const textTitle=el('h4','noor-live-text-title',root);textTitle.hidden=true;
  const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';
  const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('div','noor-live-issues',root);issues.setAttribute('aria-live','polite');
+ const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
+ const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
+ const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
+ summaryNote.className='noor-live-note';const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
+ let report=null;
+ function renderSummary(){
+  summary.hidden=!report;if(!report)return;
+  const c=summaryCopy[document.documentElement.lang.split('-')[0]]||summaryCopy.fr;
+  summaryTitle.textContent=c[0];summaryStatus.hidden=!report.interrupted;summaryStatus.textContent=c[6];
+  summaryDetected.textContent=report.runs.length?c[1]:c[2];summaryRuns.hidden=!report.runs.length;summaryRuns.replaceChildren();
+  for(const run of report.runs){const item=el('li',null,summaryRuns),chapter=index.surahs[run.surah-1];
+   const range=el('bdi',null,item);range.textContent=run.first===run.last?`${run.surah}:${run.first}`:`${run.surah}:${run.first} → ${run.surah}:${run.last}`;
+   item.append(' · ',chapter.arabic,' · ',chapter.name);
+  }
+  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];summaryReview.textContent=`${c[4]} : ${report.reviewCount}`;summaryNote.textContent=c[3];hideSummary.textContent=c[7];
+ }
+ function clearSummary(){report=null;summaryRuns.replaceChildren();summary.hidden=true;}
+ hideSummary.onclick=clearSummary;
+
  let live,index,loading,active=false,status=7,rendered=0,nodes=[],animation,touch,visible=false;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
@@ -148,13 +174,13 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  }
  function updateSearch(){results.replaceChildren();results.hidden=!index||!search.value.trim();if(results.hidden)return;const hits=index.search(search.value);if(!hits.length){results.textContent=words()[13];return;}
   for(const r of hits){const b=el('button',null,results);b.type='button';b.textContent=`${r.label} · ${words()[3]} ${r.page}`;b.onclick=()=>{live.browse(r.page);search.value='';results.hidden=true;say(15);render();};}}
- function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];translateGraphic();say(status);render();updateSearch();}
+ function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];translateGraphic();say(status);render();updateSearch();renderSummary();}
  function ensure(){if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
- function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else graphicReader.clear();}
- async function begin(signal){await ensure();if(signal?.aborted)return false;const selected=live.page;live.reset();live.page=selected;active=true;say(9);render();return true;}
+ function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else{graphicReader.clear();clearSummary();}}
+ async function begin(signal){await ensure();if(signal?.aborted)return false;clearSummary();const selected=live.page;live.reset();live.page=selected;active=true;say(9);render();return true;}
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;live.position=null;live.state='idle';say(interrupted?17:11);render();}
+ function finish(interrupted=false){if(!live||!active)return;active=false;report=live.sessionSummary(interrupted);live.position=null;live.state='idle';say(interrupted?17:11);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  search.oninput=updateSearch;retry.onclick=()=>void ensure().catch(()=>{});previous.disabled=next.disabled=follow.disabled=true;
  previous.onclick=()=>{if(live?.turn('previous')){say(15);render();}};next.onclick=()=>{if(live?.turn('next')){say(15);render();}};
