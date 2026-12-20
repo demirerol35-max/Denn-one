@@ -4,7 +4,20 @@ import {RecitationAttempt} from './recitation-core.mjs';
 const key=(s,a)=>`${s}:${a}`;
 const posKey=p=>`${p.surah}:${p.ayah}:${p.word}`;
 const searchText=s=>normalizeQuranSearch(s).replace(/ٱ/g,'ا').replace(/[\u06d6-\u06ed]/gu,'').replace(/\s+/gu,' ').trim();
-const nameKey=s=>searchText(s).replace(/[^\p{L}\p{N}]/gu,'').replace(/(.)\1+/gu,'$1').replace(/^al(?=.)/,'');
+const compactName=s=>searchText(s).replace(/[^\p{L}\p{N}]/gu,'').replace(/(.)\1+/gu,'$1');
+const nameKey=s=>compactName(s).replace(/^al(?=.)/,'');
+// Search aliases only: never rewrite the Arabic text, verses or source metadata.
+// Account for transliterated articles, Arabic alif-lam and common Turkish names.
+const nameVariants=value=>{
+ const normalized=searchText(value),withoutArticle=normalized.replace(/^(?:al|el|ar|er|as|es|ash|esh|at|et|ad|ed|az|ez|an|en|ath|eth|adh|edh)[\s-]+/u,'').replace(/^ال(?=.+)/u,'');
+ return [...new Set([compactName(normalized),nameKey(normalized),compactName(withoutArticle)].filter(Boolean))];
+};
+const NAME_ALIASES=Object.freeze({
+ 1:['Fatiha'],2:['Bakara'],3:['Ali Imran','Âl-i İmran'],36:['Yasin','Ya Sin'],55:['Rahman'],67:['Mülk'],
+ 112:['Ihlas','İhlâs','Al-Ihlas','El-Ihlas'],113:['Felak','El-Felak'],114:['Nas','En-Nas']
+});
+const CHAPTER_PREFIX=/^(?:sourate|surah|sura|sure|sureh|süre|سورة|سوره)\s*[:.]?\s+/u;
+const VERSE_SEPARATOR=/(?:\s*[:.]\s*|\s+(?:(?:verset|verse|vers|ayah|ayat|ayet|aya|آية|اية|ايه)\s*[:.]?\s+)?)(\d{1,3})$/u;
 const exactInt=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 export const MAX_SESSION_RUNS=40;
 
@@ -13,7 +26,7 @@ export class HafsPageIndex {
     if(metadata?.sourceBlob!=='ef53c5df61d52b565e5a952316209971e67bb191'||reference?.version!=='ref-v3'||reference.profile?.rewaya!=='hafs'||metadata.surahs?.length!==114||metadata.pages?.length!==604||metadata.juz?.length!==30||reference.ayahs?.length!==6236)throw Error('Invalid Hafs sources');
     this.surahs=metadata.surahs.map((s,i)=>{
       if(!Array.isArray(s)||s[0]!==i+1||!exactInt(s[1],1,286)||typeof s[2]!=='string'||typeof s[3]!=='string')throw Error('Invalid surah');
-      return {id:s[0],count:s[1],arabic:s[2],name:s[3]};
+      return {id:s[0],count:s[1],arabic:s[2],name:s[3],searchNames:[...new Set([s[2],s[3],...(NAME_ALIASES[s[0]]||[])].flatMap(nameVariants))]};
     });
     this.ayahs=[];this.byAyah=new Map();this.byPage=Array.from({length:604},()=>[]);
     let n=0;
@@ -38,18 +51,54 @@ export class HafsPageIndex {
   verse(s,a){return this.byAyah.get(key(s,a));}
   page(n){return exactInt(n,1,604)?this.byPage[n-1]:null;}
   location(raw){const p=raw&&typeof raw.word==='object'?raw.word:raw;if(!p||!exactInt(p.surah,1,114)||!exactInt(p.ayah,1,286))return null;const item=this.verse(p.surah,p.ayah);return item&&exactInt(p.word,1,item.words.length)?{surah:p.surah,ayah:p.ayah,word:p.word}:null;}
+  findSurahs(name,{prefix=true}={}){
+    const keys=nameVariants(name);
+    if(!keys.length)return [];
+    const exact=this.surahs.filter(s=>keys.some(k=>s.searchNames.includes(k)));
+    if(exact.length||!prefix)return exact;
+    // Keep exact-name matches ahead of partial names (e.g. Fath vs Fatiha).
+    return this.surahs.filter(s=>keys.some(k=>s.searchNames.some(n=>n.startsWith(k))));
+  }
   search(raw,limit=20){
+    if(typeof raw!=='string'||raw.length>160)return [];
     const query=searchText(raw);if(!query||query.length>160)return [];
     const max=exactInt(limit,1,50)?limit:20;
-    const result=(v,label)=>v?{surah:v.surah,ayah:v.ayah,page:v.page,label:label||`${this.surahs[v.surah-1].name} · ${v.surah}:${v.ayah}`,words:v.words}:null;
-    const direct=query.match(/^(\d{1,3})\s*[:.]\s*(\d{1,3})$/u);if(direct){const v=result(this.verse(+direct[1],+direct[2]));return v?[v]:[];}
-    const page=query.match(/^(?:p|page|seite|sayfa|صفحة)\s*(\d{1,3})$/u);if(page){const v=result(this.page(+page[1])?.[0]);return v?[v]:[];}
-    const juz=query.match(/^(?:juz|juz'|cuz|cüz|dschuz|جزء)\s*(\d{1,2})$/u);if(juz){const v=result(this.ayahs[this.juzStarts[+juz[1]-1]]);return v?[v]:[];}
-    if(/^\d{1,3}$/.test(query)){const v=result(this.verse(+query,1));return v?[v]:[];}
-    if(['ayatal kursi','ayatul kursi','ayat al kursi','ayatul kursiy','ayetel kursi','آية الكرسي','اية الكرسي'].map(nameKey).includes(nameKey(query)))return [result(this.verse(2,255))];
-    const nk=nameKey(query),names=this.surahs.filter(s=>nk&&[s.arabic,s.name].some(n=>nameKey(n)===nk||nameKey(n).startsWith(nk)));
-    if(names.length)return names.slice(0,max).map(s=>result(this.verse(s.id,1),`${s.name} · ${s.arabic} · ${s.id}`));
-    const out=[];for(const v of this.ayahs){if(v.text.includes(query)){out.push(result(v));if(out.length>=max)break;}}return out;
+    const result=(v,kind='verse',label)=>{
+      if(!v)return null;
+      let start=0;
+      // Show a short, unmodified extract near an Arabic match rather than
+      // always showing the beginning of a potentially very long verse.
+      if(kind==='text'){
+        const offset=v.text.indexOf(query);let cursor=0;
+        for(const [i,word] of v.words.entries()){
+          const normalized=searchText(word);if(!normalized)continue;
+          if(cursor+normalized.length>offset){start=Math.max(0,i-1);break;}
+          cursor+=normalized.length+1;
+        }
+      }
+      return {surah:v.surah,ayah:v.ayah,page:v.page,kind,label:label||`${this.surahs[v.surah-1].name} · ${v.surah}:${v.ayah}`,words:v.words,
+        preview:v.words.slice(start,start+8),previewLeading:start>0,previewTrailing:start+8<v.words.length};
+    };
+    const one=v=>v?[v]:[];
+    const page=query.match(/^(?:p|page|seite|sayfa|صفحة|الصفحة)\s*[:.]?\s*(\d{1,3})$/u);
+    if(page)return one(result(this.page(+page[1])?.[0],'page'));
+    const juz=query.match(/^(?:juz|juz'|cuz|cüz|dschuz|جزء|الجزء)\s*[:.]?\s*(\d{1,2})$/u);
+    if(juz)return one(result(this.ayahs[this.juzStarts[+juz[1]-1]],'juz'));
+    if(['ayatal kursi','ayatul kursi','ayat al kursi','ayatul kursiy','ayetel kursi','آية الكرسي','اية الكرسي'].map(nameKey).includes(nameKey(query)))return one(result(this.verse(2,255)));
+    const chapterQuery=query.replace(CHAPTER_PREFIX,'').trim();
+    // Name + verse, numeric chapter + verse, or a traditional 2:255 reference.
+    const verse=chapterQuery.match(VERSE_SEPARATOR);
+    if(verse){
+      const name=chapterQuery.slice(0,verse.index).trim(),a=Number(verse[1]);
+      if(!name)return [];
+      if(/^\d{1,3}$/.test(name))return one(result(this.verse(+name,a)));
+      // An explicit verse never guesses a partial or misspelled chapter title.
+      return this.findSurahs(name,{prefix:false}).map(s=>result(this.verse(s.id,a))).filter(Boolean).slice(0,max);
+    }
+    if(/^\d{1,3}$/.test(chapterQuery))return one(result(this.verse(+chapterQuery,1),'surah'));
+    const names=this.findSurahs(chapterQuery);
+    if(names.length)return names.slice(0,max).map(s=>result(this.verse(s.id,1),'surah',`${s.name} · ${s.arabic} · ${s.id}`));
+    const out=[];for(const v of this.ayahs){if(v.text.includes(query)){out.push(result(v,'text'));if(out.length>=max)break;}}return out;
   }
 }
 
@@ -57,10 +106,11 @@ export class HafsPageIndex {
 // passage mode; free reading never invents a whole-Quran accuracy percentage.
 export class LiveMushaf {
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
-  browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;return true;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
+  browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;this.browseTarget=null;return true;}
+  browseVerse(surah,ayah){if(!exactInt(surah,1,114)||!exactInt(ayah,1,286))return false;const verse=this.index.verse(surah,ayah);if(!verse||!this.browse(verse.page))return false;this.browseTarget={surah,ayah};return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}
-  resumeFollow(){this.follow=true;if(this.position)this.page=this.index.verse(this.position.surah,this.position.ayah).page;}
+  resumeFollow(){this.follow=true;this.browseTarget=null;if(this.position)this.page=this.index.verse(this.position.surah,this.position.ayah).page;}
   attempt(s){if(!this.attempts.has(s))this.attempts.set(s,new RecitationAttempt({surah:s,counts:this.index.counts[s-1],mode:'reading',traceEnabled:false}));return this.attempts.get(s);}
   accept(e){
     if(!e||!Number.isFinite(e.timeMs)||e.timeMs<0)return false;

@@ -95,3 +95,35 @@ test('session report is bounded by chapter transitions, not the number of callba
  m.accept(pos(ref(3,1),1000));m.accept(pos(ref(3,2),1001));m.accept(pos(ref(2,2),1002));
  assert.deepEqual(m.sessionSummary().runs,initial.runs);assert.equal(m.sessionSummary().omitted,true);
 });
+
+test('named and numeric verse references in five UI languages resolve exact verses',()=>{
+ for(const q of ['Al-Baqara 255','Al-Baqara:255','sourate 2 verset 255','Surah 2 verse 255','Sure 2 Vers 255','Sure 2 ayet 255','سورة البقرة آية ٢٥٥','2 255','۲:۲۵۵','Bakara 255']){
+  const hit=idx.search(q)[0];assert.equal(hit?.surah,2,q);assert.equal(hit?.ayah,255,q);assert.equal(hit?.page,42,q);assert.equal(hit?.kind,'verse');
+ }
+ for(const q of ['Felak 3','El-Felak 3','surah Al-Falaq 3','سورة الفلق ٣'])assert.deepEqual(idx.search(q).map(r=>[r.surah,r.ayah]),[[113,3]],q);
+ for(const q of ['sourate Al-Baqara 999','Al-Ba 255','Felak 6','114:7','page:605','juz:31'])assert.deepEqual(idx.search(q),[],q);
+ assert.equal(idx.search('page:42')[0].kind,'page');assert.equal(idx.search('الجزء ٣٠')[0].kind,'juz');
+});
+test('exact surah names outrank partial names, common spelling and article variants are supported',()=>{
+ for(const [q,s] of [['Al-Fath',48],['Fath',48],['Ar-Rahman',55],['Rahman',55],['İhlâs',112],['Al-Ikhlaas',112],['El-Felak',113],['Nas',114],['An-Nas',114],['Yasin',36],['Mülk',67],['سورة الفاتحة',1]]){
+  assert.equal(idx.search(q)[0]?.surah,s,q);assert.equal(idx.search(q)[0]?.kind,'surah');
+ }
+ assert.ok(idx.search('Al-Fa').length>1);
+ assert.equal(idx.search('x'.repeat(161)).length,0);
+});
+test('manual verse selection is separate from tracker, report and corrections',()=>{
+ const m=new LiveMushaf(idx);assert.ok(m.browseVerse(2,255));assert.equal(m.page,42);assert.equal(m.follow,false);assert.deepEqual(m.browseTarget,{surah:2,ayah:255});
+ assert.equal(m.browseVerse(2,999),false);assert.equal(m.browseVerse('2',255),false);
+ assert.deepEqual(m.sessionSummary().runs,[]);m.accept(pos(ref(113,1),100));assert.equal(m.page,42);assert.deepEqual(m.browseTarget,{surah:2,ayah:255});assert.equal(m.wordState(2,255,1),'unseen');
+ m.resumeFollow();assert.equal(m.page,604);assert.equal(m.browseTarget,null);assert.equal(m.wordState(113,1,1),'current');
+ m.browseVerse(2,255);m.turn('next');assert.equal(m.browseTarget,null);
+ m.browseVerse(1,1);m.reset();assert.equal(m.browseTarget,null);
+});
+test('Arabic search preview uses exact pinned words around a match, not a generated snippet',()=>{
+ const real=new HafsPageIndex(meta,JSON.parse(readFileSync(new URL('../vendor/tilawa/v251/assets/reference/ref-v3.json',import.meta.url))));
+ const v=real.verse(2,255);const q=v.words.slice(12,14).join(' ');
+ const hit=real.search(q,50).find(r=>r.surah===2&&r.ayah===255);
+ assert.ok(hit);assert.equal(hit.kind,'text');assert.equal(hit.previewLeading,true);
+ assert.ok(hit.preview.length<=8);const start=v.words.findIndex((w,i)=>w===hit.preview[0]&&hit.preview.every((w,j)=>v.words[i+j]===w));assert.ok(start>0);
+ assert.ok(hit.preview.join(' ').includes(q));
+});

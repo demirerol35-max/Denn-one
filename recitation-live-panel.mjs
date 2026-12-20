@@ -102,7 +102,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const el=(tag,id,parent)=>{const n=document.createElement(tag);if(id)n.id=id;parent?.append(n);return n;};
  const root=el('section','noor-live-mushaf');root.hidden=true;anchor.after(root);
  const title=el('h3',null,root),description=el('p',null,root);description.className='noor-live-note';
- const label=el('label',null,root);label.htmlFor='noor-live-search';const search=el('input','noor-live-search',root);search.type='search';search.maxLength=160;search.autocomplete='off';search.disabled=true;
+ const label=el('label',null,root);label.htmlFor='noor-live-search';const search=el('input','noor-live-search',root);search.type='search';search.maxLength=160;search.autocomplete='off';search.disabled=true;search.setAttribute('aria-controls','noor-live-results');search.enterKeyHint='search';
  const results=el('div','noor-live-results',root);results.hidden=true;
  const announcement=el('p','noor-live-state',root);announcement.setAttribute('role','status');
  const retry=el('button','noor-live-retry',root);retry.type='button';retry.hidden=true;
@@ -167,13 +167,41 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    if(old&&visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:190,easing:'ease-out'});
   }
   refreshGraphic();
-  const reviewByWord=new Set(live.issues().filter(e=>['wrong_word','omitted_word'].includes(e.errorClass)).map(e=>`${e.location.surah}:${e.location.ayah}:${e.location.word}`));
-  for(const node of nodes){const {span,s,a,w}=node;const p=live.position;const state=reviewByWord.has(span.dataset.location)?'review':p?.surah===s&&p.ayah===a&&p.word===w?'current':live.attempts.get(s)?.recognized.has(`${a}:${w}`)?'tracked':'unseen';if(span.dataset.state!==state)span.dataset.state=state;}
-  const prompts=live.issues(),text=prompts.length?`${w[14]} : ${prompts.slice(0,12).map(e=>`${e.location.surah}:${e.location.ayah} (${e.location.word})`).join(' · ')}${prompts.length>12?' …':''}`:'';
+  const prompts=live.issues(),reviewByWord=new Set(prompts.filter(e=>['wrong_word','omitted_word'].includes(e.errorClass)).map(e=>`${e.location.surah}:${e.location.ayah}:${e.location.word}`));
+  for(const node of nodes){const {span,s,a,w}=node;const p=live.position;const state=reviewByWord.has(span.dataset.location)?'review':p?.surah===s&&p.ayah===a&&p.word===w?'current':live.attempts.get(s)?.recognized.has(`${a}:${w}`)?'tracked':'unseen';if(span.dataset.state!==state)span.dataset.state=state;const selected=live.browseTarget?.surah===s&&live.browseTarget.ayah===a;span.toggleAttribute('data-search-target',selected);}
+  const text=prompts.length?`${w[14]} : ${prompts.slice(0,12).map(e=>`${e.location.surah}:${e.location.ayah} (${e.location.word})`).join(' · ')}${prompts.length>12?' …':''}`:'';
   if(issues.textContent!==text)issues.textContent=text;
  }
+ function closeSearch(){search.value='';results.replaceChildren();results.hidden=true;}
+ function selectResult(r){
+  if(r.kind==='page')live.browse(r.page);else live.browseVerse(r.surah,r.ayah);
+  closeSearch();say(15);render();
+  // Explicit manual action only: no scrolling or focus stealing on mic events.
+  const target=page.querySelector('[data-search-target]')||page;
+  target.tabIndex=-1;target.focus({preventScroll:true});
+  target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ }
  function updateSearch(){results.replaceChildren();results.hidden=!index||!search.value.trim();if(results.hidden)return;const hits=index.search(search.value);if(!hits.length){results.textContent=words()[13];return;}
-  for(const r of hits){const b=el('button',null,results);b.type='button';b.textContent=`${r.label} · ${words()[3]} ${r.page}`;b.onclick=()=>{live.browse(r.page);search.value='';results.hidden=true;say(15);render();};}}
+  for(const r of hits){const b=el('button',null,results);b.type='button';b.dataset.reference=`${r.surah}:${r.ayah}`;b.dataset.page=String(r.page);
+   const name=el('span',null,b);name.className='noor-search-label';name.textContent=`${r.label} · ${words()[3]} ${r.page}`;
+   const preview=el('span',null,b);preview.className='noor-search-preview';preview.lang='ar';preview.dir='rtl';preview.textContent=(r.previewLeading?'… ':'')+r.preview.join(' ')+(r.previewTrailing?' …':'');
+   b.onclick=()=>selectResult(r);
+  }}
+ function searchKeys(event){
+  const first=results.hidden?null:results.querySelector('button');
+  if(event.key==='Escape'){event.preventDefault();closeSearch();}
+  else if(first&&event.key==='Enter'){event.preventDefault();first.click();}
+  else if(first&&event.key==='ArrowDown'){event.preventDefault();first.focus();}
+ }
+ search.addEventListener('keydown',searchKeys);
+ results.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();closeSearch();search.focus();}
+  else if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+   const button=event.target.closest('button');if(!button)return;event.preventDefault();
+   const target=event.key==='ArrowDown'?button.nextElementSibling:button.previousElementSibling;
+   (target||search).focus();
+  }
+ });
  function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];translateGraphic();say(status);render();updateSearch();renderSummary();}
  function ensure(){if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}

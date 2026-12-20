@@ -34,12 +34,14 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});return graphicRoute(route,url)||route.continue();});
  await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
  const toggle=page.locator('#noor-live-toggle');await expect(toggle).not.toBeChecked();await toggle.check();await expect(page.locator('#noor-live-search')).toBeEnabled({timeout:20000});
- await page.locator('#noor-live-search').fill('Ayat al-Kursi');await page.locator('#noor-live-results button').first().click();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ await page.locator('#noor-live-search').fill('Al-Baqara 255');
+ await expect(page.locator('#noor-live-results button')).toHaveCount(1);await expect(page.locator('#noor-live-results button')).toHaveAttribute('data-reference','2:255');await expect(page.locator('#noor-live-results .noor-search-preview')).not.toBeEmpty();
+ await page.locator('#noor-live-search').press('Enter');await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-search-target','');await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','unseen');
  const graphic=page.locator('#noor-live-graphic'),graphicToggle=page.locator('#noor-live-graphic-toggle');
  await expect(graphic).toBeHidden();await graphicToggle.check();
  await expect(graphic.locator('img')).toHaveAttribute('data-page','42');await expect(graphic).toBeVisible();
  const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
- await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);await expect(toggle).toBeDisabled();
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);await expect(toggle).toBeDisabled();await expect(page.locator('[data-search-target]')).toHaveCount(0);
  const position=(surah,ayah,word,timeMs)=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state:'locked',observed:[{word:{surah,ayah,word},confidence:.9}]});
  const emit=event=>page.evaluate(e=>window.tilawaFixture.emit(e),event);
  await emit(position(2,255,1,100));await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
@@ -79,4 +81,19 @@ test('graphical page rejects unreviewed compatibility and corrupt bytes, while t
   await page.evaluate(lang=>{document.documentElement.lang=lang;},lang);
   await expect(page.locator('#noor-live-graphic-label')).toContainText(label);
  }
+});
+
+test('multilingual named verse search and keyboard navigation select exact words without changing recognition',async({page})=>{
+ await page.addInitScript(()=>{sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');});
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await page.locator('#noor-live-toggle').check();
+ const search=page.locator('#noor-live-search');await expect(search).toBeEnabled({timeout:20000});
+ await search.fill('Felak 3');await expect(page.locator('#noor-live-results button')).toHaveAttribute('data-reference','113:3');
+ await search.press('ArrowDown');await expect(page.locator('#noor-live-results button')).toBeFocused();await page.locator('#noor-live-results button').press('Enter');
+ await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(page.locator('[data-location="113:3:1"]')).toHaveAttribute('data-search-target','');
+ await search.fill('سورة الفلق آية ٤');await search.press('Enter');
+ await expect(page.locator('[data-location="113:4:1"]')).toHaveAttribute('data-search-target','');await expect(page.locator('[data-location="113:3:1"]')).not.toHaveAttribute('data-search-target','');
+ await search.fill('Al-Fa');await search.press('Escape');await expect(page.locator('#noor-live-results')).toBeHidden();
+ await page.locator('#noor-live-prev').click();await expect(page.locator('[data-search-target]')).toHaveCount(0);
+ await search.fill('page:42');await search.press('Enter');await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');await expect(page.locator('[data-search-target]')).toHaveCount(0);
 });
