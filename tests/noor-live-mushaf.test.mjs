@@ -194,3 +194,22 @@ test('after listening stops, return to last detected page is manual and does not
  assert.equal(m.page,604);assert.equal(m.position,null);assert.equal(m.state,'idle');
  assert.equal(m.wordState(113,1,1),'tracked');assert.deepEqual(m.sessionSummary(),report);
 });
+
+test('reviewing observed run endpoints preserves chronological detections, flags and tracker state',()=>{
+ const m=new LiveMushaf(idx);
+ m.accept(pos(ref(2,256),100));m.accept(pos(ref(2,255),101));m.accept(err('confirmed',102));
+ m.accept(pos(ref(113,1),200));m.accept(pos(ref(2,10),300));m.position=null;m.state='idle';
+ const report=m.sessionSummary();
+ assert.deepEqual(report.runs,[{surah:2,first:256,last:255},{surah:113,first:1,last:1},{surah:2,first:10,last:10}]);
+ for(const [run,edge,surah,ayah] of [[0,'first',2,256],[0,'last',2,255],[1,'first',113,1],[2,'last',2,10]]){
+   assert.ok(m.browseDetectedRun(run,edge));assert.deepEqual(m.browseTarget,{surah,ayah});
+   assert.equal(m.page,idx.verse(surah,ayah).page);assert.equal(m.position,null);assert.equal(m.state,'idle');
+ }
+ const selected=m.page;
+ for(const [run,edge] of [[-1,'first'],[3,'first'],['1','first'],[0,'__proto__'],[0,'middle'],[NaN,'last']]){
+   assert.equal(m.browseDetectedRun(run,edge),false);assert.equal(m.page,selected);
+ }
+ assert.deepEqual(m.sessionSummary(),report);assert.equal(m.issues().length,1);assert.equal(m.follow,false);
+ m.resumeFollow();assert.equal(m.page,idx.verse(2,10).page);assert.equal(m.position,null);
+ m.reset();assert.equal(m.browseDetectedRun(0),false);
+});

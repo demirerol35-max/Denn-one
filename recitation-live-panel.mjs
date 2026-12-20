@@ -90,6 +90,13 @@ const summaryCopy={
  de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Übergänge werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','انتقالات أخرى غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
+const revisitCopy={
+ fr:['Relire','Première détection','Dernière détection'],
+ en:['Review','First detection','Last detection'],
+ tr:['Tekrar oku','İlk algılama','Son algılama'],
+ de:['Nachlesen','Erste Erkennung','Letzte Erkennung'],
+ ar:['إعادة القراءة','أول موضع تم التعرف عليه','آخر موضع تم التعرف عليه']
+};
 const returnCopy={
  fr:'Revenir à la dernière page détectée',
  en:'Return to the last detected page',
@@ -135,12 +142,24 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  let report=null;
  function renderSummary(){
   summary.hidden=!report;if(!report)return;
-  const c=summaryCopy[document.documentElement.lang.split('-')[0]]||summaryCopy.fr;
+  const lang=document.documentElement.lang.split('-')[0],c=summaryCopy[lang]||summaryCopy.fr,revisit=revisitCopy[lang]||revisitCopy.fr;
   summaryTitle.textContent=c[0];summaryStatus.hidden=!report.interrupted;summaryStatus.textContent=c[6];
   summaryDetected.textContent=report.runs.length?c[1]:c[2];summaryRuns.hidden=!report.runs.length;summaryRuns.replaceChildren();
-  for(const run of report.runs){const item=el('li',null,summaryRuns),chapter=index.surahs[run.surah-1];
+  for(const [runIndex,run] of report.runs.entries()){const item=el('li',null,summaryRuns),chapter=index.surahs[run.surah-1];
    const range=el('bdi',null,item);range.textContent=run.first===run.last?`${run.surah}:${run.first}`:`${run.surah}:${run.first} → ${run.surah}:${run.last}`;
    item.append(' · ',chapter.arabic,' · ',chapter.name);
+   const actions=el('div',null,item);actions.className='noor-live-summary-actions';
+   const snapshot=report;
+   for(const edge of run.first===run.last?['first']:['first','last']){
+    const b=el('button',null,actions);b.type='button';b.dataset.run=String(runIndex);b.dataset.edge=edge;
+    const label=run.first===run.last?revisit[0]:revisit[edge==='first'?1:2];
+    b.textContent=`${label} · ${run.surah}:${run[edge]}`;
+    b.onclick=()=>{
+     if(active||report!==snapshot||!live.browseDetectedRun(runIndex,edge))return;
+     closeSearch();say(15);render();focusManualTarget();
+    };
+   }
+
   }
   summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];summaryReview.textContent=`${c[4]} : ${report.reviewCount}`;summaryNote.textContent=c[3];hideSummary.textContent=c[7];
  }

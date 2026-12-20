@@ -178,6 +178,14 @@ export class LiveMushaf {
     });
     return {rows,total,page,pages};
   }
+  // The endpoints are observed positions in arrival order, not a claim that
+  // every verse in between was recited. Navigation is independent of tracking.
+  browseDetectedRun(runIndex,edge='first'){
+    if(!Number.isSafeInteger(runIndex)||runIndex<0||runIndex>=this.detectedRuns.length||
+       !['first','last'].includes(edge))return false;
+    const run=this.detectedRuns[runIndex];
+    return this.browseVerse(run.surah,run[edge]);
+  }
   // Snapshot of the engine's accepted detections, not independent evidence
   // of what was recited. An initial detection can subsequently be withdrawn.
   // Never save this report to account, device history, analytics or a trace.
