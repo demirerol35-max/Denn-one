@@ -111,6 +111,13 @@ const reviewCopy={
  de:['Wort prüfen','Möglicherweise ausgelassenes Wort','Möglicherweise hinzugefügtes Wort','Abschnitt prüfen','Prüfhinweise','Zurück','Weiter'],
  ar:['كلمة للمراجعة','كلمة ربما سقطت','كلمة ربما أضيفت','موضع للمراجعة','مواضع للمراجعة','السابق','التالي']
 };
+const guidedCopy={
+ fr:['Commencer la relecture','Point précédent','Point suivant'],
+ en:['Start review','Previous prompt','Next prompt'],
+ tr:['İncelemeye başla','Önceki nokta','Sonraki nokta'],
+ de:['Überprüfung starten','Vorherige Stelle','Nächste Stelle'],
+ ar:['بدء المراجعة','الموضع السابق','الموضع التالي']
+};
 const reviewKinds=['wrong_word','omitted_word','added_word','skipped_passage'];
 const copy={
  fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
@@ -139,7 +146,30 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
  summaryNote.className='noor-live-note';const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
- let report=null;
+ const guide=el('div','noor-live-guide',summary);guide.className='noor-live-summary-actions';
+ summary.insertBefore(guide,summaryNote);
+ const back=el('button','noor-live-guide-back',guide),currentPoint=el('button','noor-live-guide-current',guide),forward=el('button','noor-live-guide-next',guide);
+ back.type=currentPoint.type=forward.type='button';
+ summaryReview.setAttribute('aria-live','polite');
+ let report=null,offset=-1;
+ function stepReview(target){
+  if(active||!report)return;
+  const hit=live.browseReview(target);if(!hit)return;
+  offset=target;reviewPage=hit.page;
+  closeSearch();say(15);render();renderGuide();focusManualTarget(hit.row.word);
+ }
+ currentPoint.onclick=()=>stepReview(offset);back.onclick=()=>stepReview(offset-1);forward.onclick=()=>stepReview(offset+1);
+ function renderGuide(){
+  const lang=language(),labels=guidedCopy[lang]||guidedCopy.fr;
+  const {total,rows}=live.reviewRows(Math.floor(offset/12)+1);
+  const point=rows[offset%12];
+  currentPoint.hidden=!point;
+  currentPoint.textContent=point?(reviewCopy[lang]||reviewCopy.fr)[reviewKinds.indexOf(point.errorClass)]+' · '+point.surah+':'+point.ayah:'';
+  summaryReview.textContent=(reviewCopy[lang]||reviewCopy.fr)[4]+' · '+(offset<0?total:(offset+1)+' / '+total);
+  guide.hidden=!total;back.hidden=offset<0;back.disabled=offset<=0;
+  forward.disabled=offset+1>=total;
+  back.textContent=labels[1];forward.textContent=labels[offset<0?0:2];
+ }
  function renderSummary(){
   summary.hidden=!report;if(!report)return;
   const lang=document.documentElement.lang.split('-')[0],c=summaryCopy[lang]||summaryCopy.fr,revisit=revisitCopy[lang]||revisitCopy.fr;
@@ -161,9 +191,9 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    }
 
   }
-  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];summaryReview.textContent=`${c[4]} : ${report.reviewCount}`;summaryNote.textContent=c[3];hideSummary.textContent=c[7];
+  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderGuide();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
  }
- function clearSummary(){report=null;summaryRuns.replaceChildren();summary.hidden=true;}
+ function clearSummary(){offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;

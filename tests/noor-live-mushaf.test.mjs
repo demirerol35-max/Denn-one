@@ -213,3 +213,22 @@ test('reviewing observed run endpoints preserves chronological detections, flags
  m.resumeFollow();assert.equal(m.page,idx.verse(2,10).page);assert.equal(m.position,null);
  m.reset();assert.equal(m.browseDetectedRun(0),false);
 });
+
+test('guided review crosses list pages, skips duplicate flags and never changes the tracker',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),1));
+ for(let a=1;a<=12;a++)m.accept(err('confirmed',a+1,ref(2,a,2),{id:'a'+a}));
+ m.accept(err('confirmed',14,ref(2,1,2),{id:'duplicate'}));
+ m.accept(pos(ref(113,1),15));
+ m.accept(err('confirmed',16,ref(113,1),{id:'anchor',errorClass:'added_word'}));
+ const report=m.sessionSummary();
+ assert.equal(m.browseReview(0).row.word,2);
+ assert.equal(m.browseReview(11).row.ayah,12);
+ const last=m.browseReview(12);
+ assert.equal(last.page,2);assert.equal(last.total,13);assert.equal(last.row.word,null);
+ assert.equal(m.page,604);
+ for(const offset of [-1,0.5,'1',13,24,NaN])assert.equal(m.browseReview(offset),null);
+ assert.deepEqual(m.browseTarget,{surah:113,ayah:1});
+ assert.equal(m.browseReview(11).page,1);assert.deepEqual(m.position,ref(113,1));
+ assert.deepEqual(m.sessionSummary(),report);
+ m.reset();assert.equal(m.browseReview(0),null);
+});

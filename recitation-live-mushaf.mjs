@@ -178,6 +178,16 @@ export class LiveMushaf {
     });
     return {rows,total,page,pages};
   }
+  // Zero-based index in the same deduplicated order as the review list.
+  browseReview(offset){
+    if(!Number.isSafeInteger(offset)||offset<0)return null;
+    const page=Math.floor(offset/12)+1;
+    const result=this.reviewRows(page);
+    if(result.page!==page||offset>=result.total)return null;
+    const row=result.rows[offset%12];
+    if(!this.browseVerse(row.surah,row.ayah))return null;
+    return {row,page,total:result.total};
+  }
   // The endpoints are observed positions in arrival order, not a claim that
   // every verse in between was recited. Navigation is independent of tracking.
   browseDetectedRun(runIndex,edge='first'){
