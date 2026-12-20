@@ -213,3 +213,29 @@ test('reviewing observed run endpoints preserves chronological detections, flags
  m.resumeFollow();assert.equal(m.page,idx.verse(2,10).page);assert.equal(m.position,null);
  m.reset();assert.equal(m.browseDetectedRun(0),false);
 });
+
+test('Noor local free-session coach abstains without a detection and never treats no warnings as a pass',()=>{
+ const m=new LiveMushaf(idx);
+ assert.deepEqual(m.sessionAdvice(),{kind:'find',target:null,reviewCount:0});
+ assert.deepEqual(m.sessionAdvice(true),{kind:'interrupted',target:null,reviewCount:0});
+ m.browseVerse(1,1);assert.equal(m.sessionAdvice().target,null);
+ m.accept(pos(ref(2,255),100));m.accept(pos(ref(113,1),101));m.accept(pos(ref(1,1),102,{state:'lost'}));
+ const report=m.sessionSummary();
+ assert.deepEqual(m.sessionAdvice(),{kind:'repeat',target:{kind:'detected',surah:113,ayah:1,word:null},reviewCount:0});
+ assert.equal(m.sessionAdvice(true).kind,'interrupted');assert.deepEqual(m.sessionSummary(),report);
+});
+test('Noor coach uses confirmed distinct reference targets, respects withdrawal and preserves reports',()=>{
+ const m=new LiveMushaf(idx);
+ m.accept(pos(ref(2,255),100));m.accept(err('confirmed',101,ref(2,255,2)));
+ m.accept(err('confirmed',102,ref(2,255,2),{id:'duplicate'}));
+ m.accept(err('confirmed',103,ref(2,255,3),{id:'added',errorClass:'added_word'}));
+ const report=m.sessionSummary();
+ assert.deepEqual(m.sessionAdvice(),{kind:'review',target:{kind:'review',surah:2,ayah:255,word:2,errorClass:'wrong_word'},reviewCount:2});
+ assert.equal(m.sessionAdvice(true).kind,'interrupted');
+ assert.deepEqual(m.sessionSummary(),report);
+ m.accept(err('resolved',104,ref(2,255,2)));m.accept(err('resolved',105,ref(2,255,2),{id:'duplicate'}));
+ assert.deepEqual(m.sessionAdvice().target,{kind:'review',surah:2,ayah:255,word:null,errorClass:'added_word'});
+ m.accept(err('resolved',106,ref(2,255,3),{id:'added',errorClass:'added_word'}));
+ assert.equal(m.sessionAdvice().kind,'repeat');
+ m.reset();assert.deepEqual(m.sessionAdvice(),{kind:'find',target:null,reviewCount:0});
+});

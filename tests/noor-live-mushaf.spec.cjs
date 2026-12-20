@@ -87,6 +87,12 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('#noor-live-summary')).toBeVisible();
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','113:1','1:1']);
  await expect(page.locator('#noor-live-summary-review')).toContainText('0');
+ await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','repeat');
+ await expect(page.locator('#noor-live-coach-text')).toContainText('ne prouve pas');
+ await page.locator('#noor-live-coach-action').click();
+ await expect(page.locator('[data-location="1:1:1"]')).toBeFocused();
+ await expect(page.locator('[data-location="1:1:1"]')).not.toHaveAttribute('data-state','current');
+
  await page.locator('#noor-live-next').click();await expect(page.locator('#noor-live-page-number')).toContainText('2 / 604');
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');
  await expect(page.locator('#noor-live-state')).toContainText('Récitation arrêtée');
@@ -110,10 +116,17 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await page.locator('#tilawa-try').click();
  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(2);
  await emit(position(112,1,1,100));await expect(page.locator('[data-location="112:1:1"]')).toHaveAttribute('data-state','current');
+ await emit({...flag,id:'noor-coach-review',location:{surah:112,ayah:1,word:2},timeMs:101});
  await page.evaluate(()=>{window.tilawaFixture.forceNativeDone=true;});
  await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();
  await expect(page.locator('#noor-live-summary-status')).toContainText('Écoute interrompue');
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['112:1']);
+ await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','interrupted');
+ await expect(page.locator('#noor-live-coach-action')).toContainText('112:1');
+ await page.locator('#noor-live-coach-action').click();
+ await expect(page.locator('[data-location="112:1:2"]')).toBeFocused();
+ await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','review');
+
  await expect(page.locator('[data-location="112:1:1"]')).not.toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({starts:window.tilawaFixture.nativeStarts,requested:window.tilawaFixture.requested,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({starts:2,requested:0,bridgeReleased:true});
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);

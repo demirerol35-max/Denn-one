@@ -9,3 +9,5 @@
 #noor-live-issues h4{margin:0 0 8px;color:#e4c57f}#noor-live-issue-list{list-style:none;padding:0;margin:0;display:grid;gap:7px;max-height:300px;overflow:auto}#noor-live-issue-list button{width:100%;text-align:start;background:#f4e3ce}#noor-live-issue-range{margin:8px 0 0}#noor-live-issue-nav{display:flex;gap:8px;margin-top:8px}#noor-live-issue-nav button{flex:1;min-width:0}.noor-live-word:focus-visible{outline:2px solid #836b35;outline-offset:2px}
 
 #noor-live-summary-runs li{padding-block:7px;border-bottom:1px solid #47705b}#noor-live-summary-runs li:last-child{border-bottom:0}.noor-live-summary-actions{display:flex;flex-wrap:wrap;gap:6px;margin-block:5px}.noor-live-summary-actions button{flex:1 1 124px;text-align:start}
+
+#noor-live-coach{margin-top:12px;padding:12px;background:#183f34;border:1px solid #b79956;border-radius:10px}#noor-live-coach h4{color:#e4c57f;margin:0 0 6px}#noor-live-coach p{margin:6px 0}#noor-live-coach-action{width:100%;margin-top:6px}

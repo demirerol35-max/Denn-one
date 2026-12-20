@@ -186,6 +186,16 @@ export class LiveMushaf {
     const run=this.detectedRuns[runIndex];
     return this.browseVerse(run.surah,run[edge]);
   }
+  // Noor's local coaching uses only this session's accepted observations.
+  // Never interpret absent flags as correctness, or invent an unobserved verse.
+  sessionAdvice(interrupted=false){
+    const {rows,total}=this.reviewRows(1),first=rows[0];
+    const last=this.detectedRuns.at(-1);
+    const target=first?{kind:'review',surah:first.surah,ayah:first.ayah,word:first.word,errorClass:first.errorClass}:
+      last?{kind:'detected',surah:last.surah,ayah:last.last,word:null}:null;
+    const kind=interrupted===true?'interrupted':first?'review':last?'repeat':'find';
+    return {kind,target,reviewCount:total};
+  }
   // Snapshot of the engine's accepted detections, not independent evidence
   // of what was recited. An initial detection can subsequently be withdrawn.
   // Never save this report to account, device history, analytics or a trace.

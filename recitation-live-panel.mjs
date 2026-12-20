@@ -90,6 +90,15 @@ const summaryCopy={
  de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Übergänge werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','انتقالات أخرى غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
+// Local, authored coaching. No model call, generated religious answer,
+// microphone activation, history write or invented error.
+const coachCopy={
+ fr:{title:'Noor AI · conseil local',interrupted:'Vérifie que tu peux utiliser le microphone, puis reprends volontairement un court passage. Le bilan est partiel.',find:'Rechercher un verset que tu connais, le relire, puis essayer une courte récitation.',repeat:'Relis un verset détecté, puis récite-le à nouveau à ton rythme. L’absence d’alerte ne prouve pas une récitation correcte.',review:'Commence par le premier point à vérifier, puis répète le passage lentement.',wrong_word:'Relis le mot dans son verset complet.',omitted_word:'Suis chaque mot du verset en le relisant.',added_word:'Relis le verset repère et son contexte ; le mot ajouté n’est pas identifié.',skipped_passage:'Relis le verset repère et les versets autour ; l’étendue du passage n’est pas établie.',open:'Relire',search:'Rechercher un passage'},
+ en:{title:'Noor AI · local guidance',interrupted:'Check that you can use the microphone, then deliberately retry a short passage. This is a partial summary.',find:'Find a verse you know, read it again, then try a short recitation.',repeat:'Review a detected verse, then recite it again at your own pace. No warnings does not prove correctness.',review:'Start with the first review prompt, then repeat the passage slowly.',wrong_word:'Review the word in its full verse.',omitted_word:'Follow each word as you reread the verse.',added_word:'Review the reference verse and its context; the added word is not identified.',skipped_passage:'Review the reference verse and surrounding verses; the extent of the passage is not established.',open:'Review',search:'Find a passage'},
+ tr:{title:'Noor AI · yerel rehber',interrupted:'Mikrofonu kullanabildiğini kontrol et, sonra kısa bir bölümü kendi isteğinle tekrar dene. Bu özet kısmidir.',find:'Bildiğin bir ayeti bul, tekrar oku ve kısa bir tilavet dene.',repeat:'Algılanan bir ayeti tekrar oku ve kendi hızında tilavet et. Uyarı olmaması doğruluğu kanıtlamaz.',review:'İlk kontrol noktasından başla, sonra bölümü yavaşça tekrar et.',wrong_word:'Kelimeyi bütün ayet içinde tekrar oku.',omitted_word:'Ayeti tekrar okurken her kelimeyi takip et.',added_word:'Referans ayeti ve bağlamını tekrar oku; eklenen kelime belirlenmemiştir.',skipped_passage:'Referans ayeti ve çevresindeki ayetleri oku; atlanan bölümün kapsamı belirlenmemiştir.',open:'Tekrar oku',search:'Bölüm ara'},
+ de:{title:'Noor AI · lokale Lernhilfe',interrupted:'Prüfe, ob das Mikrofon nutzbar ist, und versuche dann bewusst einen kurzen Abschnitt erneut. Die Zusammenfassung ist unvollständig.',find:'Suche einen bekannten Vers, lies ihn erneut und versuche eine kurze Rezitation.',repeat:'Lies einen erkannten Vers nach und rezitiere ihn erneut in deinem Tempo. Fehlende Hinweise beweisen keine korrekte Rezitation.',review:'Beginne mit dem ersten Prüfhinweis und wiederhole den Abschnitt langsam.',wrong_word:'Lies das Wort im vollständigen Vers nach.',omitted_word:'Verfolge beim erneuten Lesen jedes Wort des Verses.',added_word:'Lies den Referenzvers und seinen Kontext; das hinzugefügte Wort ist nicht bestimmt.',skipped_passage:'Lies den Referenzvers und die umgebenden Verse; der Umfang des ausgelassenen Abschnitts steht nicht fest.',open:'Nachlesen',search:'Abschnitt suchen'},
+ ar:{title:'نور AI · إرشاد محلي',interrupted:'تحقق من إمكانية استخدام الميكروفون ثم أعد محاولة قصيرة بإرادتك. هذا ملخص جزئي.',find:'ابحث عن آية تعرفها واقرأها مجددًا ثم جرب تلاوة قصيرة.',repeat:'راجع آية تعرف عليها النظام ثم أعد تلاوتها على مهل. عدم وجود تنبيهات لا يثبت صحة التلاوة.',review:'ابدأ بأول موضع للمراجعة ثم أعد تلاوة المقطع ببطء.',wrong_word:'راجع الكلمة ضمن الآية كاملة.',omitted_word:'تابع كل كلمة عند إعادة قراءة الآية.',added_word:'راجع الآية المرجعية وسياقها؛ لم تُحدد الكلمة المضافة.',skipped_passage:'راجع الآية المرجعية والآيات المحيطة بها؛ لم يُحدد نطاق المقطع.',open:'مراجعة',search:'البحث عن موضع'}
+};
 const revisitCopy={
  fr:['Relire','Première détection','Dernière détection'],
  en:['Review','First detection','Last detection'],
@@ -138,7 +147,10 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
- summaryNote.className='noor-live-note';const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
+ summaryNote.className='noor-live-note';
+ const coach=el('section','noor-live-coach',summary);coach.setAttribute('aria-labelledby','noor-live-coach-title');
+ const coachTitle=el('h4','noor-live-coach-title',coach),coachText=el('p','noor-live-coach-text',coach),coachMethod=el('p','noor-live-coach-method',coach),coachAction=el('button','noor-live-coach-action',coach);coachAction.type='button';
+ const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
  let report=null;
  function renderSummary(){
   summary.hidden=!report;if(!report)return;
@@ -162,8 +174,21 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
 
   }
   summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];summaryReview.textContent=`${c[4]} : ${report.reviewCount}`;summaryNote.textContent=c[3];hideSummary.textContent=c[7];
+  const advice=live.sessionAdvice(report.interrupted),copy=coachCopy[lang]||coachCopy.fr,snapshot=report,target=advice.target;
+  coach.dataset.kind=advice.kind;coachTitle.textContent=copy.title;coachText.textContent=copy[advice.kind];
+  const method=target?.kind==='review'?copy[target.errorClass]:'';
+  coachMethod.hidden=!method;coachMethod.textContent=method||'';
+  coachAction.textContent=target?`${copy.open} · ${target.surah}:${target.ayah}`:copy.search;
+  coachAction.onclick=()=>{
+   if(active||report!==snapshot)return;
+   if(!target){search.focus();return;}
+   // Choose the exact pinned reference without altering tracking or scores.
+   if(!live.browseVerse(target.surah,target.ayah))return;
+   closeSearch();say(15);render();focusManualTarget(target.word);
+  };
+
  }
- function clearSummary(){report=null;summaryRuns.replaceChildren();summary.hidden=true;}
+ function clearSummary(){report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
