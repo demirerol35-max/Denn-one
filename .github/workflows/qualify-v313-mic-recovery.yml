@@ -1,0 +1,181 @@
+name: Qualify V313 Android microphone recovery
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - review/tilawa-v251-installation
+    paths:
+      - '.github/workflows/qualify-v313-mic-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/review/tilawa-v251-installation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Apply tightly scoped V313 Android microphone recovery and regression tests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          
+          def replace(p,a,b):
+           p=Path(p);s=p.read_text();assert s.count(a)==1,(str(p),a[:80],s.count(a));p.write_text(s.replace(a,b,1))
+          def append(p,s):
+           p=Path(p);p.write_text(p.read_text()+s)
+          
+          replace('recitation-capture.mjs','const WORKLET_URL=new URL(\'./recitation-worklet.js\',import.meta.url).href;', '''// Allow one short, cancellation-aware Android recovery after a transient
+          // NotReadable/TrackStart error. Never retry a denied permission or a missing mic.
+          function waitForInputRetry(signal,ms){
+            return new Promise(resolve=>{
+              if(signal.aborted){resolve(false);return;}
+              let timer;
+              const finish=()=>{clearTimeout(timer);signal.removeEventListener('abort',finish);resolve(!signal.aborted);};
+              timer=setTimeout(finish,ms);
+              signal.addEventListener('abort',finish,{once:true});
+            });
+          }
+          const WORKLET_URL=new URL('./recitation-worklet.js',import.meta.url).href;''')
+          replace('recitation-capture.mjs',"  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false}={}) {\n    this.onInputLevel=onInputLevel;",'''  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650}={}) {
+              this.onInputLevel=onInputLevel;
+              this.retryBusyInput=retryBusyInput===true;
+              this.busyRetryDelayMs=Number.isFinite(busyRetryDelayMs)&&busyRetryDelayMs>=0?Math.min(busyRetryDelayMs,1500):650;''')
+          replace('recitation-capture.mjs',"        if(this.signal.aborted||inputFailure(error)!=='micConstraints')throw error;\n        stream=await devices.getUserMedia({audio:true});",'''        if(this.signal.aborted)throw error;
+                  const failure=inputFailure(error);
+                  if(failure==='micBusy'&&this.retryBusyInput){
+                    // Some Android audio routes are briefly unavailable at startup.
+                    // The original request failed, so no successful track is retained.
+                    if(!await waitForInputRetry(this.signal,this.busyRetryDelayMs))return false;
+                  }else if(failure!=='micConstraints')throw error;
+                  // Use the existing compatibility request once only. No fallback loop,
+                  // no permission bypass, no alternate microphone after user refusal.
+                  if(this.signal.aborted)return false;
+                  stream=await devices.getUserMedia({audio:true});''')
+          replace('recitation-capture.mjs',"    try { if(context&&context.state!=='closed')Promise.resolve(context.close()).catch(()=>{}); } catch {}",'''    try {
+                if(context&&context.state!=='closed')this.contextRelease=Promise.resolve(context.close()).catch(()=>{});
+              } catch {}
+              // The SDK may call prepared.release() before listen rejects. Retain the
+              // same promise so drain can wait even after the context reference is gone.
+              return this.contextRelease;''')
+          replace('recitation-capture.mjs','    this.releaseInput();\n    if(![\'ended\',\'disposed\'].includes(this.session?.state)) {', '''    // Stop tracks immediately, then wait (bounded) for AudioContext closure
+              // before allowing the UI to offer another native recording attempt.
+              await wait(()=>this.releaseInput());
+              if(!['ended','disposed'].includes(this.session?.state)) {''')
+          replace('recitation-core.mjs',"RECITATION_BUILD='V312'","RECITATION_BUILD='V313'")
+          replace('service-worker.js','deen-one-shell-v312','deen-one-shell-v313')
+          append('tests/recitation-capture.test.mjs','''
+          
+          test('V313: Android may recover a temporarily busy mic exactly once with the compatibility request',async()=>{
+           for(const name of ['NotReadableError','TrackStartError']){
+            const {capture,devices,Context,stream}=fixture(),args=[];
+            capture.retryBusyInput=true;capture.busyRetryDelayMs=0;
+            devices.getUserMedia=async constraints=>{args.push(constraints);if(args.length===1)throw new DOMException('busy',name);return stream;};
+            assert.equal(await capture.listen(assert.fail,devices,Context),true);
+            assert.equal(args.length,2);assert.deepEqual(args[1],{audio:true});
+            await capture.close();
+           }
+          });
+          test('V313: Android retry neither overrides denial nor loops when a microphone remains busy',async()=>{
+           for(const name of ['NotAllowedError','SecurityError','NotFoundError','NotReadableError']){
+            const {capture,devices,Context}=fixture();let calls=0;
+            capture.retryBusyInput=true;capture.busyRetryDelayMs=0;
+            devices.getUserMedia=async()=>{calls++;throw new DOMException('input',name);};
+            await assert.rejects(capture.listen(assert.fail,devices,Context));
+            assert.equal(calls,name==='NotReadableError'?2:1);
+            assert.equal(capture.failureKey,name==='NotReadableError'?'micBusy':name==='NotFoundError'?'micNoDevice':'micDenied');
+            await capture.close();
+           }
+          });
+          test('V313: a stop during busy recovery cannot reopen the mic',async()=>{
+           const {capture,devices,Context}=fixture(),entered=Promise.withResolvers();let calls=0;
+           capture.retryBusyInput=true;capture.busyRetryDelayMs=400;
+           devices.getUserMedia=async()=>{calls++;entered.resolve();throw new DOMException('busy','NotReadableError');};
+           const opening=capture.listen(assert.fail,devices,Context);
+           await entered.promise;await Promise.resolve();await capture.close();
+           assert.equal(await opening,false);assert.equal(calls,1);
+          });
+          test('V313: SDK release stops tracks immediately and drain waits for old AudioContext closure',async()=>{
+           const {capture,devices,Context,track}=fixture(),pending=Promise.withResolvers(),entered=Promise.withResolvers();
+           class Audio extends Context{close(){entered.resolve();return pending.promise;}}
+           capture.engine.listen=async(_, {prepared})=>{prepared.release();throw Error('setup');};
+           await assert.rejects(capture.listen(assert.fail,devices,Audio),/setup/);
+           await entered.promise;assert.equal(track.readyState,'ended');
+           let completed=false;const closing=capture.close().then(()=>{completed=true;});
+           await new Promise(resolve=>setTimeout(resolve,10));assert.equal(completed,false);
+           pending.resolve();await closing;assert.equal(completed,true);
+          });
+          test('V313: stalled AudioContext closure cannot hold a stopped track or block the UI indefinitely',async()=>{
+           const {capture,devices,Context,track}=fixture();capture.cleanupTimeoutMs=15;
+           class Audio extends Context{close(){return new Promise(()=>{});}}
+           await capture.listen(assert.fail,devices,Audio);await capture.close();
+           assert.equal(track.readyState,'ended');assert.equal(capture.context,null);
+          });
+          ''')
+          # Browser fixture can reproduce a busy first request, with no microphone permission bypass.
+          replace('tests/recitation.spec.cjs',"      if (state.denied) throw new DOMException('denied','NotAllowedError');",'''      if (state.denied) throw new DOMException('denied','NotAllowedError');
+                if (state.busyAlways || (state.busyOnce && state.requested===1))throw new DOMException('busy','NotReadableError');''')
+          append('tests/recitation.spec.cjs','''
+          
+          test('V313: native Android retries a transient startup mic failure, then accepts real-shaped SDK callbacks',async({page})=>{
+           await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:navigator.userAgent+' DeenOneAndroid/1',configurable:true}));
+           await openPractice(page);await page.evaluate(()=>{window.tilawaFixture.busyOnce=true;});
+           await startMemory(page);
+           expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
+           await emit(page,position(1,1));await expect(page.locator('.is-tilawa-tracked')).toHaveCount(1);
+           await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+           expect(await page.evaluate(()=>window.tilawaFixture.released)).toBe(1);
+          });
+          test('V313: a genuinely occupied Android microphone stops after two attempts and reports the failure',async({page})=>{
+           await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:navigator.userAgent+' DeenOneAndroid/1',configurable:true}));
+           await openPractice(page);await page.evaluate(()=>{window.tilawaFixture.busyAlways=true;});
+           await page.locator('#tilawa-try').click();
+           await expect(page.locator('#tilawa-status')).toContainText('micro est occupé');
+           await expect(page.locator('#tilawa-try')).toBeEnabled();
+           expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
+           expect(await historyOf(page)).toEqual([]);
+          });
+          ''')
+          PY
+          node scripts/stamp-web-shell.mjs --write
+          node scripts/csp-apply-hashes.mjs --write
+          node scripts/stamp-web-shell.mjs --check
+          node scripts/csp-apply-hashes.mjs --check
+          node --check recitation-core.mjs
+      - name: Existing and new unit and packaging tests
+        run: |
+          npm ci
+          npm test
+          python3 -m unittest discover -s tests -p web_beta_package_test.py
+      - name: Browser recitation regression (including transient mic failure and cancellation)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:recitation
+      - name: Real offline runtime and Quran reader regression
+        run: npx playwright test --config playwright.quran.config.cjs
+      - name: Commit only on success
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vision.html recitation-core.mjs recitation-capture.mjs service-worker.js tests/recitation-capture.test.mjs tests/recitation.spec.cjs
+          git commit -m "fix(android): V313 bounded microphone recovery and awaited audio release"
+          python3 scripts/package-web-beta.py --output "$RUNNER_TEMP/Noor-Al-Imene-V313-Web-test.zip"
+          git push origin HEAD:refs/heads/review/tilawa-v251-installation
+          echo "Qualified V313: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v313-browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-V313-web-test
+          path: ${{ runner.temp }}/Noor-Al-Imene-V313-Web-test.zip
+          if-no-files-found: error
+          retention-days: 7
