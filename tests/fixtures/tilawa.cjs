@@ -22,6 +22,7 @@ function makeSession() {
   const state = window.tilawaFixture;
   return {
     subscribe(fn) { state.emit = fn; return () => {}; },
+    async pushAudio(samples,rate) { state.nativeFrames=(state.nativeFrames||0)+1; state.nativeRate=rate; state.nativeFirst=samples[0]; if(state.nativeEvent){state.emit(state.nativeEvent);state.nativeEvent=null;} },
     async end() { for (const event of state.finalEvents) state.emit(event); state.ended++; },
     dispose() {}, onEnded() { return () => {}; }
   };

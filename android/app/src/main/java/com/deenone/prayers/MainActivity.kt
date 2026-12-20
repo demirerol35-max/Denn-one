@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private var privateFileBridge: PrivateFileBridge? = null
     private var fileSelection: android.webkit.ValueCallback<Array<Uri>>? = null
     private var quranMediaBridge: QuranMediaBridge? = null
+    private var nativeRecitationBridge: NativeRecitationBridge? = null
     private lateinit var webView: WebView
     private lateinit var offlineNotice: View
     private var mainPageFailed = false
@@ -121,7 +122,8 @@ class MainActivity : Activity() {
                     }.getOrElse { fileSelection = null; callback.onReceiveValue(null); true }
                 }
                 override fun onPermissionRequest(request: PermissionRequest) {
-                    if (!isTrustedMicrophoneRequest(request) || microphoneSlot.inFlight || locationSlot.inFlight) {
+                    if (!isTrustedMicrophoneRequest(request) || microphoneSlot.inFlight || locationSlot.inFlight ||
+                        nativeRecitationBridge?.permissionInFlight == true || nativeRecitationBridge?.recording == true) {
                         request.deny()
                         return
                     }
@@ -148,7 +150,7 @@ class MainActivity : Activity() {
                     val uri = runCatching { Uri.parse(origin) }.getOrNull()
                     if (uri?.scheme != "https" || uri.host != "demirerol35-max.github.io" ||
                         uri.port != -1 || uri.userInfo != null || !isTrustedPrayerPage() ||
-                        locationSlot.inFlight || microphoneSlot.inFlight) {
+                        locationSlot.inFlight || microphoneSlot.inFlight || nativeRecitationBridge?.permissionInFlight == true) {
                         callback.invoke(origin, false, false)
                         return
                     }
@@ -178,6 +180,7 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? = bundledWeb.intercept(request)
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    nativeRecitationBridge?.cancel()
                     mainPageFailed = false
                     microphoneSlot.cancel()?.deny()
                     // Revoke callbacks belonging to the previous document. Keep
@@ -682,6 +685,8 @@ class MainActivity : Activity() {
         trainingReminderBridge = TrainingReminderBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         privateFileBridge = PrivateFileBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
         quranMediaBridge = QuranMediaBridge(this, webView) { isTrustedPrayerPage() }.also { it.attach() }
+        nativeRecitationBridge = NativeRecitationBridge(this, webView, { isTrustedPrayerPage() },
+            { !microphoneSlot.inFlight && !locationSlot.inFlight }).also { it.attach() }
 
         // Rotation is handled in place; other configuration changes or process
         // recreation still use WebView history. Recover if no history was saved.
@@ -849,6 +854,7 @@ class MainActivity : Activity() {
         if (requestCode == TrainingReminderBridge.REQUEST) { trainingReminderBridge?.permissionResult(); return }
         if (requestCode == DhikrReminderBridge.REQUEST) { dhikrReminderBridge?.permissionResult(); return }
         if (requestCode == EventReminderBridge.REQUEST) { eventReminderBridge?.permissionResult(); return }
+        if (requestCode == NativeRecitationBridge.REQUEST) { nativeRecitationBridge?.permissionResult(); return }
         if (requestCode == microphoneRequestCode) {
             val request = microphoneSlot.complete()
             if (request != null) {
@@ -892,11 +898,13 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         finishOpeningImmersive()
+        nativeRecitationBridge?.pause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        nativeRecitationBridge?.resume()
         DhikrReminders.reschedule(this)
         TrainingReminders.reschedule(this)
         // Refresh the visible channel label after an Android language change.
@@ -960,6 +968,7 @@ class MainActivity : Activity() {
         trainingReminderBridge?.close()
         microphoneSlot.cancel()?.deny()
         locationSlot.cancel()?.let { (origin, callback) -> callback.invoke(origin, false, false) }
+        nativeRecitationBridge?.close()
         quranMediaBridge?.close()
         webView.destroy()
         super.onDestroy()

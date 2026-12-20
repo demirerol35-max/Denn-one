@@ -1,3 +1,5 @@
+import {nativeRecitationAvailable,startNativeRecitation} from './native-recitation.mjs';
+
 // One owner per attempt, including while a permission dialog or model load is pending.
 // The pinned Tilawa runtime accepts a prepared stream, so we can stop a track even
 // before listen() resolves and observe permission revocation without a second probe.
@@ -69,19 +71,20 @@ function workletCompatibility(context,signal,preferStatic,onFailure){
 // The pinned SDK emits an RMS level about every 20 ms, using the existing
 // worklet. Only a sustained change produces a UI update. Neither the samples
 // nor the numeric levels leave the callback. This is not a voice detector.
-export function inputLevelMonitor(notify){
+export function inputLevelMonitor(notify,intervalMs=20){
  let current=null,pending=null,count=0;
  return db=>{
   if(!Number.isFinite(db))return;
   const next=db<=-55?'inputLow':db>=-3?'inputHigh':null;
   if(next===current){count=0;pending=null;return;}
   if(next!==pending){count=0;pending=next;}
-  if(++count<(next==='inputLow'?100:next==='inputHigh'?12:8))return;
+  if(++count<Math.ceil((next==='inputLow'?2000:next==='inputHigh'?240:160)/intervalMs))return;
   current=next;count=0;pending=null;notify(current);
  };
 }
 export class RecitationCapture {
-  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650}={}) {
+  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic}={}) {
+    this.nativeBridge=nativeBridge;
     this.onInputLevel=onInputLevel;
     this.retryBusyInput=retryBusyInput===true;
     this.busyRetryDelayMs=Number.isFinite(busyRetryDelayMs)&&busyRetryDelayMs>=0?Math.min(busyRetryDelayMs,1500):650;
@@ -94,6 +97,7 @@ export class RecitationCapture {
   startupOverflow = false;
   startupCommitted = false;
   get signal() { return this.controller.signal; }
+  usesNativeInput(){return nativeRecitationAvailable(this.nativeBridge);}
 
   // SDK callbacks may arrive after permission and worklet setup has begun,
   // but before listen() returns its microphone handle. Never score or reveal
@@ -118,7 +122,7 @@ export class RecitationCapture {
   // Start the context during the user gesture, before the asynchronous
   // model load. Do not request microphone access until listen().
   primeAudio(Context=globalThis.AudioContext){
-    if(this.signal.aborted||this.context||!Context)return;
+    if(this.usesNativeInput()||this.signal.aborted||this.context||!Context)return;
     try{
       this.context=new Context();
       if(this.context.state==='suspended')Promise.resolve(this.context.resume()).catch(()=>{});
@@ -139,6 +143,20 @@ export class RecitationCapture {
   async listen(onInterrupted, devices = navigator.mediaDevices, Context = globalThis.AudioContext) {
     if (this.signal.aborted) return false;
     this.failureKey=null;
+    if(this.usesNativeInput()){
+      this.inputStarting=true;
+      try{
+        const monitor=inputLevelMonitor(key=>{if(!this.signal.aborted)this.onInputLevel?.(key);},100);
+        const mic=await startNativeRecitation({bridge:this.nativeBridge,session:this.session,signal:this.signal,
+          onError:()=>{if(!this.signal.aborted)onInterrupted();},onLevel:monitor});
+        if(this.signal.aborted){await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);return false;}
+        this.mic=mic;return true;
+      }catch(error){
+        this.startupEvents.length=0;
+        this.failureKey=error.nativeCode==='permission'?'nativeMicPermission':error.nativeCode==='busy'?'nativeMicBusy':error.nativeCode==='denied'?'micDenied':'nativeMicSetup';
+        throw error;
+      }finally{this.inputStarting=false;}
+    }
     let stream;
     try{
       try{

@@ -1767,3 +1767,28 @@ test('V313: a genuinely occupied Android microphone stops after two attempts and
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
  expect(await historyOf(page)).toEqual([]);
 });
+
+
+test('V314 Android direct PCM input reaches the Quran session; browser permissions are not requested',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>{
+  let stopped=false,frames=0;
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){
+   const q=JSON.parse(raw);const state=window.tilawaFixture;
+   let result={id:q.id,session:q.session,ok:true};
+   if(q.type==='start'){stopped=false;frames=0;result.rate=16000;}
+   if(q.type==='read'){result.pcm=!stopped&&frames++===0?'AACAAA==':'';result.done=stopped;}
+   if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}
+   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));
+  }};
+  window.tilawaFixture.nativeEvent={type:'position',state:'locked',expected:{surah:112,ayah:1,word:1},observed:[{word:{surah:112,ayah:1,word:1},confidence:1}]};
+ });
+ await page.locator('#tilawa-mode').selectOption('memorization');
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(14);
+ expect(await page.evaluate(()=>({requested:window.tilawaFixture.requested,rate:window.tilawaFixture.nativeRate}))).toEqual({requested:0,rate:16000});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>window.tilawaFixture.nativeStopped)).toBe(true);
+});

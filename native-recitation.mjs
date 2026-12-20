@@ -1,0 +1,89 @@
+// Android foreground-only PCM bridge. The existing Tilawa session performs
+// inference locally; no MediaRecorder file, browser microphone or audio upload.
+export function nativeRecitationAvailable(bridge=globalThis.DeenOneNativeMic){
+ return !!bridge&&typeof bridge.postMessage==='function';
+}
+function nativeFailure(code){
+ const error=new Error('native-mic');error.nativeCode=code;
+ error.name=code==='permission'||code==='denied'?'NotAllowedError':code==='busy'?'NotReadableError':code==='inactive'?'AbortError':'OperationError';
+ return error;
+}
+export function decodeNativePcm(encoded){
+ if(typeof encoded!=='string'||encoded.length>4400)throw nativeFailure('read');
+ const binary=atob(encoded);if(binary.length%2||binary.length>3200)throw nativeFailure('read');
+ const samples=new Float32Array(binary.length/2);
+ for(let i=0;i<samples.length;i++){
+  const n=binary.charCodeAt(2*i)|(binary.charCodeAt(2*i+1)<<8);
+  samples[i]=(n&0x8000?n-0x10000:n)/32768;
+ }
+ return samples;
+}
+export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20}={}){
+ if(!nativeRecitationAvailable(bridge)||typeof session?.pushAudio!=='function')throw nativeFailure('setup');
+ if(signal?.aborted)throw nativeFailure('inactive');
+ const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ let sequence=0,closed=false,started=false,stopping=false,stopRequest=null,pump=null;
+ const pending=new Map();
+ const receive=event=>{
+  let value;try{value=JSON.parse(event.data);}catch{return;}
+  if(value?.session!==token||!Number.isInteger(value.id))return;
+  const job=pending.get(value.id);if(!job)return;pending.delete(value.id);clearTimeout(job.timer);
+  if(value.ok===true)job.resolve(value);else job.reject(nativeFailure(value.error||'setup'));
+ };
+ bridge.onmessage=receive;
+ function rpc(type){
+  if(closed)return Promise.reject(nativeFailure('inactive'));
+  const id=++sequence;
+  return new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{pending.delete(id);reject(nativeFailure('timeout'));},timeoutMs);
+   pending.set(id,{resolve,reject,timer});
+   try{bridge.postMessage(JSON.stringify({type,id,session:token}));}
+   catch{clearTimeout(timer);pending.delete(id);reject(nativeFailure('setup'));}
+  });
+ }
+ function cleanup(){
+  if(closed)return;closed=true;signal?.removeEventListener('abort',abort);
+  if(bridge.onmessage===receive)bridge.onmessage=null;
+  for(const job of pending.values()){clearTimeout(job.timer);job.reject(nativeFailure('inactive'));}pending.clear();
+ }
+ function requestStop(){
+  if(!stopRequest){stopping=true;stopRequest=rpc(started?'stop':'cancel').catch(()=>{});}
+  return stopRequest;
+ }
+ function abort(){void requestStop();}
+ signal?.addEventListener('abort',abort,{once:true});
+ try{
+  const opened=await rpc('start');
+  if(signal?.aborted){await requestStop();throw nativeFailure('inactive');}
+  if(opened.rate!==16000)throw nativeFailure('setup');
+  started=true;
+  // Single outstanding read and single outstanding inference; a bounded
+  // native queue detects a consumer that cannot keep up with real time.
+  let pumpFailure;
+  pump=(async()=>{
+   try{
+    while(!closed){
+     const next=await rpc('read');
+     if(next.done===true)break;
+     if(closed)break;
+     const samples=decodeNativePcm(next.pcm);
+     if(samples.length){
+      let sum=0;for(const sample of samples)sum+=sample*sample;
+      onLevel(10*Math.log10(sum/samples.length+1e-12));
+      await session.pushAudio(samples,opened.rate);
+     }else await new Promise(resolve=>setTimeout(resolve,pollMs));
+    }
+   }catch(error){pumpFailure=error;if(!stopping&&!signal?.aborted)queueMicrotask(()=>onError(error));}
+  })();
+  return {sampleRate:opened.rate,async stop(){
+    let timer;
+    try{
+     await Promise.race([Promise.all([requestStop(),pump]),new Promise((_,reject)=>{timer=setTimeout(()=>reject(nativeFailure('timeout')),1300);})]);
+     if(pumpFailure)throw pumpFailure;
+    }finally{
+     clearTimeout(timer);
+     void rpc('cancel').catch(()=>{});cleanup();
+    }
+  }};
+ }catch(error){void requestStop();cleanup();throw error;}
+}

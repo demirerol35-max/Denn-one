@@ -31,14 +31,14 @@ test('intercept only exact local allowlisted GET routes and close every websocke
 test('page resource map is finite and model resources cannot bypass their pinned hash',async()=>{
  const root=await mkdtemp(join(tmpdir(),'noor-operator-test-'));
  try{
-  const paths=['recitation-core.mjs','recitation-capture.mjs','recitation-model-prep.mjs',
+  const paths=['recitation-core.mjs','recitation-capture.mjs','native-recitation.mjs','recitation-model-prep.mjs',
    'scripts/recitation-replay.mjs','scripts/recitation-measured-replay.mjs','scripts/recitation-operator-page.mjs',
    'scripts/recitation-transport-calibration.mjs','scripts/recitation-calibration-page.mjs','scripts/recitation-checker-candidates.mjs','vendor/tilawa/tilawa.mjs'];
   for(const path of [...paths,'recordings/R0001.wav','manifest.json']){
    await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),'fixture');
   }
   const url=pathToFileURL(root+'/'),resources=await buildOperatorPageResources(url);
-  assert.equal(resources.size,11);assert.ok(resources.has('/calibration'));
+  assert.equal(resources.size,12);assert.ok(resources.has('/calibration'));assert.ok(resources.has('/native-recitation.mjs'));
   assert.ok(!resources.has('/manifest.json'));assert.ok(!resources.has('/recordings/R0001.wav'));
   await assert.rejects(buildOperatorResources({root:url,modelBytes:Buffer.alloc(1),referenceBytes:Buffer.alloc(1)}),/asset integrity mismatch/);
  }finally{await rm(root,{recursive:true,force:true})}

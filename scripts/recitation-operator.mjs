@@ -10,7 +10,7 @@ export const OPERATOR_ORIGIN='https://noor-replay.invalid';
 const ROOT=new URL('../',import.meta.url);
 const MAX_CHUNK=262144,MODEL_LOAD_TIMEOUT=120000;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const sourcePaths=['recitation-core.mjs','recitation-capture.mjs','recitation-model-prep.mjs',
+const sourcePaths=['recitation-core.mjs','recitation-capture.mjs','native-recitation.mjs','recitation-model-prep.mjs',
  'scripts/recitation-replay.mjs','scripts/recitation-measured-replay.mjs','scripts/recitation-operator-page.mjs',
  'scripts/recitation-transport-calibration.mjs','scripts/recitation-calibration-page.mjs','scripts/recitation-checker-candidates.mjs'];
 const html='<!doctype html><meta charset="utf-8"><title>Noor local replay</title><button disabled>Replay</button><script type="module" src="/scripts/recitation-operator-page.mjs"></script>';
