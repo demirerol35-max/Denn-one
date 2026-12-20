@@ -274,3 +274,44 @@ test('only unsupported microphone constraints retry once; denial and busy input 
   assert.equal(args.length,retry?2:1);await capture.close();
  }
 });
+
+
+test('V312: startup callbacks are retained exactly until a successful microphone handle',async()=>{
+ const {capture,devices,Context}=fixture();const entered=Promise.withResolvers(),pending=Promise.withResolvers();
+ const first={type:'position',timeMs:2040,observed:[{word:{surah:1,ayah:1,word:4}}]};
+ assert.equal(capture.bufferStartupEvent(first),false);
+ capture.engine.listen=()=>{entered.resolve();return pending.promise;};
+ const opening=capture.listen(assert.fail,devices,Context);await entered.promise;
+ assert.equal(capture.bufferStartupEvent({type:'pcm',data:[0]}),false);
+ assert.equal(capture.bufferStartupEvent(first),true);first.observed[0].word.word=99;
+ assert.equal(capture.bufferStartupEvent({type:'checker',state:'resolved'}),true);
+ assert.equal(capture.inputStarting,true);
+ pending.resolve({async stop(){}});assert.equal(await opening,true);
+ assert.equal(capture.inputStarting,false);
+ assert.equal(capture.bufferStartupEvent({type:'position',timeMs:2200}),true); // handle exists; UI not committed yet
+ assert.deepEqual(capture.takeStartupEvents(),[{type:'position',timeMs:2040,observed:[{word:{surah:1,ayah:1,word:4}}]},{type:'checker',state:'resolved'},{type:'position',timeMs:2200}]);
+ assert.equal(capture.startupCommitted,true);assert.equal(capture.bufferStartupEvent({type:'position'}),false);
+ assert.deepEqual(capture.takeStartupEvents(),[]);await capture.close();
+});
+test('V312: no early callbacks survive a rejected or cancelled startup',async()=>{
+ for(const fail of [true,false]){
+  const {capture,devices,Context}=fixture();const entered=Promise.withResolvers(),pending=Promise.withResolvers();
+  capture.engine.listen=()=>{entered.resolve();return pending.promise;};
+  const opening=capture.listen(assert.fail,devices,Context);await entered.promise;
+  capture.bufferStartupEvent({type:'position',timeMs:400});
+  if(fail){pending.reject(Error('setup'));await assert.rejects(opening,/setup/);await capture.close();}
+  else{await capture.close();assert.equal(capture.bufferStartupEvent({type:'position',timeMs:900}),false);pending.resolve({async stop(){}});assert.equal(await opening,false);}
+  assert.deepEqual(capture.takeStartupEvents(),[]);assert.equal(capture.startupEvents.length,0);
+ }
+});
+test('V312: overflowing or uncloneable startup queue invalidates the batch',async()=>{
+ for(const malformed of [false,true]){
+  const {capture,devices,Context}=fixture();const entered=Promise.withResolvers(),pending=Promise.withResolvers();
+  capture.engine.listen=()=>{entered.resolve();return pending.promise;};
+  const opening=capture.listen(assert.fail,devices,Context);await entered.promise;
+  if(malformed){const e={type:'position'};e.self=e;capture.bufferStartupEvent(e);}
+  else for(let i=0;i<129;i++)capture.bufferStartupEvent({type:'position',timeMs:i});
+  assert.equal(capture.startupOverflow,true);assert.equal(capture.startupEvents.length,0);
+  pending.resolve({async stop(){}});await opening;assert.deepEqual(capture.takeStartupEvents(),[]);await capture.close();
+ }
+});

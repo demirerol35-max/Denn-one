@@ -1717,3 +1717,32 @@ test('V311: approximate initial V3 alignment does not reveal or silently score o
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).sessions.at(-1))).toMatchObject({total:15,recognized:1});
 });
+
+
+test('V312: first locked words during actual SDK startup reveal only after the microphone is ready',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>{window.tilawaFixture.delayPermission=true;window.tilawaFixture.delayListen=true;});
+ await page.locator('#tilawa-mode').selectOption('memorization');await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>!!window.tilawaFixture.grant)).toBe(true);
+ await emit(page,position(2,2)); // Nothing is scored before permission.
+ await page.evaluate(()=>window.tilawaFixture.grant());
+ await expect.poll(()=>page.evaluate(()=>!!window.tilawaFixture.releaseListen)).toBe(true);
+ const opening={...position(1,4),v:1,referenceVersion:'ref-v3',timeMs:2040};
+ Object.assign(opening.observed[0],{span:{start:ref(1,1),end:ref(1,4)},confidence:.65,cost:.08,per:.1});
+ await emit(page,opening);
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+ await page.evaluate(()=>window.tilawaFixture.releaseListen());
+ await expect(page.locator('.is-tilawa-tracked')).toHaveCount(4);
+ await expect(page.locator('.tilawa-memory-hidden')).toHaveCount(11);
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect((await historyOf(page)).at(-1)).toMatchObject({recognized:4});
+});
+test('V312: rejected microphone setup cannot score queued startup events',async({page})=>{
+ await openPractice(page);await page.evaluate(()=>{window.tilawaFixture.delayListen=true;window.tilawaFixture.failListen=true;});
+ await page.locator('#tilawa-mode').selectOption('memorization');await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>!!window.tilawaFixture.releaseListen)).toBe(true);
+ await emit(page,position(1,1));await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+ await page.evaluate(()=>window.tilawaFixture.releaseListen());
+ await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+ expect(await historyOf(page)).toEqual([]);
+});

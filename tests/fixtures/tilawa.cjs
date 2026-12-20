@@ -8,7 +8,13 @@ export async function createTilawa() {
   return {
     startMemorization(passage) { state.passage = passage; return makeSession(); },
     startFreeRecitation() { state.passage = null; return makeSession(); },
-    async listen(session,{onLevel}) { state.level=onLevel; state.listening = true; return { async stop() { state.listening = false; state.stopped++; } }; },
+    async listen(session,{onLevel}) {
+      state.level=onLevel;
+      if(state.delayListen) await new Promise(resolve=>{state.releaseListen=resolve;});
+      if(state.failListen)throw Error('listen');
+      state.listening = true;
+      return { async stop() { state.listening = false; state.stopped++; } };
+    },
     async dispose() { state.disposed++; }
   };
 }

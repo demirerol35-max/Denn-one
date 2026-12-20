@@ -76,7 +76,31 @@ export class RecitationCapture {
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
   }
   controller = new AbortController();
+  inputStarting = false;
+  startupEvents = [];
+  startupOverflow = false;
+  startupCommitted = false;
   get signal() { return this.controller.signal; }
+
+  // SDK callbacks may arrive after permission and worklet setup has begun,
+  // but before listen() returns its microphone handle. Never score or reveal
+  // them until the handle is actually ready. No PCM/level events are retained.
+  bufferStartupEvent(event){
+    if(this.startupCommitted||(!this.inputStarting&&!this.mic)||this.signal.aborted||!['position','checker'].includes(event?.type))return false;
+    if(this.startupOverflow)return true;
+    try{
+      const serialized=JSON.stringify(event);
+      if(this.startupEvents.length>=128||!serialized||serialized.length>32768)throw Error('startup-buffer');
+      this.startupEvents.push(JSON.parse(serialized));
+    }catch{this.startupOverflow=true;this.startupEvents.length=0;}
+    return true;
+  }
+  takeStartupEvents(){
+    const events=this.startupEvents;
+    this.startupEvents=[];
+    this.startupCommitted=Boolean(this.mic&&!this.signal.aborted&&!this.startupOverflow);
+    return this.startupCommitted?events:[];
+  }
 
   // Start the context during the user gesture, before the asynchronous
   // model load. Do not request microphone access until listen().
@@ -153,11 +177,13 @@ export class RecitationCapture {
     checkInput();
     let mic,workletFailed=false;
     const restore=workletCompatibility(context,this.signal,this.preferStaticWorklet,()=>{workletFailed=true;});
+    this.inputStarting=true;
     try{mic=await this.engine.listen(this.session,{prepared,onError:interrupted,onLevel:monitor});}
     catch(error){
+      this.startupEvents.length=0;
       this.failureKey=workletFailed||!context.audioWorklet?'micAudioProcessor':inputFailure(error,'micAudioSetup');
       throw error;
-    }finally{restore();}
+    }finally{this.inputStarting=false;restore();}
     if (this.signal.aborted) {
       await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);
       return false;
@@ -177,6 +203,7 @@ export class RecitationCapture {
 
   close() {
     if (!this.closing) {
+      this.startupEvents.length=0;
       this.controller.abort();
       this.closing = this.drain();
     }
