@@ -21,6 +21,17 @@ function stopTracks(stream) {
     });
   } catch {}
 }
+// Allow one short, cancellation-aware Android recovery after a transient
+// NotReadable/TrackStart error. Never retry a denied permission or a missing mic.
+function waitForInputRetry(signal,ms){
+  return new Promise(resolve=>{
+    if(signal.aborted){resolve(false);return;}
+    let timer;
+    const finish=()=>{clearTimeout(timer);signal.removeEventListener('abort',finish);resolve(!signal.aborted);};
+    timer=setTimeout(finish,ms);
+    signal.addEventListener('abort',finish,{once:true});
+  });
+}
 const WORKLET_URL=new URL('./recitation-worklet.js',import.meta.url).href;
 function inputFailure(error,fallback){
   if(error?.reason==='denied'||['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name))return 'micDenied';
@@ -70,8 +81,10 @@ export function inputLevelMonitor(notify){
  };
 }
 export class RecitationCapture {
-  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false}={}) {
+  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650}={}) {
     this.onInputLevel=onInputLevel;
+    this.retryBusyInput=retryBusyInput===true;
+    this.busyRetryDelayMs=Number.isFinite(busyRetryDelayMs)&&busyRetryDelayMs>=0?Math.min(busyRetryDelayMs,1500):650;
     this.preferStaticWorklet=preferStaticWorklet;
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
   }
@@ -133,7 +146,16 @@ export class RecitationCapture {
           audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}
         });
       }catch(error){
-        if(this.signal.aborted||inputFailure(error)!=='micConstraints')throw error;
+        if(this.signal.aborted)throw error;
+        const failure=inputFailure(error);
+        if(failure==='micBusy'&&this.retryBusyInput){
+          // Some Android audio routes are briefly unavailable at startup.
+          // The original request failed, so no successful track is retained.
+          if(!await waitForInputRetry(this.signal,this.busyRetryDelayMs))return false;
+        }else if(failure!=='micConstraints')throw error;
+        // Use the existing compatibility request once only. No fallback loop,
+        // no permission bypass, no alternate microphone after user refusal.
+        if(this.signal.aborted)return false;
         stream=await devices.getUserMedia({audio:true});
       }
     }catch(error){this.failureKey=inputFailure(error,'micUnavailable');throw error;}
@@ -198,7 +220,12 @@ export class RecitationCapture {
     this.context=null;
     // One broken track or AudioContext must not prevent release of the rest.
     stopTracks(stream);
-    try { if(context&&context.state!=='closed')Promise.resolve(context.close()).catch(()=>{}); } catch {}
+    try {
+      if(context&&context.state!=='closed')this.contextRelease=Promise.resolve(context.close()).catch(()=>{});
+    } catch {}
+    // The SDK may call prepared.release() before listen rejects. Retain the
+    // same promise so drain can wait even after the context reference is gone.
+    return this.contextRelease;
   }
 
   close() {
@@ -216,7 +243,9 @@ export class RecitationCapture {
     let flushed=true;
     const wait=action=>boundedCleanup(action,this.cleanupTimeoutMs);
     if(this.mic)flushed=await wait(()=>this.mic.stop());
-    this.releaseInput();
+    // Stop tracks immediately, then wait (bounded) for AudioContext closure
+    // before allowing the UI to offer another native recording attempt.
+    await wait(()=>this.releaseInput());
     if(!['ended','disposed'].includes(this.session?.state)) {
       if(!await wait(()=>this.session?.end()))flushed=false;
     }

@@ -315,3 +315,50 @@ test('V312: overflowing or uncloneable startup queue invalidates the batch',asyn
   pending.resolve({async stop(){}});await opening;assert.deepEqual(capture.takeStartupEvents(),[]);await capture.close();
  }
 });
+
+
+test('V313: Android may recover a temporarily busy mic exactly once with the compatibility request',async()=>{
+ for(const name of ['NotReadableError','TrackStartError']){
+  const {capture,devices,Context,stream}=fixture(),args=[];
+  capture.retryBusyInput=true;capture.busyRetryDelayMs=0;
+  devices.getUserMedia=async constraints=>{args.push(constraints);if(args.length===1)throw new DOMException('busy',name);return stream;};
+  assert.equal(await capture.listen(assert.fail,devices,Context),true);
+  assert.equal(args.length,2);assert.deepEqual(args[1],{audio:true});
+  await capture.close();
+ }
+});
+test('V313: Android retry neither overrides denial nor loops when a microphone remains busy',async()=>{
+ for(const name of ['NotAllowedError','SecurityError','NotFoundError','NotReadableError']){
+  const {capture,devices,Context}=fixture();let calls=0;
+  capture.retryBusyInput=true;capture.busyRetryDelayMs=0;
+  devices.getUserMedia=async()=>{calls++;throw new DOMException('input',name);};
+  await assert.rejects(capture.listen(assert.fail,devices,Context));
+  assert.equal(calls,name==='NotReadableError'?2:1);
+  assert.equal(capture.failureKey,name==='NotReadableError'?'micBusy':name==='NotFoundError'?'micNoDevice':'micDenied');
+  await capture.close();
+ }
+});
+test('V313: a stop during busy recovery cannot reopen the mic',async()=>{
+ const {capture,devices,Context}=fixture(),entered=Promise.withResolvers();let calls=0;
+ capture.retryBusyInput=true;capture.busyRetryDelayMs=400;
+ devices.getUserMedia=async()=>{calls++;entered.resolve();throw new DOMException('busy','NotReadableError');};
+ const opening=capture.listen(assert.fail,devices,Context);
+ await entered.promise;await Promise.resolve();await capture.close();
+ assert.equal(await opening,false);assert.equal(calls,1);
+});
+test('V313: SDK release stops tracks immediately and drain waits for old AudioContext closure',async()=>{
+ const {capture,devices,Context,track}=fixture(),pending=Promise.withResolvers(),entered=Promise.withResolvers();
+ class Audio extends Context{close(){entered.resolve();return pending.promise;}}
+ capture.engine.listen=async(_, {prepared})=>{prepared.release();throw Error('setup');};
+ await assert.rejects(capture.listen(assert.fail,devices,Audio),/setup/);
+ await entered.promise;assert.equal(track.readyState,'ended');
+ let completed=false;const closing=capture.close().then(()=>{completed=true;});
+ await new Promise(resolve=>setTimeout(resolve,10));assert.equal(completed,false);
+ pending.resolve();await closing;assert.equal(completed,true);
+});
+test('V313: stalled AudioContext closure cannot hold a stopped track or block the UI indefinitely',async()=>{
+ const {capture,devices,Context,track}=fixture();capture.cleanupTimeoutMs=15;
+ class Audio extends Context{close(){return new Promise(()=>{});}}
+ await capture.listen(assert.fail,devices,Audio);await capture.close();
+ assert.equal(track.readyState,'ended');assert.equal(capture.context,null);
+});

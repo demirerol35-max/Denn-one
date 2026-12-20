@@ -13,6 +13,7 @@ async function openPractice(page,source=verses) {
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
       state.requested++;
       if (state.denied) throw new DOMException('denied','NotAllowedError');
+      if (state.busyAlways || (state.busyOnce && state.requested===1))throw new DOMException('busy','NotReadableError');
       if (state.delayPermission) await new Promise(resolve => { state.grant = resolve; });
       const track = Object.assign(new EventTarget(), {
         readyState: 'live', stop() { this.readyState='ended'; state.released++; }
@@ -1744,5 +1745,25 @@ test('V312: rejected microphone setup cannot score queued startup events',async(
  await emit(page,position(1,1));await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
  await page.evaluate(()=>window.tilawaFixture.releaseListen());
  await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('.is-tilawa-tracked')).toHaveCount(0);
+ expect(await historyOf(page)).toEqual([]);
+});
+
+
+test('V313: native Android retries a transient startup mic failure, then accepts real-shaped SDK callbacks',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:navigator.userAgent+' DeenOneAndroid/1',configurable:true}));
+ await openPractice(page);await page.evaluate(()=>{window.tilawaFixture.busyOnce=true;});
+ await startMemory(page);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
+ await emit(page,position(1,1));await expect(page.locator('.is-tilawa-tracked')).toHaveCount(1);
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>window.tilawaFixture.released)).toBe(1);
+});
+test('V313: a genuinely occupied Android microphone stops after two attempts and reports the failure',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:navigator.userAgent+' DeenOneAndroid/1',configurable:true}));
+ await openPractice(page);await page.evaluate(()=>{window.tilawaFixture.busyAlways=true;});
+ await page.locator('#tilawa-try').click();
+ await expect(page.locator('#tilawa-status')).toContainText('micro est occupé');
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
  expect(await historyOf(page)).toEqual([]);
 });
