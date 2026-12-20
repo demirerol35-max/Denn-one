@@ -16,7 +16,11 @@ export function validateMushafManifest(manifest,edition){
   if(!page||page.number!==index+1||!Number.isInteger(page.number)||typeof page.image!=='string'||!page.image.startsWith('mushaf-assets/'+edition+'/')||!/^mushaf-assets\/[a-z0-9_-]+\/[a-z0-9_-]+\.(png|webp|jpg)$/i.test(page.image)||typeof page.sha256!=='string'||!/^[a-f0-9]{64}$/i.test(page.sha256)||seen.has(page.image))throw Error('Page non vérifiée : '+(index+1));
   seen.add(page.image);
  });
- return Object.freeze({version:1,edition,source:manifest.source,license:manifest.license,reviewed:true,pages:Object.freeze(manifest.pages.map(p=>Object.freeze({...p})))});
+ // An optional editorial compatibility attestation binds the graphical page
+ // numbering to a specific text index. Ordinary reading does not require it.
+ const indexHash=manifest.recitationPageIndexSha256;
+ if(indexHash!==undefined&&(edition!=='hafs'||typeof indexHash!=='string'||!/^[a-f0-9]{64}$/.test(indexHash)))throw Error('Index de récitation incompatible');
+ return Object.freeze({version:1,edition,source:manifest.source,license:manifest.license,reviewed:true,...(indexHash===undefined?{}:{recitationPageIndexSha256:indexHash}),pages:Object.freeze(manifest.pages.map(p=>Object.freeze({...p})))});
 }
 export function nextPage(page,total,direction){
  if(!Number.isInteger(total)||total<1)throw Error('Nombre de pages incorrect');

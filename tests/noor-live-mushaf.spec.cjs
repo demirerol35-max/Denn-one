@@ -1,4 +1,15 @@
 const {test,expect}=require('@playwright/test');
+const {createHash}=require('node:crypto');
+// Test-only tiny coloured image; no Quran artwork or editorial claim.
+const pixels=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVQImWN49/Tsu6dnGVAoAKY7D8HbkeaDAAAAAElFTkSuQmCC','base64');
+const digest=createHash('sha256').update(pixels).digest('hex');
+const attestation='6fb95dd3f1efac75cb188a95ceb8cc41629a2e91c60d6ff6791e49dd4c7c0b65';
+function graphicRoute(route,url,{compatible=true,corrupt=false}={}){
+ if(url.pathname.endsWith('/mushaf-assets/hafs/manifest.json'))return route.fulfill({json:{version:1,edition:'hafs',source:'Synthetic UI fixture',license:'Test only',reviewed:true,...(compatible?{recitationPageIndexSha256:attestation}:{}),pages:Array.from({length:604},(_,i)=>({number:i+1,image:'mushaf-assets/hafs/'+String(i+1).padStart(3,'0')+'.png',sha256:digest}))}});
+ if(/\/mushaf-assets\/hafs\/\d{3}\.png$/.test(url.pathname))return route.fulfill({body:corrupt?Buffer.from('corrupt fixture'):pixels,contentType:'image/png'});
+ return null;
+}
+
 test('isolated Mushaf uses actual pinned Hafs data, manual pages and five languages',async({page})=>{
  const errors=[],foreign=[];page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8766/')&&!r.url().startsWith('blob:'))foreign.push(r.url());});
  await page.goto('/experiments/noor-live-mushaf/');await expect(page.locator('#start')).toBeEnabled({timeout:20000});
@@ -20,10 +31,13 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
   let stopped=false,frames=0;
   window.DeenOneNativeMic={onmessage:null,postMessage(raw){const q=JSON.parse(raw),state=window.tilawaFixture;const result={id:q.id,session:q.session,ok:true};if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}if(q.type==='read'){result.pcm=!stopped&&frames++===0?'AACAAA==':'';result.done=stopped;}if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));}};
  });
- await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});return route.continue();});
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});return graphicRoute(route,url)||route.continue();});
  await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
  const toggle=page.locator('#noor-live-toggle');await expect(toggle).not.toBeChecked();await toggle.check();await expect(page.locator('#noor-live-search')).toBeEnabled({timeout:20000});
  await page.locator('#noor-live-search').fill('Ayat al-Kursi');await page.locator('#noor-live-results button').first().click();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ const graphic=page.locator('#noor-live-graphic'),graphicToggle=page.locator('#noor-live-graphic-toggle');
+ await expect(graphic).toBeHidden();await graphicToggle.check();
+ await expect(graphic.locator('img')).toHaveAttribute('data-page','42');await expect(graphic).toBeVisible();
  const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);await expect(toggle).toBeDisabled();
  const position=(surah,ayah,word,timeMs)=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state:'locked',observed:[{word:{surah,ayah,word},confidence:.9}]});
@@ -32,12 +46,33 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  const flag={type:'checker',v:1,referenceVersion:'ref-v3',timeMs:101,id:'free-mistake',state:'confirmed',errorClass:'wrong_word',location:{surah:2,ayah:255,word:1},confidence:.9};
  await emit(flag);await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','review');
  await emit({...flag,state:'resolved',timeMs:102});await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','current');
- await emit(position(113,1,1,200));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await emit(position(113,1,1,200));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','604');
  await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await emit(position(1,1,1,300));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
- await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
+ await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStopped)).toBe(true);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);
  await page.locator('#tilawa-mode').selectOption('memorization');await expect(page.locator('#noor-live-mushaf')).toBeHidden();await expect(toggle).toBeHidden();await expect(page.locator('.practice-mushaf')).toBeVisible();
+});
+
+test('graphical page rejects unreviewed compatibility and corrupt bytes, while text/search remain available',async({page})=>{
+ let compatible=false,corrupt=false;
+ await page.addInitScript(()=>{sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');});
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();return graphicRoute(route,url,{compatible,corrupt})||route.continue();});
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await page.locator('#noor-live-toggle').check();
+ const toggle=page.locator('#noor-live-graphic-toggle'),graphic=page.locator('#noor-live-graphic'),status=page.locator('#noor-live-graphic-status');
+ await expect(toggle).toBeEnabled({timeout:20000});await toggle.check();
+ await expect(status).toContainText('non validée');await expect(toggle).not.toBeChecked();await expect(graphic).toBeHidden();
+ await expect(page.locator('[data-location="1:1:1"]')).toBeVisible();
+ compatible=true;await toggle.check();await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(graphic).toBeVisible();
+ corrupt=true;await page.locator('#noor-live-next').click();await expect(page.locator('#noor-live-page-number')).toContainText('2 / 604');
+ await expect(status).toContainText('non validée');await expect(graphic).toBeHidden();await expect(graphic.locator('img')).toHaveCount(0);await expect(page.locator('[data-location="2:1:1"]')).toBeVisible();
+ await page.locator('#noor-live-search').fill('Al-Falaq');await page.locator('#noor-live-results button').first().click();await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await expect(page.locator('[data-location="113:1:1"]')).toBeVisible();
+ corrupt=false;await toggle.check();await expect(graphic.locator('img')).toHaveAttribute('data-page','604');await toggle.uncheck();await expect(graphic).toBeHidden();
+ for(const [lang,label] of [['fr','Page graphique'],['en','Graphical page'],['tr','Görsel sayfa'],['de','Grafische Seite'],['ar','صفحة مصورة']]){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;},lang);
+  await expect(page.locator('#noor-live-graphic-label')).toContainText(label);
+ }
 });

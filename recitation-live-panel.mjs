@@ -2,7 +2,7 @@
 // exclusively to the existing vision.html Tilawa controller.
 import {HafsPageIndex,LiveMushaf} from './recitation-live-mushaf.mjs';
 import {MODEL_RESOURCES} from './recitation-v251-prep.mjs';
-import {mushafSwipeDirection} from './mushaf.mjs';
+import {mushafSwipeDirection,loadMushafManifest,loadVerifiedMushafPage} from './mushaf.mjs';
 const INDEX_HASH='6fb95dd3f1efac75cb188a95ceb8cc41629a2e91c60d6ff6791e49dd4c7c0b65';
 const MODEL=MODEL_RESOURCES.find(r=>r.path==='reference/ref-v3.json');
 async function verify(bytes,hash,size){
@@ -25,12 +25,70 @@ export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fe
  if(!reference)reference=await verify(await read('vendor/tilawa/v251/assets/'+MODEL.path),MODEL.sha256,MODEL.bytes);
  assertActive();return new HafsPageIndex(meta,reference);
 }
+// A reviewed manifest must additionally attest that its page boundaries match
+// this exact text index. Never infer compatibility from 604 pages alone.
+export async function loadLiveGraphicManifest(options={}){
+ const {manifest}=await loadMushafManifest('hafs',options);
+ if(manifest.recitationPageIndexSha256!==INDEX_HASH)throw Error('pagination compatibility not reviewed');
+ return manifest;
+}
+// The existing Mushaf loader handles cache integrity and timeouts. Reject
+// redirects here; the live reader only requests its own static assets.
+function localGraphicFetch(url,options){
+ return fetch(url,{...options,credentials:'omit',redirect:'error'});
+}
+const imageType=path=>path.endsWith('.png')?'image/png':path.endsWith('.jpg')?'image/jpeg':'image/webp';
+async function decodeGraphic(url){const image=new Image();image.src=url;await image.decode();return image;}
+// Independent of the microphone. Each navigation aborts and invalidates the
+// previous image request, including a decode completing after cancellation.
+export function createLiveGraphicReader({
+ loadManifest=signal=>loadLiveGraphicManifest({signal,fetcher:localGraphicFetch}),
+ loadPage=(entry,signal)=>loadVerifiedMushafPage(entry,{signal,fetcher:localGraphicFetch}),
+ createURL=blob=>URL.createObjectURL(blob),revokeURL=url=>URL.revokeObjectURL(url),
+ decodeImage=decodeGraphic,onState=()=>{}
+}={}){
+ let request=null,manifest=null,target=0;
+ function release(r){if(r?.url){revokeURL(r.url);r.url=null;}}
+ function cancel(){if(request){request.controller.abort();release(request);request=null;}}
+ function clear(){cancel();manifest=null;target=0;onState({state:'idle'});}
+ async function show(number){
+  if(!Number.isInteger(number)||number<1||number>604)throw Error('invalid page');
+  if(number===target)return;
+  cancel();target=number;
+  const r={controller:new AbortController(),url:null};request=r;
+  const signal=r.controller.signal,current=()=>request===r&&!signal.aborted;
+  onState({state:'loading',number});
+  try{
+   const edition=manifest||await loadManifest(signal);
+   if(!current())return;
+   manifest=edition;
+   const entry=edition.pages[number-1],loaded=await loadPage(entry,signal);
+   if(!current())return;
+   r.url=createURL(new Blob([loaded.bytes],{type:imageType(entry.image)}));
+   const image=await decodeImage(r.url);
+   if(!current())return;
+   onState({state:'ready',number,image,source:edition.source,license:edition.license});
+  }catch(error){
+   if(!current())return;
+   release(r);manifest=null;target=0;request=null;
+   onState({state:'unavailable',number});
+  }
+ }
+ return {show,clear};
+}
+const graphicCopy={
+ fr:['Page graphique (si validée)','Vérification de la page…','Page graphique indisponible ou non validée. Le texte reste disponible.','Suivi mot à mot','Page graphique Hafs','Source'],
+ en:['Graphical page (if reviewed)','Verifying page…','Graphical page unavailable or not reviewed. Text remains available.','Word-by-word tracking','Hafs graphical page','Source'],
+ tr:['Görsel sayfa (onaylıysa)','Sayfa doğrulanıyor…','Görsel sayfa kullanılamıyor veya onaylanmamış. Metin kullanılabilir.','Kelime kelime takip','Hafs görsel sayfa','Kaynak'],
+ de:['Grafische Seite (wenn geprüft)','Seite wird geprüft…','Grafische Seite nicht verfügbar oder ungeprüft. Der Text bleibt verfügbar.','Wort-für-Wort-Verfolgung','Grafische Hafs-Seite','Quelle'],
+ ar:['صفحة مصورة (إن كانت معتمدة)','جارٍ التحقق من الصفحة…','الصفحة المصورة غير متاحة أو غير معتمدة. يبقى النص متاحًا.','متابعة كلمة بكلمة','صفحة مصورة برواية حفص','المصدر']
+};
 const copy={
- fr:['Mushaf libre · Hafs','Pagination de référence, pas une reproduction graphique du Mushaf. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
- en:['Free Mushaf · Hafs','Reference pagination, not a graphical facsimile. Warnings are suggestions.','Surah, verse, Arabic word, page or Juz','Page','Previous','Next','Follow my recitation','Loading text…','Ready to recite','Finding passage…','Listening','Recitation stopped','Text unavailable. Try again.','No results','Review prompts','Manual navigation','Try again','Listening interrupted'],
- tr:['Serbest mushaf · Hafs','Referans sayfaları, mushafın tıpkıbasımı değildir. Uyarılar öneri niteliğindedir.','Sure, ayet, Arapça kelime, sayfa veya cüz','Sayfa','Önceki','Sonraki','Tilavetimi takip et','Metin yükleniyor…','Tilavete hazır','Bölüm aranıyor…','Dinleniyor','Tilavet durdu','Metin kullanılamıyor. Tekrar deneyin.','Sonuç yok','Tekrar kontrol edilecekler','Elle gezinme','Tekrar dene','Dinleme kesildi'],
- de:['Freier Mushaf · Hafs','Referenzseiten, kein Mushaf-Faksimile. Hinweise sind Empfehlungen.','Sure, Vers, arabisches Wort, Seite oder Dschuz','Seite','Zurück','Weiter','Rezitation folgen','Text wird geladen…','Bereit zur Rezitation','Abschnitt wird gesucht…','Hört zu','Rezitation gestoppt','Text nicht verfügbar. Erneut versuchen.','Keine Ergebnisse','Prüfhinweise','Manuelle Navigation','Erneut versuchen','Hören unterbrochen'],
- ar:['المصحف الحر · حفص','ترقيم الصفحات المرجعي وليس نسخة مصورة من المصحف. التنبيهات إرشادية.','سورة أو آية أو كلمة أو صفحة أو جزء','صفحة','السابق','التالي','تتبع تلاوتي','جارٍ تحميل النص…','جاهز للتلاوة','جارٍ تحديد الموضع…','استماع مباشر','توقفت التلاوة','النص غير متاح. حاول مجددًا.','لا نتائج','مواضع للمراجعة','تنقل يدوي','حاول مجددًا','توقف الاستماع']
+ fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
+ en:['Free Mushaf · Hafs','Tracking text uses reference pagination. Warnings are suggestions.','Surah, verse, Arabic word, page or Juz','Page','Previous','Next','Follow my recitation','Loading text…','Ready to recite','Finding passage…','Listening','Recitation stopped','Text unavailable. Try again.','No results','Review prompts','Manual navigation','Try again','Listening interrupted'],
+ tr:['Serbest mushaf · Hafs','Takip metni referans sayfalarını kullanır. Uyarılar öneri niteliğindedir.','Sure, ayet, Arapça kelime, sayfa veya cüz','Sayfa','Önceki','Sonraki','Tilavetimi takip et','Metin yükleniyor…','Tilavete hazır','Bölüm aranıyor…','Dinleniyor','Tilavet durdu','Metin kullanılamıyor. Tekrar deneyin.','Sonuç yok','Tekrar kontrol edilecekler','Elle gezinme','Tekrar dene','Dinleme kesildi'],
+ de:['Freier Mushaf · Hafs','Der begleitende Text nutzt Referenzseiten. Hinweise sind Empfehlungen.','Sure, Vers, arabisches Wort, Seite oder Dschuz','Seite','Zurück','Weiter','Rezitation folgen','Text wird geladen…','Bereit zur Rezitation','Abschnitt wird gesucht…','Hört zu','Rezitation gestoppt','Text nicht verfügbar. Erneut versuchen.','Keine Ergebnisse','Prüfhinweise','Manuelle Navigation','Erneut versuchen','Hören unterbrochen'],
+ ar:['المصحف الحر · حفص','يستخدم نص المتابعة ترقيم الصفحات المرجعي. التنبيهات إرشادية.','سورة أو آية أو كلمة أو صفحة أو جزء','صفحة','السابق','التالي','تتبع تلاوتي','جارٍ تحميل النص…','جاهز للتلاوة','جارٍ تحديد الموضع…','استماع مباشر','توقفت التلاوة','النص غير متاح. حاول مجددًا.','لا نتائج','مواضع للمراجعة','تنقل يدوي','حاول مجددًا','توقف الاستماع']
 };
 export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  if(!anchor)throw Error('missing anchor');
@@ -42,10 +100,37 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const announcement=el('p','noor-live-state',root);announcement.setAttribute('role','status');
  const retry=el('button','noor-live-retry',root);retry.type='button';retry.hidden=true;
  const nav=el('div','noor-live-nav',root);nav.dir='ltr';const previous=el('button','noor-live-prev',nav);previous.type='button';previous.textContent='→';const pageLabel=el('strong','noor-live-page-number',nav);const next=el('button','noor-live-next',nav);next.type='button';next.textContent='←';
+ const graphicLabel=el('label','noor-live-graphic-label',root);const graphicToggle=el('input','noor-live-graphic-toggle',graphicLabel);graphicToggle.type='checkbox';graphicToggle.disabled=true;const graphicTitle=el('span',null,graphicLabel);
+ const graphicStatus=el('p','noor-live-graphic-status',root);graphicStatus.setAttribute('role','status');graphicStatus.hidden=true;
+ const graphic=el('figure','noor-live-graphic',root);graphic.hidden=true;const graphicCaption=el('figcaption',null,graphic);
+ const textTitle=el('h4','noor-live-text-title',root);textTitle.hidden=true;
  const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';
  const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('div','noor-live-issues',root);issues.setAttribute('aria-live','polite');
  let live,index,loading,active=false,status=7,rendered=0,nodes=[],animation,touch,visible=false;
- const words=()=>copy[document.documentElement.lang.split('-')[0]]||copy.fr;
+ const language=()=>document.documentElement.lang.split('-')[0];
+ const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
+ let graphicState={state:'idle'},lastGraphicPage=0;
+ const graphicReader=createLiveGraphicReader({onState:state=>{
+  graphicState=state;graphic.querySelector('img')?.remove();graphic.hidden=state.state!=='ready';textTitle.hidden=graphic.hidden;
+  if(state.state==='ready'){
+   state.image.dataset.page=String(state.number);graphic.prepend(state.image);
+   if(lastGraphicPage&&lastGraphicPage!==state.number&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof state.image.animate==='function'){
+    state.image.animate([{transform:`perspective(900px) rotateY(${state.number>lastGraphicPage?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:190,easing:'ease-out'});
+   }
+   lastGraphicPage=state.number;
+  }else if(state.state==='idle'||state.state==='unavailable')lastGraphicPage=0;
+  // An unavailable graphic must not interrupt listening, page turns or text.
+  if(state.state==='unavailable')graphicToggle.checked=false;
+  translateGraphic();
+ }});
+ function translateGraphic(){
+  const g=graphics(),s=graphicState;graphicTitle.textContent=g[0];textTitle.textContent=g[3];
+  graphicStatus.hidden=!['loading','unavailable'].includes(s.state);
+  graphicStatus.textContent=s.state==='loading'?g[1]:s.state==='unavailable'?g[2]:'';
+  if(s.state==='ready'){s.image.alt=`${g[4]} ${s.number}`;graphicCaption.textContent=`${g[5]}: ${s.source} · ${s.license}`;}
+ }
+ function refreshGraphic(){if(visible&&live&&graphicToggle.checked)void graphicReader.show(live.page);}
+
  function say(i){status=i;const text=words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
  function render(){if(!live)return;const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;
   if(n!==rendered){const old=rendered;rendered=n;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
@@ -55,6 +140,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    animation?.cancel();page.replaceChildren(fragment);
    if(old&&visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:190,easing:'ease-out'});
   }
+  refreshGraphic();
   const reviewByWord=new Set(live.issues().filter(e=>['wrong_word','omitted_word'].includes(e.errorClass)).map(e=>`${e.location.surah}:${e.location.ayah}:${e.location.word}`));
   for(const node of nodes){const {span,s,a,w}=node;const p=live.position;const state=reviewByWord.has(span.dataset.location)?'review':p?.surah===s&&p.ayah===a&&p.word===w?'current':live.attempts.get(s)?.recognized.has(`${a}:${w}`)?'tracked':'unseen';if(span.dataset.state!==state)span.dataset.state=state;}
   const prompts=live.issues(),text=prompts.length?`${w[14]} : ${prompts.slice(0,12).map(e=>`${e.location.surah}:${e.location.ayah} (${e.location.word})`).join(' · ')}${prompts.length>12?' …':''}`:'';
@@ -62,17 +148,18 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  }
  function updateSearch(){results.replaceChildren();results.hidden=!index||!search.value.trim();if(results.hidden)return;const hits=index.search(search.value);if(!hits.length){results.textContent=words()[13];return;}
   for(const r of hits){const b=el('button',null,results);b.type='button';b.textContent=`${r.label} · ${words()[3]} ${r.page}`;b.onclick=()=>{live.browse(r.page);search.value='';results.hidden=true;say(15);render();};}}
- function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];say(status);render();updateSearch();}
+ function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];translateGraphic();say(status);render();updateSearch();}
  function ensure(){if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
-  loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
- function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible)void ensure().catch(()=>{});}
+  loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
+ function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else graphicReader.clear();}
  async function begin(signal){await ensure();if(signal?.aborted)return false;const selected=live.page;live.reset();live.page=selected;active=true;say(9);render();return true;}
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
  function finish(interrupted=false){if(!live||!active)return;active=false;live.position=null;live.state='idle';say(interrupted?17:11);render();}
+ graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  search.oninput=updateSearch;retry.onclick=()=>void ensure().catch(()=>{});previous.disabled=next.disabled=follow.disabled=true;
  previous.onclick=()=>{if(live?.turn('previous')){say(15);render();}};next.onclick=()=>{if(live?.turn('next')){say(15);render();}};
  follow.onclick=()=>{if(!live)return;live.resumeFollow();say(active?(live.state==='locked'?10:9):8);render();};
- page.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});page.addEventListener('touchcancel',()=>touch=null);page.addEventListener('touchend',e=>{const t=touch;touch=null;if(!t||e.touches.length||!e.changedTouches.length)return;const dir=mushafSwipeDirection(e.changedTouches[0].clientX-t[0],e.changedTouches[0].clientY-t[1]);if(dir==='next')next.click();else if(dir==='previous')previous.click();},{passive:true});
+ for(const surface of [page,graphic]){surface.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});surface.addEventListener('touchcancel',()=>touch=null);surface.addEventListener('touchend',e=>{const t=touch;touch=null;if(!t||e.touches.length||!e.changedTouches.length)return;const dir=mushafSwipeDirection(e.changedTouches[0].clientX-t[0],e.changedTouches[0].clientY-t[1]);if(dir==='next')next.click();else if(dir==='previous')previous.click();},{passive:true});}
  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});translate();
  return {setVisible,begin,accept,finish};
 }

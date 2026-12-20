@@ -15,3 +15,58 @@ test('free navigation does not consume an armed consented passage trace',async()
  const {armBetaTrace,betaTraceStatus,clearBetaTrace,readBetaTrace}=await import('../recitation-core.mjs');const {LiveMushaf}=await import('../recitation-live-mushaf.mjs');const f=fake();const index=await loadLiveHafsIndex({...options,fetcher:f.fetcher});const live=new LiveMushaf(index);
  try{armBetaTrace();assert.equal(betaTraceStatus(),'armed');assert.equal(live.accept({type:'position',v:1,referenceVersion:'ref-v3',timeMs:1,state:'locked',observed:[{word:{surah:1,ayah:1,word:1},confidence:.9}]}),true);assert.equal(betaTraceStatus(),'armed');assert.equal(readBetaTrace(),null);}finally{clearBetaTrace();}
 });
+
+const {loadLiveGraphicManifest,createLiveGraphicReader}=await import('../recitation-live-panel.mjs');
+const INDEX='6fb95dd3f1efac75cb188a95ceb8cc41629a2e91c60d6ff6791e49dd4c7c0b65';
+const graphicManifest=(fields={})=>({version:1,edition:'hafs',source:'Synthetic test fixture (not Quran)',license:'Test only',reviewed:true,recitationPageIndexSha256:INDEX,pages:Array.from({length:604},(_,i)=>({number:i+1,image:'mushaf-assets/hafs/'+(i+1)+'.png',sha256:'a'.repeat(64)})),...fields});
+const fromManifest=manifest=>({cacheStorage:null,fetcher:async()=>new Response(JSON.stringify(manifest))});
+test('graphic reader requires reviewed Hafs AND an attestation for the exact text index',async()=>{
+ for(const bad of [{reviewed:false},{edition:'warsh'},{recitationPageIndexSha256:undefined},{recitationPageIndexSha256:'b'.repeat(64)},{recitationPageIndexSha256:'invalid'}]){
+  await assert.rejects(loadLiveGraphicManifest(fromManifest(graphicManifest(bad))));
+ }
+ const manifest=await loadLiveGraphicManifest(fromManifest(graphicManifest()));
+ assert.equal(manifest.recitationPageIndexSha256,INDEX);assert.equal(manifest.pages[41].number,42);
+});
+test('ordinary graphic reader remains compatible with its existing manifest schema',async()=>{
+ const {validateMushafManifest}=await import('../mushaf.mjs');
+ const manifest=validateMushafManifest(graphicManifest({recitationPageIndexSha256:undefined}),'hafs');
+ assert.equal(Object.hasOwn(manifest,'recitationPageIndexSha256'),false);
+});
+function graphicFixture(options={}){
+ const states=[],revoked=[],loaded=[];let id=0;
+ const reader=createLiveGraphicReader({loadManifest:async()=>graphicManifest(),
+  loadPage:async(entry,signal)=>{loaded.push({entry,signal});return {bytes:new Uint8Array([entry.number%256]).buffer};},
+  createURL:()=>String(++id),revokeURL:u=>revoked.push(u),decodeImage:async url=>({url}),
+  onState:s=>states.push(s),...options});
+ return {reader,states,revoked,loaded};
+}
+test('same page does not load twice; page turn releases the old image, close releases the new one',async()=>{
+ const {reader,states,revoked,loaded}=graphicFixture();
+ await reader.show(42);await reader.show(42);await reader.show(604);
+ assert.deepEqual(loaded.map(x=>x.entry.number),[42,604]);assert.deepEqual(revoked,['1']);
+ assert.deepEqual(states.filter(x=>x.state==='ready').map(x=>x.number),[42,604]);
+ reader.clear();assert.deepEqual(revoked,['1','2']);assert.equal(states.at(-1).state,'idle');
+});
+test('late result from cancelled page cannot replace newer page or clear its URL',async()=>{
+ let resolveOld,started;
+ const oldStarted=new Promise(r=>started=r);
+ const f=graphicFixture({decodeImage:url=>url==='1'?new Promise(r=>{resolveOld=r;started();}):Promise.resolve({url})});
+ const old=f.reader.show(42);await oldStarted;await f.reader.show(604);
+ assert.deepEqual(f.revoked,['1']);resolveOld({url:'1'});await old;
+ assert.deepEqual(f.states.filter(x=>x.state==='ready').map(x=>x.number),[604]);assert.deepEqual(f.revoked,['1']);
+ f.reader.clear();assert.deepEqual(f.revoked,['1','2']);
+});
+test('hidden panel cancels outstanding page even if network ignores abort',async()=>{
+ let resolvePage,started;const pageStarted=new Promise(r=>started=r);
+ const f=graphicFixture({loadPage:(_,signal)=>new Promise(r=>{resolvePage=()=>{assert.equal(signal.aborted,true);r({bytes:new ArrayBuffer(1)});};started();})});
+ const pending=f.reader.show(42);await pageStarted;f.reader.clear();resolvePage();await pending;
+ assert.deepEqual(f.states.map(s=>s.state),['loading','idle']);assert.deepEqual(f.revoked,[]);
+});
+test('failure to load or decode leaves no visible image; an explicit retry can recover',async()=>{
+ let fail=true;
+ const f=graphicFixture({decodeImage:async url=>{if(fail)throw Error('decode failed');return {url};}});
+ await f.reader.show(42);assert.equal(f.states.at(-1).state,'unavailable');assert.deepEqual(f.revoked,['1']);
+ fail=false;await f.reader.show(42);assert.equal(f.states.at(-1).state,'ready');f.reader.clear();assert.deepEqual(f.revoked,['1','2']);
+ const unavailable=graphicFixture({loadManifest:async()=>{throw Error('not reviewed');}});
+ await unavailable.reader.show(42);assert.equal(unavailable.states.at(-1).state,'unavailable');assert.equal(unavailable.loaded.length,0);
+});
