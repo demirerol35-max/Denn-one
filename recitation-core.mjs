@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V314';
+export const RECITATION_BUILD='V316';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -65,7 +65,7 @@ export function selectPassage({ surah, counts, from, to, mode = 'memorization', 
   return { surah, from, to, mode, cueAyah };
 }
 export class RecitationAttempt {
-  constructor({ surah, counts, from = 1, to = counts.length, mode = 'reading', cueAyah = null, assignment = null, now = Date.now(), id = globalThis.crypto?.randomUUID?.() || String(now) }) {
+  constructor({ surah, counts, from = 1, to = counts.length, mode = 'reading', cueAyah = null, assignment = null, now = Date.now(), id = globalThis.crypto?.randomUUID?.() || String(now), traceEnabled = true }) {
     selectPassage({ surah, counts, from, to, mode });
     const remoteAssignment = assignment === null ? null : assignmentFields(assignment);
     if (remoteAssignment) {
@@ -84,7 +84,8 @@ export class RecitationAttempt {
     this.trackingRecoveries=0; this.trackingLongestMs=0;
     this.unseenWithdrawals = new Map();
     this.total = counts.slice(from - 1, to).reduce((a, b) => a + b, 0);
-    beginBetaTrace(this);
+    // Free Mushaf is unscored and must not consume a consented passage trace.
+    if(traceEnabled)beginBetaTrace(this);
   }
   locate(ref) { return validRef(ref, this.surah, this.counts, this.from, this.to); }
   position(event) {

@@ -10,3 +10,34 @@ test('isolated Mushaf uses actual pinned Hafs data, manual pages and five langua
  for(const lang of ['ar','tr','en','de','fr']){await page.locator('#language').selectOption(lang);await expect(page.locator('html')).toHaveAttribute('lang',lang);}
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);expect(foreign).toEqual([]);
 });
+
+const tilawa=require('./fixtures/tilawa.cjs');
+test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three different surahs',async({page})=>{
+ await page.addInitScript(()=>{
+  sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
+  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0};
+  Object.defineProperty(navigator,'mediaDevices',{value:navigator.mediaDevices});Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected browser microphone');}});
+  let stopped=false,frames=0;
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){const q=JSON.parse(raw),state=window.tilawaFixture;const result={id:q.id,session:q.session,ok:true};if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}if(q.type==='read'){result.pcm=!stopped&&frames++===0?'AACAAA==':'';result.done=stopped;}if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));}};
+ });
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});return route.continue();});
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ const toggle=page.locator('#noor-live-toggle');await expect(toggle).not.toBeChecked();await toggle.check();await expect(page.locator('#noor-live-search')).toBeEnabled({timeout:20000});
+ await page.locator('#noor-live-search').fill('Ayat al-Kursi');await page.locator('#noor-live-results button').first().click();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);await expect(toggle).toBeDisabled();
+ const position=(surah,ayah,word,timeMs)=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state:'locked',observed:[{word:{surah,ayah,word},confidence:.9}]});
+ const emit=event=>page.evaluate(e=>window.tilawaFixture.emit(e),event);
+ await emit(position(2,255,1,100));await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ const flag={type:'checker',v:1,referenceVersion:'ref-v3',timeMs:101,id:'free-mistake',state:'confirmed',errorClass:'wrong_word',location:{surah:2,ayah:255,word:1},confidence:.9};
+ await emit(flag);await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','review');
+ await emit({...flag,state:'resolved',timeMs:102});await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','current');
+ await emit(position(113,1,1,200));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
+ await emit(position(1,1,1,300));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
+ await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
+ expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStopped)).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);
+ await page.locator('#tilawa-mode').selectOption('memorization');await expect(page.locator('#noor-live-mushaf')).toBeHidden();await expect(toggle).toBeHidden();await expect(page.locator('.practice-mushaf')).toBeVisible();
+});
