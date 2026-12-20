@@ -22,7 +22,7 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
  if(!nativeRecitationAvailable(bridge)||typeof session?.pushAudio!=='function')throw nativeFailure('setup');
  if(signal?.aborted)throw nativeFailure('inactive');
  const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
- let sequence=0,closed=false,started=false,stopping=false,stopRequest=null,pump=null;
+ let sequence=0,closed=false,started=false,stopping=false,stopRequest=null,stopFailure=null,pump=null;
  const pending=new Map();
  const receive=event=>{
   let value;try{value=JSON.parse(event.data);}catch{return;}
@@ -47,7 +47,7 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   for(const job of pending.values()){clearTimeout(job.timer);job.reject(nativeFailure('inactive'));}pending.clear();
  }
  function requestStop(){
-  if(!stopRequest){stopping=true;stopRequest=rpc(started?'stop':'cancel').catch(()=>{});}
+  if(!stopRequest){stopping=true;stopRequest=rpc(started?'stop':'cancel').catch(error=>{stopFailure=error;});}
   return stopRequest;
  }
  function abort(){void requestStop();}
@@ -64,7 +64,13 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
    try{
     while(!closed){
      const next=await rpc('read');
-     if(next.done===true)break;
+     if(next.done===true){
+      // A native recorder that ends before a user-requested stop is an
+      // interruption, not a successful silent session. The controller will
+      // release the capture and show the partial report without restarting.
+      if(!stopping&&!signal?.aborted)throw nativeFailure('inactive');
+      break;
+     }
      if(closed)break;
      const samples=decodeNativePcm(next.pcm);
      if(samples.length){
@@ -80,6 +86,7 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
     try{
      await Promise.race([Promise.all([requestStop(),pump]),new Promise((_,reject)=>{timer=setTimeout(()=>reject(nativeFailure('timeout')),1300);})]);
      if(pumpFailure)throw pumpFailure;
+     if(stopFailure)throw stopFailure;
     }finally{
      clearTimeout(timer);
      void rpc('cancel').catch(()=>{});cleanup();

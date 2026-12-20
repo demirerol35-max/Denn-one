@@ -29,7 +29,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
   window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0};
   Object.defineProperty(navigator,'mediaDevices',{value:navigator.mediaDevices});Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected browser microphone');}});
   let stopped=false,frames=0;
-  window.DeenOneNativeMic={onmessage:null,postMessage(raw){const q=JSON.parse(raw),state=window.tilawaFixture;const result={id:q.id,session:q.session,ok:true};if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}if(q.type==='read'){result.pcm=!stopped&&frames++===0?'AACAAA==':'';result.done=stopped;}if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));}};
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){const q=JSON.parse(raw),state=window.tilawaFixture;const result={id:q.id,session:q.session,ok:true};if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}if(q.type==='read'){result.done=stopped||state.forceNativeDone===true;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));}};
  });
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});return graphicRoute(route,url)||route.continue();});
  await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
@@ -105,6 +105,17 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','113:1','1:1']);
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
  await page.locator('#noor-live-summary-hide').click();await expect(page.locator('#noor-live-summary')).toBeHidden();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);
+ // A fresh user-initiated session is interrupted by an unsolicited native EOF.
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(2);
+ await emit(position(112,1,1,100));await expect(page.locator('[data-location="112:1:1"]')).toHaveAttribute('data-state','current');
+ await page.evaluate(()=>{window.tilawaFixture.forceNativeDone=true;});
+ await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();
+ await expect(page.locator('#noor-live-summary-status')).toContainText('Écoute interrompue');
+ await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['112:1']);
+ await expect(page.locator('[data-location="112:1:1"]')).not.toHaveAttribute('data-state','current');
+ expect(await page.evaluate(()=>({starts:window.tilawaFixture.nativeStarts,requested:window.tilawaFixture.requested,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({starts:2,requested:0,bridgeReleased:true});
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);
  await page.locator('#tilawa-mode').selectOption('memorization');await expect(page.locator('#noor-live-mushaf')).toBeHidden();await expect(toggle).toBeHidden();await expect(page.locator('.practice-mushaf')).toBeVisible();
 });
