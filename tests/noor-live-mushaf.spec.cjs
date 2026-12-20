@@ -56,6 +56,22 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await page.locator('#noor-live-follow').click();
  await emit({...flag,state:'resolved',timeMs:102});await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','current');await expect(page.locator('#noor-live-issues')).toBeHidden();
  await emit(position(113,1,1,200));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','604');
+ // More than twelve distinct flags remain reachable without a second capture.
+ for(let i=1;i<=13;i++)await emit({...flag,id:'review-page-'+i,location:{surah:2,ayah:i,word:1},timeMs:201+i});
+ await expect(page.locator('#noor-live-issue-list button')).toHaveCount(12);
+ await expect(page.locator('#noor-live-issue-range')).toContainText('1–12 / 13');
+ await page.locator('#noor-live-issue-next').click();
+ await expect(page.locator('#noor-live-issue-range')).toContainText('13–13 / 13');
+ await expect(page.locator('#noor-live-issue-list button')).toHaveCount(1);
+ await expect(page.locator('#noor-live-issue-list button')).toHaveAttribute('data-reference','2:13 (1)');
+ await page.locator('#noor-live-issue-list button').click();
+ await expect(page.locator('[data-location="2:13:1"]')).toBeFocused();
+ await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await emit({...flag,id:'review-page-13',state:'resolved',location:{surah:2,ayah:13,word:1},timeMs:230});
+ await expect(page.locator('#noor-live-issue-range')).toContainText('1–12 / 12');
+ await expect(page.locator('#noor-live-issue-nav')).toBeHidden();
+ for(let i=1;i<=12;i++)await emit({...flag,id:'review-page-'+i,state:'resolved',location:{surah:2,ayah:i,word:1},timeMs:231+i});
+ await expect(page.locator('#noor-live-issues')).toBeHidden();
  await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await emit(position(1,1,1,300));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');

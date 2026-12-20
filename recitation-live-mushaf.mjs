@@ -156,21 +156,22 @@ export class LiveMushaf {
   // Collapse duplicate engine flags only for display. Keep the underlying
   // report and checker state unchanged. Added/skipped events are verse anchors,
   // not evidence of an exact extra word or the full extent of a skipped span.
-  reviewRows(){
-    const seen=new Set(),rows=[];
+  reviewRows(requestedPage=1){
+    const unique=new Map();
     for(const e of this.issues()){
       const loc=this.index.location(e.location);
       if(!loc)continue;
       const word=['wrong_word','omitted_word'].includes(e.errorClass)?loc.word:null;
       const id=`${loc.surah}:${loc.ayah}:${word??'verse'}:${e.errorClass}`;
-      if(seen.has(id))continue;
-      seen.add(id);
-      if(rows.length===12)continue;
-      const verse=this.index.verse(loc.surah,loc.ayah);
-      rows.push({id,surah:loc.surah,ayah:loc.ayah,page:verse.page,word,errorClass:e.errorClass,
-        referenceWord:word===null?null:verse.words[word-1]});
+      if(!unique.has(id))unique.set(id,{id,surah:loc.surah,ayah:loc.ayah,word,errorClass:e.errorClass});
     }
-    return {rows,more:seen.size-rows.length};
+    const total=unique.size,pages=Math.max(1,Math.ceil(total/12));
+    const page=Number.isSafeInteger(requestedPage)?Math.max(1,Math.min(pages,requestedPage)):1;
+    const rows=[...unique.values()].slice((page-1)*12,page*12).map(row=>{
+      const verse=this.index.verse(row.surah,row.ayah);
+      return {...row,page:verse.page,referenceWord:row.word===null?null:verse.words[row.word-1]};
+    });
+    return {rows,total,page,pages};
   }
   // Snapshot of the engine's accepted detections, not independent evidence
   // of what was recited. An initial detection can subsequently be withdrawn.

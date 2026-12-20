@@ -135,8 +135,8 @@ test('review targets are confirmed, deduplicated and pinned; added/skipped flags
  m.accept(err('confirmed',103,ref(2,255,3),{id:'added',errorClass:'added_word'}));
  m.accept(err('confirmed',104,ref(2,255,4),{id:'skipped',errorClass:'skipped_passage'}));
  m.accept(err('uncertain',105,ref(2,255,1),{id:'uncertain'}));
- const report=m.sessionSummary(),{rows,more}=m.reviewRows();
- assert.equal(report.reviewCount,4);assert.equal(rows.length,3);assert.equal(more,0);
+ const report=m.sessionSummary(),{rows,total}=m.reviewRows();
+ assert.equal(report.reviewCount,4);assert.equal(rows.length,3);assert.equal(total,3);
  assert.deepEqual(rows.map(r=>[r.page,r.word,r.referenceWord]),[[42,2,'fixtureB'],[42,null,null],[42,null,null]]);
  m.accept(pos(ref(113,1),106));assert.equal(m.page,604);
  assert.ok(m.browseVerse(rows[0].surah,rows[0].ayah));assert.equal(m.page,42);assert.equal(m.follow,false);
@@ -144,13 +144,26 @@ test('review targets are confirmed, deduplicated and pinned; added/skipped flags
  m.accept(err('resolved',107,ref(2,255,2)));assert.equal(m.reviewRows().rows.length,3);
  m.accept(err('resolved',108,ref(2,255,2),{id:'duplicate'}));assert.equal(m.reviewRows().rows.length,2);
  assert.equal(m.accept(err('confirmed',107,ref(2,255,2),{id:'duplicate'})),false);
- m.reset();assert.deepEqual(m.reviewRows(),{rows:[],more:0});
+ m.reset();assert.deepEqual(m.reviewRows(),{rows:[],total:0,page:1,pages:1});
 });
 test('review list has a bounded display without suppressing underlying flags',()=>{
  const m=new LiveMushaf(idx);m.accept(pos(ref(2,1),100));
  for(let i=1;i<=16;i++)m.accept(err('confirmed',100+i,ref(2,i),{id:'flag'+i}));
- assert.equal(m.reviewRows().rows.length,12);assert.equal(m.reviewRows().more,4);
+ assert.equal(m.reviewRows().rows.length,12);assert.equal(m.reviewRows().total,16);assert.equal(m.reviewRows(2).rows.length,4);
  assert.equal(m.sessionSummary().reviewCount,16);
  m.accept(err('resolved',200,ref(2,1),{id:'flag1'}));
- assert.equal(m.reviewRows().rows.at(-1).ayah,13);assert.equal(m.reviewRows().more,3);
+ assert.equal(m.reviewRows().rows.at(-1).ayah,13);assert.equal(m.reviewRows(2).total,15);assert.equal(m.reviewRows(2).rows.length,3);
+});
+test('all distinct review targets are reachable in bounded groups, and page clamps after withdrawals',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,1),100));
+ for(let i=1;i<=29;i++)m.accept(err('confirmed',100+i,ref(2,i),{id:'p'+i}));
+ const first=m.reviewRows(-9),second=m.reviewRows(2),last=m.reviewRows(99999);
+ assert.deepEqual([first.page,second.page,last.page],[1,2,3]);
+ assert.equal(first.pages,3);assert.equal(last.total,29);assert.equal(last.rows.length,5);
+ assert.equal(new Set([...first.rows,...second.rows,...last.rows].map(r=>r.id)).size,29);
+ assert.deepEqual(m.reviewRows(NaN),first);assert.deepEqual(m.reviewRows('2'),first);
+ for(let i=25;i<=29;i++)m.accept(err('resolved',200+i,ref(2,i),{id:'p'+i}));
+ assert.equal(m.reviewRows(3).page,2);assert.equal(m.reviewRows(3).rows.length,12);
+ assert.equal(m.reviewRows(3).total,24);assert.equal(m.sessionSummary().reviewCount,24);
+ assert.deepEqual(m.position,ref(2,1));assert.equal(m.follow,true);
 });

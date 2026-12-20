@@ -91,11 +91,11 @@ const summaryCopy={
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','انتقالات أخرى غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
 const reviewCopy={
- fr:['Mot à vérifier','Mot possiblement omis','Mot possiblement ajouté','Passage à vérifier','Autres points à relire'],
- en:['Word to check','Possibly omitted word','Possibly added word','Passage to check','More review prompts'],
- tr:['Kontrol edilecek kelime','Atlanmış olabilecek kelime','Eklenmiş olabilecek kelime','Kontrol edilecek bölüm','Diğer kontrol noktaları'],
- de:['Wort prüfen','Möglicherweise ausgelassenes Wort','Möglicherweise hinzugefügtes Wort','Abschnitt prüfen','Weitere Prüfhinweise'],
- ar:['كلمة للمراجعة','كلمة ربما سقطت','كلمة ربما أضيفت','موضع للمراجعة','مواضع أخرى للمراجعة']
+ fr:['Mot à vérifier','Mot possiblement omis','Mot possiblement ajouté','Passage à vérifier','Points à relire','Précédents','Suivants'],
+ en:['Word to check','Possibly omitted word','Possibly added word','Passage to check','Review prompts','Previous','Next'],
+ tr:['Kontrol edilecek kelime','Atlanmış olabilecek kelime','Eklenmiş olabilecek kelime','Kontrol edilecek bölüm','Kontrol noktaları','Öncekiler','Sonrakiler'],
+ de:['Wort prüfen','Möglicherweise ausgelassenes Wort','Möglicherweise hinzugefügtes Wort','Abschnitt prüfen','Prüfhinweise','Zurück','Weiter'],
+ ar:['كلمة للمراجعة','كلمة ربما سقطت','كلمة ربما أضيفت','موضع للمراجعة','مواضع للمراجعة','السابق','التالي']
 };
 const reviewKinds=['wrong_word','omitted_word','added_word','skipped_passage'];
 const copy={
@@ -120,7 +120,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const graphic=el('figure','noor-live-graphic',root);graphic.hidden=true;const graphicCaption=el('figcaption',null,graphic);
  const textTitle=el('h4','noor-live-text-title',root);textTitle.hidden=true;
  const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';
- const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('section','noor-live-issues',root);issues.hidden=true;issues.setAttribute('aria-labelledby','noor-live-issues-title');const issueTitle=el('h4','noor-live-issues-title',issues),issueList=el('ul','noor-live-issue-list',issues),issueMore=el('p','noor-live-issue-more',issues);issueTitle.setAttribute('role','status');
+ const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('section','noor-live-issues',root);issues.hidden=true;issues.setAttribute('aria-labelledby','noor-live-issues-title');const issueTitle=el('h4','noor-live-issues-title',issues),issueList=el('ul','noor-live-issue-list',issues),issueRange=el('p','noor-live-issue-range',issues),issueNav=el('div','noor-live-issue-nav',issues),issuePrevious=el('button','noor-live-issue-prev',issueNav),issueNext=el('button','noor-live-issue-next',issueNav);issuePrevious.type=issueNext.type='button';issueRange.setAttribute('role','status');
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
@@ -141,7 +141,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,active=false,status=7,rendered=0,nodes=[],animation,touch,visible=false;
- let reviewSignature='';
+ let reviewSignature='',reviewPage=1;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
  let graphicState={state:'idle'},lastGraphicPage=0;
@@ -194,12 +194,15 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   closeSearch();say(15);render();focusManualTarget();
  }
  function renderReviews(){
-  const {rows,more}=live.reviewRows(),lang=language(),c=reviewCopy[lang]||reviewCopy.fr;
-  const signature=JSON.stringify([lang,rows,more]);
+  const {rows,total,page:current,pages}=live.reviewRows(reviewPage),lang=language(),c=reviewCopy[lang]||reviewCopy.fr;
+  reviewPage=current;
+  const signature=JSON.stringify([lang,rows,total,current,pages]);
   if(signature===reviewSignature)return;
   reviewSignature=signature;
   issues.hidden=!rows.length;issueTitle.textContent=words()[14];
-  issueMore.hidden=!more;issueMore.textContent=more?`${c[4]} : ${more}`:'';
+  issueRange.textContent=total?`${c[4]} : ${(current-1)*12+1}–${Math.min(current*12,total)} / ${total}`:'';
+  issueNav.hidden=pages<=1;issuePrevious.textContent=c[5];issueNext.textContent=c[6];
+  issuePrevious.disabled=current===1;issueNext.disabled=current===pages;
   // Reuse live buttons so an unchanged prompt retains focus during callbacks.
   const keys=new Set(rows.map(row=>row.id));
   const existing=new Map([...issueList.children].filter(li=>{if(keys.has(li.dataset.key))return true;li.remove();return false;}).map(li=>[li.dataset.key,li]));
@@ -210,7 +213,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
     const title=el('span',null,b);title.className='noor-search-label';
     const word=el('span',null,b);word.className='noor-search-preview';word.lang='ar';word.dir='rtl';
     b.onclick=()=>{
-     if(!live.reviewRows().rows.some(r=>r.id===row.id)||!live.browseVerse(row.surah,row.ayah))return;
+     if(!live.reviewRows(reviewPage).rows.some(r=>r.id===row.id)||!live.browseVerse(row.surah,row.ayah))return;
      closeSearch();say(15);render();focusManualTarget(row.word);
     };
    }
@@ -224,6 +227,8 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   }
   for(const li of existing.values())li.remove();
  }
+ issuePrevious.onclick=()=>{if(reviewPage>1){reviewPage--;renderReviews();if(issuePrevious.disabled&&!issueNext.disabled)issueNext.focus({preventScroll:true});}};
+ issueNext.onclick=()=>{if(!issueNext.disabled){reviewPage++;renderReviews();if(issueNext.disabled&&!issuePrevious.disabled)issuePrevious.focus({preventScroll:true});}};
  function updateSearch(){results.replaceChildren();results.hidden=!index||!search.value.trim();if(results.hidden)return;const hits=index.search(search.value);if(!hits.length){results.textContent=words()[13];return;}
   for(const r of hits){const b=el('button',null,results);b.type='button';b.dataset.reference=`${r.surah}:${r.ayah}`;b.dataset.page=String(r.page);
    const name=el('span',null,b);name.className='noor-search-label';name.textContent=`${r.label} · ${words()[3]} ${r.page}`;
@@ -249,7 +254,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  function ensure(){if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
  function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else{graphicReader.clear();clearSummary();}}
- async function begin(signal){await ensure();if(signal?.aborted)return false;clearSummary();const selected=live.page;live.reset();live.page=selected;active=true;say(9);render();return true;}
+ async function begin(signal){await ensure();if(signal?.aborted)return false;clearSummary();const selected=live.page;live.reset();reviewPage=1;live.page=selected;active=true;say(9);render();return true;}
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
  function finish(interrupted=false){if(!live||!active)return;active=false;report=live.sessionSummary(interrupted);live.position=null;live.state='idle';say(interrupted?17:11);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
