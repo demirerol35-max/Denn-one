@@ -47,7 +47,14 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await emit(position(2,255,1,100));await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
  const flag={type:'checker',v:1,referenceVersion:'ref-v3',timeMs:101,id:'free-mistake',state:'confirmed',errorClass:'wrong_word',location:{surah:2,ayah:255,word:1},confidence:.9};
  await emit(flag);await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','review');
- await emit({...flag,state:'resolved',timeMs:102});await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','current');
+ const review=page.locator('#noor-live-issue-list button');
+ await expect(review).toHaveCount(1);await expect(review).toContainText('Mot à vérifier');await expect(review.locator('.noor-search-preview')).not.toBeEmpty();
+ await page.locator('#noor-live-next').click();await expect(page.locator('#noor-live-page-number')).toContainText('43 / 604');
+ await review.click();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ await expect(page.locator('[data-location="2:255:1"]')).toBeFocused();
+ await expect(page.locator('#noor-live-state')).toContainText('Navigation manuelle');
+ await page.locator('#noor-live-follow').click();
+ await emit({...flag,state:'resolved',timeMs:102});await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','current');await expect(page.locator('#noor-live-issues')).toBeHidden();
  await emit(position(113,1,1,200));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','604');
  await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await emit(position(1,1,1,300));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');

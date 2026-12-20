@@ -90,6 +90,14 @@ const summaryCopy={
  de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Übergänge werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','انتقالات أخرى غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
+const reviewCopy={
+ fr:['Mot à vérifier','Mot possiblement omis','Mot possiblement ajouté','Passage à vérifier','Autres points à relire'],
+ en:['Word to check','Possibly omitted word','Possibly added word','Passage to check','More review prompts'],
+ tr:['Kontrol edilecek kelime','Atlanmış olabilecek kelime','Eklenmiş olabilecek kelime','Kontrol edilecek bölüm','Diğer kontrol noktaları'],
+ de:['Wort prüfen','Möglicherweise ausgelassenes Wort','Möglicherweise hinzugefügtes Wort','Abschnitt prüfen','Weitere Prüfhinweise'],
+ ar:['كلمة للمراجعة','كلمة ربما سقطت','كلمة ربما أضيفت','موضع للمراجعة','مواضع أخرى للمراجعة']
+};
+const reviewKinds=['wrong_word','omitted_word','added_word','skipped_passage'];
 const copy={
  fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
  en:['Free Mushaf · Hafs','Tracking text uses reference pagination. Warnings are suggestions.','Surah, verse, Arabic word, page or Juz','Page','Previous','Next','Follow my recitation','Loading text…','Ready to recite','Finding passage…','Listening','Recitation stopped','Text unavailable. Try again.','No results','Review prompts','Manual navigation','Try again','Listening interrupted'],
@@ -112,7 +120,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const graphic=el('figure','noor-live-graphic',root);graphic.hidden=true;const graphicCaption=el('figcaption',null,graphic);
  const textTitle=el('h4','noor-live-text-title',root);textTitle.hidden=true;
  const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';
- const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('div','noor-live-issues',root);issues.setAttribute('aria-live','polite');
+ const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('section','noor-live-issues',root);issues.hidden=true;issues.setAttribute('aria-labelledby','noor-live-issues-title');const issueTitle=el('h4','noor-live-issues-title',issues),issueList=el('ul','noor-live-issue-list',issues),issueMore=el('p','noor-live-issue-more',issues);issueTitle.setAttribute('role','status');
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
@@ -133,6 +141,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,active=false,status=7,rendered=0,nodes=[],animation,touch,visible=false;
+ let reviewSignature='';
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
  let graphicState={state:'idle'},lastGraphicPage=0;
@@ -169,17 +178,51 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   refreshGraphic();
   const prompts=live.issues(),reviewByWord=new Set(prompts.filter(e=>['wrong_word','omitted_word'].includes(e.errorClass)).map(e=>`${e.location.surah}:${e.location.ayah}:${e.location.word}`));
   for(const node of nodes){const {span,s,a,w}=node;const p=live.position;const state=reviewByWord.has(span.dataset.location)?'review':p?.surah===s&&p.ayah===a&&p.word===w?'current':live.attempts.get(s)?.recognized.has(`${a}:${w}`)?'tracked':'unseen';if(span.dataset.state!==state)span.dataset.state=state;const selected=live.browseTarget?.surah===s&&live.browseTarget.ayah===a;span.toggleAttribute('data-search-target',selected);}
-  const text=prompts.length?`${w[14]} : ${prompts.slice(0,12).map(e=>`${e.location.surah}:${e.location.ayah} (${e.location.word})`).join(' · ')}${prompts.length>12?' …':''}`:'';
-  if(issues.textContent!==text)issues.textContent=text;
+  renderReviews();
  }
  function closeSearch(){search.value='';results.replaceChildren();results.hidden=true;}
- function selectResult(r){
-  if(r.kind==='page')live.browse(r.page);else live.browseVerse(r.surah,r.ayah);
-  closeSearch();say(15);render();
-  // Explicit manual action only: no scrolling or focus stealing on mic events.
-  const target=page.querySelector('[data-search-target]')||page;
+ function focusManualTarget(word=null){
+  // Only an explicit navigation action can move focus or scroll.
+  const ref=live.browseTarget;
+  const exact=word!==null&&ref&&nodes.find(n=>n.s===ref.surah&&n.a===ref.ayah&&n.w===word)?.span;
+  const target=exact||page.querySelector('[data-search-target]')||page;
   target.tabIndex=-1;target.focus({preventScroll:true});
   target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ }
+ function selectResult(r){
+  if(r.kind==='page')live.browse(r.page);else live.browseVerse(r.surah,r.ayah);
+  closeSearch();say(15);render();focusManualTarget();
+ }
+ function renderReviews(){
+  const {rows,more}=live.reviewRows(),lang=language(),c=reviewCopy[lang]||reviewCopy.fr;
+  const signature=JSON.stringify([lang,rows,more]);
+  if(signature===reviewSignature)return;
+  reviewSignature=signature;
+  issues.hidden=!rows.length;issueTitle.textContent=words()[14];
+  issueMore.hidden=!more;issueMore.textContent=more?`${c[4]} : ${more}`:'';
+  // Reuse live buttons so an unchanged prompt retains focus during callbacks.
+  const keys=new Set(rows.map(row=>row.id));
+  const existing=new Map([...issueList.children].filter(li=>{if(keys.has(li.dataset.key))return true;li.remove();return false;}).map(li=>[li.dataset.key,li]));
+  for(const [i,row] of rows.entries()){
+   let li=existing.get(row.id);
+   if(!li){li=el('li',null,issueList);li.dataset.key=row.id;
+    const b=el('button',null,li);b.type='button';
+    const title=el('span',null,b);title.className='noor-search-label';
+    const word=el('span',null,b);word.className='noor-search-preview';word.lang='ar';word.dir='rtl';
+    b.onclick=()=>{
+     if(!live.reviewRows().rows.some(r=>r.id===row.id)||!live.browseVerse(row.surah,row.ayah))return;
+     closeSearch();say(15);render();focusManualTarget(row.word);
+    };
+   }
+   existing.delete(row.id);const b=li.firstElementChild;
+   const location=`${row.surah}:${row.ayah}`+(row.word===null?'':` (${row.word})`);
+   b.dataset.reference=location;
+   b.firstElementChild.textContent=`${c[reviewKinds.indexOf(row.errorClass)]} · ${location} · ${words()[3]} ${row.page}`;
+   b.lastElementChild.hidden=row.referenceWord===null;
+   b.lastElementChild.textContent=row.referenceWord??'';
+   if(issueList.children[i]!==li)issueList.insertBefore(li,issueList.children[i]||null);
+  }
+  for(const li of existing.values())li.remove();
  }
  function updateSearch(){results.replaceChildren();results.hidden=!index||!search.value.trim();if(results.hidden)return;const hits=index.search(search.value);if(!hits.length){results.textContent=words()[13];return;}
   for(const r of hits){const b=el('button',null,results);b.type='button';b.dataset.reference=`${r.surah}:${r.ayah}`;b.dataset.page=String(r.page);

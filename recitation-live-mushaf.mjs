@@ -153,6 +153,25 @@ export class LiveMushaf {
     return attempt?.recognized.has(`${a}:${w}`)?'tracked':'unseen';
   }
   issues(){return [...this.attempts.values()].flatMap(a=>[...a.errors.values()].filter(e=>e.state==='confirmed'));}
+  // Collapse duplicate engine flags only for display. Keep the underlying
+  // report and checker state unchanged. Added/skipped events are verse anchors,
+  // not evidence of an exact extra word or the full extent of a skipped span.
+  reviewRows(){
+    const seen=new Set(),rows=[];
+    for(const e of this.issues()){
+      const loc=this.index.location(e.location);
+      if(!loc)continue;
+      const word=['wrong_word','omitted_word'].includes(e.errorClass)?loc.word:null;
+      const id=`${loc.surah}:${loc.ayah}:${word??'verse'}:${e.errorClass}`;
+      if(seen.has(id))continue;
+      seen.add(id);
+      if(rows.length===12)continue;
+      const verse=this.index.verse(loc.surah,loc.ayah);
+      rows.push({id,surah:loc.surah,ayah:loc.ayah,page:verse.page,word,errorClass:e.errorClass,
+        referenceWord:word===null?null:verse.words[word-1]});
+    }
+    return {rows,more:seen.size-rows.length};
+  }
   // Snapshot of the engine's accepted detections, not independent evidence
   // of what was recited. An initial detection can subsequently be withdrawn.
   // Never save this report to account, device history, analytics or a trace.
