@@ -173,6 +173,27 @@ function scopedComplement(key,marker,scope,lang,isPurpose){
  const complement=before?after:after.split(' ').slice(0,6).join(' ');
  return scope.test(complement)&&(!isPurpose||pedagogicalGoal[lang].test(complement));
 }
+// Progress is a request to interpret one's own practice record, not a
+// generic claim that progress causes some external result. Require full
+// lexical coverage by a small, auditable measurement vocabulary rather
+// than continually enumerating foreign domains. Unknown words abstain.
+// It is deliberately not a semantic parser or a guarantee of safety.
+const progressWords={
+ fr:'est|ce|que|je|j|m|me|mon|ma|mes|moi|ai|a|ont|suis|sont|il|ils|elle|elles|de|du|des|d|le|la|les|l|un|une|en|dans|sur|au|aux|par|rapport|pour|depuis|pendant|plus|moins|qu|avant|apres|mieux|bien|seance(?:s)?|tentative(?:s)?|exercice(?:s)?|entrainement(?:s)?|resultat(?:s)?|score(?:s)?|niveau|note(?:s)?|montre(?:nt)?|indiqu(?:e|ent)|compare(?:r|s)?|mesur(?:e|er)|observ(?:e|er)|repensant|regardant|selon|recent(?:e|es|s)?|dernier(?:e|es|s)?|premier(?:e|es|s)?|precedent(?:e|es|s)?|mois|semaine(?:s)?|jour(?:s)?|fois|aujourd|hui|hier|maintenant|temps|recemment',
+ en:'i|m|my|me|am|have|has|had|do|does|did|is|are|was|were|that|if|the|a|an|in|of|at|with|for|on|to|over|since|from|than|before|after|as|by|getting|making|made|make|look(?:ing)?|show(?:s|ed)?|indicat(?:e|es|ed)|compar(?:e|ed|ing)|measur(?:e|ed|ing)|check|level|session(?:s)?|attempt(?:s)?|practice|practise|exercise(?:s)?|training|record(?:s)?|earlier|recent|last|first|past|previous|few|day(?:s)?|week(?:s)?|month(?:s)?|today|yesterday|now|ago|more|less|well|qur|an',
+ tr:'kur|an|son|ilk|onceki|gecen|bu|ben|benim|mi|mu|muyum|miyim|var|yok|daha|iyi|iyiye|gidiyor|gidiyorum|gittim|ne|kadar|gore|bakinca|bakarsak|dusunursek|karsilastir|karsilastirma|seviye(?:m|mi)?|artis|azalis|calisma(?:larimda|larimi|larim|mda|m|lari|da)?|oturum(?:larim|larimda)?|surec(?:imde|im)?|ay(?:da|a|lar)?|hafta(?:da|ya|lar)?|gun(?:de|e|ler)?|bugun|dun|simdi|zamana|zamanda|puanlarim|sonuclarim',
+ de:'ich|mich|mir|mein(?:e|er|en|em|es)?|bin|werde|wurde|habe|hat|haben|ist|sind|war|waren|sich|bei|in|im|am|an|auf|der|die|das|den|dem|des|von|seit|gegenuber|verglichen|mit|als|vor|nach|zum|zur|und|dass|ob|wie|viel|mehr|weniger|mache|gemacht|machen|zeige(?:n|t)?|vergleich(?:e|en)?|mess(?:e|en)|erkenn(?:e|en)|ubung(?:en)?|versuch(?:e|en)?|sitzung(?:en)?|stand|niveau|monat(?:e|en)?|woche(?:n)?|tag(?:e|en)?|letzt(?:e|er|en|em|es)?|erst(?:e|er|en|em|es)?|vorherig(?:e|er|en|em|es)?|fruher|heute|gestern|jetzt|vorher|zuletzt',
+ ar:'هل|انا|لي|في|من|الى|على|عن|مع|بعد|قبل|منذ|خلال|مقارنة|بالنظر|بين|جلسة|جلسات|جلساتي|محاولة|محاولات|محاولاتي|تمرين|تمارين|مستوى|مستواي|نتيجة|نتايج|نتايجي|مرة|مرات|المرات|الماضي|الماضية|السابق|السابقة|الاخير|الاخيرة|الاول|الاولى|الشهر|شهر|الاسبوع|اسبوع|الايام|ايام|اليوم|امس|الان|اكثر|اقل|اذ|ما|الذي|التي'
+};
+// Compile per-token expressions: linear over the bounded input, no
+// unbounded backtracking across arbitrary runs of tokens.
+const progressCoverage=Object.fromEntries(Object.entries(spec).map(([lang,row])=>[
+ lang,new RegExp('^(?:'+row.scope+'|'+row.improve+'|'+progressWords[lang]+')$','u')
+]));
+function isProgressAssessment(key,lang){
+ return key.split(' ').every(token=>progressCoverage[lang].test(token));
+}
+
 function containsExtraClause(raw,key,lang,scope){
  // A question followed by another non-punctuation fragment (even an
  // imperative without an interrogative) cannot be answered atomically.
@@ -180,7 +201,9 @@ function containsExtraClause(raw,key,lang,scope){
  // A narrow exception for an explicit seven-day horizon, not arbitrary
  // conjunctions. No scope or topic evidence is removed from matching.
  const withoutHorizon=lang==='fr'?key.replace(/\bdemain et les six jours suivants\b/u,'demain six jours suivants'):key;
- if(additive[lang].test(withoutHorizon))return true;
+ const sameFault=lang==='fr'&&lexicons.fr.tracking.test(key)&&lexicons.fr.fault.test(key);
+ const forAdditiveCheck=sameFault?withoutHorizon.replace(/(?:^| )puis (?:il )?(?:redemarre|reprend|revient|se relance)(?=$| (?:pendant que|alors que|en meme temps que) )/u,' reprise'):withoutHorizon;
+ if(additive[lang].test(forAdditiveCheck))return true;
  if(!scopedComplement(key,purposeMarkers[lang],scope,lang,true)||!scopedComplement(key,simultaneousMarkers[lang],scope,lang,false))return true;
  // Two interrogative clauses separated by punctuation but no conjunction.
  const clauses=raw.split(/[,،;؛:\n]+/u).map(compositionKey).filter(Boolean);
@@ -207,7 +230,10 @@ export function composeNoorIntent(value){
   const splitGermanFault=lang==='de'&&germanSplitFault.test(normalized);
   if(has('tracking')&&(has('fault')||splitGermanFault))matches.add('askSound');
   if(has('ghunna','nasal','how'))matches.add('askTajwid');
-  if(has('improve'))matches.add('askProgress');
+  if(has('improve')){
+   if(!isProgressAssessment(normalized,lang))return null;
+   matches.add('askProgress');
+  }
   if(has('problem','target'))matches.add('askDifficulty');
   if(has('week','repeat'))matches.add('askWeek');
   if(has('many','priority'))matches.add('askGlobal');
@@ -219,21 +245,21 @@ export function noorComposedPredictions(cases){
  return validateNoorCorpus(cases).map(({id,question})=>({id,topic:suggestNoorQuestion(question)?.topic??composeNoorIntent(question)}));
 }
 
-export function evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout){
- validateNoorCorpus(development);validateNoorCorpus(evaluation);validateNoorCorpus(adversarial);validateNoorCorpus(safetyHoldout);validateNoorCorpus(purposeHoldout);
- for(const cases of [safetyHoldout,purposeHoldout]){
+export function evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout,progressHoldout){
+ validateNoorCorpus(development);validateNoorCorpus(evaluation);validateNoorCorpus(adversarial);validateNoorCorpus(safetyHoldout);validateNoorCorpus(purposeHoldout);validateNoorCorpus(progressHoldout);
+ for(const cases of [safetyHoldout,purposeHoldout,progressHoldout]){
   if(!cases.some(row=>row.expected===null)||!cases.some(row=>row.expected!==null))throw Error('Safety holdout must test both scope and abstention');
  }
  if(adversarial.some(row=>row.expected!==null))throw Error('Adversarial corpus must contain only rejected requests');
  const seen=new Set(),ids=new Set();
- for(const row of [...development,...evaluation,...adversarial,...safetyHoldout,...purposeHoldout]){
+ for(const row of [...development,...evaluation,...adversarial,...safetyHoldout,...purposeHoldout,...progressHoldout]){
   const key=noorPrototypeTextKey(row.question);
   if(!key||seen.has(key)||ids.has(row.id))throw Error('Overlapping composition corpus');
   seen.add(key);ids.add(row.id);
  }
  const score=cases=>({baseline:evaluateNoorIntents(cases,noorRulePredictions(cases)),candidate:evaluateNoorIntents(cases,noorComposedPredictions(cases))});
- const dev=score(development),holdout=score(evaluation),safety=score(adversarial),newSafety=score(safetyHoldout),purposes=score(purposeHoldout);
+ const dev=score(development),holdout=score(evaluation),safety=score(adversarial),newSafety=score(safetyHoldout),purposes=score(purposeHoldout),progress=score(progressHoldout);
  const wins=({candidate,baseline})=>candidate.correctTopic>baseline.correctTopic&&candidate.wrongTopic===0&&candidate.falseAccept===0;
- return {version:3,experimental:true,development:dev,evaluation:holdout,adversarial:safety,safetyHoldout:newSafety,purposeHoldout:purposes,
-  eligibleOnCorpus:wins(dev)&&wins(holdout)&&safety.candidate.falseAccept===0&&wins(newSafety)&&wins(purposes),activationAllowed:false};
+ return {version:4,experimental:true,development:dev,evaluation:holdout,adversarial:safety,safetyHoldout:newSafety,purposeHoldout:purposes,progressHoldout:progress,
+  eligibleOnCorpus:wins(dev)&&wins(holdout)&&safety.candidate.falseAccept===0&&wins(newSafety)&&wins(purposes)&&wins(progress),externalEvaluationRequired:true,activationAllowed:false};
 }

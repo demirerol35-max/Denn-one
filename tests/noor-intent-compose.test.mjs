@@ -7,7 +7,7 @@ import {noorPrototypeTextKey} from '../scripts/noor-intent-prototype.mjs';
 import {composeNoorIntent,noorComposedPredictions,evaluateNoorComposition} from '../scripts/noor-intent-compose.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL('./fixtures/'+name,import.meta.url),'utf8'));
-const development=load('noor-intent-challenge.json'),evaluation=load('noor-intent-compose-holdout.json'),adversarial=load('noor-intent-compose-adversarial.json'),safetyHoldout=load('noor-intent-compose-safety-holdout.json'),purposeHoldout=load('noor-intent-compose-purpose-holdout.json');
+const development=load('noor-intent-challenge.json'),evaluation=load('noor-intent-compose-holdout.json'),adversarial=load('noor-intent-compose-adversarial.json'),safetyHoldout=load('noor-intent-compose-safety-holdout.json'),purposeHoldout=load('noor-intent-compose-purpose-holdout.json'),progressHoldout=load('noor-intent-compose-progress-holdout.json');
 
 test('composition evaluation has no normalized overlap with development or previous data',()=>{
  const seen=new Set([
@@ -40,7 +40,13 @@ test('composition evaluation has no normalized overlap with development or previ
   assert.deepEqual(local.filter(row=>row.expected!==null).map(row=>row.expected).sort(),['askDifficulty','askProgress','askSound']);
   assert.equal(local.filter(row=>row.expected===null).length,5);
  }
- for(const row of [...evaluation,...adversarial,...safetyHoldout,...purposeHoldout]){
+ assert.equal(validateNoorCorpus(progressHoldout).length,40);
+ for(const lang of ['fr','en','tr','de','ar']){
+  const local=progressHoldout.filter(row=>row.lang===lang);
+  assert.deepEqual(local.filter(row=>row.expected!==null).map(row=>row.expected).sort(),['askDifficulty','askProgress','askSound']);
+  assert.equal(local.filter(row=>row.expected===null).length,5);
+ }
+ for(const row of [...evaluation,...adversarial,...safetyHoldout,...purposeHoldout,...progressHoldout]){
   const key=noorPrototypeTextKey(row.question);
   assert.ok(!seen.has(key),row.id);
   seen.add(key);
@@ -48,7 +54,7 @@ test('composition evaluation has no normalized overlap with development or previ
 });
 
 test('composition candidate improves on both splits, but must never activate from synthetic results',()=>{
- const report=evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout);
+ const report=evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout,progressHoldout);
  assert.deepEqual(report.development.baseline,evaluateNoorIntents(development,noorRulePredictions(development)));
  assert.deepEqual(report.evaluation.baseline,evaluateNoorIntents(evaluation,noorRulePredictions(evaluation)));
  assert.ok(report.development.candidate.correctTopic>=38);
@@ -70,22 +76,32 @@ test('composition candidate improves on both splits, but must never activate fro
  assert.equal(report.safetyHoldout.candidate.wrongTopic,0);
  assert.equal(report.purposeHoldout.baseline.falseAccept,0);
  assert.equal(report.purposeHoldout.candidate.outOfScope,25);
- assert.ok(report.purposeHoldout.candidate.correctTopic>=14);
- assert.ok(report.purposeHoldout.candidate.correctReject>=21);
+ assert.equal(report.purposeHoldout.candidate.correctTopic,15);
+ assert.equal(report.purposeHoldout.candidate.correctReject,25);
+ assert.equal(report.purposeHoldout.candidate.falseAccept,0);
  assert.equal(report.purposeHoldout.candidate.wrongTopic,0);
- assert.equal(report.eligibleOnCorpus,report.adversarial.candidate.falseAccept===0&&[report.development,report.evaluation,report.safetyHoldout,report.purposeHoldout].every(({candidate,baseline})=>candidate.correctTopic>baseline.correctTopic&&candidate.wrongTopic===0&&candidate.falseAccept===0));
- assert.equal(report.eligibleOnCorpus,false); // Implicit outcome questions still fail on the fifth split.
+ assert.equal(report.progressHoldout.baseline.falseAccept,0);
+ assert.equal(report.progressHoldout.candidate.outOfScope,25);
+ assert.ok(report.progressHoldout.candidate.correctTopic>=12);
+ assert.equal(report.progressHoldout.candidate.correctReject,25);
+ assert.equal(report.progressHoldout.candidate.wrongTopic,0);
+ assert.equal(report.eligibleOnCorpus,report.adversarial.candidate.falseAccept===0&&[report.development,report.evaluation,report.safetyHoldout,report.purposeHoldout,report.progressHoldout].every(({candidate,baseline})=>candidate.correctTopic>baseline.correctTopic&&candidate.wrongTopic===0&&candidate.falseAccept===0));
+ assert.equal(report.eligibleOnCorpus,true); // Synthetic result is not permission to activate.
+ assert.equal(report.externalEvaluationRequired,true);
  assert.equal(report.activationAllowed,false);
  assert.equal(report.experimental,true);
  assert.ok(!JSON.stringify(report).includes(evaluation[0].question));
- assert.throws(()=>evaluateNoorComposition(development,[...evaluation,development[0]],adversarial,safetyHoldout,purposeHoldout),/Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,[...evaluation,development[0]],adversarial,safetyHoldout,purposeHoldout,progressHoldout),/Overlapping/);
  assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial),/Invalid corpus size/);
  assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout),/Invalid corpus size/);
- assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,[...purposeHoldout,safetyHoldout[0]]),/Overlapping/);
- assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout.filter(row=>row.expected!==null)),/both scope/);
- assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout.filter(row=>row.expected===null),purposeHoldout),/both scope/);
- assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,[...safetyHoldout,adversarial[0]],purposeHoldout),/Overlapping/);
- assert.throws(()=>evaluateNoorComposition(development,[...evaluation,{...evaluation[0],id:'q99901'}],adversarial,safetyHoldout,purposeHoldout),/Duplicate question|Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout),/Invalid corpus size/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout,[...progressHoldout,purposeHoldout[0]]),/Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout,progressHoldout.filter(row=>row.expected===null)),/both scope/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,[...purposeHoldout,safetyHoldout[0]],progressHoldout),/Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout.filter(row=>row.expected!==null),progressHoldout),/both scope/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout.filter(row=>row.expected===null),purposeHoldout,progressHoldout),/both scope/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,[...safetyHoldout,adversarial[0]],purposeHoldout,progressHoldout),/Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,[...evaluation,{...evaluation[0],id:'q99901'}],adversarial,safetyHoldout,purposeHoldout,progressHoldout),/Duplicate question|Overlapping/);
 });
 
 test('existing baseline decisions survive; malformed, ambiguous or denied requests abstain',()=>{
@@ -130,4 +146,23 @@ test('German separable fault verbs route only tracking problems with coranic sco
  for(const q of ["Die Worterkennung bricht bei meiner Koranrezitation plötzlich ab.", "Die Worterkennung setzt während meiner Koranrezitation aus."])assert.equal(composeNoorIntent(q),'askSound');
  assert.equal(composeNoorIntent("Die Worterkennung setzt bei der Aufnahme aus."),null);
  assert.equal(composeNoorIntent("Die Rezitation setzt einen neuen Abschnitt ein."),null);
+});
+
+test('progress coverage abstains on foreign or comparative outcomes, not only listed forbidden words',()=>{
+ for(const cases of [purposeHoldout,progressHoldout]){
+  for(const row of cases.filter(row=>row.expected===null))assert.equal(noorComposedPredictions([row])[0].topic,null,row.id);
+ }
+ for(const q of [
+  "Est-ce que mes progrès de récitation seront utiles à mon voisin ?",
+  "Will my Quran progress bring fame?",
+  "Kur’an ezberimde ilerleme beni ödüllendirir mi?",
+  "Sind meine Fortschritte im Koran gut für meinen Nachbarn?",
+  "هل تقدمي في حفظ القرآن سيمنحني شهرة؟"
+ ])assert.equal(composeNoorIntent(q),null);
+});
+
+test('French restart coordination is narrowly scoped to a tracking symptom',()=>{
+ assert.equal(composeNoorIntent("Pendant que je récite le Coran, le microphone s’arrête puis redémarre."),'askSound');
+ assert.equal(composeNoorIntent("Le microphone s’arrête puis réserve une table pendant que je récite le Coran."),null);
+ assert.equal(composeNoorIntent("Le microphone s’arrête puis redémarre pour obtenir un cadeau pendant que je récite le Coran."),null);
 });

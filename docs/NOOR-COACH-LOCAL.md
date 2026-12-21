@@ -656,3 +656,67 @@ Aucun changement du moteur actif, du micro ou de l'interface,
 aucune dépendance ou source externe. Une étude du sens des buts
 implicites et les validations acoustiques et éditoriales restent
 nécessaires avant toute bêta.
+
+## Après V335 — couverture positive des demandes de progression
+
+Le candidat n'assimile plus tout mot de progression à une demande
+de bilan personnel : l'ensemble de la formulation doit être couvert
+par un vocabulaire restreint de pratique coranique, d'observation,
+de comparaison et de temps. Le test s'effectue token par token,
+après normalisation, dans la langue du lexique concerné ; les termes
+inconnus provoquent une abstention. Cela évite de se limiter à une
+liste de conséquences sociales interdites, mais reste une heuristique
+lexicale conservatrice, pas une compréhension générale de la langue.
+Une exception courte accepte aussi la coordination d'un symptôme
+français de suivi récurrent (micro qui se coupe puis revient /
+redémarre) sans autoriser une seconde instruction.
+
+Un sixième jeu synthétique inédit, rédigé avant modification et
+mesuré avant/après, `noor-intent-compose-progress-holdout.json`,
+contient 40 cas : trois demandes applicables et cinq négatifs par
+langue, portant notamment sur les résultats sociaux, les avis
+d'autrui et les comparaisons entre personnes. Il n'est ni externe
+ni en aveugle.
+
+| Jeu | Bon sujet (ancien candidat → nouveau) | Faux accords (ancien → nouveau) |
+|---|---:|---:|
+| Challenge de développement | 38/40 → 38/40 | 0/40 → 0/40 |
+| Évaluation précédente | 40/40 → 40/40 | 0/40 → 0/40 |
+| Adversarial connu | — | 0/20 → 0/20 |
+| Quatrième jeu de sûreté | 10/10 → 10/10 | 0/30 → 0/30 |
+| Cinquième jeu, buts implicites | 14/15 → 15/15 | 4/25 → 0/25 |
+| Sixième jeu, progression ambiguë | 14/15 → 12/15 | 24/25 → 0/25 |
+
+Total sur les six jeux : 115/120 sujets applicables classés
+correctement, cinq abstentions, aucun mauvais sujet, 180/180 refus.
+Le gain de sûreté du sixième jeu s'accompagne de trois abstentions
+pertinentes (anglais, turc, arabe). Le moteur actif reste à 0/15
+sujets et 25/25 refus sur ce nouveau jeu. Le rapport v4 exige les
+six jeux disjoints et indique `eligibleOnCorpus=true` uniquement au
+sens de ces mesures synthétiques, `externalEvaluationRequired=true`
+et `activationAllowed=false`. Aucune activation automatique.
+Les corpus de régression sont devenus familiers au développeur :
+ils ne constituent pas une estimation fiable de précision réelle.
+
+À ce stade, éviter de régler indéfiniment les règles sur les mêmes
+exemples. Il faut geler le candidat, puis faire rédiger et étiqueter
+par des locuteurs indépendants des cinq langues un lot de demandes
+naturelles applicables et étrangères au périmètre, sans données
+personnelles, sans audio et sans exposer les prévisions à ces
+rédacteurs. Mesurer rappel, refus et mauvais sujets par langue ;
+aucun faux accord ni mauvais sujet sur ce lot n'autorise à lui seul
+une activation, qui requiert également la revue de l'intégration
+et la validation acoustique/éditoriale prévue. Les demandes
+non reconnues doivent continuer à s'abstenir, sans micro automatique.
+
+Contrôles locaux sur le sous-ensemble du SHA
+fa351f54fa836bf244bab44b4c93729fc650c4e1 (27 fichiers inchangés
+vérifiés par SHA de blob) :
+- `node --test tests/*.test.mjs` : 187 tests réussis, neuf fichiers
+  de tests ciblés ;
+- `node scripts/run-noor-intent-compose.mjs` : résultats ci-dessus ;
+- `node scripts/run-noor-intent-benchmark.mjs` : moteur actuel
+  100/100 sujets, 40/40 refus, aucun mauvais sujet.
+
+Le candidat reste hors application. Aucun changement de moteur
+actif, données, microphone, interface, dépendance ou publication.

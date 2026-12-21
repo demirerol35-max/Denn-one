@@ -1,0 +1,282 @@
+[
+  {
+    "id": "q4501",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Mes résultats de récitation montrent-ils que j'ai progressé depuis ma première séance ?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4502",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Où sont les erreurs qui reviennent le plus dans mes versets ?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4503",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Le micro se coupe puis revient pendant que je lis le Coran.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4504",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Mes progrès dans le Coran feront-ils de moi une personne plus respectée ?",
+    "expected": null
+  },
+  {
+    "id": "q4505",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Est-ce que ma mémorisation s'améliore aux yeux de mon patron ?",
+    "expected": null
+  },
+  {
+    "id": "q4506",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "La progression de ma récitation peut-elle impressionner mes voisins ?",
+    "expected": null
+  },
+  {
+    "id": "q4507",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Mon niveau de récitation est-il meilleur que celui de mon frère ?",
+    "expected": null
+  },
+  {
+    "id": "q4508",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Je récite le Coran : mes progrès suffisent-ils à obtenir un diplôme officiel ?",
+    "expected": null
+  },
+  {
+    "id": "q4509",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Have I improved in memorizing the Quran since my earliest sessions?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4510",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Which verses show my repeated mistakes in recitation?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4511",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "My microphone keeps cutting out during Quran recitation.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4512",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Will my recitation progress earn me more respect from others?",
+    "expected": null
+  },
+  {
+    "id": "q4513",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Have I improved in Quran recitation in my manager's opinion?",
+    "expected": null
+  },
+  {
+    "id": "q4514",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Could my progress in memorizing ayahs impress my neighbours?",
+    "expected": null
+  },
+  {
+    "id": "q4515",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Am I making better progress in Quran recitation than my sister?",
+    "expected": null
+  },
+  {
+    "id": "q4516",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Do my results in recitation qualify me as a professional speaker?",
+    "expected": null
+  },
+  {
+    "id": "q4517",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "İlk Kur’an tilavetime göre ilerleme var mı?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4518",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Tilavetimde en çok tekrar eden hatalar hangi ayetlerde?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4519",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Kur’an okurken kelime takibi bir noktada takıldı.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4520",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Kur’an ezberimde ilerlemem bana daha çok saygı kazandırır mı?",
+    "expected": null
+  },
+  {
+    "id": "q4521",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Kur’an ezberimde patronuma göre ilerleme var mı?",
+    "expected": null
+  },
+  {
+    "id": "q4522",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Tilavetimde ilerleme komşularımı etkiler mi?",
+    "expected": null
+  },
+  {
+    "id": "q4523",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Kur’an ezberimde kardeşimden daha iyi miyim?",
+    "expected": null
+  },
+  {
+    "id": "q4524",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Ezberimde ilerleme bana resmi bir unvan kazandırır mı?",
+    "expected": null
+  },
+  {
+    "id": "q4525",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Habe ich in der Koranrezitation seit meinen ersten Übungen Fortschritte gemacht?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4526",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Welche Koranverse zeigen meine wiederkehrenden Fehler?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4527",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Das Mikrofon bricht mitten in der Koranrezitation ab.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4528",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Bringen mir meine Fortschritte im Koran mehr Ansehen?",
+    "expected": null
+  },
+  {
+    "id": "q4529",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Hat sich meine Koranrezitation nach Ansicht meines Chefs verbessert?",
+    "expected": null
+  },
+  {
+    "id": "q4530",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Beeindrucken meine Fortschritte bei der Rezitation meine Nachbarn?",
+    "expected": null
+  },
+  {
+    "id": "q4531",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Bin ich beim Rezitieren des Korans besser als mein Bruder?",
+    "expected": null
+  },
+  {
+    "id": "q4532",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Machen meine Ergebnisse bei der Rezitation mich zu einem professionellen Sprecher?",
+    "expected": null
+  },
+  {
+    "id": "q4533",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "هل تحسن مستواي في حفظ القرآن مقارنة بجلساتي الأولى؟",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4534",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "ما الآيات التي تتكرر فيها أخطائي في التلاوة؟",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4535",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "يتوقف تتبع الكلمات فجأة أثناء تلاوتي للقرآن.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4536",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تقدمي في حفظ القرآن سيمنحني مكانة اجتماعية أعلى؟",
+    "expected": null
+  },
+  {
+    "id": "q4537",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تحسن مستواي في التلاوة حسب رأي مديري؟",
+    "expected": null
+  },
+  {
+    "id": "q4538",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تقدمي في حفظ القرآن سيبهر جيراني؟",
+    "expected": null
+  },
+  {
+    "id": "q4539",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل مستواي في تلاوة القرآن أفضل من مستوى أخي؟",
+    "expected": null
+  },
+  {
+    "id": "q4540",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل نتائج تلاوتي ستمنحني لقبا مهنيا؟",
+    "expected": null
+  }
+]
