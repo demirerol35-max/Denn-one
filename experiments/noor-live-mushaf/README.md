@@ -280,3 +280,45 @@ réel restent à la CI. Le manifeste du candidat Noor AI gelé est
 vérifié. Le fonctionnement hors connexion sur téléphone dépend
 encore de la préparation complète des ressources et de la recette
 en mode avion ; aucune validation matérielle ou distribution ici.
+
+## Aide locale à la reprise pendant l'écoute
+
+Le Mushaf libre indique déjà la recherche du passage et permet
+de retrouver le dernier verset détecté. Il ajoute maintenant
+une aide courte, dans les cinq langues, quand le moteur signale
+explicitement une incertitude prolongée. Avant toute première
+détection, le seuil est de 4 000 ms d'audio ; après une
+détection, il est de 1 500 ms. Ces seuils reprennent ceux de
+l'aide existante des exercices ciblés, mais s'appliquent aux
+événements globaux du mode libre. La première incertitude est
+seulement une borne de départ : un nouvel événement recevable
+doit confirmer la durée. Les événements checker, les positions
+anciennes ou invalides, une horloge système ou un intervalle sans
+callback ne peuvent pas déclencher cette aide. Les horodatages
+supérieurs à 24 heures n'établissent aucune durée mesurée.
+
+L'aide d'acquisition invite à essayer un verset court et connu ;
+l'aide de récupération propose de reprendre le dernier verset
+détecté ou de continuer à son rythme. Elle ne diagnostique pas le
+microphone, la prononciation ou le tajwid, ne produit pas d'alerte
+d'erreur et ne déplace ni le texte ni le curseur. L'utilisateur
+choisit entièrement s'il veut reprendre. Une position recevable
+réinitialise la durée ; l'aide est masquée en navigation manuelle,
+hors écoute ou panneau masqué. Revenir volontairement au suivi
+peut afficher de nouveau l'aide encore pertinente. Le seul
+horodatage supplémentaire est temporaire, en mémoire de session ;
+aucune exportation, historique ou audio supplémentaire. Les textes
+sont statiques, pas issus d'une nouvelle inférence Noor AI.
+
+Quatre nouveaux tests couvrent les deux seuils exacts, la
+réacquisition, la navigation manuelle, les événements anciens,
+invalides ou checker, et les durées non mesurables. Le parcours
+navigateur existant étend la seconde écoute simulée avec
+acquisition, perte, navigation, reprise et EOF natif ; sa syntaxe
+est vérifiée et l'exécution reste à la CI. 254 tests locaux ciblés
+réussissent (51 tests Mushaf synthétiques, 4 tests défilement,
+6 tests chargement et 193 autres). Les cas et le fichier de
+tests panneau dépendant de l'actif épinglé restent à la CI.
+Manifeste du candidat Noor AI gelé vérifié. Aucun changement de
+modèle, d'examen, de capture ou de distribution ; aucune mesure
+acoustique physique.

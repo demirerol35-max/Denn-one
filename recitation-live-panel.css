@@ -19,3 +19,5 @@
 #noor-live-auto-scroll{flex:none;inline-size:20px;block-size:20px;accent-color:#287e59}
 #noor-live-page.noor-live-scroll-viewport{box-sizing:border-box;max-block-size:min(60vh,30rem);overflow-y:auto;scroll-behavior:auto}
 #noor-live-page.noor-live-scroll-viewport:focus-visible{outline:2px solid #e4c57f;outline-offset:2px}
+/* Only shown during explicit sustained tracker uncertainty, not an error. */
+#noor-live-recovery{border-inline-start:2px solid #b79956;padding-inline-start:10px;color:#e0eade;font-size:.88rem;line-height:1.55;margin:6px 0 12px}

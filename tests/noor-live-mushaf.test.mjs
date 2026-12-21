@@ -539,3 +539,51 @@ test('a later confirmation of a previously tentative target may reopen it withou
  assert.ok(m.accept(err('confirmed',113,a)));
  assert.equal(m.wordState(2,255,1),'review');
 });
+
+test('initial acquisition guidance requires a sustained explicitly reported audio gap',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ assert.equal(m.trackingAdvice(),null);
+ m.accept(pos(a,100,{state:'acquiring'}));assert.equal(m.trackingAdvice(),null);
+ m.accept(pos(a,4099,{state:'ambiguous'}));assert.equal(m.trackingAdvice(),null);
+ m.accept(pos(a,4100,{state:'acquiring'}));
+ assert.deepEqual(m.trackingAdvice(),{kind:'acquiring'});
+ assert.equal(m.position,null);assert.equal(m.latestVerse,null);
+ assert.deepEqual(m.sessionSummary().runs,[]);assert.equal(m.issues().length,0);
+ m.accept(pos(a,4101));assert.equal(m.trackingAdvice(),null);assert.equal(m.wordState(2,255,1),'current');
+});
+
+test('sustained loss after a lock gives recovery guidance without advancing or scoring a word',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(113,1);
+ m.accept(pos(a,100));m.accept(pos(b,500,{state:'lost'}));
+ m.accept(pos(b,1999,{hold:true}));assert.equal(m.trackingAdvice(),null);
+ m.accept(pos(b,2000,{spanHold:true}));assert.deepEqual(m.trackingAdvice(),{kind:'recovering'});
+ assert.equal(m.page,42);assert.equal(m.position,null);assert.equal(m.wordState(113,1,1),'unseen');
+ assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:255,last:255}]);
+ m.browse(1);assert.equal(m.trackingAdvice(),null);
+ m.resumeFollow();assert.deepEqual(m.trackingAdvice(),{kind:'recovering'});
+ m.accept(pos(b,2001));assert.equal(m.trackingAdvice(),null);assert.equal(m.page,604);
+ m.accept(pos(a,2010,{state:'ambiguous'}));assert.equal(m.trackingAdvice(),null);
+ m.reset();assert.equal(m.trackingAdvice(),null);
+});
+
+test('checker timestamps, malformed locks and older uncertainty cannot manufacture recovery duration',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ m.accept(pos(a,100));m.accept(pos(a,200,{state:'lost'}));
+ m.accept(err('confirmed',9000,a));assert.equal(m.trackingAdvice(),null);
+ assert.equal(m.accept(pos(a,99999,{observed:[]})),false);
+ assert.equal(m.accept(pos(a,199,{state:'lost'})),false);
+ assert.equal(m.lastTime,200);assert.equal(m.trackingAdvice(),null);
+ m.accept(pos(a,1700,{state:'ambiguous'}));assert.deepEqual(m.trackingAdvice(),{kind:'recovering'});
+ m.accept(pos(a,1700));assert.equal(m.trackingAdvice(),null);
+ m.accept(pos(a,1701,{state:'lost'}));assert.equal(m.trackingAdvice(),null);
+});
+
+test('unmeasurable audio times and held locks do not fabricate an acquisition or recovery',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ m.accept(pos(a,1,{state:'acquiring'}));
+ m.accept(pos(a,86400001,{state:'lost'}));assert.equal(m.trackingAdvice(),null);
+ m.accept(pos(a,86404001,{hold:true}));assert.equal(m.trackingAdvice(),null);
+ m.reset();m.accept(pos(a,10,{hold:true}));m.accept(pos(a,4010,{hold:true}));
+ assert.deepEqual(m.trackingAdvice(),{kind:'acquiring'});
+ assert.equal(m.latestVerse,null);assert.equal(m.position,null);
+});

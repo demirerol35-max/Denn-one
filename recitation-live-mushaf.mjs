@@ -22,6 +22,9 @@ const exactInt=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 export const MAX_SESSION_RUNS=40;
 // Bound distinct direct observations retained for withdrawal-aware reporting.
 export const MAX_SESSION_OBSERVATIONS=8192;
+// Match the existing passage-mode guidance thresholds, but rely only on
+// explicit global free-reading position callbacks, never a wall-clock timer.
+const ACQUISITION_GUIDANCE_MS=4000,RECOVERY_GUIDANCE_MS=1500,MAX_AUDIO_MS=86400000;
 
 export class HafsPageIndex {
   constructor(metadata,reference) {
@@ -108,8 +111,9 @@ export class HafsPageIndex {
 // passage mode; free reading never invents a whole-Quran accuracy percentage.
 export class LiveMushaf {
   #reviewIndex=null;
+  #uncertainSince=null;
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
   browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;this.browseTarget=null;return true;}
   browseVerse(surah,ayah){if(!exactInt(surah,1,114)||!exactInt(ayah,1,286))return false;const verse=this.index.verse(surah,ayah);if(!verse||!this.browse(verse.page))return false;this.browseTarget={surah,ayah};return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}
@@ -164,12 +168,23 @@ export class LiveMushaf {
     }
     this.detectedRuns=surviving;
   }
+  trackingAdvice(){
+    if(!this.follow||this.state!=='searching'||this.#uncertainSince===null)return null;
+    const acquired=this.latestVerse!==null;
+    const threshold=acquired?RECOVERY_GUIDANCE_MS:ACQUISITION_GUIDANCE_MS;
+    return this.lastTime-this.#uncertainSince>=threshold?{kind:acquired?'recovering':'acquiring'}:null;
+  }
   accept(e){
     if(!e||!Number.isFinite(e.timeMs)||e.timeMs<0)return false;
     if(e.referenceVersion!==undefined&&e.referenceVersion!=='ref-v3')return false;
     if(e.type==='position'){
       if(!['locked','lost','ambiguous','acquiring'].includes(e.state)||e.timeMs<this.lastTime)return false;
-      if(e.state!=='locked'||e.hold||e.spanHold){this.lastTime=e.timeMs;this.state='searching';this.position=null;return true;}
+      if(e.state!=='locked'||e.hold||e.spanHold){
+        this.lastTime=e.timeMs;this.state='searching';this.position=null;
+        if(e.timeMs>MAX_AUDIO_MS)this.#uncertainSince=null;
+        else if(this.#uncertainSince===null)this.#uncertainSince=e.timeMs;
+        return true;
+      }
       // Invalid lock payloads must not advance the ordering watermark or
       // block later genuine callbacks. A held/lost event still advances it.
       if(!Array.isArray(e.observed)||e.observed.length!==1)return false;
@@ -198,7 +213,7 @@ export class LiveMushaf {
         }
       }
       this.withdrawReportPoints(withdrawn);
-      this.lastTime=e.timeMs;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
+      this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       this.recordDetection(p);
       return true;
     }

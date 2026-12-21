@@ -215,6 +215,13 @@ const locateCopy={
  de:['Zum erkannten Wort','Zum zuletzt erkannten Vers','Wort'],
  ar:['انتقل إلى الكلمة المتتبعة','انتقل إلى آخر آية تم التعرف عليها','الكلمة']
 };
+const recoveryCopy={
+ fr:{acquiring:'Le passage n’est pas encore identifié. Essaie un court verset que tu connais, à ton rythme.',recovering:'Le suivi cherche à retrouver le passage. Tu peux reprendre tranquillement le dernier verset détecté ou continuer ta récitation.'},
+ en:{acquiring:'The passage has not been identified yet. Try a short verse you know, at your own pace.',recovering:'Tracking is trying to find the passage again. You can gently repeat the last detected verse or continue reciting.'},
+ tr:{acquiring:'Bölüm henüz belirlenemedi. Bildiğin kısa bir ayeti kendi hızında oku.',recovering:'Takip sistemi bölümü yeniden bulmaya çalışıyor. Son algılanan ayeti sakince tekrar edebilir veya tilavete devam edebilirsin.'},
+ de:{acquiring:'Der Abschnitt wurde noch nicht erkannt. Versuche einen kurzen bekannten Vers in deinem Tempo.',recovering:'Das System sucht den Abschnitt erneut. Du kannst den zuletzt erkannten Vers in Ruhe wiederholen oder weiter rezitieren.'},
+ ar:{acquiring:'لم يُحدَّد الموضع بعد. جرّب تلاوة آية قصيرة تعرفها على مهلك.',recovering:'يحاول النظام العثور على الموضع مجددًا. يمكنك إعادة آخر آية تم التعرف عليها على مهل أو مواصلة التلاوة.'}
+};
 const reviewKinds=['wrong_word','omitted_word','added_word','skipped_passage'];
 const copy={
  fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
@@ -231,6 +238,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const label=el('label',null,root);label.htmlFor='noor-live-search';const search=el('input','noor-live-search',root);search.type='search';search.maxLength=160;search.autocomplete='off';search.disabled=true;search.setAttribute('aria-controls','noor-live-results');search.enterKeyHint='search';
  const results=el('div','noor-live-results',root);results.hidden=true;
  const announcement=el('p','noor-live-state',root);announcement.setAttribute('role','status');
+ const recoveryHint=el('p','noor-live-recovery',root);recoveryHint.hidden=true;recoveryHint.setAttribute('role','status');recoveryHint.setAttribute('aria-atomic','true');
  const retry=el('button','noor-live-retry',root);retry.type='button';retry.hidden=true;
  const nav=el('div','noor-live-nav',root);nav.dir='ltr';const previous=el('button','noor-live-prev',nav);previous.type='button';previous.textContent='→';const pageLabel=el('strong','noor-live-page-number',nav);const next=el('button','noor-live-next',nav);next.type='button';next.textContent='←';
  const locate=el('button','noor-live-locate',root);locate.type='button';locate.hidden=true;
@@ -345,6 +353,13 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  function refreshGraphic(){if(visible&&live&&graphicToggle.checked)void graphicReader.show(live.page);}
 
  function say(i){status=i;const text=words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
+ function renderTrackingAdvice(){
+  const kind=active&&visible?live?.trackingAdvice()?.kind:null;
+  const message=kind?(recoveryCopy[language()]||recoveryCopy.fr)[kind]:'';
+  recoveryHint.hidden=!message;
+  if(kind)recoveryHint.dataset.kind=kind;else delete recoveryHint.dataset.kind;
+  if(recoveryHint.textContent!==message)recoveryHint.textContent=message;
+ }
  function renderLocator(){
   const p=active?live.position:null,ref=active&&(p||live.latestVerse);
   locate.hidden=!ref;
@@ -362,7 +377,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   focusManualTarget(p?.word??1,ref);
  };
  function render(){if(!live)return;
-  renderLocator();const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
+  renderLocator();renderTrackingAdvice();const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
   if(n!==rendered){const old=rendered;rendered=n;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
    for(const verse of index.page(n)){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
     for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
@@ -471,7 +486,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   if(visible){void ensure().then(refreshGraphic).catch(()=>{});}
   else{
    if(loadController){loadController.abort();loadController=null;loading=null;}
-   wordScroller.reset();graphicReader.clear();clearSummary();
+   wordScroller.reset();graphicReader.clear();clearSummary();renderTrackingAdvice();
   }
  }
  async function begin(signal){
