@@ -131,6 +131,14 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','113:1','1:1']);
  await expect(page.locator('#noor-live-summary-review')).toContainText('2');
  await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','review');
+ const diagnostic=page.locator('#noor-live-technical');
+ await expect(diagnostic).toBeVisible();await expect(diagnostic).toHaveJSProperty('open',false);
+ await diagnostic.locator('summary').click();
+ await expect(diagnostic.locator('[data-metric="chapterChanges"]')).toHaveText('3');
+ await expect(diagnostic.locator('[data-metric="withdrawnPositions"]')).toHaveText('1');
+ await expect(diagnostic.locator('[data-metric="initialAcquisitionMs"]')).toHaveText('—');
+ await expect(diagnostic).toContainText('pas des mots validés');
+ await diagnostic.locator('summary').click();
 
  await page.locator('#noor-live-next').click();await expect(page.locator('#noor-live-page-number')).toContainText('2 / 604');
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');
@@ -194,6 +202,11 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await page.evaluate(()=>{window.tilawaFixture.forceNativeDone=true;});
  await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();
  await expect(page.locator('#noor-live-summary-status')).toContainText('Écoute interrompue');
+ await expect(diagnostic).toHaveJSProperty('open',false);await diagnostic.locator('summary').click();
+ await expect(diagnostic.locator('[data-metric="initialAcquisitionMs"]')).toHaveText(/4.000/);
+ await expect(diagnostic.locator('[data-metric="recoveries"]')).toHaveText('0');
+ await expect(diagnostic.locator('[data-metric="longestRecoveryMs"]')).toHaveText('—');
+ await diagnostic.locator('summary').click();
  await expect(recoveryHint).toBeHidden();
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['112:1']);
  await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','interrupted');
@@ -205,6 +218,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('[data-location="112:1:1"]')).not.toHaveAttribute('data-state','current');
  await expect(discard).toBeVisible();
  await discard.click();await expect(discard).toBeHidden();
+ await expect(diagnostic).toBeHidden();await expect(diagnostic.locator('[data-metric]')).toHaveCount(0);
  await expect(page.locator('#noor-live-summary')).toBeHidden();
  await expect(page.locator('#noor-live-issues')).toBeHidden();
  await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');

@@ -222,6 +222,14 @@ const recoveryCopy={
  de:{acquiring:'Der Abschnitt wurde noch nicht erkannt. Versuche einen kurzen bekannten Vers in deinem Tempo.',recovering:'Das System sucht den Abschnitt erneut. Du kannst den zuletzt erkannten Vers in Ruhe wiederholen oder weiter rezitieren.'},
  ar:{acquiring:'لم يُحدَّد الموضع بعد. جرّب تلاوة آية قصيرة تعرفها على مهلك.',recovering:'يحاول النظام العثور على الموضع مجددًا. يمكنك إعادة آخر آية تم التعرف عليها على مهل أو مواصلة التلاوة.'}
 };
+const technicalMetrics=['lockedEvents','uncertainEvents','chapterChanges','withdrawnPositions','initialAcquisitionMs','recoveries','longestRecoveryMs'];
+const technicalCopy={
+ fr:['Diagnostic du suivi','Événements verrouillés','Événements incertains','Changements de sourate signalés','Positions retirées','Première acquisition mesurée (ms)','Récupérations mesurées','Plus longue récupération (ms)','Comptages du moteur, pas des mots validés. Les durées exigent une incertitude suivie d’une détection. Aucune note ni audio.','Compteurs limités à 100 000.'],
+ en:['Tracking diagnostics','Locked callbacks','Uncertain callbacks','Reported surah changes','Withdrawn positions','Measured first acquisition (ms)','Measured recoveries','Longest recovery (ms)','Engine event counts, not verified words. Timings require reported uncertainty followed by a detection. No score or audio.','Counts capped at 100,000.'],
+ tr:['Takip tanılaması','Kilitli olaylar','Belirsiz olaylar','Bildirilen sure değişiklikleri','Geri çekilen konumlar','Ölçülen ilk algılama (ms)','Ölçülen yeniden algılamalar','En uzun yeniden algılama (ms)','Bunlar doğrulanmış kelimeler değil, motor olaylarıdır. Süreler belirsizlikten sonra algılama olduğunda ölçülür. Puan veya ses yoktur.','Sayaçlar 100.000 ile sınırlıdır.'],
+ de:['Tracking-Diagnose','Eingerastete Ereignisse','Unsichere Ereignisse','Gemeldete Surenwechsel','Zurückgezogene Positionen','Gemessene Ersterkennung (ms)','Gemessene Wiedererkennungen','Längste Wiedererkennung (ms)','Gezählt werden Systemereignisse, keine bestätigten Wörter. Zeiten erfordern gemeldete Unsicherheit mit anschließender Erkennung. Keine Note oder Audiodaten.','Zähler auf 100.000 begrenzt.'],
+ ar:['تشخيص التتبع','أحداث تحديد الموضع','أحداث عدم اليقين','انتقالات السور المبلّغ عنها','المواضع المسحوبة','مدة التعرف الأول المقاسة (مللي ثانية)','مرات استعادة التتبع المقاسة','أطول استعادة للتتبع (مللي ثانية)','هذه أعداد أحداث النظام وليست كلمات مؤكدة الصحة. تُقاس المدة عند الإبلاغ عن عدم اليقين ثم التعرف على الموضع. لا درجات ولا صوت.','العدادات محدودة بـ 100,000.']
+};
 const discardCopy={
  fr:'Effacer cette écoute',
  en:'Clear this listening session',
@@ -289,6 +297,22 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const coach=el('section','noor-live-coach',summary);coach.setAttribute('aria-labelledby','noor-live-coach-title');
  const coachTitle=el('h4','noor-live-coach-title',coach),coachText=el('p','noor-live-coach-text',coach),coachMethod=el('p','noor-live-coach-method',coach),coachAction=el('button','noor-live-coach-action',coach);coachAction.type='button';
  summary.insertBefore(coach,summaryNote);coach.append(guide);
+ const diagnostic=el('details','noor-live-technical',summary);diagnostic.hidden=true;
+ const diagnosticTitle=el('summary',null,diagnostic),diagnosticList=el('dl','noor-live-technical-list',diagnostic),diagnosticNote=el('p',null,diagnostic),diagnosticCap=el('p',null,diagnostic);diagnosticNote.className='noor-live-note';diagnosticCap.className='noor-live-note';
+ summary.insertBefore(diagnostic,summaryNote);
+ let technicalReport=null;
+ function renderTechnical(){
+  diagnostic.hidden=!technicalReport;
+  if(!technicalReport)return;
+  const lang=Object.hasOwn(technicalCopy,language())?language():'fr',copy=technicalCopy[lang];
+  diagnosticTitle.textContent=copy[0];diagnosticList.replaceChildren();
+  for(const [i,key] of technicalMetrics.entries()){
+   const dt=el('dt',null,diagnosticList),dd=el('dd',null,diagnosticList);dt.textContent=copy[i+1];dd.dataset.metric=key;
+   dd.textContent=technicalReport[key]===null?'—':technicalReport[key].toLocaleString(lang);
+  }
+  diagnosticNote.textContent=copy[8];diagnosticCap.textContent=copy[9];diagnosticCap.hidden=!technicalReport.capped;
+ }
+
  function renderSummary(){
   summary.hidden=!report;if(!report)return;
   const lang=document.documentElement.lang.split('-')[0],c=summaryCopy[lang]||summaryCopy.fr,revisit=revisitCopy[lang]||revisitCopy.fr;
@@ -310,7 +334,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    }
 
   }
-  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderCoach();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
+  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderCoach();renderTechnical();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
  }
  function renderCoach(){
   const lang=language();
@@ -331,7 +355,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   };
 
  }
- function clearSummary(){offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
+ function clearSummary(){technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
@@ -512,7 +536,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;say(9);render();return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
+ function finish(interrupted=false){if(!live||!active)return;active=false;if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  scrollToggle.onchange=()=>{
   page.classList.toggle('noor-live-scroll-viewport',scrollToggle.checked);

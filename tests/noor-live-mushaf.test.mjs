@@ -618,3 +618,44 @@ test('discarding twice never creates a recognition event or changes the page ind
  assert.equal(m.reportOrder,0);assert.equal(m.lastDetectedPage,null);
  assert.equal(m.browseDetectedRun(0),false);assert.equal(m.browseReview(0),null);
 });
+
+test('technical beta summary counts accepted callbacks and measured audio gaps, not Quran content',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(112,1),c=ref(113,1);
+ m.accept(pos(a,100,{state:'acquiring'}));m.accept(pos(a,4100));
+ m.accept(pos(a,4101)); // repeated locked callback, not a second unique word
+ m.accept(pos(b,4200,{state:'lost'}));m.accept(pos(b,5700,{state:'ambiguous'}));
+ m.accept(pos(b,5701));
+ m.accept(pos(c,5800,{withdrawn:[b]}));
+ assert.equal(m.accept(pos(a,5799)),false);
+ assert.equal(m.accept(pos(a,99999,{observed:[]})),false);
+ m.accept(err('confirmed',10000,c));
+ assert.deepEqual(m.technicalSummary(),{lockedEvents:4,uncertainEvents:3,chapterChanges:2,withdrawnPositions:1,recoveries:1,longestRecoveryMs:1501,initialAcquisitionMs:4000,capped:false});
+ const snapshot=m.technicalSummary();snapshot.lockedEvents=99;
+ assert.equal(m.technicalSummary().lockedEvents,4);
+ assert.ok(Object.values(m.technicalSummary()).every(v=>v===null||typeof v==='number'||typeof v==='boolean'));
+});
+
+test('technical timing abstains when no complete explicitly measured audio gap exists',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ m.accept(pos(a,100));assert.equal(m.technicalSummary().initialAcquisitionMs,null);
+ m.accept(pos(a,200,{state:'lost'}));
+ m.accept(pos(a,400)); // brief gap, under recovery threshold
+ m.accept(pos(a,500,{state:'lost'}));m.accept(pos(a,2000,{state:'ambiguous'}));
+ assert.equal(m.technicalSummary().recoveries,0);
+ assert.equal(m.technicalSummary().longestRecoveryMs,null);
+ m.accept(pos(a,86400001)); // beyond bounded audio duration
+ assert.equal(m.technicalSummary().recoveries,0);
+ m.discardSession();
+ assert.deepEqual(m.technicalSummary(),{lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
+});
+
+test('technical counter is bounded and explicitly marks saturation without blocking tracking',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ for(let i=0;i<100001;i++)m.accept(pos(a,i,{state:'acquiring'}));
+ assert.equal(m.technicalSummary().uncertainEvents,100000);
+ assert.equal(m.technicalSummary().capped,true);
+ assert.ok(m.accept(pos(a,100001)));
+ assert.equal(m.technicalSummary().lockedEvents,1);
+ assert.equal(m.technicalSummary().initialAcquisitionMs,100001);
+ assert.equal(m.wordState(2,255,1),'current');
+});

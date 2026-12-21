@@ -359,3 +359,51 @@ d'historique. Sa syntaxe est vérifiée ; exécution à la CI.
 le fichier de tests panneau dépendant de l'actif épinglé restent
 à la CI. Le manifeste du candidat Noor AI gelé est vérifié.
 Aucune distribution ou mesure acoustique/matérielle.
+
+## Diagnostic technique pour la recette privée
+
+Après un arrêt normal ou interrompu, le bilan libre propose un
+volet « Diagnostic du suivi » replié par défaut dans les cinq
+langues. Il peut être consulté volontairement pour noter les
+résultats d'un test physique. Sept mesures y apparaissent :
+nombre de callbacks verrouillés et incertains recevables,
+changements de sourate signalés (y compris les transitions
+provisoires ultérieurement retirées), positions effectivement
+retirées par le moteur, délai d'acquisition initiale mesurable,
+nombre de récupérations mesurées et plus longue récupération.
+Les répétitions de callbacks sont comptées comme événements,
+pas comme mots différents ou mots correctement récités.
+Une récupération exige une incertitude explicitement signalée
+suivie d'un verrouillage recevable au moins 1 500 ms d'audio
+plus tard. L'acquisition initiale mesure uniquement la durée
+entre la première incertitude recevable et la première
+détection, pas le temps de démarrage de l'application ou du
+microphone. Une valeur non mesurable est indiquée par un tiret ;
+une perte non suivie d'un verrouillage n'est pas une récupération.
+Les limites temporelles de l'aide locale restent appliquées.
+Les compteurs sont saturés à 100 000 avec indication lorsqu'un
+plafond est dépassé.
+
+Aucune coordonnée de verset, aucun texte, nom, identifiant,
+horodatage absolu, audio ni donnée personnelle dans ce
+diagnostic agrégé. Il n'est ni enregistré ni envoyé ; le
+testeur choisit s'il souhaite noter ou photographier ce volet.
+Il disparaît quand le bilan est masqué, quand une nouvelle
+écoute commence ou lors de l'effacement. Aucun pourcentage de
+précision, aucun score et aucun diagnostic de tajwid. Pour
+qualifier le logiciel sur Samsung puis iOS, comparer séparément
+les observations du testeur aux surlignages vus et à ces
+mesures, par scénario (acquisition, changements spontanés,
+longue hésitation, reprise, mode avion). Les événements
+simulés n'établissent pas l'exactitude acoustique.
+
+Trois tests unitaires couvrent les comptages et le retrait,
+les durées mesurables/non mesurables, la saturation et la
+réinitialisation. Le scénario navigateur vérifie la présentation
+du volet, les bilans de deux écoutes de test et sa
+disparition à l'effacement. Syntaxe vérifiée ; exécution à la
+CI. 259 tests locaux ciblés réussissent (56 tests Mushaf
+synthétiques, 4 tests défilement, 6 tests chargement et 193
+autres). Cas réels épinglés et fichier de tests panneau
+à la CI. Le manifeste du candidat Noor AI gelé reste vérifié.
+Aucun modèle acoustique, examen, capture ou distribution modifié.

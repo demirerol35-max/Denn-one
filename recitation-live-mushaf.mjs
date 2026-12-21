@@ -25,6 +25,8 @@ export const MAX_SESSION_OBSERVATIONS=8192;
 // Match the existing passage-mode guidance thresholds, but rely only on
 // explicit global free-reading position callbacks, never a wall-clock timer.
 const ACQUISITION_GUIDANCE_MS=4000,RECOVERY_GUIDANCE_MS=1500,MAX_AUDIO_MS=86400000;
+const MAX_TECHNICAL_COUNT=100000;
+const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
 
 export class HafsPageIndex {
   constructor(metadata,reference) {
@@ -112,8 +114,9 @@ export class HafsPageIndex {
 export class LiveMushaf {
   #reviewIndex=null;
   #uncertainSince=null;
+  #technical=emptyTechnical();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -171,6 +174,26 @@ export class LiveMushaf {
     }
     this.detectedRuns=surviving;
   }
+  // Engine-event aggregates only: no verse coordinates, scores, raw events,
+  // audio or wall-clock timestamps. They are private and reset with the session.
+  #incrementTechnical(key,amount=1){
+    const value=this.#technical[key]+amount;
+    if(value>MAX_TECHNICAL_COUNT)this.#technical.capped=true;
+    this.#technical[key]=Math.min(MAX_TECHNICAL_COUNT,value);
+  }
+  #recordTechnicalLock(p,timeMs,withdrawalCount){
+    this.#incrementTechnical('lockedEvents');
+    if(this.latestVerse&&this.latestVerse.surah!==p.surah)this.#incrementTechnical('chapterChanges');
+    if(withdrawalCount)this.#incrementTechnical('withdrawnPositions',withdrawalCount);
+    if(this.#uncertainSince===null||timeMs>MAX_AUDIO_MS)return;
+    const duration=timeMs-this.#uncertainSince;
+    if(!this.latestVerse)this.#technical.initialAcquisitionMs=Math.round(duration);
+    else if(duration>=RECOVERY_GUIDANCE_MS){
+      this.#incrementTechnical('recoveries');
+      this.#technical.longestRecoveryMs=Math.max(this.#technical.longestRecoveryMs??0,Math.round(duration));
+    }
+  }
+  technicalSummary(){return {...this.#technical};}
   trackingAdvice(){
     if(!this.follow||this.state!=='searching'||this.#uncertainSince===null)return null;
     const acquired=this.latestVerse!==null;
@@ -184,6 +207,7 @@ export class LiveMushaf {
       if(!['locked','lost','ambiguous','acquiring'].includes(e.state)||e.timeMs<this.lastTime)return false;
       if(e.state!=='locked'||e.hold||e.spanHold){
         this.lastTime=e.timeMs;this.state='searching';this.position=null;
+        this.#incrementTechnical('uncertainEvents');
         if(e.timeMs>MAX_AUDIO_MS)this.#uncertainSince=null;
         else if(this.#uncertainSince===null)this.#uncertainSince=e.timeMs;
         return true;
@@ -216,6 +240,7 @@ export class LiveMushaf {
         }
       }
       this.withdrawReportPoints(withdrawn);
+      this.#recordTechnicalLock(p,e.timeMs,withdrawn.length);
       this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       this.recordDetection(p);
       return true;

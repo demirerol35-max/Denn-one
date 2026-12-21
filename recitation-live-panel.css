@@ -22,3 +22,7 @@
 /* Only shown during explicit sustained tracker uncertainty, not an error. */
 #noor-live-recovery{border-inline-start:2px solid #b79956;padding-inline-start:10px;color:#e0eade;font-size:.88rem;line-height:1.55;margin:6px 0 12px}
 #noor-live-mushaf #noor-live-discard{width:100%;margin-top:12px;background:transparent;color:#e4c57f;border:1px solid #b79956}
+#noor-live-technical{margin-top:12px;padding:10px;border:1px solid #47705b;border-radius:10px}
+#noor-live-technical>summary{cursor:pointer;color:#e4c57f;font-weight:600;min-height:44px;align-content:center}
+#noor-live-technical-list{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px 12px;margin:10px 0}
+#noor-live-technical-list dt{overflow-wrap:anywhere}#noor-live-technical-list dd{margin:0;text-align:end;color:#e4c57f;font-variant-numeric:tabular-nums}
