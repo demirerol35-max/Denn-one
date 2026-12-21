@@ -94,7 +94,10 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('#noor-live-state')).toContainText('Recherche du passage');
  await expect(page.locator('[data-location="113:1:1"]')).not.toHaveAttribute('data-state','current');
  await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
- await emit(position(1,1,1,300));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
+ // A transitory chapter detection is explicitly withdrawn on reacquisition.
+ // It must not be offered as a stopped-session review endpoint.
+ await emit(position(112,1,1,260));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
+ await emit({...position(1,1,1,300),relocated:true,withdrawn:[{surah:112,ayah:1,word:1}]});await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});
  for(const [i,surah] of [2,2,113].entries())await emit({...flag,id:'guide-'+i,timeMs:310+i,errorClass:i===2?'omitted_word':'wrong_word',location:{surah,ayah:surah===2?255:1,word:2}});

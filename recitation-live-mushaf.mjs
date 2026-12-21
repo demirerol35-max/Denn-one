@@ -20,6 +20,8 @@ const CHAPTER_PREFIX=/^(?:sourate|surah|sura|sure|sureh|süre|سورة|سوره)
 const VERSE_SEPARATOR=/(?:\s*[:.]\s*|\s+(?:(?:verset|verse|vers|ayah|ayat|ayet|aya|آية|اية|ايه)\s*[:.]?\s+)?)(\d{1,3})$/u;
 const exactInt=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 export const MAX_SESSION_RUNS=40;
+// Bound distinct direct observations retained for withdrawal-aware reporting.
+export const MAX_SESSION_OBSERVATIONS=8192;
 
 export class HafsPageIndex {
   constructor(metadata,reference) {
@@ -106,7 +108,7 @@ export class HafsPageIndex {
 // passage mode; free reading never invents a whole-Quran accuracy percentage.
 export class LiveMushaf {
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
   browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;this.browseTarget=null;return true;}
   browseVerse(surah,ayah){if(!exactInt(surah,1,114)||!exactInt(ayah,1,286))return false;const verse=this.index.verse(surah,ayah);if(!verse||!this.browse(verse.page))return false;this.browseTarget={surah,ayah};return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}
@@ -116,6 +118,51 @@ export class LiveMushaf {
     if(this.lastDetectedPage!==null)this.page=this.lastDetectedPage;
   }
   attempt(s){if(!this.attempts.has(s))this.attempts.set(s,new RecitationAttempt({surah:s,counts:this.index.counts[s-1],mode:'reading',traceEnabled:false}));return this.attempts.get(s);}
+  // Keep only unique directly observed word coordinates and their first/last
+  // arrival order per run. No timestamps, spans, SDK events or audio retained.
+  // This is private session memory, not a scored history or transcript.
+  recordDetection(p){
+    this.latestVerse={surah:p.surah,ayah:p.ayah};
+    if(this.reportOmitted)return;
+    const k=posKey(p),same=this.currentRun?.surah===p.surah;
+    const existing=same?this.currentRun.points.get(k):null;
+    if((!same&&this.detectedRuns.length>=MAX_SESSION_RUNS)||(!existing&&this.reportPointCount>=MAX_SESSION_OBSERVATIONS)){
+      this.reportOmitted=true;this.currentRun=null;return;
+    }
+    if(!same){
+      this.currentRun={surah:p.surah,first:p.ayah,last:p.ayah,points:new Map()};
+      this.detectedRuns.push(this.currentRun);
+    }
+    const order=++this.reportOrder;
+    if(existing)existing.lastOrder=order;
+    else{
+      this.currentRun.points.set(k,{ayah:p.ayah,firstOrder:order,lastOrder:order});
+      this.reportPointCount++;
+    }
+    this.currentRun.last=p.ayah;
+  }
+  // An explicit core-accepted withdrawal invalidates that coordinate in
+  // every retained run: the SDK does not identify a particular occurrence.
+  // Preserve any other directly observed endpoints; empty runs disappear.
+  withdrawReportPoints(withdrawn){
+    if(!withdrawn.length)return;
+    const keys=new Set(withdrawn.map(posKey)),surviving=[];
+    for(const run of this.detectedRuns){
+      let changed=false;
+      for(const k of keys)if(run.points.delete(k)){this.reportPointCount--;changed=true;}
+      if(!run.points.size){if(this.currentRun===run)this.currentRun=null;continue;}
+      if(changed){
+        let first=null,last=null;
+        for(const point of run.points.values()){
+          if(!first||point.firstOrder<first.firstOrder)first=point;
+          if(!last||point.lastOrder>last.lastOrder)last=point;
+        }
+        run.first=first.ayah;run.last=last.ayah;
+      }
+      surviving.push(run);
+    }
+    this.detectedRuns=surviving;
+  }
   accept(e){
     if(!e||!Number.isFinite(e.timeMs)||e.timeMs<0)return false;
     if(e.referenceVersion!==undefined&&e.referenceVersion!=='ref-v3')return false;
@@ -127,21 +174,31 @@ export class LiveMushaf {
       if(!Array.isArray(e.observed)||e.observed.length!==1)return false;
       const candidate=e.observed[0],p=this.index.location(candidate?.word),confidence=candidate?.confidence;
       if(!p||!Number.isFinite(confidence)||confidence<=0||confidence>1)return false;
-      // A withdrawal may refer to a different surah during reacquisition.
-      if(Array.isArray(e.withdrawn))for(const raw of e.withdrawn.slice(0,1000)){
-        const loc=this.index.location(raw),attempt=loc&&this.attempts.get(loc.surah);
-        if(attempt)attempt.position({...e,observed:[],withdrawn:[raw]});
+      // Preserve the original withdrawal field for the current chapter:
+      // the pinned core prohibits opening-span credit on a withdrawal.
+      const current=this.attempt(p.surah);
+      if(!current.position(e))return false;
+      const withdrawn=[...current.positionWithdrawals];
+      // A V3 withdrawal may refer to an earlier chapter. Group by owner,
+      // update each existing attempt once, and use only deletions actually
+      // acknowledged by the existing core, not raw coordinate guesses.
+      if(e.v===1&&e.referenceVersion==='ref-v3'&&Array.isArray(e.withdrawn)){
+        const groups=new Map();
+        for(const raw of e.withdrawn.slice(0,1000)){
+          const loc=this.index.location(raw);
+          if(!loc||loc.surah===p.surah||!this.attempts.has(loc.surah))continue;
+          if(!groups.has(loc.surah))groups.set(loc.surah,[]);
+          groups.get(loc.surah).push(loc);
+        }
+        for(const [surah,locations] of groups){
+          const attempt=this.attempts.get(surah);
+          attempt.position({...e,observed:[],withdrawn:locations});
+          withdrawn.push(...attempt.positionWithdrawals);
+        }
       }
-      if(!this.attempt(p.surah).position({...e,withdrawn:[]}))return false;
+      this.withdrawReportPoints(withdrawn);
       this.lastTime=e.timeMs;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
-      // Record only accepted chapter transitions, not audio, raw SDK events,
-      // confidence, timestamps, searches, or guesses during acquisition.
-      this.latestVerse={surah:p.surah,ayah:p.ayah};
-      if(p.surah!==this.lastRunSurah){
-        this.lastRunSurah=p.surah;
-        if(this.detectedRuns.length<MAX_SESSION_RUNS)this.detectedRuns.push({surah:p.surah,first:p.ayah,last:p.ayah});
-        else this.reportOmitted=true;
-      }else if(!this.reportOmitted)this.detectedRuns.at(-1).last=p.ayah;
+      this.recordDetection(p);
       return true;
     }
     if(e.type!=='checker'||!ERROR_CLASSES.includes(e.errorClass)||
@@ -230,11 +287,11 @@ export class LiveMushaf {
     const kind=interrupted===true?'interrupted':selected?'review':last?'repeat':'find';
     return {kind,target,reviewCount:total};
   }
-  // Snapshot of the engine's accepted detections, not independent evidence
-  // of what was recited. An initial detection can subsequently be withdrawn.
+  // Snapshot of retained, non-withdrawn engine detections, not independent
+  // evidence of what was recited. Exclude private word/order bookkeeping.
   // Never save this report to account, device history, analytics or a trace.
   sessionSummary(interrupted=false){
-    return {runs:this.detectedRuns.map(run=>({...run})),omitted:this.reportOmitted,reviewCount:this.issues().length,interrupted:interrupted===true};
+    return {runs:this.detectedRuns.map(({surah,first,last})=>({surah,first,last})),omitted:this.reportOmitted,reviewCount:this.issues().length,interrupted:interrupted===true};
   }
 
   subscribe(session,onChange){if(typeof session?.subscribe!=='function')throw Error('Invalid Tilawa session');return session.subscribe(e=>{if(this.accept(e))onChange?.(this);});}

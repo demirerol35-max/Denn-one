@@ -328,3 +328,84 @@ test('early corrections are bounded and cannot suppress a different word or over
  assert.equal(m.sessionAdvice().target.word,2);
  m.reset();assert.equal(m.pendingCorrections.size,0);assert.equal(m.issues().length,0);
 });
+
+test('withdrawn sole detection disappears from the chronological summary and revisit list',()=>{
+ const m=new LiveMushaf(idx);
+ m.accept(pos(ref(2,255),100));
+ const before=m.sessionSummary();
+ m.accept(pos(ref(113,1),200,{relocated:true,withdrawn:[ref(2,255)]}));
+ assert.deepEqual(before.runs,[{surah:2,first:255,last:255}]);
+ assert.deepEqual(m.sessionSummary().runs,[{surah:113,first:1,last:1}]);
+ assert.equal(m.wordState(2,255,1),'unseen');
+ assert.ok(m.browseDetectedRun(0));assert.equal(m.page,604);
+ assert.equal(m.browseDetectedRun(1),false);
+ assert.deepEqual(m.sessionAdvice().target,{kind:'detected',surah:113,ayah:1,word:null});
+});
+
+test('summary endpoints reflect surviving observations in arrival order, including repeated words',()=>{
+ const m=new LiveMushaf(idx);
+ for(const [p,t] of [[ref(2,255,1),1],[ref(2,256,1),2],[ref(2,257,1),3],[ref(2,256,1),4]])m.accept(pos(p,t));
+ assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:255,last:256}]);
+ m.accept(pos(ref(113,1),5,{withdrawn:[ref(2,255,1),ref(2,256,1)]}));
+ assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:257,last:257},{surah:113,first:1,last:1}]);
+ assert.equal(m.wordState(2,257,1),'tracked');
+ assert.equal(m.wordState(2,256,1),'unseen');
+});
+
+test('same-frame relocation cannot credit an opening span on a withdrawal',()=>{
+ const m=new LiveMushaf(idx);
+ m.accept(pos(ref(2,255),100));
+ const end=ref(113,1,3);
+ m.accept(pos(end,200,{expected:end,withdrawn:[ref(2,255)],observed:[{word:end,confidence:.9,cost:.1,per:.1,span:{start:ref(113,1),end}}]}));
+ assert.equal(m.wordState(113,1,1),'unseen');
+ assert.equal(m.wordState(113,1,2),'unseen');
+ assert.equal(m.wordState(113,1,3),'current');
+});
+
+test('withdrawal removes all retained occurrences but a valid re-detection creates a fresh run',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(113,1);
+ m.accept(pos(a,1));m.accept(pos(b,2));m.accept(pos(a,3));
+ m.accept(pos(a,4,{withdrawn:[a]}));
+ assert.deepEqual(m.sessionSummary().runs,[{surah:113,first:1,last:1},{surah:2,first:255,last:255}]);
+ assert.equal(m.wordState(2,255,1),'current');assert.equal(m.reportPointCount,2);
+ // A different direct word keeps its verse in the run after one withdrawal.
+ m.accept(pos(ref(2,255,2),5));m.accept(pos(ref(1,1),6,{withdrawn:[a]}));
+ assert.deepEqual(m.sessionSummary().runs,[{surah:113,first:1,last:1},{surah:2,first:255,last:255},{surah:1,first:1,last:1}]);
+ assert.equal(m.wordState(2,255,1),'unseen');assert.equal(m.wordState(2,255,2),'tracked');
+});
+
+test('stale held or non-V3 callbacks cannot remove accepted report evidence',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ m.accept(pos(a,100));
+ assert.equal(m.accept(pos(ref(113,1),90,{withdrawn:[a]})),false);
+ m.accept(pos(ref(113,1),101,{hold:true,withdrawn:[a]}));
+ m.accept(pos(ref(113,1),102,{v:2,withdrawn:[a]}));
+ assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:255,last:255},{surah:113,first:1,last:1}]);
+ assert.equal(m.wordState(2,255,1),'tracked');
+ assert.equal(m.accept(pos(ref(1,1),103,{referenceVersion:'ref-v2',withdrawn:[a]})),false);
+ assert.equal(m.reportPointCount,2);
+});
+
+test('report observation storage is bounded and omission never affects live detection or retractions',async()=>{
+ const {MAX_SESSION_OBSERVATIONS}=await import('../recitation-live-mushaf.mjs');
+ const m=new LiveMushaf(idx);
+ let time=0;
+ for(const v of idx.ayahs){
+  for(let w=1;w<=v.words.length;w++){
+   m.accept(pos(ref(v.surah,v.ayah,w),++time));
+   if(time===MAX_SESSION_OBSERVATIONS+1)break;
+  }
+  if(time===MAX_SESSION_OBSERVATIONS+1)break;
+ }
+ assert.equal(m.reportPointCount,MAX_SESSION_OBSERVATIONS);
+ const report=m.sessionSummary();
+ assert.equal(report.omitted,true);
+ assert.ok(report.runs.every(run=>Object.keys(run).sort().join(',')==='first,last,surah'));
+ m.accept(pos(ref(113,1),++time,{withdrawn:[ref(1,1)]}));
+ assert.equal(m.reportPointCount,MAX_SESSION_OBSERVATIONS-1);
+ assert.equal(m.wordState(1,1,1),'unseen');
+ assert.equal(m.wordState(113,1,1),'current');
+ assert.deepEqual(m.sessionAdvice().target,{kind:'detected',surah:113,ayah:1,word:null});
+ assert.equal(m.sessionSummary().omitted,true);
+ m.reset();assert.equal(m.reportPointCount,0);assert.equal(m.sessionSummary().omitted,false);
+});

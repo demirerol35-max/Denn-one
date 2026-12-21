@@ -75,3 +75,53 @@ The existing local coaching concept extends to the ephemeral free-Mushaf summary
 ## V326 — guided review with local advice
 
 The first review action opens the first distinct prompt. Previous, current and next keep the local method and verse aligned across list pages, including after an interrupted recording. Added words and skipped passages remain verse anchors. Closing the summary clears the cursor and advice. Navigation never starts the microphone or marks a correction as successful.
+
+## Après V335 — bilan corrigé par les retraits explicites du moteur
+
+Un défaut reproductible du Mushaf libre conservait, dans le bilan
+chronologique, une sourate dont l'unique détection avait été retirée
+par le moteur V3. Les références de début et de fin pouvaient aussi
+rester périmées après un retrait. En outre, le wrapper appelait le
+moteur existant avec `withdrawn: []` pour la nouvelle sourate :
+cela neutralisait sa protection contre le crédit d'un début de span
+lors d'un retrait, et pouvait surligner des mots non établis.
+
+Le nouveau traitement transmet au moteur existant le champ de retrait
+original et groupe les retraits des autres sourates par propriétaire.
+Le bilan ne modifie ses références qu'après les suppressions
+effectivement acceptées par le moteur, jamais d'après un événement
+ambigu, tenu, ancien ou invalide. Chaque plage conserve uniquement
+les coordonnées distinctes directement observées et leur premier/
+dernier ordre d'arrivée en mémoire de session (pas l'audio, les
+horodatages ou les événements SDK). Un retrait efface cette
+coordonnée dans toutes les occurrences retenues, car le moteur ne
+précise pas l'occurrence ; les observations restantes déterminent
+les bornes, et une plage vide disparaît. Une nouvelle détection
+valide peut créer une nouvelle plage. Les alertes du checker restent
+indépendantes et ne disparaissent que selon leur propre résolution.
+
+La mémoire reste bornée à 40 plages et 8192 couples distincts
+(plage, coordonnée) sur l’ensemble de la session. Au-delà, le bilan n'ajoute plus de
+nouvelles plages ou coordonnées ; il indique les détections non
+affichées (cinq langues), tandis que le suivi en direct, les
+corrections de bilan existantes et la dernière référence restent
+actifs. Rien de cette mémoire n'est persisté ou transmis ; le
+rapport ne contient que les bornes, non l'ordre par mot. Le moteur
+actif, les examens, la capture et le candidat Noor AI gelé ne sont
+pas modifiés.
+
+Qualification locale : trois nouveaux tests démontraient les
+défauts avant correction, puis réussissent après. Trois autres
+couvrent les répétitions/re-détections, événements non recevables,
+et le plafond mémoire. Les 40 tests locaux du Mushaf libre à données
+synthétiques et les 193 tests ciblés existants (233 au total) ont
+réussi. Les deux tests nécessitant le fichier de référence épinglé
+de 8,5 Mo et le fichier de tests du panneau qui dépend du même actif
+ne sont pas exécutés dans cette copie partielle ; ils restent dans
+la CI GitHub. Le scénario navigateur existant simule maintenant
+une sourate transitoire retirée avant l'arrêt et conserve une seule
+capture native ; son code est vérifié syntaxiquement, mais le
+scénario Playwright complet doit tourner dans GitHub. Le manifeste
+du candidat Noor AI gelé est toujours vérifié par `--verify`.
+Aucune validation acoustique physique, graphique ou éditoriale,
+aucun changement de build/cache et aucune distribution.
