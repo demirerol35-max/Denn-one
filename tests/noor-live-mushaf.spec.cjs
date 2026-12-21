@@ -83,15 +83,12 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await emit(position(1,1,1,300));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});
+ for(const [i,surah] of [2,2,113].entries())await emit({...flag,id:'guide-'+i,timeMs:310+i,errorClass:i===2?'omitted_word':'wrong_word',location:{surah,ayah:surah===2?255:1,word:2}});
  await expect(page.locator('#noor-live-summary')).toBeHidden();await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStopped)).toBe(true);
  await expect(page.locator('#noor-live-summary')).toBeVisible();
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','113:1','1:1']);
- await expect(page.locator('#noor-live-summary-review')).toContainText('0');
- await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','repeat');
- await expect(page.locator('#noor-live-coach-text')).toContainText('ne prouve pas');
- await page.locator('#noor-live-coach-action').click();
- await expect(page.locator('[data-location="1:1:1"]')).toBeFocused();
- await expect(page.locator('[data-location="1:1:1"]')).not.toHaveAttribute('data-state','current');
+ await expect(page.locator('#noor-live-summary-review')).toContainText('2');
+ await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','review');
 
  await page.locator('#noor-live-next').click();await expect(page.locator('#noor-live-page-number')).toContainText('2 / 604');
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');
@@ -109,6 +106,17 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('[data-location="113:1:1"]')).toBeFocused();
  await expect(page.locator('[data-location="113:1:1"]')).not.toHaveAttribute('data-state','current');
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','113:1','1:1']);
+ expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
+ const advance=page.locator('#noor-live-guide-next');
+ await page.locator('#noor-live-coach-action').click();
+ await expect(page.locator('[data-location="2:255:2"]')).toBeFocused();
+ await expect(page.locator('#noor-live-summary-review')).toContainText('1 / 2');
+ const method=page.locator('#noor-live-coach-method');await expect(method).toContainText('Relis le mot');
+ await advance.click();
+ await expect(page.locator('[data-location="113:1:2"]')).toBeFocused();
+ await expect(advance).toBeDisabled();await expect(method).toContainText('Suis chaque mot');
+ await page.locator('#noor-live-guide-back').click();
+ await expect(page.locator('[data-location="2:255:2"]')).toBeFocused();await expect(method).toContainText('Relis le mot');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
  await page.locator('#noor-live-summary-hide').click();await expect(page.locator('#noor-live-summary')).toBeHidden();
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);

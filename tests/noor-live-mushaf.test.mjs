@@ -214,6 +214,24 @@ test('reviewing observed run endpoints preserves chronological detections, flags
  m.reset();assert.equal(m.browseDetectedRun(0),false);
 });
 
+test('guided review crosses list pages, skips duplicate flags and never changes the tracker',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),1));
+ for(let a=1;a<=12;a++)m.accept(err('confirmed',a+1,ref(2,a,2),{id:'a'+a}));
+ m.accept(err('confirmed',14,ref(2,1,2),{id:'duplicate'}));
+ m.accept(pos(ref(113,1),15));
+ m.accept(err('confirmed',16,ref(113,1),{id:'anchor',errorClass:'added_word'}));
+ const report=m.sessionSummary();
+ assert.equal(m.browseReview(0).row.word,2);
+ assert.equal(m.browseReview(11).row.ayah,12);
+ const last=m.browseReview(12);
+ assert.equal(last.page,2);assert.equal(last.total,13);assert.equal(last.row.word,null);
+ assert.equal(m.page,604);
+ for(const offset of [-1,0.5,'1',13,24,NaN])assert.equal(m.browseReview(offset),null);
+ assert.deepEqual(m.browseTarget,{surah:113,ayah:1});
+ assert.equal(m.browseReview(11).page,1);assert.deepEqual(m.position,ref(113,1));
+ assert.deepEqual(m.sessionSummary(),report);
+ m.reset();assert.equal(m.browseReview(0),null);
+});
 test('Noor local free-session coach abstains without a detection and never treats no warnings as a pass',()=>{
  const m=new LiveMushaf(idx);
  assert.deepEqual(m.sessionAdvice(),{kind:'find',target:null,reviewCount:0});
@@ -238,4 +256,19 @@ test('Noor coach uses confirmed distinct reference targets, respects withdrawal 
  m.accept(err('resolved',106,ref(2,255,3),{id:'added',errorClass:'added_word'}));
  assert.equal(m.sessionAdvice().kind,'repeat');
  m.reset();assert.deepEqual(m.sessionAdvice(),{kind:'find',target:null,reviewCount:0});
+});
+
+test('Noor follows the guided cursor across pages without changing the report or tracker',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,1),1));
+ for(let a=1;a<=12;a++)m.accept(err('confirmed',a+1,ref(2,a,2),{id:'p'+a}));
+ m.accept(err('confirmed',14,ref(2,12,2),{id:'duplicate'}));
+ m.accept(pos(ref(113,1),15));
+ m.accept(err('confirmed',16,ref(113,1),{id:'span',errorClass:'skipped_passage'}));
+ const report=m.sessionSummary();
+ const advice=m.sessionAdvice(true,12);
+ assert.equal(advice.kind,'interrupted');assert.equal(advice.reviewCount,13);
+ assert.deepEqual(advice.target,{kind:'review',surah:113,ayah:1,word:null,errorClass:'skipped_passage'});
+ assert.equal(m.sessionAdvice(false,11).target.ayah,12);
+ for(const offset of [13,24,-1,NaN,'2'])assert.deepEqual(m.sessionAdvice(false,offset),m.sessionAdvice());
+ assert.equal(m.follow,true);assert.equal(m.browseTarget,null);assert.deepEqual(m.sessionSummary(),report);
 });

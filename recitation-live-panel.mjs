@@ -120,6 +120,13 @@ const reviewCopy={
  de:['Wort prüfen','Möglicherweise ausgelassenes Wort','Möglicherweise hinzugefügtes Wort','Abschnitt prüfen','Prüfhinweise','Zurück','Weiter'],
  ar:['كلمة للمراجعة','كلمة ربما سقطت','كلمة ربما أضيفت','موضع للمراجعة','مواضع للمراجعة','السابق','التالي']
 };
+const guidedCopy={
+ fr:['Commencer la relecture','Point précédent','Point suivant'],
+ en:['Start review','Previous prompt','Next prompt'],
+ tr:['İncelemeye başla','Önceki nokta','Sonraki nokta'],
+ de:['Überprüfung starten','Vorherige Stelle','Nächste Stelle'],
+ ar:['بدء المراجعة','الموضع السابق','الموضع التالي']
+};
 const reviewKinds=['wrong_word','omitted_word','added_word','skipped_passage'];
 const copy={
  fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
@@ -147,11 +154,33 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
- summaryNote.className='noor-live-note';
+ summaryNote.className='noor-live-note';const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
+ const guide=el('div','noor-live-guide',summary);guide.className='noor-live-summary-actions';
+ summary.insertBefore(guide,summaryNote);
+ const back=el('button','noor-live-guide-back',guide),currentPoint=el('button','noor-live-guide-current',guide),forward=el('button','noor-live-guide-next',guide);
+ back.type=currentPoint.type=forward.type='button';
+ summaryReview.setAttribute('aria-live','polite');
+ let report=null,offset=-1;
+ function stepReview(target){
+  if(active||!report)return;
+  const hit=live.browseReview(target);if(!hit)return;
+  offset=target;reviewPage=hit.page;
+  closeSearch();say(15);render();renderCoach();focusManualTarget(hit.row.word);
+ }
+ currentPoint.onclick=()=>stepReview(offset);back.onclick=()=>stepReview(offset-1);forward.onclick=()=>stepReview(offset+1);
+ function renderGuide({target,reviewCount:total}){
+  const lang=language(),labels=guidedCopy[lang]||guidedCopy.fr;
+  const point=offset>=0&&target?.kind==='review'?target:null;
+  currentPoint.hidden=!point;
+  currentPoint.textContent=point?(reviewCopy[lang]||reviewCopy.fr)[reviewKinds.indexOf(point.errorClass)]+' · '+point.surah+':'+point.ayah:'';
+  summaryReview.textContent=(reviewCopy[lang]||reviewCopy.fr)[4]+' · '+(offset<0?total:(offset+1)+' / '+total);
+  guide.hidden=!total||offset<0;back.disabled=offset<=0;
+  forward.disabled=offset+1>=total;
+  back.textContent=labels[1];forward.textContent=labels[offset<0?0:2];
+ }
  const coach=el('section','noor-live-coach',summary);coach.setAttribute('aria-labelledby','noor-live-coach-title');
  const coachTitle=el('h4','noor-live-coach-title',coach),coachText=el('p','noor-live-coach-text',coach),coachMethod=el('p','noor-live-coach-method',coach),coachAction=el('button','noor-live-coach-action',coach);coachAction.type='button';
- const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
- let report=null;
+ summary.insertBefore(coach,summaryNote);coach.append(guide);
  function renderSummary(){
   summary.hidden=!report;if(!report)return;
   const lang=document.documentElement.lang.split('-')[0],c=summaryCopy[lang]||summaryCopy.fr,revisit=revisitCopy[lang]||revisitCopy.fr;
@@ -173,22 +202,28 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    }
 
   }
-  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];summaryReview.textContent=`${c[4]} : ${report.reviewCount}`;summaryNote.textContent=c[3];hideSummary.textContent=c[7];
-  const advice=live.sessionAdvice(report.interrupted),copy=coachCopy[lang]||coachCopy.fr,snapshot=report,target=advice.target;
+  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderCoach();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
+ }
+ function renderCoach(){
+  const lang=language();
+  const advice=live.sessionAdvice(report.interrupted,Math.max(0,offset)),copy=coachCopy[lang]||coachCopy.fr,snapshot=report,target=advice.target;
+  renderGuide(advice);
   coach.dataset.kind=advice.kind;coachTitle.textContent=copy.title;coachText.textContent=copy[advice.kind];
+  coachText.hidden=offset>=0&&advice.kind==='review';
+  coachAction.hidden=offset>=0;
   const method=target?.kind==='review'?copy[target.errorClass]:'';
   coachMethod.hidden=!method;coachMethod.textContent=method||'';
-  coachAction.textContent=target?`${copy.open} · ${target.surah}:${target.ayah}`:copy.search;
+  coachAction.textContent=target?(target.kind==='review'?(guidedCopy[lang]||guidedCopy.fr)[0]:copy.open)+' · '+target.surah+':'+target.ayah:copy.search;
   coachAction.onclick=()=>{
    if(active||report!==snapshot)return;
    if(!target){search.focus();return;}
-   // Choose the exact pinned reference without altering tracking or scores.
+   if(target.kind==='review')return stepReview(0);
    if(!live.browseVerse(target.surah,target.ayah))return;
    closeSearch();say(15);render();focusManualTarget(target.word);
   };
 
  }
- function clearSummary(){report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
+ function clearSummary(){offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;

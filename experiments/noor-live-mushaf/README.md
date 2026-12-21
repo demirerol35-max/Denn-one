@@ -71,3 +71,7 @@ The Android PCM transport now treats an unsolicited native end-of-stream as an i
 ## V325 — Noor AI guides the free session
 
 The existing local coaching concept extends to the ephemeral free-Mushaf summary. Four deterministic outcomes are distinguished: interrupted, no accepted detection, unresolved review prompts, or repeat a detected verse. The review method depends on the reported flag class and does not infer a pronunciation mistake or missing text from an anchor. The single next-step button focuses the exact reference word where justified, the reference verse otherwise, or the search field if nothing was accepted. An interrupted session keeps its partial summary and review references; a normal session with no alerts explicitly does not establish correctness. The user must initiate the next microphone session. Advice is authored in five UI languages, calculated locally from accepted in-memory events, and removed with the summary. No new history, grade, network request, model, or religious answer is created. This is a rule-based extension of Noor AI, not a generative model or an acoustically validated tajwid assessment.
+
+## V326 — guided review with local advice
+
+The first review action opens the first distinct prompt. Previous, current and next keep the local method and verse aligned across list pages, including after an interrupted recording. Added words and skipped passages remain verse anchors. Closing the summary clears the cursor and advice. Navigation never starts the microphone or marks a correction as successful.

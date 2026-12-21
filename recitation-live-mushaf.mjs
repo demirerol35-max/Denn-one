@@ -178,6 +178,16 @@ export class LiveMushaf {
     });
     return {rows,total,page,pages};
   }
+  // Zero-based index in the same deduplicated order as the review list.
+  browseReview(offset){
+    if(!Number.isSafeInteger(offset)||offset<0)return null;
+    const page=Math.floor(offset/12)+1;
+    const result=this.reviewRows(page);
+    if(result.page!==page||offset>=result.total)return null;
+    const row=result.rows[offset%12];
+    if(!this.browseVerse(row.surah,row.ayah))return null;
+    return {row,page,total:result.total};
+  }
   // The endpoints are observed positions in arrival order, not a claim that
   // every verse in between was recited. Navigation is independent of tracking.
   browseDetectedRun(runIndex,edge='first'){
@@ -188,12 +198,14 @@ export class LiveMushaf {
   }
   // Noor's local coaching uses only this session's accepted observations.
   // Never interpret absent flags as correctness, or invent an unobserved verse.
-  sessionAdvice(interrupted=false){
-    const {rows,total}=this.reviewRows(1),first=rows[0];
+  sessionAdvice(interrupted=false,offset=0){
+    const index=Number.isSafeInteger(offset)&&offset>=0?offset:0;
+    const {rows,total}=this.reviewRows(Math.floor(index/12)+1);
+    const selected=index<total?rows[index%12]:total?this.reviewRows(1).rows[0]:null;
     const last=this.detectedRuns.at(-1);
-    const target=first?{kind:'review',surah:first.surah,ayah:first.ayah,word:first.word,errorClass:first.errorClass}:
+    const target=selected?{kind:'review',surah:selected.surah,ayah:selected.ayah,word:selected.word,errorClass:selected.errorClass}:
       last?{kind:'detected',surah:last.surah,ayah:last.last,word:null}:null;
-    const kind=interrupted===true?'interrupted':first?'review':last?'repeat':'find';
+    const kind=interrupted===true?'interrupted':selected?'review':last?'repeat':'find';
     return {kind,target,reviewCount:total};
   }
   // Snapshot of the engine's accepted detections, not independent evidence
