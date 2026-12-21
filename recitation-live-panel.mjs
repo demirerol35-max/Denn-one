@@ -182,6 +182,13 @@ const summaryCopy={
  de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Erkennungen werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','مواضع أخرى تم التعرف عليها غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
+const bookmarkCopy={
+ fr:'Retrouver le dernier mot détecté avant la perte du suivi',
+ en:'Find the last word detected before tracking was lost',
+ tr:'Takip kesilmeden önce algılanan son kelimeye dön',
+ de:'Zum letzten erkannten Wort vor dem Abbruch der Verfolgung',
+ ar:'العودة إلى آخر كلمة تم التعرف عليها قبل فقدان التتبع'
+};
 const outcomeCopy={
  fr:['Points dont les alertes ont été levées','Points devenus incertains','Ces changements viennent du moteur et ne certifient pas la récitation.','Bilan partiel : limite de suivi des alertes atteinte.'],
  en:['Prompts cleared by the engine','Prompts now uncertain','These engine changes do not certify the recitation.','Partial summary: the alert-tracking limit was reached.'],
@@ -316,6 +323,14 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const coach=el('section','noor-live-coach',summary);coach.setAttribute('aria-labelledby','noor-live-coach-title');
  const coachTitle=el('h4','noor-live-coach-title',coach),coachText=el('p','noor-live-coach-text',coach),coachMethod=el('p','noor-live-coach-method',coach),coachAction=el('button','noor-live-coach-action',coach);coachAction.type='button';
  summary.insertBefore(coach,summaryNote);coach.append(guide);
+ const bookmark=el('button','noor-live-bookmark',coach);bookmark.type='button';bookmark.hidden=true;
+ let recoveryPoint=null;
+ bookmark.onclick=()=>{
+  if(active||!report||!recoveryPoint)return;
+  const {surah,ayah,word}=recoveryPoint;
+  if(!live.browseVerse(surah,ayah))return;
+  offset=-1;closeSearch();say(15);render();renderCoach();focusManualTarget(word);
+ };
  const diagnostic=el('details','noor-live-technical',summary);diagnostic.hidden=true;
  const diagnosticTitle=el('summary',null,diagnostic),diagnosticList=el('dl','noor-live-technical-list',diagnostic),diagnosticNote=el('p',null,diagnostic),diagnosticCap=el('p',null,diagnostic);diagnosticNote.className='noor-live-note';diagnosticCap.className='noor-live-note';
  summary.insertBefore(diagnostic,summaryNote);
@@ -372,6 +387,13 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   const lang=language();
   const advice=live.sessionAdvice(report.interrupted,Math.max(0,offset)),copy=coachCopy[lang]||coachCopy.fr,snapshot=report,target=advice.target;
   renderGuide(advice);
+  bookmark.hidden=!recoveryPoint;
+  bookmark.replaceChildren();
+  if(recoveryPoint){
+   const {surah,ayah}=recoveryPoint;
+   bookmark.append((bookmarkCopy[lang]||bookmarkCopy.fr)+' · ');
+   const location=el('bdi',null,bookmark);location.dir='ltr';location.textContent=surah+':'+ayah;
+  }
   coach.dataset.kind=advice.kind;coachTitle.textContent=copy.title;coachText.textContent=copy[advice.kind];
   coachText.hidden=offset>=0&&advice.kind==='review';
   coachAction.hidden=offset>=0;
@@ -387,7 +409,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   };
 
  }
- function clearSummary(){outcomeReport=null;summaryOutcome.hidden=true;summaryOutcome.replaceChildren();technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
+ function clearSummary(){recoveryPoint=null;bookmark.hidden=true;bookmark.replaceChildren();outcomeReport=null;summaryOutcome.hidden=true;summaryOutcome.replaceChildren();technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
@@ -568,7 +590,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;say(9);render();return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
+ function finish(interrupted=false){if(!live||!active)return;active=false;if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  scrollToggle.onchange=()=>{
   page.classList.toggle('noor-live-scroll-viewport',scrollToggle.checked);

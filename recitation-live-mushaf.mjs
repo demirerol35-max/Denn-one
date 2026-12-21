@@ -120,10 +120,11 @@ export class HafsPageIndex {
 export class LiveMushaf {
   #reviewIndex=null;
   #uncertainSince=null;
+  #lastDirect=null;
   #technical=emptyTechnical();
   #reviewLimited=false;
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  reset(){this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -140,6 +141,7 @@ export class LiveMushaf {
   // arrival order per run. No timestamps, spans, SDK events or audio retained.
   // This is private session memory, not a scored history or transcript.
   recordDetection(p){
+    this.#lastDirect={...p};
     this.latestVerse={surah:p.surah,ayah:p.ayah};
     if(this.reportOmitted)return;
     const k=posKey(p),same=this.currentRun?.surah===p.surah;
@@ -201,6 +203,13 @@ export class LiveMushaf {
     }
   }
   technicalSummary(){return {...this.#technical};}
+  // Read once before the panel ends listening. Browsing can hide live
+  // guidance but never changes the last direct observation.
+  recoveryBookmark(){
+    if(!this.#lastDirect||this.state!=='searching'||this.#uncertainSince===null||
+       this.lastTime-this.#uncertainSince<RECOVERY_GUIDANCE_MS)return null;
+    return {...this.#lastDirect};
+  }
   trackingAdvice(){
     if(!this.follow||this.state!=='searching'||this.#uncertainSince===null)return null;
     const acquired=this.latestVerse!==null;

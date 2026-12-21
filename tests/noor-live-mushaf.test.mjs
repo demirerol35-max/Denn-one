@@ -775,3 +775,35 @@ test('opening evidence stays bounded even when the first event lacks a reference
  assert.equal(m.wordState(1,2,1),'unseen');
  assert.equal(m.wordState(1,2,3),'current');
 });
+
+test('recovery bookmark requires an unresolved measured loss after a direct lock',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255,3),b=ref(113,1,2);
+ m.accept(pos(a,0,{state:'acquiring'}));m.accept(pos(a,4100,{state:'lost'}));
+ assert.equal(m.recoveryBookmark(),null);
+ m.accept(pos(a,4200));m.accept(pos(b,4300,{state:'lost'}));
+ m.accept(pos(b,5799,{hold:true}));assert.equal(m.recoveryBookmark(),null);
+ m.accept(pos(b,5800,{state:'ambiguous'}));
+ assert.deepEqual(m.recoveryBookmark(),a);
+ m.accept(pos(b,5801));assert.equal(m.recoveryBookmark(),null);
+});
+test('recovery bookmark follows a mixed route and survives manual navigation without inventing a lock',()=>{
+ const m=new LiveMushaf(idx),last=ref(1,1,3);
+ [ref(2,255),ref(112,1),ref(113,1),last].forEach((p,i)=>m.accept(pos(p,i+1)));
+ m.accept(pos(last,10,{state:'lost'}));m.browse(42);
+ m.accept(pos(ref(112,1),1510,{spanHold:true}));
+ m.accept(err('confirmed',1600,ref(112,1,2)));
+ const snapshot=m.recoveryBookmark();assert.deepEqual(snapshot,last);
+ snapshot.word=99;assert.deepEqual(m.recoveryBookmark(),last);
+ assert.equal(m.page,42);assert.equal(m.position,null);assert.equal(m.trackingAdvice(),null);
+ assert.equal(m.sessionAdvice(true).target.surah,112);
+ assert.equal(m.technicalSummary().recoveries,0);
+ m.discardSession();assert.equal(m.recoveryBookmark(),null);
+});
+test('stale and withdrawn positions cannot replace the last usable recovery bookmark',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255,2),b=ref(113,1,3);
+ m.accept(pos(a,10));m.accept(pos(b,20,{withdrawn:[a],relocated:true}));
+ m.accept(pos(a,21,{state:'lost'}));m.accept(pos(a,1521,{state:'lost'}));
+ assert.equal(m.accept(pos(a,19)),false);assert.equal(m.accept(pos(a,2000,{observed:[]})),false);
+ assert.deepEqual(m.recoveryBookmark(),b);
+ m.accept(pos(a,86400001,{state:'lost'}));assert.equal(m.recoveryBookmark(),null);
+});

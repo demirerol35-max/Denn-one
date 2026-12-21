@@ -145,6 +145,8 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await expect(locate).toBeHidden();await expect(locate).toHaveText('');await expect(cursor).toHaveCount(0);
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','112:1','113:1','1:1']);
  await expect(page.locator('#noor-live-summary-review')).toContainText('2');
+ const bookmark=page.locator('#noor-live-bookmark');
+ await expect(bookmark).toBeHidden();
  const outcome=page.locator('#noor-live-review-outcome');
  await expect(outcome).toBeVisible();
  await expect(outcome.locator('[data-outcome="resolved"]')).toHaveText('14');
@@ -221,6 +223,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await emit(position(112,1,1,4011));await expect(page.locator('[data-location="112:1:1"]')).toHaveAttribute('data-state','current');
  await expect(recoveryHint).toBeHidden();
  await emit({...flag,id:'noor-coach-review',location:{surah:112,ayah:1,word:2},timeMs:4012});
+ await emit(position(112,1,3,4013));
  await emit({...position(112,1,1,4020),state:'lost',observed:[]});
  await expect(recoveryHint).toBeHidden();
  await emit({...position(112,1,1,5520),state:'ambiguous',observed:[]});
@@ -241,6 +244,13 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await expect(recoveryHint).toBeHidden();
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['112:1']);
  await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','interrupted');
+ await expect(bookmark).toContainText('dernier mot détecté');
+ await expect(bookmark).toContainText('112:1');
+ await page.locator('#noor-live-prev').click();
+ await bookmark.click();
+ await expect(page.locator('[data-location="112:1:3"]')).toBeFocused();
+ await expect(cursor).toHaveCount(0);
+ await expect(page.locator('#noor-live-summary-status')).toContainText('Écoute interrompue');
  await expect(page.locator('#noor-live-coach-action')).toContainText('112:1');
  await page.locator('#noor-live-coach-action').click();
  await expect(page.locator('[data-location="112:1:2"]')).toBeFocused();
@@ -249,6 +259,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await expect(page.locator('[data-location="112:1:1"]')).not.toHaveAttribute('data-state','current');
  await expect(discard).toBeVisible();
  await discard.click();await expect(discard).toBeHidden();
+ await expect(bookmark).toBeHidden();await expect(bookmark).toBeEmpty();
  await expect(diagnostic).toBeHidden();await expect(diagnostic.locator('[data-metric]')).toHaveCount(0);
  await expect(page.locator('#noor-live-summary')).toBeHidden();
  await expect(page.locator('#noor-live-issues')).toBeHidden();
