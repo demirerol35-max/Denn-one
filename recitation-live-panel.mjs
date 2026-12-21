@@ -222,6 +222,13 @@ const recoveryCopy={
  de:{acquiring:'Der Abschnitt wurde noch nicht erkannt. Versuche einen kurzen bekannten Vers in deinem Tempo.',recovering:'Das System sucht den Abschnitt erneut. Du kannst den zuletzt erkannten Vers in Ruhe wiederholen oder weiter rezitieren.'},
  ar:{acquiring:'لم يُحدَّد الموضع بعد. جرّب تلاوة آية قصيرة تعرفها على مهلك.',recovering:'يحاول النظام العثور على الموضع مجددًا. يمكنك إعادة آخر آية تم التعرف عليها على مهل أو مواصلة التلاوة.'}
 };
+const discardCopy={
+ fr:'Effacer cette écoute',
+ en:'Clear this listening session',
+ tr:'Bu dinlemeyi temizle',
+ de:'Diese Hörsitzung löschen',
+ ar:'مسح جلسة الاستماع هذه'
+};
 const reviewKinds=['wrong_word','omitted_word','added_word','skipped_passage'];
 const copy={
  fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
@@ -252,6 +259,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';const wordScroller=createLiveWordScroller();
  const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('section','noor-live-issues',root);issues.hidden=true;issues.setAttribute('aria-labelledby','noor-live-issues-title');const issueTitle=el('h4','noor-live-issues-title',issues),issueList=el('ul','noor-live-issue-list',issues),issueRange=el('p','noor-live-issue-range',issues),issueNav=el('div','noor-live-issue-nav',issues),issuePrevious=el('button','noor-live-issue-prev',issueNav),issueNext=el('button','noor-live-issue-next',issueNav);issuePrevious.type=issueNext.type='button';issueRange.setAttribute('role','status');
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
+ const discard=el('button','noor-live-discard',root);discard.type='button';discard.hidden=true;
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
  summaryNote.className='noor-live-note';const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
@@ -377,7 +385,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   focusManualTarget(p?.word??1,ref);
  };
  function render(){if(!live)return;
-  renderLocator();renderTrackingAdvice();const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
+  discard.hidden=active||lastFinishStatus===null;renderLocator();renderTrackingAdvice();const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
   if(n!==rendered){const old=rendered;rendered=n;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
    for(const verse of index.page(n)){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
     for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
@@ -468,7 +476,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    (target||search).focus();
   }
  });
- function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
+ function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];discard.textContent=discardCopy[language()]||discardCopy.fr;scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
  function ensure(){
   if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   const controller=new AbortController();loadController=controller;
@@ -481,22 +489,30 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   }).finally(()=>{if(loadController===controller){loading=null;loadController=null;}});
   return loading;
  }
+ function discardStoppedSession(){
+  if(!live||active)return false;
+  live.discardSession();reviewPage=1;lastFinishStatus=null;wordScroller.reset();
+  clearSummary();closeSearch();say(8);render();return true;
+ }
+ discard.onclick=()=>{if(discardStoppedSession())search.focus({preventScroll:true});};
  function setVisible(value){
   visible=Boolean(value);root.hidden=!visible;
   if(visible){void ensure().then(refreshGraphic).catch(()=>{});}
   else{
    if(loadController){loadController.abort();loadController=null;loading=null;}
-   wordScroller.reset();graphicReader.clear();clearSummary();renderTrackingAdvice();
+   wordScroller.reset();graphicReader.clear();
+   if(!active&&lastFinishStatus!==null)discardStoppedSession();else clearSummary();
+   renderTrackingAdvice();
   }
  }
  async function begin(signal){
   if(signal?.aborted)return false;
   try{await waitFor(ensure,signal);}catch(error){if(signal?.aborted)return false;throw error;}
   if(signal?.aborted||!visible)return false;
-  clearSummary();const selected=live.page;live.reset();reviewPage=1;live.page=selected;active=true;lastFinishStatus=null;say(9);render();return true;
+  clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;say(9);render();return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;report=live.sessionSummary(interrupted);live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
+ function finish(interrupted=false){if(!live||!active)return;active=false;if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  scrollToggle.onchange=()=>{
   page.classList.toggle('noor-live-scroll-viewport',scrollToggle.checked);

@@ -114,6 +114,9 @@ export class LiveMushaf {
   #uncertainSince=null;
   constructor(index){this.index=index;this.reset();}
   reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  // Erase ephemeral recognition/review evidence without losing the open page.
+  // The panel owns capture and permits this only outside an active listening.
+  discardSession(){const selected=this.page;this.reset();this.page=selected;}
   browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;this.browseTarget=null;return true;}
   browseVerse(surah,ayah){if(!exactInt(surah,1,114)||!exactInt(ayah,1,286))return false;const verse=this.index.verse(surah,ayah);if(!verse||!this.browse(verse.page))return false;this.browseTarget={surah,ayah};return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}

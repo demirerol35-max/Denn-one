@@ -21,3 +21,4 @@
 #noor-live-page.noor-live-scroll-viewport:focus-visible{outline:2px solid #e4c57f;outline-offset:2px}
 /* Only shown during explicit sustained tracker uncertainty, not an error. */
 #noor-live-recovery{border-inline-start:2px solid #b79956;padding-inline-start:10px;color:#e0eade;font-size:.88rem;line-height:1.55;margin:6px 0 12px}
+#noor-live-mushaf #noor-live-discard{width:100%;margin-top:12px;background:transparent;color:#e4c57f;border:1px solid #b79956}

@@ -587,3 +587,34 @@ test('unmeasurable audio times and held locks do not fabricate an acquisition or
  assert.deepEqual(m.trackingAdvice(),{kind:'acquiring'});
  assert.equal(m.latestVerse,null);assert.equal(m.position,null);
 });
+
+test('discarding an ended listening session preserves the open page but removes all review evidence',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(113,1);
+ m.accept(pos(a,100));m.accept(err('confirmed',101,a));
+ m.reviewRows(); // Populate the derived review index.
+ m.accept(pos(b,200));m.accept(err('uncertain',201,b,{id:'pending'}));
+ m.accept(pos(b,202,{state:'lost'}));m.accept(pos(b,1702,{state:'ambiguous'}));
+ assert.deepEqual(m.trackingAdvice(),{kind:'recovering'});
+ m.browseVerse(1,1);
+ m.discardSession();
+ assert.equal(m.page,1);assert.equal(m.follow,true);assert.equal(m.browseTarget,null);
+ assert.equal(m.position,null);assert.equal(m.latestVerse,null);assert.equal(m.lastDetectedPage,null);
+ assert.equal(m.lastTime,-Infinity);assert.equal(m.attempts.size,0);
+ assert.equal(m.pendingCorrections.size,0);assert.equal(m.errorOwners.size,0);
+ assert.equal(m.reportPointCount,0);assert.equal(m.state,'idle');
+ assert.equal(m.trackingAdvice(),null);assert.equal(m.reviewRows().total,0);
+ assert.equal(m.wordState(2,255,1),'unseen');assert.equal(m.wordState(113,1,1),'unseen');
+ assert.deepEqual(m.sessionSummary(),{runs:[],omitted:false,reviewCount:0,interrupted:false});
+ assert.deepEqual(m.sessionAdvice(),{kind:'find',target:null,reviewCount:0});
+ assert.ok(m.browse(604));m.discardSession();assert.equal(m.page,604);
+ assert.ok(m.accept(pos(b,1)));assert.ok(m.accept(err('confirmed',2,b)));
+ assert.equal(m.wordState(113,1,1),'review');assert.equal(m.reviewRows().total,1);
+});
+
+test('discarding twice never creates a recognition event or changes the page index',()=>{
+ const m=new LiveMushaf(idx);m.browse(42);
+ for(let i=0;i<2;i++)m.discardSession();
+ assert.equal(m.page,42);assert.equal(m.index,idx);assert.equal(m.attempts.size,0);
+ assert.equal(m.reportOrder,0);assert.equal(m.lastDetectedPage,null);
+ assert.equal(m.browseDetectedRun(0),false);assert.equal(m.browseReview(0),null);
+});

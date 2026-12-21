@@ -322,3 +322,40 @@ tests panneau dépendant de l'actif épinglé restent à la CI.
 Manifeste du candidat Noor AI gelé vérifié. Aucun changement de
 modèle, d'examen, de capture ou de distribution ; aucune mesure
 acoustique physique.
+
+## Effacement volontaire d'une écoute terminée
+
+Le bilan du Mushaf libre est éphémère, mais masquer ce bilan
+ne supprimait pas les marques du texte et alertes de relecture.
+Une nouvelle commande « Effacer cette écoute », traduite dans
+les cinq langues, apparaît seulement après l'arrêt de l'écoute,
+même si le bilan a été masqué. C'est une action différente de
+« Masquer le bilan » : elle efface les observations, le curseur,
+les alertes confirmées/provisoires, leur index dérivé, le repère
+de recherche, la liste chronologique, le conseil local et son
+curseur. Le texte vérifié, la page ouverte et les préférences
+d'affichage restent. La recherche reprend le focus après
+l'action volontaire ; l'état redevient « Prêt à réciter ».
+Aucun démarrage, arrêt forcé du microphone, modification du
+modèle ou effacement de l'historique des exercices ciblés.
+
+La désactivation explicite du mode libre ou le passage au mode
+ciblé efface également la session libre terminée, au lieu de
+laisser des marques anciennes sans bilan lors de sa réouverture.
+Si un arrêt arrive alors que le panneau est masqué, aucun bilan
+périmé n'est réintroduit. Une simple navigation au sein du
+Mushaf ou l'affichage/masquage du bilan seul conserve les marques
+pour permettre une relecture. Aucun stockage supplémentaire.
+
+Deux tests unitaires couvrent la suppression de l'état complet,
+la conservation de la page, l'idempotence et une nouvelle
+séance aux timestamps et identifiants réinitialisés. Le scénario
+navigateur existant vérifie aussi la séparation bilan masqué /
+effacement lors de la sortie du mode, puis l'effacement volontaire
+après une écoute interrompue, sans nouvelle capture ni changement
+d'historique. Sa syntaxe est vérifiée ; exécution à la CI.
+256 tests locaux ciblés réussissent (53 tests Mushaf synthétiques,
+4 tests défilement, 6 tests chargement et 193 autres). Les cas et
+le fichier de tests panneau dépendant de l'actif épinglé restent
+à la CI. Le manifeste du candidat Noor AI gelé est vérifié.
+Aucune distribution ou mesure acoustique/matérielle.

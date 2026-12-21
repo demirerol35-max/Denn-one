@@ -161,10 +161,18 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('[data-location="2:255:2"]')).toBeFocused();await expect(method).toContainText('Relis le mot');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
  await page.locator('#noor-live-summary-hide').click();await expect(page.locator('#noor-live-summary')).toBeHidden();
+ const discard=page.locator('#noor-live-discard');await expect(discard).toBeVisible();
+ await expect(page.locator('[data-location="2:255:2"]')).toHaveAttribute('data-state','review');
+ // Leaving the free mode intentionally drops the old ephemeral listening.
+ await toggle.uncheck();await expect(page.locator('#noor-live-mushaf')).toBeHidden();
+ await toggle.check();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ await expect(page.locator('[data-location="2:255:2"]')).toHaveAttribute('data-state','unseen');
+ await expect(page.locator('#noor-live-issues')).toBeHidden();await expect(discard).toBeHidden();
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);
  // A fresh user-initiated session is interrupted by an unsolicited native EOF.
  await page.locator('#tilawa-try').click();
  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(2);
+ await expect(discard).toBeHidden();
  const recoveryHint=page.locator('#noor-live-recovery');
  await expect(recoveryHint).toBeHidden();
  await emit({...position(112,1,1,10),state:'acquiring',observed:[]});
@@ -195,6 +203,15 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','review');
 
  await expect(page.locator('[data-location="112:1:1"]')).not.toHaveAttribute('data-state','current');
+ await expect(discard).toBeVisible();
+ await discard.click();await expect(discard).toBeHidden();
+ await expect(page.locator('#noor-live-summary')).toBeHidden();
+ await expect(page.locator('#noor-live-issues')).toBeHidden();
+ await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await expect(page.locator('[data-location="112:1:1"]')).toHaveAttribute('data-state','unseen');
+ await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','unseen');
+ await expect(page.locator('#noor-live-search')).toBeFocused();
+ await expect(page.locator('#noor-live-state')).toContainText('Prêt à réciter');
  expect(await page.evaluate(()=>({starts:window.tilawaFixture.nativeStarts,requested:window.tilawaFixture.requested,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({starts:2,requested:0,bridgeReleased:true});
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toEqual(history);
  await page.locator('#tilawa-mode').selectOption('memorization');await expect(page.locator('#noor-live-mushaf')).toBeHidden();await expect(toggle).toBeHidden();await expect(page.locator('.practice-mushaf')).toBeVisible();
