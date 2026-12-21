@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V330';
+export const RECITATION_BUILD='V331';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -744,19 +744,23 @@ function coachPriorities(valid,surah){
    seen.add(point);
    if(!verses.has(ayah))verses.set(ayah,{ayah,kinds:new Map(),points:0,recurrence:0,lastAt:-Infinity});
    const verse=verses.get(ayah);
-   if(!verse.kinds.has(kind))verse.kinds.set(kind,{sessions:0,words:new Map()});
+   if(!verse.kinds.has(kind))verse.kinds.set(kind,{sessions:0,recurrence:0,words:new Map()});
    const group=verse.kinds.get(kind);
    if(!seenKinds.has(key)){seenKinds.add(key);group.sessions++;}
    if(!group.words.has(word)){verse.points++;group.words.set(word,{word,count:0,lastAt:-Infinity});}
    const hit=group.words.get(word);
    hit.count++;hit.lastAt=Math.max(hit.lastAt,r.endedAt);
-   verse.recurrence=Math.max(verse.recurrence,hit.count);
+   group.recurrence=Math.max(group.recurrence,hit.count);
+   verse.recurrence=Math.max(verse.recurrence,group.recurrence);
    verse.lastAt=Math.max(verse.lastAt,r.endedAt);
   }
  }
  return [...verses.values()].sort((a,b)=>b.recurrence-a.recurrence||b.points-a.points||b.lastAt-a.lastAt||a.ayah-b.ayah)
   .slice(0,3).map(({ayah,kinds})=>{
-   const errorClass=ERROR_CLASSES.filter(kind=>kinds.has(kind)).sort((a,b)=>kinds.get(b).sessions-kinds.get(a).sessions)[0];
+   // The preview and advice must explain the same recurring point that
+   // ranked this verse. Separate one-off flags only break a recurrence tie.
+   const errorClass=ERROR_CLASSES.filter(kind=>kinds.has(kind)).sort((a,b)=>
+    kinds.get(b).recurrence-kinds.get(a).recurrence||kinds.get(b).sessions-kinds.get(a).sessions)[0];
    const {sessions,words}=kinds.get(errorClass);
    const {word,count}=[...words.values()].sort((a,b)=>b.count-a.count||b.lastAt-a.lastAt||a.word-b.word)[0];
    return {difficulty:{surah,ayah,errorClass,sessions},word,count};
