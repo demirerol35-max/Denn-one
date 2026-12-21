@@ -226,3 +226,21 @@ les alertes sont levées et un devenu incertain, les cinq langues et
 l'absence de report sur l'écoute suivante. Syntaxe vérifiée ; exécution
 complète à la CI. Le manifeste indépendant reste vérifié. La précision
 acoustique du moteur ne peut être déduite de ce bilan simulé.
+
+### B02 et B06 — retrait d'une position et alerte sur le mot
+
+Dans le Mushaf libre, si le moteur retire effectivement une position
+suivie, les alertes « mot à vérifier » de cette position antérieures
+ou simultanées au retrait passent en incertitude dans le bilan local.
+Une confirmation tardive de la même période est ignorée, même avec
+un autre identifiant. Une nouvelle confirmation plus récente peut
+rétablir le point à relire. Les omissions, ajouts et sauts de passage
+restent indépendants. L'historique brut du vérificateur reste intact.
+Les instants de retrait restent en mémoire pour la séance uniquement.
+
+Le scénario simulé B02 inclut maintenant une alerte sur le premier
+mot d'Al-Ikhlas, suivie d'un retrait lors du retour à Al-Fatiha
+puis d'une confirmation ancienne reçue en retard. Le deuxième mot
+d'Al-Ikhlas reste suivi. Le bilan attendu pour cette variante est
+de deux points à relire, quatorze levés et deux incertains.
+La vérification au microphone sur téléphone reste à effectuer.

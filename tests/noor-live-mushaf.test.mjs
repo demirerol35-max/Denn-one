@@ -807,3 +807,41 @@ test('stale and withdrawn positions cannot replace the last usable recovery book
  assert.deepEqual(m.recoveryBookmark(),b);
  m.accept(pos(a,86400001,{state:'lost'}));assert.equal(m.recoveryBookmark(),null);
 });
+
+test('withdrawn word no longer drives coach review or counts as a successful correction',()=>{
+ const m=new LiveMushaf(idx),a=ref(112,1),b=ref(1,1);
+ m.accept(pos(a,10));m.accept(err('confirmed',11,a));
+ m.accept(err('confirmed',12,a,{id:'duplicate'}));
+ assert.equal(m.reviewRows().total,1);
+ m.accept(pos(b,20,{relocated:true,withdrawn:[a]}));
+ assert.equal(m.wordState(112,1,1),'unseen');
+ assert.equal(m.sessionSummary().reviewCount,0);
+ assert.equal(m.sessionAdvice().target.surah,1);
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:0,uncertain:1,limited:false});
+ assert.equal(m.attempts.get(112).errors.get('issue-1').state,'confirmed');
+ for(const id of ['issue-1','late'])for(const t of [19,20])assert.equal(m.accept(err('confirmed',t,a,{id})),false);
+ assert.equal(m.reviewRows().total,0);
+ assert.ok(m.accept(err('confirmed',21,a)));assert.equal(m.reviewRows().total,1);
+ assert.ok(m.accept(err('resolved',22,a)));assert.equal(m.reviewOutcome().uncertain,1);
+ assert.ok(m.accept(err('resolved',23,a,{id:'duplicate'})));assert.equal(m.reviewOutcome().resolved,1);
+});
+test('withdrawal affects only an acknowledged exact wrong-word target and preserves later evidence',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(2,255,2),c=ref(2,255,3);
+ m.accept(pos(a,10));
+ for(const [id,p,errorClass,t] of [['old',a,'wrong_word',11],['new',a,'wrong_word',31],['other',b,'wrong_word',11],['missing',a,'omitted_word',12],['extra',a,'added_word',13],['skip',a,'skipped_passage',14]]){
+  assert.ok(m.accept(err('confirmed',t,p,{id,errorClass})));
+ }
+ m.accept(pos(c,20,{hold:true,withdrawn:[a]}));assert.equal(m.issues().length,6);
+ m.accept(pos(c,30,{withdrawn:[a,b]}));
+ assert.deepEqual(m.issues().map(e=>e.id),['new','other','missing','extra','skip']);
+ assert.equal(m.reviewOutcome().remaining,5);
+ assert.equal(m.wordState(2,255,2),'review');
+});
+test('same-session re-detection needs fresh warning evidence and reset clears withdrawal times',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(2,256);
+ m.accept(pos(a,1));m.accept(pos(b,10,{withdrawn:[a]}));
+ assert.equal(m.accept(err('confirmed',9,a)),false);
+ m.accept(pos(a,11));assert.equal(m.wordState(2,255,1),'current');
+ assert.ok(m.accept(err('confirmed',12,a)));assert.equal(m.wordState(2,255,1),'review');
+ m.discardSession();m.accept(pos(a,1));assert.ok(m.accept(err('confirmed',2,a)));
+});

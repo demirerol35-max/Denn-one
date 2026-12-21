@@ -131,7 +131,12 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  // A transitory chapter detection is explicitly withdrawn on reacquisition.
  // It must not be offered as a stopped-session review endpoint.
  await emit(position(112,1,1,260));await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
+ const transientFlag={...flag,id:'transient-ikhlas',location:{surah:112,ayah:1,word:1},timeMs:261};
+ await emit(transientFlag);
+ await expect(page.locator('#noor-live-issue-list button')).toHaveAttribute('data-reference','112:1 (1)');
  await emit({...position(1,1,1,300),relocated:true,withdrawn:[{surah:112,ayah:1,word:1}]});await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
+ await emit({...transientFlag,id:'late-ikhlas',timeMs:299});
+ await expect(page.locator('#noor-live-issues')).toBeHidden();
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});
  for(const [i,surah] of [2,2,113].entries())await emit({...flag,id:'guide-'+i,timeMs:310+i,errorClass:i===2?'omitted_word':'wrong_word',location:{surah,ayah:surah===2?255:1,word:2}});
@@ -150,7 +155,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  const outcome=page.locator('#noor-live-review-outcome');
  await expect(outcome).toBeVisible();
  await expect(outcome.locator('[data-outcome="resolved"]')).toHaveText('14');
- await expect(outcome.locator('[data-outcome="uncertain"]')).toHaveText('1');
+ await expect(outcome.locator('[data-outcome="uncertain"]')).toHaveText('2');
  await expect(outcome).toContainText('ne certifient pas la récitation');
  for(const [language,label] of [['en','Prompts cleared by the engine'],['tr','Motorun kaldırdığı uyarı noktaları'],['de','Vom System aufgehobene Prüfhinweise'],['ar','مواضع أزال النظام تنبيهاتها'],['fr','Points dont les alertes ont été levées']]){
   await page.evaluate(lang=>{document.documentElement.lang=lang;},language);

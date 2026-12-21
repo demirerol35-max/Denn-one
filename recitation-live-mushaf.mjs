@@ -121,10 +121,11 @@ export class LiveMushaf {
   #reviewIndex=null;
   #uncertainSince=null;
   #lastDirect=null;
+  #withdrawalTimes=new Map();
   #technical=emptyTechnical();
   #reviewLimited=false;
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -216,6 +217,22 @@ export class LiveMushaf {
     const threshold=acquired?RECOVERY_GUIDANCE_MS:ACQUISITION_GUIDANCE_MS;
     return this.lastTime-this.#uncertainSince>=threshold?{kind:acquired?'recovering':'acquiring'}:null;
   }
+  // The key space is bounded by the pinned word index. A withdrawal
+  // invalidates old wrong-word evidence for that coordinate only. Omission
+  // and passage flags do not require a directly tracked word.
+  #superseded(e,loc){
+    return e.errorClass==='wrong_word'&&e.state==='confirmed'&&
+      e.timeMs<=(this.#withdrawalTimes.get(posKey(loc))??-1);
+  }
+  #reconcileWithdrawals(withdrawn,timeMs){
+    if(!withdrawn.length)return;
+    for(const loc of withdrawn)this.#withdrawalTimes.set(posKey(loc),timeMs);
+    for(const [id,flag] of this.openFlags){
+      if(!this.#superseded(flag,flag.location))continue;
+      this.openFlags.delete(id);
+      this.#reviewIndex=null;
+    }
+  }
   accept(e){
     if(!e||!Number.isFinite(e.timeMs)||e.timeMs<0)return false;
     if(e.referenceVersion!==undefined&&e.referenceVersion!=='ref-v3')return false;
@@ -261,6 +278,7 @@ export class LiveMushaf {
         }
       }
       this.withdrawReportPoints(withdrawn);
+      this.#reconcileWithdrawals(withdrawn,e.timeMs);
       this.#recordTechnicalLock(p,e.timeMs,withdrawn.length);
       this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       this.recordDetection(p);
@@ -287,6 +305,7 @@ export class LiveMushaf {
       }
       return false;
     }
+    if(this.#superseded(e,loc))return false;
     if(!attempt||e.timeMs<=(this.pendingCorrections.get(key)??-1))return false;
     if(!previous&&this.errorOwners.size>=10000){this.#reviewLimited=true;return false;}
     if(!attempt.checker(e))return false;
@@ -346,8 +365,12 @@ export class LiveMushaf {
   reviewOutcome(){
     const priority={resolved:1,uncertain:2,confirmed:3},targets=new Map();
     for(const attempt of this.attempts.values())for(const e of attempt.errors.values()){
-      const loc=this.index.location(e.location),rank=priority[e.state];
-      if(!loc||!rank)continue;
+      const loc=this.index.location(e.location);
+      if(!loc)continue;
+      // Preserve the original checker history and apply uncertainty only
+      // to the local summary until a newer confirmation or resolution.
+      const rank=this.#superseded(e,loc)?priority.uncertain:priority[e.state];
+      if(!rank)continue;
       const {id}=reviewTarget(loc,e.errorClass);
       targets.set(id,Math.max(targets.get(id)||0,rank));
     }
