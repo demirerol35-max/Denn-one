@@ -65,9 +65,10 @@ export function mountRecitationReview(doc=globalThis.document){
   for(const preview of body.querySelectorAll('[data-noor-context]')){
    preview.replaceChildren();preview.hidden=true;
    const control=body.querySelector('[aria-controls="'+preview.id+'"]');
-   if(control){control.setAttribute('aria-expanded','false');control.textContent=tr('noorShowContext');}
+   if(control){control.setAttribute('aria-expanded','false');control.textContent=tr(control.dataset.previewLabel||'noorShowContext');}
   }
  }
+ function verseOnly(kind){return kind==='added_word'||kind==='skipped_passage';}
  function loadedWordContext(entry){
   const {surah,ayah}=entry.difficulty;
   const max=Number(doc.getElementById('practice-jump-verse')?.max);
@@ -79,7 +80,11 @@ export function mountRecitationReview(doc=globalThis.document){
   }
   if(words.length||verses.length!==max||
      verses.some((v,i)=>!v.length||v.length!==win.deenTilawaWordCount?.(surah,i+1)))return null;
-  return noorWordContext(verses[ayah-1],entry.word,win.deenTilawaWordCount?.(surah,ayah));
+  const parts=verses[ayah-1],expected=win.deenTilawaWordCount?.(surah,ayah);
+  if(!verseOnly(entry.difficulty.errorClass))return noorWordContext(parts,entry.word,expected);
+  // A tracker anchor cannot identify an extra printed word or span boundaries.
+  if(!parts||parts.length!==expected||parts.some(part=>!part.trim()||part.length>200))return null;
+  return {verse:parts.join('')};
  }
  function prepare(row,exam=false){
   const get=id=>doc.getElementById(id);
@@ -405,9 +410,12 @@ export function mountRecitationReview(doc=globalThis.document){
      item.dataset.noorVerse=String(row.ayah);
      if(index)item.style.cssText='border-top:1px solid #b89a56;margin-top:12px;padding-top:8px';
      add('p',tr('coachTarget',row),item);
-     add('p',tr(row.errorClass)+' · '+tr('noorFlagPosition',entry),item);
+     const full=verseOnly(row.errorClass);
+     const label=full?'noorShowVerse':'noorShowContext';
+     const note=row.errorClass==='added_word'?'noorAddedAnchor':'noorSkippedAnchor';
+     add('p',full?tr(note):tr(row.errorClass)+' · '+tr('noorFlagPosition',entry),item);
      add('p',tr('coach_'+row.errorClass),item);
-     const previewButton=add('button',tr('noorShowContext'),item);
+     const previewButton=add('button',tr(label),item);previewButton.dataset.previewLabel=label;
      previewButton.type='button';previewButton.className='outline';previewButton.dataset.reviewFocus='noor-context-'+row.ayah;
      const preview=add('div','',item);preview.id='noor-context-'+row.ayah;preview.dataset.noorContext='';preview.hidden=true;
      previewButton.setAttribute('aria-controls',preview.id);previewButton.setAttribute('aria-expanded','false');
@@ -419,13 +427,16 @@ export function mountRecitationReview(doc=globalThis.document){
       closeNoorContexts();
       const excerpt=loadedWordContext(fresh);
       if(!excerpt){say('noorContextUnavailable');return;}
-      add('p',tr('noorContextRange',excerpt),preview);
+      if(!full)add('p',tr('noorContextRange',excerpt),preview);
       const arabic=add('p','',preview);arabic.dir='rtl';arabic.lang='ar';arabic.className='noor-example';
       arabic.style.cssText='font-size:1.55rem;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere';
-      arabic.append(doc.createTextNode(excerpt.before));
-      const mark=add('mark',excerpt.focus,arabic);mark.style.cssText='background:#e8c86d;color:#202818;border-radius:4px';
-      arabic.append(doc.createTextNode(excerpt.after));
-      preview.hidden=false;previewButton.setAttribute('aria-expanded','true');previewButton.textContent=tr('noorHideContext');
+      if(full)arabic.textContent=excerpt.verse;
+      else{
+       arabic.append(doc.createTextNode(excerpt.before));
+       const mark=add('mark',excerpt.focus,arabic);mark.style.cssText='background:#e8c86d;color:#202818;border-radius:4px';
+       arabic.append(doc.createTextNode(excerpt.after));
+      }
+      preview.hidden=false;previewButton.setAttribute('aria-expanded','true');previewButton.textContent=tr(full?'noorHideVerse':'noorHideContext');
      };
      const retry=add('button',tr(index?'noorRetryVerse':'noorDifficultyPrepare',row),item);
      retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-difficulty-'+row.ayah;
