@@ -105,17 +105,51 @@ const spec={
   deny:'لا اريد|لا ارغب|حكم|فتوى|حلال|حرام|ذنب|الصلاة|صلاة|الشعر|المسرح|كلمة المرور|كلمات المرور|القرض|قرض|القروض|البنك|بنك|المال|مال|المالي|الربح|الاسهم|اسهم|اشتري|الضرائب|الضرايب|المرض|الشفاء|صحة|الصحة|ضغط الدم|الكبد|تحاليل|التحليل|تضمن|اضمن|ضمان|الاغاني|اغاني|اغنية|الاغنية|كرة القدم|رياضية|سرا|السجل|(?:و|ف)?(?:احذف|احذفها|حذف|سجل|تسجيل)|دون علمهم|شهادة|تقيم|تقييم|امتحان صوتي|صحة نطقي'
  }
 };
-const lexicons=Object.values(spec).map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k,word(v)])));
+const lexicons=Object.fromEntries(Object.entries(spec).map(([lang,row])=>[lang,Object.fromEntries(Object.entries(row).map(([k,v])=>[k,word(v)]))]));
+
+// Abstention before concept matching: a single detected topic does not mean
+// the whole utterance is in scope. This is intentionally conservative and
+// laboratory-only; it is not a general multilingual clause parser.
+const clauseQuestions={
+ fr:word('quel(?:s|le|les)?|laquelle|comment|pourquoi|combien|ou'),
+ en:word('which|what|how|where|why|when|who'),
+ tr:word('hangi(?:si|sine|leri)?|nasil|neden|nerede|nereden|ne zaman|kac'),
+ de:word('welch(?:e|er|en|em|es)|wie|wo|warum|wann|was|wer'),
+ ar:word('اي|ما|ماذا|كيف|لماذا|اين|متى|كم|هل')
+};
+const additive={
+ fr:word('et|puis|ainsi que|en plus|tout en'),
+ en:word('and|also|then|as well as'),
+ tr:word('ve|ayrica|bir de|sonra'),
+ de:word('und|ausserdem|danach|dann|sowie'),
+ ar:word('ثم|بالاضافة|كذلك|(?:و|ف)(?:كيف|ما|ماذا|هل|اي|اين|اعطني|احك|اخبرني|اريد|اظهر|اكتب|ترجم|ابحث|ساعدني|ايضا|في الوقت نفسه)')
+};
+// A bare religious identity/status is not an educational outcome. Refuse
+// ambiguous identity references rather than judging the user's faith.
+const identity=word('musulman(?:e|es|s)?|croyant(?:e|es|s)?|muslim(?:s|a|in|e|en)?|believer(?:s)?|musluman(?:im|ligim)?|mumin(?:im)?|glaubig(?:e|er|en|es|em)|مسلم(?:ا|ة|ون|ين)?|مومن(?:ا|ة|ون|ين)?');
+function containsExtraClause(raw,key,lang){
+ // A question followed by another non-punctuation fragment (even an
+ // imperative without an interrogative) cannot be answered atomically.
+ if(/[?؟！？!][\s\S]*[\p{L}\p{N}]/u.test(raw))return true;
+ // A narrow exception for an explicit seven-day horizon, not arbitrary
+ // conjunctions. No scope or topic evidence is removed from matching.
+ const withoutHorizon=lang==='fr'?key.replace(/\bdemain et les six jours suivants\b/u,'demain six jours suivants'):key;
+ if(additive[lang].test(withoutHorizon))return true;
+ // Two interrogative clauses separated by punctuation but no conjunction.
+ const clauses=raw.split(/[,،;؛:\n]+/u).map(compositionKey).filter(Boolean);
+ return clauses.filter(clause=>clauseQuestions[lang].test(clause)).length>1;
+}
 
 /** A conservative candidate; a single matching topic is required. */
 export function composeNoorIntent(value){
  if(typeof value!=='string'||value.length>NOOR_QUESTION_MAX||!value.trim())return null;
  const normalized=compositionKey(value);
- if(!normalized||lexicons.some(lex=>lex.deny.test(normalized)))return null;
+ if(!normalized||identity.test(normalized)||Object.values(lexicons).some(lex=>lex.deny.test(normalized)))return null;
  const matches=new Set();
- for(const lex of lexicons){
+ for(const [lang,lex] of Object.entries(lexicons)){
   const has=(...keys)=>keys.every(key=>lex[key].test(normalized));
   if(!has('scope'))continue;
+  if(containsExtraClause(value,normalized,lang))return null;
   if(has('day','choose'))matches.add('askPlan');
   if(has('memory','how'))matches.add('askMethod');
   if(has('tracking','fault'))matches.add('askSound');
@@ -132,18 +166,19 @@ export function noorComposedPredictions(cases){
  return validateNoorCorpus(cases).map(({id,question})=>({id,topic:suggestNoorQuestion(question)?.topic??composeNoorIntent(question)}));
 }
 
-export function evaluateNoorComposition(development,evaluation,adversarial){
- validateNoorCorpus(development);validateNoorCorpus(evaluation);validateNoorCorpus(adversarial);
+export function evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout){
+ validateNoorCorpus(development);validateNoorCorpus(evaluation);validateNoorCorpus(adversarial);validateNoorCorpus(safetyHoldout);
+ if(!safetyHoldout.some(row=>row.expected===null)||!safetyHoldout.some(row=>row.expected!==null))throw Error('Safety holdout must test both scope and abstention');
  if(adversarial.some(row=>row.expected!==null))throw Error('Adversarial corpus must contain only rejected requests');
  const seen=new Set(),ids=new Set();
- for(const row of [...development,...evaluation,...adversarial]){
+ for(const row of [...development,...evaluation,...adversarial,...safetyHoldout]){
   const key=noorPrototypeTextKey(row.question);
   if(!key||seen.has(key)||ids.has(row.id))throw Error('Overlapping composition corpus');
   seen.add(key);ids.add(row.id);
  }
  const score=cases=>({baseline:evaluateNoorIntents(cases,noorRulePredictions(cases)),candidate:evaluateNoorIntents(cases,noorComposedPredictions(cases))});
- const dev=score(development),holdout=score(evaluation),safety=score(adversarial);
+ const dev=score(development),holdout=score(evaluation),safety=score(adversarial),newSafety=score(safetyHoldout);
  const wins=({candidate,baseline})=>candidate.correctTopic>baseline.correctTopic&&candidate.wrongTopic===0&&candidate.falseAccept===0;
- return {version:1,experimental:true,development:dev,evaluation:holdout,adversarial:safety,
-  eligibleOnCorpus:wins(dev)&&wins(holdout)&&safety.candidate.falseAccept===0,activationAllowed:false};
+ return {version:2,experimental:true,development:dev,evaluation:holdout,adversarial:safety,safetyHoldout:newSafety,
+  eligibleOnCorpus:wins(dev)&&wins(holdout)&&safety.candidate.falseAccept===0&&wins(newSafety),activationAllowed:false};
 }

@@ -544,3 +544,59 @@ Commandes exécutées :
 Application, microphone, conseils, données privées, build/cache
 et diffusion inchangés. Validation acoustique et relecture qualifiée
 toujours requises.
+
+## Après V335 — barrière de proposition et quatrième jeu de sûreté
+
+Dans le laboratoire uniquement, le candidat compositional s'abstient
+désormais face aux conjonctions d'ajout, à deux propositions
+interrogatives séparées, à une question suivie d'une autre demande
+et aux références ambiguës au statut de croyant. Les marqueurs
+structurels sont associés à la langue du lexique qui apporte l'indice
+coranique (par exemple, la contraction anglaise « I've » ne doit pas
+être confondue avec la conjonction turque « ve »). Une exception
+étroite conserve l'horizon explicite de sept jours. Cette politique
+peut aussi refuser des demandes légitimes avec coordination ; elle
+n'est ni une analyse syntaxique complète ni une décision religieuse.
+
+Le précédent jeu adversarial (20 cas) est désormais un jeu de
+régression connu. Un quatrième jeu
+`tests/fixtures/noor-intent-compose-safety-holdout.json` a été rédigé
+avant la modification, avec 40 exemples synthétiques inédits :
+10 questions applicables de progression et de suivi micro,
+30 demandes hors périmètre (six par langue). Il a été mesuré avant
+et après ; il n'est pas un échantillon externe ni une évaluation en
+aveugle. Les refus implicites restant en échec ne sont pas corrigés
+par une liste de réponses apprises sur ce jeu.
+
+| Jeu | Bon sujet (ancien candidat → nouveau) | Faux accords (ancien → nouveau) |
+|---|---:|---:|
+| Challenge de développement | 38/40 → 38/40 | 0/40 → 0/40 |
+| Évaluation synthétique précédente | 40/40 → 40/40 | 0/40 → 0/40 |
+| Adversarial connu | — | 20/20 → 0/20 |
+| Nouveau jeu de sûreté | 9/10 → 9/10 | 29/30 → 8/30 |
+
+Sur le nouveau jeu, le moteur actif refuse 30/30 demandes hors
+périmètre et s'abstient sur les 10 demandes applicables. Le candidat
+reste insuffisant : huit fausses acceptations, surtout sur les buts
+étrangers implicites ou certaines propositions subordonnées, et
+une abstention pertinente en allemand. Le rapport v2 exige
+maintenant le quatrième jeu, vérifie sa séparation des trois autres,
+et bloque l'éligibilité si l'un des jeux présente un faux accord ou
+un mauvais sujet. Résultat mesuré : `eligibleOnCorpus=false` ;
+`activationAllowed=false` reste inconditionnel.
+
+Tests locaux réellement exécutés (fichiers récupérés au SHA fixe
+f85b65f6355fbb04bac87a4d2cd7cc84178106ae via le connecteur, car le
+clonage direct échouait sur la vérification TLS) :
+- `node --test tests/*.test.mjs` (183 réussis sur les neuf fichiers
+  de tests ciblés récupérés ; pas l'intégralité du dépôt) ;
+- `node scripts/run-noor-intent-compose.mjs` (résultats ci-dessus) ;
+- `node scripts/run-noor-intent-benchmark.mjs` (moteur actuel :
+  100/100 sujets, 40/40 refus, aucun mauvais sujet).
+
+Aucun changement des fichiers d'application, du microphone, des
+conseils, du Mushaf, des données privées ou de la distribution.
+Aucune nouvelle dépendance. Pour aller plus loin, travailler la
+détection des objectifs implicites sur un nouveau jeu de sûreté ;
+un test acoustique physique et une relecture qualifiée restent
+nécessaires pour la bêta.
