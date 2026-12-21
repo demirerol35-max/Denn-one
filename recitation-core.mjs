@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V326';
+export const RECITATION_BUILD='V327';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -1741,11 +1741,15 @@ export function suggestNoorQuestion(value){
   const topic=noorQuestions.get(normalized);
   return topic?{topic,match:'exact'}:null;
  }
- const phrase=stripNoorPoliteness(normalized);
+ // Only a leading name with an explicit separator is an address. Never
+ // strip arbitrary clauses, or combine a new address with fuzzy matching.
+ const addressed=normalized.replace(/^(?:noor(?: ai)?|(?:يا )?نور(?: ai)?)\s*[,،:]\s*/u,'');
+ const phrase=stripNoorPoliteness(addressed);
  if(noorQuestions.has(phrase)){
   const topic=noorQuestions.get(phrase);
   return topic?{topic,match:'polite'}:null;
  }
+ if(addressed!==normalized)return null;
  const words=phrase.split(' ');
  if(words.length<2||phrase.length<12||!words.every(w=>/^\p{L}+$/u.test(w)))return null;
  const topics=new Set();
