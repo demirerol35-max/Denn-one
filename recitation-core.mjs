@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V327';
+export const RECITATION_BUILD='V328';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -1734,6 +1734,38 @@ function oneNoorTypo(a,b){
  let i=0;while(i<shorter.length&&shorter[i]===longer[i])i++;
  return shorter.slice(i).every((letter,j)=>letter===longer[i+j+1]);
 }
+// Whole, normalized questions only. Keep these out of the typo index and
+// the exact baseline. The UI still asks the learner to confirm the topic.
+const noorConversationalForms={
+ askProgress:[
+  /^(?:est ce que )?je fais des progres(?: en recitation)?$/u,
+  /^(?:ilerleme kaydediyor|ezberimde ilerliyor) muyum$/u,
+  /^هل (?:هناك|يوجد) تحسن في (?:تلاوتي|حفظي)$/u,
+  /^have i made (?:any |some )?progress(?: in my recitation)?$/u,
+  /^habe ich mich (?:beim rezitieren )?verbessert$/u
+ ],
+ askSound:[
+  /^(?:le|mon) micro(?:phone)? (?:coupe|se coupe)(?: quand je recite)?$/u,
+  /^(?:mikrofon )?sesimi neden (?:algilamiyor|duymuyor)$/u,
+  /^لماذا لا (?:يسمعني|يلتقط صوتي) (?:الميكروفون|الميكروفون الداخلي)$/u,
+  /^(?:the|my) (?:mic|microphone) keeps cutting out(?: when i recite)?$/u,
+  /^(?:das|mein) mikrofon setzt (?:standig |immer wieder )?aus$/u
+ ],
+ askDifficulty:[
+  /^sur quels (?:mots|versets) (?:je bloque|est ce que je bloque)$/u,
+  /^(?:en cok )?nerede hata yapiyorum$/u,
+  /^ما (?:اكثر|ابرز) اخطايي(?: في التلاوة)?$/u,
+  /^where am i struggling(?: the most| in my recitation)?$/u,
+  /^wo mache ich (?:die meisten )?fehler$/u
+ ],
+ askPlan:[
+  /^je (?:revise|travaille) quoi aujourd hui$/u,
+  /^bugun (?:neyi|ne) tekrar edeyim$/u,
+  /^ماذا علي ان (?:اراجع|احفظ) اليوم$/u,
+  /^what (?:do|should|can) i (?:work on|review|practise|practice) today$/u,
+  /^was (?:ube|wiederhole) ich heute$/u
+ ]
+};
 export function suggestNoorQuestion(value){
  if(typeof value!=='string'||value.length>NOOR_QUESTION_MAX||!value.trim())return null;
  const normalized=normalizeNoorQuestion(value);
@@ -1749,6 +1781,9 @@ export function suggestNoorQuestion(value){
   const topic=noorQuestions.get(phrase);
   return topic?{topic,match:'polite'}:null;
  }
+ const matches=Object.entries(noorConversationalForms).filter(([,forms])=>forms.some(form=>form.test(phrase)));
+ if(matches.length>1)return null;
+ if(matches.length===1)return {topic:matches[0][0],match:'phrase'};
  if(addressed!==normalized)return null;
  const words=phrase.split(' ');
  if(words.length<2||phrase.length<12||!words.every(w=>/^\p{L}+$/u.test(w)))return null;
