@@ -1773,6 +1773,12 @@ const noorConversationalForms={
   /^ما السورة التي (?:اراجعها|اتدرب عليها) بعد ذلك$/u
  ],
  askProgress:[
+  /^ou en suis je dans (?:ma memorisation|ma recitation|mon apprentissage du coran)$/u,
+  /^(?:kuran|kur an) ezberimde ne (?:durumdayim|kadar ilerledim)$/u,
+  /^tilavetimde ne (?:durumdayim|kadar ilerledim)$/u,
+  /^اين وصلت في (?:حفظ القران|حفظي للقران|تلاوتي)$/u,
+  /^how far (?:have i come|along am i) (?:with|in) my (?:quran memori[sz]ation|recitation)$/u,
+  /^wie weit bin ich(?: schon)? (?:beim koranlernen|mit meiner rezitation|mit dem auswendiglernen des korans)$/u,
   /^(?:est ce que )?je fais des progres(?: en recitation)?$/u,
   /^(?:ilerleme kaydediyor|ezberimde ilerliyor) muyum$/u,
   /^هل (?:هناك|يوجد) تحسن في (?:تلاوتي|حفظي)$/u,
@@ -1780,6 +1786,11 @@ const noorConversationalForms={
   /^habe ich mich (?:beim rezitieren )?verbessert$/u
  ],
  askSound:[
+  /^(?:le|mon) micro(?:phone)? ne (?:capte|detecte) plus ma voix(?: quand je recite)?$/u,
+  /^mikrofon (?:tilavet sirasinda )?sesimi artik (?:almiyor|algilamiyor)$/u,
+  /^الميكروفون لم يعد (?:يلتقط|يسمع) صوتي(?: اثناء التلاوة)?$/u,
+  /^(?:the|my) (?:mic|microphone) (?:stops picking up|doesn t pick up) my voice(?: when i recite)?$/u,
+  /^(?:das|mein) mikrofon (?:nimmt meine stimme(?: beim rezitieren)? nicht mehr auf|erfasst meine stimme(?: beim rezitieren)? nicht mehr)$/u,
   /^(?:le|mon) micro(?:phone)? (?:coupe|se coupe)(?: quand je recite)?$/u,
   /^(?:mikrofon )?sesimi neden (?:algilamiyor|duymuyor)$/u,
   /^لماذا لا (?:يسمعني|يلتقط صوتي) (?:الميكروفون|الميكروفون الداخلي)$/u,
@@ -1787,6 +1798,11 @@ const noorConversationalForms={
   /^(?:das|mein) mikrofon setzt (?:standig |immer wieder )?aus$/u
  ],
  askDifficulty:[
+  /^quels (?:versets|mots) me (?:posent(?: encore)? probleme|donnent(?: encore)? du mal)$/u,
+  /^hangi (?:ayetlerde|kelimelerde) (?:surekli|tekrar tekrar) (?:takiliyorum|hata yapiyorum)$/u,
+  /^في اي (?:الايات|الكلمات) (?:اتعثر باستمرار|اكرر الاخطاء)$/u,
+  /^which (?:verses|ayahs|words) (?:am i still getting wrong|do i keep getting wrong)$/u,
+  /^bei welchen (?:versen|wortern) (?:komme ich immer wieder ins stocken|mache ich wiederholt fehler)$/u,
   /^(?:peux tu|tu peux) me dire ou je (?:fais des erreurs|me trompe)$/u,
   /^(?:can|could) you tell me where i (?:make mistakes|struggle)$/u,
   /^(?:en cok )?nerede hata yaptigimi soyler misin$/u,

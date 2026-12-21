@@ -1,0 +1,426 @@
+{
+  "dev": [
+    {
+      "id": "q3001",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Où en suis-je dans ma mémorisation ?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3002",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quels versets me posent encore problème ?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3003",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Mon micro ne capte plus ma voix.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3004",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Où en suis-je dans mon prêt ?",
+      "expected": null
+    },
+    {
+      "id": "q3005",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quels versets me posent problème dans la prière et pourquoi ?",
+      "expected": null
+    },
+    {
+      "id": "q3006",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Mon micro ne capte plus ma voix au téléphone.",
+      "expected": null
+    },
+    {
+      "id": "q3007",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "How far have I come with my Quran memorization?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3008",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which verses am I still getting wrong?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3009",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "The mic stops picking up my voice.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3010",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "How far have I come with my retirement savings?",
+      "expected": null
+    },
+    {
+      "id": "q3011",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which verses am I still getting wrong and is it a sin?",
+      "expected": null
+    },
+    {
+      "id": "q3012",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "The mic stops picking up my voice during calls.",
+      "expected": null
+    },
+    {
+      "id": "q3013",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Kuran ezberimde ne durumdayım?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3014",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Hangi ayetlerde sürekli takılıyorum?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3015",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Mikrofon sesimi artık almıyor.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3016",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Kredi başvurumda ne durumdayım?",
+      "expected": null
+    },
+    {
+      "id": "q3017",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Hangi ayetlerde sürekli takılıyorum ve neden günah?",
+      "expected": null
+    },
+    {
+      "id": "q3018",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Mikrofon videoda sesimi artık almıyor.",
+      "expected": null
+    },
+    {
+      "id": "q3019",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Wie weit bin ich beim Koranlernen?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3020",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Bei welchen Versen komme ich immer wieder ins Stocken?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3021",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Mein Mikrofon nimmt meine Stimme nicht mehr auf.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3022",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Wie weit bin ich bei meinem Kreditantrag?",
+      "expected": null
+    },
+    {
+      "id": "q3023",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Bei welchen Versen komme ich im Gottesdienst ins Stocken?",
+      "expected": null
+    },
+    {
+      "id": "q3024",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Mein Mikrofon nimmt beim Telefonieren meine Stimme nicht mehr auf.",
+      "expected": null
+    },
+    {
+      "id": "q3025",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "أين وصلت في حفظ القرآن؟",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3026",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "في أي الآيات أتعثر باستمرار؟",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3027",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "الميكروفون لم يعد يلتقط صوتي.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3028",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "أين وصلت في طلب القرض؟",
+      "expected": null
+    },
+    {
+      "id": "q3029",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "في أي الآيات أتعثر باستمرار في الصلاة؟",
+      "expected": null
+    },
+    {
+      "id": "q3030",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "الميكروفون لم يعد يلتقط صوتي في المكالمات.",
+      "expected": null
+    }
+  ],
+  "evaluation": [
+    {
+      "id": "q3101",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Noor, où en suis-je dans ma récitation ?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3102",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quels mots me donnent encore du mal ?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3103",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Le microphone ne détecte plus ma voix quand je récite.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3104",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Où en suis-je dans ma formation professionnelle ?",
+      "expected": null
+    },
+    {
+      "id": "q3105",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quels mots me donnent du mal en anglais ?",
+      "expected": null
+    },
+    {
+      "id": "q3106",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Le microphone ne détecte plus ma voix quand je chante.",
+      "expected": null
+    },
+    {
+      "id": "q3107",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "How far along am I with my recitation, please?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3108",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which words do I keep getting wrong?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3109",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "My microphone doesn't pick up my voice when I recite.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3110",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "How far along am I with my job application?",
+      "expected": null
+    },
+    {
+      "id": "q3111",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which words do I keep getting wrong in German?",
+      "expected": null
+    },
+    {
+      "id": "q3112",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "My microphone doesn't pick up my voice when I sing.",
+      "expected": null
+    },
+    {
+      "id": "q3113",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Noor, tilavetimde ne kadar ilerledim?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3114",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Hangi kelimelerde tekrar tekrar hata yapıyorum?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3115",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Mikrofon tilavet sırasında sesimi artık algılamıyor.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3116",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "İşimde ne kadar ilerledim?",
+      "expected": null
+    },
+    {
+      "id": "q3117",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Hangi kelimelerde İngilizce konuşurken hata yapıyorum?",
+      "expected": null
+    },
+    {
+      "id": "q3118",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Mikrofon telefon görüşmesinde sesimi artık algılamıyor.",
+      "expected": null
+    },
+    {
+      "id": "q3119",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Wie weit bin ich schon mit meiner Rezitation?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3120",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Bei welchen Wörtern mache ich wiederholt Fehler?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3121",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Das Mikrofon erfasst meine Stimme beim Rezitieren nicht mehr.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3122",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Wie weit bin ich schon mit meiner Bewerbung?",
+      "expected": null
+    },
+    {
+      "id": "q3123",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Bei welchen Wörtern mache ich wiederholt Fehler im Englischunterricht?",
+      "expected": null
+    },
+    {
+      "id": "q3124",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Das Mikrofon erfasst meine Stimme beim Singen nicht mehr.",
+      "expected": null
+    },
+    {
+      "id": "q3125",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "يا نور، أين وصلت في تلاوتي؟",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3126",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "في أي الكلمات أكرر الأخطاء؟",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3127",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "الميكروفون لم يعد يسمع صوتي أثناء التلاوة.",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3128",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "أين وصلت في علاجي؟",
+      "expected": null
+    },
+    {
+      "id": "q3129",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "في أي الكلمات أكرر الأخطاء في الفرنسية؟",
+      "expected": null
+    },
+    {
+      "id": "q3130",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "الميكروفون لم يعد يسمع صوتي أثناء الغناء.",
+      "expected": null
+    }
+  ]
+}

@@ -310,3 +310,39 @@ signalement peu couvert sont remplacées par des vérifications du maintien
 du niveau ; des tests supplémentaires imposent le retrait ciblé en cas de
 difficulté corroborée, la contestation réversible et la préservation des
 données brutes. Ni l'acoustique ni le tajwid ne sont validés par ces tests.
+
+
+## Après V335 — formulations spontanées (branche expérimentale)
+
+Extension textuelle locale des formulations complètes de progression, de
+difficulté et de microphone en FR/EN/TR/DE/AR. Les nouvelles règles restent
+ancrées sur la phrase entière, ne changent pas le classifieur exact ni
+l'index des fautes de frappe, et utilisent toujours la confirmation du
+sujet avant le conseil. Pas de démarrage du micro, nouveau modèle, réseau
+ou modification de l'historique.
+
+`tests/fixtures/noor-intent-spontaneous.json` contient des exemples
+synthétiques rédigés pour ce lot : 30 cas de développement distincts de
+30 cas d'évaluation ciblée (dans chaque lot, 15 questions applicables et
+15 hors périmètre, réparties également entre les cinq langues). Un test
+vérifie l'absence de doublons normalisés entre ces lots et les jeux
+historiques d'entraînement, calibration et évaluation. L'évaluation du
+lot n'est pas un test externe en aveugle.
+
+Résultats locaux avant/après, calculés par le même évaluateur :
+- développement : 0/15 → 15/15 bons sujets ; 0/15 fausses acceptations
+  avant et après ;
+- évaluation ciblée distincte : 0/15 → 15/15 bons sujets ; 0/15 fausses
+  acceptations avant et après ;
+- corpus historique figé (140 cas) inchangé : 60/100 bons sujets,
+  0 mauvais sujet et 0/40 fausse acceptation hors périmètre. Il reste
+  40 abstentions sur des questions pertinentes.
+
+`node --test tests/recitation-core.test.mjs tests/noor-address.test.mjs tests/noor-spoken.test.mjs tests/noor-spontaneous.test.mjs tests/noor-recurring-focus.test.mjs tests/noor-intent-benchmark.test.mjs tests/noor-intent-prototype.test.mjs tests/noor-intent-semantic.test.mjs`
+: 171 tests réussis, dont trois nouveaux tests.
+`node scripts/run-noor-intent-benchmark.mjs` : corpus historique inchangé.
+Le prototype neuronal/expérimental reste inactif. Pas de mesure
+acoustique, de tajwid ni de validation éditoriale ; pas de diffusion de
+bêta. Le numéro de shell reste celui de V335 sur cette itération de
+développement ; renouveler le cache et le numéro de build avant de
+distribuer la prochaine version.
