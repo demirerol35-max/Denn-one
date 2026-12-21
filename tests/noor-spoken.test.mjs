@@ -29,3 +29,28 @@ test('Turkish memorization progress stays distinct from unrelated progress',()=>
  assert.equal(suggestNoorQuestion('Ezberimde ilerliyor muyum?')?.topic,'askProgress');
  assert.equal(suggestNoorQuestion('İşimde ilerliyor muyum?'),null);
 });
+
+const requests={
+ askWeek:['Tu peux me dire quoi réviser cette semaine ?', 'Can you tell me what to review this week?', 'Bu hafta ne çalışmam gerektiğini söyler misin?', 'Kannst du mir sagen, was ich diese Woche wiederholen soll?', 'هل يمكنك أن تخبرني ماذا أراجع هذا الأسبوع؟'],
+ askMethod:['Comment faire pour retenir un verset ?', 'How can I learn a verse by heart?', 'Bir ayeti nasıl ezberleyebilirim?', 'Wie kann ich mir einen Vers merken?', 'كيف يمكنني حفظ آية؟'],
+ askGlobal:['Quelle sourate me conseilles-tu de travailler ?', 'Which surah should I work on next?', 'Sırada hangi sureyi çalışayım?', 'Welche Sure soll ich als Nächstes üben?', 'ما السورة التي أراجعها بعد ذلك؟'],
+ askDifficulty:['Peux-tu me dire où je fais des erreurs ?', 'Could you tell me where I make mistakes?', 'Nerede hata yaptığımı söyler misin?', 'Kannst du mir sagen, wo ich Fehler mache?', 'هل يمكنك أن تخبرني أين أخطئ؟']
+};
+for(const [topic,questions] of Object.entries(requests))test('Noor requests in five languages '+topic,()=>{
+ for(const q of questions)for(const prefix of ['', 'Noor, '])
+  assert.equal(suggestNoorQuestion(prefix+q)?.topic,topic,q);
+});
+test('Noor keeps the full scope of requests and rejects extra clauses',()=>{
+ for(const q of [
+ 'Peux-tu me dire quoi acheter cette semaine ?', 'Comment faire pour retenir un mot de passe ?', 'Quelle sourate me conseilles-tu pour guérir ?',
+ 'Can you tell me what to review this week for my loan?', 'How can I learn a song by heart?', 'Which surah should I work on next and is it obligatory?',
+ 'Bu hafta ne almam gerektiğini söyler misin?', 'Bir şarkıyı nasıl ezberleyebilirim?', 'Nerede hata yaptığımı söyler misin işte?',
+ 'Kannst du mir sagen, was ich diese Woche kaufen soll?', 'Wie kann ich mir ein Passwort merken?', 'Welche Sure soll ich als Nächstes üben und warum?',
+ 'هل يمكنك أن تخبرني ماذا أشتري هذا الأسبوع؟','كيف يمكنني حفظ كلمة المرور؟','هل يمكنك أن تخبرني أين أخطئ في صلاتي؟'
+ ])assert.equal(suggestNoorQuestion(q),null,q);
+});
+test('Weekly practice and mistakes allow direct questions without extra subject matter',()=>{
+ assert.equal(suggestNoorQuestion('Was soll ich diese Woche üben?')?.topic,'askWeek');
+ assert.equal(suggestNoorQuestion('أين أرتكب الأخطاء؟')?.topic,'askDifficulty');
+ assert.equal(suggestNoorQuestion('أين أرتكب الأخطاء في الحساب؟'),null);
+});

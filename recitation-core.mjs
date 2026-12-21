@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V329';
+export const RECITATION_BUILD='V330';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -1737,6 +1737,27 @@ function oneNoorTypo(a,b){
 // Whole, normalized questions only. Keep these out of the typo index and
 // the exact baseline. The UI still asks the learner to confirm the topic.
 const noorConversationalForms={
+ askWeek:[
+  /^(?:(?:tu peux|peux tu) me dire )?(?:quoi|que dois je) (?:reviser|travailler) cette semaine$/u,
+  /^(?:(?:can|could) you tell me )?what (?:to|should i) (?:review|practise|practice) this week$/u,
+  /^bu hafta (?:ne|neyi) (?:calismam|tekrar etmem) gerektigini soyler misin$/u,
+  /^(?:kannst du mir sagen,? )?(?:was ich diese woche (?:wiederholen|uben) soll|was soll ich diese woche uben)$/u,
+  /^(?:هل يمكنك ان تخبرني )?ماذا (?:اراجع|احفظ) هذا الاسبوع$/u
+ ],
+ askMethod:[
+  /^comment (?:faire pour |puis je )?(?:retenir|memoriser|apprendre par coeur) (?:un|ce) verset$/u,
+  /^how (?:can|do) i (?:learn (?:a|this) (?:verse|ayah) by heart|memori[sz]e (?:a|this) (?:verse|ayah))$/u,
+  /^(?:bir|bu) ayeti nasil (?:ezberleyebilirim|ezberlerim)$/u,
+  /^wie kann ich (?:mir (?:einen|diesen) vers merken|(?:einen|diesen) vers auswendig lernen)$/u,
+  /^كيف (?:يمكنني حفظ|احفظ) (?:ايه|اية|هذه الاية)$/u
+ ],
+ askGlobal:[
+  /^quelle sourate (?:me conseilles tu de|devrais je) (?:travailler|reviser)$/u,
+  /^(?:which|what) surah should i (?:work on|review|practice|practise) next$/u,
+  /^sirada hangi sureyi (?:calisayim|tekrar edeyim)$/u,
+  /^welche sure soll ich als nachstes (?:uben|wiederholen)$/u,
+  /^ما السورة التي (?:اراجعها|اتدرب عليها) بعد ذلك$/u
+ ],
  askProgress:[
   /^(?:est ce que )?je fais des progres(?: en recitation)?$/u,
   /^(?:ilerleme kaydediyor|ezberimde ilerliyor) muyum$/u,
@@ -1752,6 +1773,11 @@ const noorConversationalForms={
   /^(?:das|mein) mikrofon setzt (?:standig |immer wieder )?aus$/u
  ],
  askDifficulty:[
+  /^(?:peux tu|tu peux) me dire ou je (?:fais des erreurs|me trompe)$/u,
+  /^(?:can|could) you tell me where i (?:make mistakes|struggle)$/u,
+  /^(?:en cok )?nerede hata yaptigimi soyler misin$/u,
+  /^kannst du mir sagen,? wo ich (?:fehler mache|schwierigkeiten habe)$/u,
+  /^(?:هل يمكنك ان تخبرني )?اين (?:اخطي|ارتكب الاخطاء)$/u,
   /^sur quels (?:mots|versets) (?:je bloque|est ce que je bloque)$/u,
   /^(?:en cok )?nerede hata yapiyorum$/u,
   /^ما (?:اكثر|ابرز) اخطايي(?: في التلاوة)?$/u,
