@@ -80,7 +80,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(locate).toContainText('113:1');
  await locate.click();await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
  await expect(page.locator('[data-location="113:1:1"]')).toBeFocused();
- await expect(cursor).toHaveCount(0);
+ await expect(cursor).toHaveAttribute("data-location","113:1:1");
  await emit({...flag,id:'review-page-13',state:'resolved',location:{surah:2,ayah:13,word:1},timeMs:230});
  await expect(page.locator('#noor-live-issue-range')).toContainText('1–12 / 12');
  await expect(page.locator('#noor-live-issue-nav')).toBeHidden();
@@ -89,7 +89,8 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await emit({...position(113,1,1,250),state:'lost',observed:[]});
  await expect(page.locator('#noor-live-follow')).toContainText('dernière page détectée');
- await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await page.locator('#noor-live-locate').click();await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await expect(cursor).toHaveCount(0);await expect(page.locator('[data-location="113:1:1"]')).toBeFocused();
  await expect(page.locator('#noor-live-state')).toContainText('Recherche du passage');
  await expect(page.locator('[data-location="113:1:1"]')).not.toHaveAttribute('data-state','current');
  await page.locator('#noor-live-prev').click();await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
