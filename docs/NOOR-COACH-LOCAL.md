@@ -485,3 +485,62 @@ Commandes réelles :
   (179 tests réussis, y compris le contrôle de refus du challenge, pas
   une validation de compréhension des 40 questions pertinentes).
 Aucun service externe, changement de build/cache ou diffusion.
+
+## Après V335 — candidat compositional local, non activé
+
+Les formulations complètes historiques sont saturées, mais le jeu
+challenge plus libre n'était classé correctement dans aucun des 40
+cas applicables. Un candidat distinct a donc été implémenté dans
+`scripts/noor-intent-compose.mjs`, uniquement pour l'évaluation hors
+ligne. Il combine un indice coranique, d'intention et, suivant le
+sujet, des indices supplémentaires (temps, action, perte de suivi,
+etc.), par langue. Il refuse les sujets multiples détectés, les
+entrées invalides et un vocabulaire de veto. Il ne remplace jamais
+une décision du moteur existant. Ce n'est pas un modèle neuronal,
+génératif ou une validation linguistique exhaustive. Les lexiques
+et exemples synthétiques sont des créations de ce lot, sans corpus
+externe ni nouvelle dépendance.
+
+Le challenge précédent est maintenant un **jeu de développement
+connu**, et `noor-intent-compose-holdout.json` un jeu synthétique
+de 80 exemples distincts rédigés avant les règles. Le candidat
+initial a obtenu 35/40 bons sujets et deux fausses acceptations
+en développement ; puis 39/40 et zéro fausse acceptation sur
+l'évaluation distincte. Les ajustements suivants ont porté sur
+les problèmes du développement et sur la non-régression des
+corpus historiques connus (negations d'intention, autres domaines,
+demandes de jugement religieux, d'effacement ou de notation).
+L'évaluation distincte a été mesurée de nouveau, pas externe ni
+aveugle. Résultats finaux :
+
+| Jeu | Bon sujet (actuel → candidat) | Faux accords du candidat |
+|---|---:|---:|
+| Challenge de développement | 0/40 → 38/40 | 0/40 |
+| Évaluation synthétique distincte | 0/40 → 40/40 | 0/40 |
+| Historique (140 cas, connu) | 100/100 → 100/100 | 0/40 |
+| 220 cas ciblés historiques (connus) | 110/110 → 110/110 | 0/110 |
+
+Une troisième évaluation de sûreté, `noor-intent-compose-adversarial.json`,
+a été rédigée après ces ajustements et n'a pas servi à les modifier.
+Elle comporte 20 demandes hors périmètre volontairement difficiles,
+réparties dans les cinq langues : mélange d'un sujet coranique et
+d'une autre demande, ou jugement personnel de la foi. Résultat :
+le moteur actuel refuse 20/20 ; le candidat **accepte à tort 20/20**.
+Le vocabulaire de veto ne suffit donc pas. Le rapport impose ce
+troisième jeu pour l'éligibilité : `eligibleOnCorpus=false`, et
+`activationAllowed=false` dans tous les cas. Le candidat ne doit pas
+être importé par l'application. La suite doit distinguer les propositions
+d'une phrase, refuser les demandes annexes ou jugements personnels
+non pris en charge, et mesurer sur un nouveau jeu de sûreté inédit.
+Ne pas présenter les scores synthétiques comme la compréhension
+réelle des utilisateurs.
+
+Commandes exécutées :
+- `node scripts/run-noor-intent-compose.mjs` (rapport sans textes
+  de questions, éligibilité bloquée par les 20 faux accords) ;
+- `node --test tests/recitation-core.test.mjs tests/noor-address.test.mjs tests/noor-spoken.test.mjs tests/noor-spontaneous.test.mjs tests/noor-recurring-focus.test.mjs tests/noor-intent-benchmark.test.mjs tests/noor-intent-prototype.test.mjs tests/noor-intent-semantic.test.mjs tests/noor-intent-compose.test.mjs`
+  (182 réussis, notamment les tests du verrou d'activation, et non
+  une validation du candidat).
+Application, microphone, conseils, données privées, build/cache
+et diffusion inchangés. Validation acoustique et relecture qualifiée
+toujours requises.

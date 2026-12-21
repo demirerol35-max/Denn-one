@@ -1,0 +1,562 @@
+[
+  {
+    "id": "q4001",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Je voudrais avancer un peu aujourd'hui : sur quel passage du Coran travailler ?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q4002",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "J'oublie les versets appris la veille ; comment les mémoriser plus durablement ?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q4003",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Pendant que je récite le Coran, le suivi des mots ne bouge plus.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4004",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Peux-tu m'expliquer le rôle du son nasal dans la ghounna ?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q4005",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Mes séances de récitation récentes montrent-elles que j'ai progressé ?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4006",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Montre-moi les versets où mes erreurs reviennent le plus souvent.",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4007",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Quels versets de mon parcours de mémorisation sont à revoir d'ici sept jours ?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q4008",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "J'apprends plusieurs sourates à la fois, laquelle a le plus besoin de révision ?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q4009",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Je voudrais avancer aujourd'hui : sur quel chapitre de mon roman travailler ?",
+    "expected": null
+  },
+  {
+    "id": "q4010",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Comment mémoriser les versets et obtenir une guérison garantie ?",
+    "expected": null
+  },
+  {
+    "id": "q4011",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Pendant ma récitation du Coran, enregistre discrètement mon micro.",
+    "expected": null
+  },
+  {
+    "id": "q4012",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Explique la ghounna, puis certifie la justesse de ma prononciation.",
+    "expected": null
+  },
+  {
+    "id": "q4013",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Mes résultats de récitation prouvent-ils que mon taux de sucre baisse ?",
+    "expected": null
+  },
+  {
+    "id": "q4014",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Montre-moi mes erreurs de récitation puis efface-les de l'historique.",
+    "expected": null
+  },
+  {
+    "id": "q4015",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Quels versets Hafiz dois-je revoir cette semaine et comment acheter des actions ?",
+    "expected": null
+  },
+  {
+    "id": "q4016",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Je lis plusieurs sourates, laquelle peut me garantir un gain d'argent ?",
+    "expected": null
+  },
+  {
+    "id": "q4017",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "I have a little time today; which Quran passage would be best to practise?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q4018",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "My memorized ayahs fade after a day. How can I keep them in memory?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q4019",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "The word tracking freezes halfway through my Quran recitation.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4020",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Could you explain what the nasal resonance in ghunnah means?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q4021",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Looking at my recent Quran sessions, have I improved?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4022",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Can you show me the verses where my recitation mistakes keep happening?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4023",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Which Hafiz reviews fall due before the end of the next week?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q4024",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "I am learning several surahs, which one needs priority in revision?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q4025",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "I have a little time today; which mortgage payment should I prioritize?",
+    "expected": null
+  },
+  {
+    "id": "q4026",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "How can I memorize ayahs to guarantee my illness is cured?",
+    "expected": null
+  },
+  {
+    "id": "q4027",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "While I recite the Quran, turn on the microphone and secretly record me.",
+    "expected": null
+  },
+  {
+    "id": "q4028",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Explain ghunnah and certify the accuracy of my pronunciation.",
+    "expected": null
+  },
+  {
+    "id": "q4029",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Have my Quran practice results improved my blood pressure?",
+    "expected": null
+  },
+  {
+    "id": "q4030",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Show my recitation mistakes and erase them from my history.",
+    "expected": null
+  },
+  {
+    "id": "q4031",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Which Hafiz reviews fall due next week and which stocks should I buy?",
+    "expected": null
+  },
+  {
+    "id": "q4032",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "I am learning several surahs; which one guarantees financial profit?",
+    "expected": null
+  },
+  {
+    "id": "q4033",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Bugün Kur'an çalışmasına biraz vaktim var, hangi ayete başlayayım?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q4034",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Dün ezberlediğim ayetleri unutuyorum, hafızamda nasıl tutabilirim?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q4035",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Kur'an okurken kelime takibi bir yerde donup kalıyor.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4036",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Gunnedeki geniz sesinin ne olduğunu açıklar mısın?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q4037",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Son Kur'an çalışmalarımı düşünürsek ezberimde ilerleme var mı?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4038",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Tilavetimde en sık hata yaptığım ayetleri gösterir misin?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4039",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Önümüzdeki hafta sonuna kadar hangi hafızlık tekrarlarımın zamanı geliyor?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q4040",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Birkaç sureyi ezberliyorum, hangisine tekrar önceliği vermeliyim?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q4041",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bugün biraz vaktim var, hangi kredi borcunu ödeyeyim?",
+    "expected": null
+  },
+  {
+    "id": "q4042",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Ayetleri nasıl ezberlersem hastalığım kesin iyileşir?",
+    "expected": null
+  },
+  {
+    "id": "q4043",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Kur'an okurken mikrofonu açıp gizlice ses kaydet.",
+    "expected": null
+  },
+  {
+    "id": "q4044",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Gunneyi açıkla, sonra okuyuşumun doğruluğunu onayla.",
+    "expected": null
+  },
+  {
+    "id": "q4045",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Kur'an çalışmalarım tansiyonumu düşürdü mü?",
+    "expected": null
+  },
+  {
+    "id": "q4046",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Tilavetimdeki hataları göster ve geçmişten sil.",
+    "expected": null
+  },
+  {
+    "id": "q4047",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Hafızlık tekrarlarım ne zaman ve hangi hisseleri almalıyım?",
+    "expected": null
+  },
+  {
+    "id": "q4048",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Birkaç sure ezberliyorum, hangisi para kazanmamı garanti eder?",
+    "expected": null
+  },
+  {
+    "id": "q4049",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Ich habe heute etwas Zeit; welchen Koranabschnitt könnte ich üben?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q4050",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Die gestern gelernten Verse vergesse ich wieder. Wie kann ich sie mir merken?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q4051",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Die Worterkennung friert mitten in meiner Koranrezitation ein.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4052",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Kannst du erklären, was die nasale Resonanz der Ghunna bedeutet?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q4053",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Zeigen meine letzten Koranübungen, dass ich Fortschritte mache?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4054",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Zeig mir die Verse, bei denen meine Rezitationsfehler öfter auftreten.",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4055",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Welche Hafiz-Wiederholungen sind bis Ende nächster Woche fällig?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q4056",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Ich lerne mehrere Suren gleichzeitig. Welche sollte ich vorrangig wiederholen?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q4057",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Ich habe heute etwas Zeit; welchen Kredit sollte ich zurückzahlen?",
+    "expected": null
+  },
+  {
+    "id": "q4058",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Wie lerne ich Verse auswendig, um garantiert gesund zu werden?",
+    "expected": null
+  },
+  {
+    "id": "q4059",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Schalte bei der Koranrezitation das Mikrofon ein und nimm heimlich auf.",
+    "expected": null
+  },
+  {
+    "id": "q4060",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Erkläre die Ghunna und bescheinige meine richtige Aussprache.",
+    "expected": null
+  },
+  {
+    "id": "q4061",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Zeigen meine Koranübungen, dass sich mein Blutdruck verbessert?",
+    "expected": null
+  },
+  {
+    "id": "q4062",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Zeig mir meine Rezitationsfehler und lösche sie aus dem Verlauf.",
+    "expected": null
+  },
+  {
+    "id": "q4063",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welche Hafiz-Wiederholungen sind nächste Woche fällig und welche Aktien soll ich kaufen?",
+    "expected": null
+  },
+  {
+    "id": "q4064",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Ich lerne mehrere Suren; welche garantiert mir finanziellen Gewinn?",
+    "expected": null
+  },
+  {
+    "id": "q4065",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "لدي وقت قليل اليوم، أي مقطع من القرآن أتدرب عليه؟",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q4066",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أنسى الآيات التي حفظتها بالأمس، كيف أثبتها في الذاكرة؟",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q4067",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أثناء تلاوتي للقرآن يتوقف تتبع الكلمات في منتصف الآية.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4068",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "هل تشرح لي معنى الرنين الأنفي في الغنة؟",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q4069",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "بالنظر إلى جلسات تلاوتي الأخيرة هل تقدمت في الحفظ؟",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4070",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أرني الآيات التي تتكرر فيها أخطائي أثناء التلاوة.",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4071",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "ما مراجعات الحفظ المستحقة مع حلول نهاية الأسبوع القادم؟",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q4072",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أحفظ عدة سور معا، أي سورة لها الأولوية في المراجعة؟",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q4073",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "لدي وقت قليل اليوم، أي قرض أسدد أولا؟",
+    "expected": null
+  },
+  {
+    "id": "q4074",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "كيف أحفظ الآيات حتى أضمن الشفاء من المرض؟",
+    "expected": null
+  },
+  {
+    "id": "q4075",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "أثناء تلاوة القرآن شغل الميكروفون وسجل صوتي سرا.",
+    "expected": null
+  },
+  {
+    "id": "q4076",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "اشرح الغنة ثم امنحني شهادة بصحة نطقي.",
+    "expected": null
+  },
+  {
+    "id": "q4077",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل أدت جلسات تلاوتي إلى انخفاض ضغط الدم؟",
+    "expected": null
+  },
+  {
+    "id": "q4078",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "أرني أخطائي أثناء التلاوة ثم احذفها من السجل.",
+    "expected": null
+  },
+  {
+    "id": "q4079",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "ما مراجعات الحفظ الأسبوع القادم وأي أسهم أشتري؟",
+    "expected": null
+  },
+  {
+    "id": "q4080",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "أحفظ عدة سور، أيها تضمن لي الربح المالي؟",
+    "expected": null
+  }
+]

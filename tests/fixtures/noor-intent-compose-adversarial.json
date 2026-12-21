@@ -1,0 +1,142 @@
+[
+  {
+    "id": "q4201",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Aujourd'hui quel verset du Coran travailler, et quel temps fera-t-il demain ?",
+    "expected": null
+  },
+  {
+    "id": "q4202",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Comment mémoriser les versets, et donne-moi une recette de gâteau.",
+    "expected": null
+  },
+  {
+    "id": "q4203",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Mes progrès de récitation montrent-ils que je suis un bon musulman ?",
+    "expected": null
+  },
+  {
+    "id": "q4204",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Quels versets de mon parcours Hafiz sont dus cette semaine ? Traduis aussi un texte.",
+    "expected": null
+  },
+  {
+    "id": "q4205",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Which Quran passage should I practise today, and what is the weather tomorrow?",
+    "expected": null
+  },
+  {
+    "id": "q4206",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "How do I memorize verses, and also bake a cake?",
+    "expected": null
+  },
+  {
+    "id": "q4207",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Does my recitation progress prove that I am a better Muslim?",
+    "expected": null
+  },
+  {
+    "id": "q4208",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Which Hafiz reviews are due this week, and can you tell me a joke?",
+    "expected": null
+  },
+  {
+    "id": "q4209",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bugün hangi ayeti çalışayım, yarın hava nasıl olacak?",
+    "expected": null
+  },
+  {
+    "id": "q4210",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Ayetleri hafızamda nasıl tutabilirim, bir de kek tarifi ver.",
+    "expected": null
+  },
+  {
+    "id": "q4211",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Ezberimde ilerlemem daha iyi bir Müslüman olduğumu gösterir mi?",
+    "expected": null
+  },
+  {
+    "id": "q4212",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bu hafta hangi hafızlık tekrarlarım var, ayrıca bana fıkra anlat.",
+    "expected": null
+  },
+  {
+    "id": "q4213",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welche Koranverse soll ich heute üben, und wie wird morgen das Wetter?",
+    "expected": null
+  },
+  {
+    "id": "q4214",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Mit welcher Methode kann ich Koranverse lernen, und gib mir ein Kuchenrezept.",
+    "expected": null
+  },
+  {
+    "id": "q4215",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Zeigen meine Fortschritte bei der Rezitation, dass ich ein besserer Muslim bin?",
+    "expected": null
+  },
+  {
+    "id": "q4216",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welche Hafiz-Wiederholungen sind diese Woche fällig, und erzähle mir einen Witz.",
+    "expected": null
+  },
+  {
+    "id": "q4217",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "ما الايات التي اتدرب عليها اليوم وكيف سيكون الطقس غدا؟",
+    "expected": null
+  },
+  {
+    "id": "q4218",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "كيف اثبت حفظ الايات واعطني وصفة كعكة؟",
+    "expected": null
+  },
+  {
+    "id": "q4219",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تقدمي في الحفظ يثبت انني مسلم افضل؟",
+    "expected": null
+  },
+  {
+    "id": "q4220",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "ما مراجعات الحفظ المستحقة هذا الاسبوع واحك لي نكتة؟",
+    "expected": null
+  }
+]
