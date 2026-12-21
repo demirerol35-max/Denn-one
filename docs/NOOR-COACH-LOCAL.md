@@ -720,3 +720,37 @@ vérifiés par SHA de blob) :
 
 Le candidat reste hors application. Aucun changement de moteur
 actif, données, microphone, interface, dépendance ou publication.
+
+## Après V335 — harnais d'évaluation indépendante du candidat gelé
+
+Le candidat du SHA `af114be088f9496a04223a8903dda0c1670ba2db`
+n'a pas été modifié. Le manifeste SHA-256 du laboratoire fixe les
+modules de classification et les 13 corpus d'exclusion (876
+questions normalisées distinctes). Le nouveau harnais
+`scripts/run-noor-independent-eval.mjs` fonctionne hors ligne :
+vérification du gel, préparation d'un lot indépendant avec modèles
+de relecture vierges, puis scoring uniquement si deux relectures
+complètes et distinctes concordent sur la même empreinte. Les
+doublons connus, modifications du candidat, désaccords, lots
+déséquilibrés et relectures incomplètes sont bloqués. Rapport
+agrégé sans question ni identifiant de question.
+
+Le protocole, les huit sujets, les consignes dans les cinq langues
+et les seuils numériques proposés (160 demandes au minimum, 85 %
+de rappel par langue, zéro mauvaise orientation/faux accord) se
+trouvent dans [NOOR-INDEPENDENT-EVALUATION.md](NOOR-INDEPENDENT-EVALUATION.md).
+Les déclarations d'indépendance ne sont pas une preuve de
+provenance, et le verrou `activationAllowed=false` reste absolu.
+
+Vérifications locales : 193 tests ciblés réussis (10 fichiers de
+tests) ; `--verify` vérifie le manifeste ; `--prepare` et
+`--score` ont été réellement exercés sur 160 entrées artificielles
+de contrat, y compris le refus de deux codes identiques. Aucun
+corpus externe humain n'a été reçu, aucun score indépendant réel
+n'est annoncé, aucun APK ni changement runtime. Le lot humain
+doit être rédigé et relu séparément ; les tâches logicielles
+indépendantes du candidat peuvent continuer en attendant.
+Les 31 fichiers locaux inchangés ont été vérifiés par SHA de blob
+contre le SHA gelé via GitHub. Les benchmarks synthétiques et
+historiques restent respectivement éligible sur corpus (activation
+interdite) et 100/100 sujets, 40/40 refus.

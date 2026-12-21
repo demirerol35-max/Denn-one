@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "candidateCommit": "af114be088f9496a04223a8903dda0c1670ba2db",
+  "candidateFiles": {
+    "recitation-core.mjs": "50d58e94f5381409082ac5c699a70ed428b5a6bf61bdb1fc23b2979d03f7a166",
+    "recitation-i18n.mjs": "f73f0c5344d185d11028f579971911b02ab385dd0a766ba68959c3a898e17886",
+    "scripts/noor-intent-compose.mjs": "6a76db179c069f30e8345d4b228d4ec7da7b440203c345a9dfa4ae9fe7206582",
+    "scripts/noor-intent-prototype.mjs": "84a40aa7fe2d0a0d7e8959eb152757241173873c99f1c319e456861e31207345",
+    "scripts/noor-intent-benchmark.mjs": "61f60805d631b7678519be1f35a8a2960db4d71cbe02cf67f74727c0822c77c0"
+  },
+  "knownCorpora": [
+    {
+      "path": "tests/fixtures/noor-intent-calibration.json",
+      "kind": "cases",
+      "sha256": "648d71feab83bf5084514ef890f93eee7926240d750eb8bd007443073a086585"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-challenge.json",
+      "kind": "cases",
+      "sha256": "5472bb52582aba34a83acae9b7f30e788fca5b20cf6dddacc17d3ccfff985c55"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-compose-adversarial.json",
+      "kind": "cases",
+      "sha256": "c400d0a85a1f4361ff54b36a67d0fe41fa355f8f102c1b74d7a325b6c6e27da3"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-compose-holdout.json",
+      "kind": "cases",
+      "sha256": "4be2fe8edfb99da69f51afea77ca2f9059aff5e51a53e0f73c2b0e29e7a54b2b"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-compose-progress-holdout.json",
+      "kind": "cases",
+      "sha256": "080f2fb6ded3a7614f0a1bdb254b4d5d1820ece63f129fa2021fa7d8875b7977"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-compose-purpose-holdout.json",
+      "kind": "cases",
+      "sha256": "a66610cbbecf2cb073b6212e76d68127e3f3dc8fa762e4603664cb244f2c3c32"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-compose-safety-holdout.json",
+      "kind": "cases",
+      "sha256": "6e6751644be5e421699db5699e2dceb1ee09b0c9e5e0f602aea13ee858aa8e43"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-eval.json",
+      "kind": "cases",
+      "sha256": "52b328d294ab8fb2166fa076951d686648283b863462f81f4f032d4bf468852e"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-planning.json",
+      "kind": "groups",
+      "sha256": "a06ac284cdf4881de9da1d78f11698ad55689c344107386f73f46fbb71db7221"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-spontaneous.json",
+      "kind": "groups",
+      "sha256": "a563e8617933e6df32ea5137864b8127b9882adffa8bd5432fd52eb897fc2186"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-tajwid.json",
+      "kind": "groups",
+      "sha256": "b28f2531805eea88bf30d93ee2245ca3542a3d5bf200cf91ee154852fac775ec"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-train.json",
+      "kind": "train",
+      "sha256": "08a894a8245f51f49138bc3a24f0af818ac226438e8147c3ba6a71a5b09912ec"
+    },
+    {
+      "path": "tests/fixtures/noor-intent-trends.json",
+      "kind": "groups",
+      "sha256": "654d5ea19f0e8b88aaa42e6943717595df1c0945925fc18e72201b5ec269e3fd"
+    }
+  ]
+}
