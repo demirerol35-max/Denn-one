@@ -236,3 +236,47 @@ Les deux tests à référence épinglée et le fichier de tests panneau
 qui dépend de cette référence réelle restent à la CI. Le manifeste
 du candidat Noor AI gelé est toujours vérifié. Pas de validation
 visuelle physique sur Samsung/iOS ni de distribution.
+
+## Chargement résilient de la référence Hafs
+
+Le chargement du Mushaf intégré pouvait rester indéfiniment en
+attente d'une réponse réseau ou d'un corps incomplet. Les ressources
+de texte épinglées sont maintenant lues en flux, dans un tampon
+limité à leur taille déclarée (9 078 octets pour l'index,
+8 517 268 pour la référence). Une longueur incorrecte, un
+dépassement, une réponse redirigée ou non valide sont rejetés.
+L'empreinte SHA-256 exacte reste obligatoire avant tout décodage
+JSON ; ni une donnée corrompue ni une autre édition ne servent
+de remplacement.
+
+Une attente réseau, une recherche en cache ou une lecture de
+bloc sans réponse a un délai de 30 secondes par opération (donc
+pas de durée totale imposée à un transfert qui progresse).
+L'annulation est répercutée au contrôleur réseau et au lecteur,
+même si une promesse ne coopère pas. Les échecs du cache préparé
+peuvent toujours conduire à la source statique de même origine
+et intégrité, sauf annulation explicite. Pas d'enregistrement
+supplémentaire ni de changement des ressources de reconnaissance.
+Le retrait du panneau annule le chargement en cours ; une
+réouverture démarre une nouvelle requête. Une annulation de
+démarrage d'écoute ne crée pas de session, même si le texte
+est encore en cours de chargement. Le contrôle réessayer reste
+disponible après une erreur réelle, sans afficher une erreur
+issue d'une requête abandonnée.
+
+Deux cas reproduits avant correction bloquaient les tests
+(réseau ignorant l'annulation, réponse de taille excessive
+non terminée). Les six nouveaux tests locaux couvrent le délai,
+le dépassement, les données trop courtes, l'annulation de flux,
+le cache bloqué/fallback et l'annulation en attente du cache.
+Un nouveau scénario navigateur simule la fermeture/réouverture,
+la réponse tardive et l'annulation d'un démarrage sans micro.
+Sa syntaxe est vérifiée ; son exécution reste à la CI.
+
+250 tests locaux ciblés réussissent (47 tests Mushaf synthétiques,
+4 tests défilement, 6 tests chargement et 193 autres). Deux cas
+et le fichier de tests panneau dépendant de l'actif de référence
+réel restent à la CI. Le manifeste du candidat Noor AI gelé est
+vérifié. Le fonctionnement hors connexion sur téléphone dépend
+encore de la préparation complète des ressources et de la recette
+en mode avion ; aucune validation matérielle ou distribution ici.

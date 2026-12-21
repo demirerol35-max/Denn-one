@@ -11,19 +11,69 @@ async function verify(bytes,hash,size){
  if(value!==hash)throw Error('integrity');
  return JSON.parse(new TextDecoder().decode(bytes));
 }
-// Prefer already verified prepared local model data, then same-origin source;
-// always recheck bytes, including any data returned by CacheStorage.
-export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fetcher=globalThis.fetch,cacheStorage=globalThis.caches,signal}={}){
+const abortReason=signal=>signal?.reason||new DOMException('Aborted','AbortError');
+function checkActive(signal){if(signal?.aborted)throw abortReason(signal);}
+// Race every read, including non-cooperative network/cache promises. The
+// timer is reset for each chunk: slow connections may continue making progress.
+function waitFor(action,signal,timeoutMs,onTimeout){
+ return new Promise((resolve,reject)=>{
+  if(signal?.aborted){reject(abortReason(signal));return;}
+  let settled=false,timer;
+  const finish=(callback,value)=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   signal?.removeEventListener('abort',cancel);callback(value);
+  };
+  const cancel=()=>finish(reject,abortReason(signal));
+  signal?.addEventListener('abort',cancel,{once:true});
+  if(timeoutMs)timer=setTimeout(onTimeout,timeoutMs);
+  Promise.resolve().then(()=>{checkActive(signal);return action();}).then(
+   value=>finish(resolve,value),error=>finish(reject,error));
+ });
+}
+async function pinnedBytes(load,size,{signal,idleTimeoutMs}){
+ checkActive(signal);
+ const controller=new AbortController(),cancel=()=>controller.abort(abortReason(signal));
+ signal?.addEventListener('abort',cancel,{once:true});
+ const wait=action=>waitFor(action,controller.signal,idleTimeoutMs,()=>controller.abort(new DOMException('Reference read timed out','TimeoutError')));
+ let reader;
+ try{
+  const response=await wait(()=>load(controller.signal));
+  if(!response)return null;
+  if(!response.ok||response.redirected||!response.body?.getReader)throw Error('unavailable');
+  reader=response.body.getReader();
+  const bytes=new Uint8Array(size);let offset=0;
+  for(;;){
+   const {done,value}=await wait(()=>reader.read());
+   if(done)break;
+   if(!(value instanceof Uint8Array)||offset+value.byteLength>size)throw Error('integrity');
+   bytes.set(value,offset);offset+=value.byteLength;
+  }
+  if(offset!==size)throw Error('integrity');
+  return bytes.buffer;
+ }catch(error){
+  if(reader)try{Promise.resolve(reader.cancel()).catch(()=>{});}catch{}
+  throw error;
+ }finally{
+  try{reader?.releaseLock();}catch{}
+  signal?.removeEventListener('abort',cancel);
+ }
+}
+// Prefer prepared local model data, then the pinned same-origin source.
+// Stream only the declared size; verify actual length and hash before parsing.
+export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fetcher=globalThis.fetch,cacheStorage=globalThis.caches,signal,idleTimeoutMs=30000}={}){
  const base=new URL('./',baseURL);if(!['http:','https:'].includes(base.protocol))throw Error('origin');
- const read=async path=>{const r=await fetcher(new URL(path,base),{signal,credentials:'omit',redirect:'error'});if(!r.ok||r.redirected)throw Error('unavailable');return r.arrayBuffer();};
- const assertActive=()=>{if(signal?.aborted)throw new DOMException('Aborted','AbortError');};
- assertActive();
- const meta=await verify(await read('data/recitation-live-page-index.json'),INDEX_HASH,9078);assertActive();
+ const options={signal,idleTimeoutMs:Number.isFinite(idleTimeoutMs)&&idleTimeoutMs>0?Math.min(idleTimeoutMs,120000):30000};
+ const read=(path,size)=>pinnedBytes(readSignal=>fetcher(new URL(path,base),{signal:readSignal,credentials:'omit',redirect:'error'}),size,options);
+ checkActive(signal);
+ const meta=await verify(await read('data/recitation-live-page-index.json',9078),INDEX_HASH,9078);checkActive(signal);
  let reference;
- try{const saved=await cacheStorage?.match('https://tilawa.models/'+MODEL.key,{cacheName:'noor-tilawa-v251-models'});if(saved)reference=await verify(await saved.arrayBuffer(),MODEL.sha256,MODEL.bytes);}catch{}
- assertActive();
- if(!reference)reference=await verify(await read('vendor/tilawa/v251/assets/'+MODEL.path),MODEL.sha256,MODEL.bytes);
- assertActive();return new HafsPageIndex(meta,reference);
+ try{
+  const saved=await pinnedBytes(()=>cacheStorage?.match('https://tilawa.models/'+MODEL.key,{cacheName:'noor-tilawa-v251-models'}),MODEL.bytes,options);
+  if(saved)reference=await verify(saved,MODEL.sha256,MODEL.bytes);
+ }catch{}
+ checkActive(signal);
+ if(!reference)reference=await verify(await read('vendor/tilawa/v251/assets/'+MODEL.path,MODEL.bytes),MODEL.sha256,MODEL.bytes);
+ checkActive(signal);return new HafsPageIndex(meta,reference);
 }
 // A reviewed manifest must additionally attest that its page boundaries match
 // this exact text index. Never infer compatibility from 604 pages alone.
@@ -268,7 +318,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  function clearSummary(){offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
- let live,index,loading,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
+ let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
  let reviewSignature='',reviewPage=1;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
@@ -404,10 +454,32 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   }
  });
  function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
- function ensure(){if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
-  loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;scrollToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
- function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else{wordScroller.reset();graphicReader.clear();clearSummary();}}
- async function begin(signal){await ensure();if(signal?.aborted)return false;clearSummary();const selected=live.page;live.reset();reviewPage=1;live.page=selected;active=true;lastFinishStatus=null;say(9);render();return true;}
+ function ensure(){
+  if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
+  const controller=new AbortController();loadController=controller;
+  loading=waitFor(()=>loadIndex({signal:controller.signal}),controller.signal).then(value=>{
+   checkActive(controller.signal);
+   index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;scrollToggle.disabled=false;say(8);render();return value;
+  }).catch(error=>{
+   if(loadController===controller&&!controller.signal.aborted){say(12);retry.hidden=false;}
+   throw error;
+  }).finally(()=>{if(loadController===controller){loading=null;loadController=null;}});
+  return loading;
+ }
+ function setVisible(value){
+  visible=Boolean(value);root.hidden=!visible;
+  if(visible){void ensure().then(refreshGraphic).catch(()=>{});}
+  else{
+   if(loadController){loadController.abort();loadController=null;loading=null;}
+   wordScroller.reset();graphicReader.clear();clearSummary();
+  }
+ }
+ async function begin(signal){
+  if(signal?.aborted)return false;
+  try{await waitFor(ensure,signal);}catch(error){if(signal?.aborted)return false;throw error;}
+  if(signal?.aborted||!visible)return false;
+  clearSummary();const selected=live.page;live.reset();reviewPage=1;live.page=selected;active=true;lastFinishStatus=null;say(9);render();return true;
+ }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
  function finish(interrupted=false){if(!live||!active)return;active=false;report=live.sessionSummary(interrupted);live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};

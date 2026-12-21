@@ -220,3 +220,35 @@ test('multilingual named verse search and keyboard navigation select exact words
  await page.locator('#noor-live-prev').click();await expect(page.locator('[data-search-target]')).toHaveCount(0);
  await search.fill('page:42');await search.press('Enter');await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');await expect(page.locator('[data-search-target]')).toHaveCount(0);
 });
+
+test('hiding the panel cancels stale loading and a canceled start cannot activate a new session',async({page})=>{
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.goto('/experiments/noor-live-mushaf/');
+ await page.evaluate(async()=>{
+  const module=await import('/recitation-live-panel.mjs'),anchor=document.createElement('div');
+  document.body.append(anchor);
+  const requests=[];
+  const panel=module.mountLiveMushafPanel({anchor,loadIndex:({signal})=>new Promise(resolve=>requests.push({signal,resolve}))});
+  window.noorLoadingFixture={panel,requests,loadReal:()=>module.loadLiveHafsIndex({baseURL:new URL('/vision.html',location.href).href})};
+  panel.setVisible(true);
+ });
+ await expect.poll(()=>page.evaluate(()=>window.noorLoadingFixture.requests.length)).toBe(1);
+ const canceled=await page.evaluate(async()=>{
+  const {panel}=window.noorLoadingFixture,controller=new AbortController();
+  const started=panel.begin(controller.signal);controller.abort();
+  return await started;
+ });
+ expect(canceled).toBe(false);
+ await page.evaluate(()=>{const {panel}=window.noorLoadingFixture;panel.setVisible(false);panel.setVisible(true);});
+ await expect.poll(()=>page.evaluate(()=>window.noorLoadingFixture.requests.length)).toBe(2);
+ expect(await page.evaluate(()=>window.noorLoadingFixture.requests[0].signal.aborted)).toBe(true);
+ await page.evaluate(async()=>{const f=window.noorLoadingFixture;f.requests[1].resolve(await f.loadReal());});
+ await expect(page.locator('#noor-live-search')).toBeEnabled({timeout:20000});
+ await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');
+ // Even a non-cooperative old loader completing after the new load may not
+ // overwrite the verified index or surface its obsolete failure.
+ await page.evaluate(()=>window.noorLoadingFixture.requests[0].resolve(null));
+ await expect(page.locator('#noor-live-retry')).toBeHidden();
+ await expect(page.locator('#noor-live-search')).toBeEnabled();
+ expect(await page.evaluate(()=>window.noorLoadingFixture.panel.accept({type:'position',state:'locked',timeMs:1,observed:[{word:{surah:2,ayah:255,word:1},confidence:.9}]}))).toBe(false);
+});
