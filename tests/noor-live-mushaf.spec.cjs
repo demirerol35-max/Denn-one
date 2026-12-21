@@ -23,7 +23,7 @@ test('isolated Mushaf uses actual pinned Hafs data, manual pages and five langua
 });
 
 const tilawa=require('./fixtures/tilawa.cjs');
-test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three different surahs',async({page})=>{
+test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four different surahs',async({page})=>{
  await page.addInitScript(()=>{
   sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
   window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0};
@@ -90,6 +90,10 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await page.locator('#noor-live-follow').click();
  await emit({...flag,state:'resolved',timeMs:102});await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','current');await expect(page.locator('#noor-live-issues')).toBeHidden();
  await emit(position(2,256,1,150));
+ // Reproduce Erol's spontaneous route: Ayat al-Kursi, Al-Ikhlas,
+ // Al-Falaq, then Al-Fatiha. This accepted word remains when a later
+ // unrelated coordinate on Al-Ikhlas is withdrawn.
+ await emit(position(112,1,2,180));await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','current');
  await emit(position(113,1,1,200));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','604');
  // More than twelve distinct flags remain reachable without a second capture.
  for(let i=1;i<=13;i++)await emit({...flag,id:'review-page-'+i,location:{surah:2,ayah:i,word:1},timeMs:201+i});
@@ -128,13 +132,13 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('#noor-live-summary')).toBeHidden();await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStopped)).toBe(true);
  await expect(page.locator('#noor-live-summary')).toBeVisible();
  await expect(locate).toBeHidden();await expect(locate).toHaveText('');await expect(cursor).toHaveCount(0);
- await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','113:1','1:1']);
+ await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','112:1','113:1','1:1']);
  await expect(page.locator('#noor-live-summary-review')).toContainText('2');
  await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','review');
  const diagnostic=page.locator('#noor-live-technical');
  await expect(diagnostic).toBeVisible();await expect(diagnostic).toHaveJSProperty('open',false);
  await diagnostic.locator('summary').click();
- await expect(diagnostic.locator('[data-metric="chapterChanges"]')).toHaveText('3');
+ await expect(diagnostic.locator('[data-metric="chapterChanges"]')).toHaveText('4');
  await expect(diagnostic.locator('[data-metric="withdrawnPositions"]')).toHaveText('1');
  await expect(diagnostic.locator('[data-metric="initialAcquisitionMs"]')).toHaveText('—');
  await expect(diagnostic).toContainText('pas des mots validés');
@@ -153,9 +157,13 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('[data-location="2:256:1"]')).toBeFocused();
  await page.locator('#noor-live-summary-runs button[data-run="1"]').click();
  await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await expect(page.locator('[data-location="112:1:1"]')).toBeFocused();
+ await expect(page.locator('[data-location="112:1:1"]')).toHaveAttribute('data-state','unseen');
+ await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','tracked');
+ await page.locator('#noor-live-summary-runs button[data-run="2"]').click();
  await expect(page.locator('[data-location="113:1:1"]')).toBeFocused();
  await expect(page.locator('[data-location="113:1:1"]')).not.toHaveAttribute('data-state','current');
- await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','113:1','1:1']);
+ await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','112:1','113:1','1:1']);
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
  const advance=page.locator('#noor-live-guide-next');
  await page.locator('#noor-live-coach-action').click();
@@ -203,7 +211,9 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();
  await expect(page.locator('#noor-live-summary-status')).toContainText('Écoute interrompue');
  await expect(diagnostic).toHaveJSProperty('open',false);await diagnostic.locator('summary').click();
- await expect(diagnostic.locator('[data-metric="initialAcquisitionMs"]')).toHaveText(/4.000/);
+ // The guidance threshold was reached at t=4010, but the first
+ // accepted lock is t=4011. The measured duration is 4011-10=4001 ms.
+ await expect(diagnostic.locator('[data-metric="initialAcquisitionMs"]')).toHaveText(new Intl.NumberFormat('fr').format(4001));
  await expect(diagnostic.locator('[data-metric="recoveries"]')).toHaveText('0');
  await expect(diagnostic.locator('[data-metric="longestRecoveryMs"]')).toHaveText('—');
  await diagnostic.locator('summary').click();

@@ -82,3 +82,57 @@ Le bouton propose le premier verset non compté aujourd'hui dans la sourate char
 
 ## V235 — progression quotidienne de la sourate chargée
 Le compteur spécifique à la sourate et la suggestion suivante partagent les mêmes critères que l'objectif quotidien. Les commandes de préparation n'altèrent pas une séance active ; le test Chromium vérifie la stabilité du passage et l'absence de nouvelle demande micro. La progression ne signifie pas une mémorisation définitive. R07/R09/R10 restent à vérifier physiquement.
+
+## Recette privée — parcours de récitation mixte et critères de remise
+
+L'expérimentation `review/noor-live-mushaf-v315` reste distincte
+de la branche de développement `review/recitation-intelligence-v261`.
+La recette ci-dessous complète R03–R06 et R09–R12, sans passer
+ces contrôles matériels au vert par anticipation. Elle reproduit
+le parcours signalé par Erol et utilise le volet local « Diagnostic
+du suivi » du Mushaf libre, qui ne conserve ni enregistrement vocal
+ni coordonnées coraniques dans ses agrégats.
+
+| Essai prioritaire | Manipulation sur le téléphone | Attendu observable |
+|---|---|---|
+| B01 — accès et acquisition | Ouvrir Récite intelligente sans compte, activer Mushaf libre et démarrer volontairement | Un seul indicateur micro, texte de référence Hafs ; acquisition sans fausse note |
+| B02 — changements spontanés | Réciter Ayat al-Kursi (2:255), puis Al-Ikhlas (112), Al-Falaq (113), enfin Al-Fatiha (1), sans changer de sélection ni relancer de session | Le mot ou passage détecté suit les références réellement prononcées ; le retour vers la page 1 fonctionne |
+| B03 — hésitation | Marquer une pause à son rythme, reprendre un court verset connu | Si le moteur signale une perte prolongée, aide de reprise ; aucun mot actuel fictif ni erreur supposée sur le seul silence |
+| B04 — consultation manuelle | Pendant l'écoute, tourner une page ou rechercher un verset, puis choisir « Suivre ma récitation » | Navigation non forcée, retour au dernier repère réel, une capture unique |
+| B05 — rotation et interruption | Tester portrait/paysage, puis aller en arrière-plan et revenir, interrompre et recommencer volontairement | Pas de redémarrage involontaire de l'écoute, pas de capture concurrente ; noter tout retour inattendu à l'ouverture |
+| B06 — bilan et diagnostic | Arrêter, ouvrir le bilan puis le volet diagnostic, masquer/effacer et revenir au texte | Ordre des détections retenues, alertes indicatives, compteurs techniques sans score ; effacement sans toucher à l'historique ciblé |
+| B07 — hors connexion | Préparer toutes les ressources, fermer/réouvrir en mode avion, répéter B01–B03 | Disponibilité réellement constatée ou erreur claire et récupérable ; ne pas supposer que la préparation suffit |
+| B08 — cinq langues et contrôle de séparation | Vérifier les libellés, le RTL, puis ouvrir le mode mémorisation/examen ciblé | Lecture et navigation lisibles ; aucune marque ou note du mode libre injectée dans les examens |
+
+Pour chaque essai noter la révision installée, le modèle et la
+version du système, la langue, le mode de connexion, le résultat
+observé et les anomalies ; si utile, relever les valeurs du
+diagnostic sans partager d'audio ni de contenu personnel. Une
+transition signalée n'est pas nécessairement correcte, et une
+pause sans callback ne constitue pas un délai mesuré. Les résultats
+de R01–R14 et B01–B08 restent à relever sur appareil.
+
+Avant toute remise d'une bêta privée :
+
+- Verrouiller le SHA candidat, vérifier les workflows de ce SHA
+  et la parité des sources Android/web. Une branche verte n'est
+  pas une preuve de précision acoustique.
+- Vérifier le pipeline de distribution autorisé. Au SHA
+  `1da9888b3749096ab16f0f76b4fff3a68477b611`, le workflow Android
+  50874289804 a réussi compilation, lint, parité, build interne
+  et émulateurs API 35/36, mais les jobs `signing-settings` et
+  `tested-apk` ont été ignorés : le workflow de cette révision
+  les limite à `review/duas-audio-v86`. L'artefact interne
+  `noor-android-ci-only` n'est pas un APK de bêta validé pour
+  diffusion. Ne pas élargir les règles de signature ni déplacer
+  les branches de distribution dans ce lot expérimental.
+- Toute remise ultérieure doit utiliser le processus de signature
+  autorisé, vérifier la provenance et le SHA du binaire exact,
+  puis contrôler installation/mise à jour et stabilité physique.
+- Noor AI conversationnel reste soumis à son évaluation humaine
+  indépendante gelée ; un diagnostic local ou un test d'interface
+  ne remplace ni cette évaluation ni les essais acoustiques.
+- Pas de distribution intermédiaire ni de publication publique
+  au cours de cette correction. Les anomalies bloquantes, les
+  résultats physiques et les validations éditoriales non constatées
+  restent explicitement à faire.

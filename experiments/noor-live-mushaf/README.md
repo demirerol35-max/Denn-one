@@ -407,3 +407,33 @@ synthétiques, 4 tests défilement, 6 tests chargement et 193
 autres). Cas réels épinglés et fichier de tests panneau
 à la CI. Le manifeste du candidat Noor AI gelé reste vérifié.
 Aucun modèle acoustique, examen, capture ou distribution modifié.
+
+## Correction de la qualification du diagnostic
+
+Les workflows Intelligent recitation regression (50874289708) et
+Full regression and recitation (50874289249) du commit
+`1da9888b3749096ab16f0f76b4fff3a68477b611` ont échoué sur la
+même assertion navigateur : l'aide d'acquisition apparaissait
+au seuil de 4 000 ms, mais le verrouillage simulé se produisait
+à t=4011 après une première incertitude à t=10. Le diagnostic
+affichait correctement 4 001 ms ; le test attendait 4 000 ms.
+L'assertion est corrigée pour vérifier exactement la valeur
+localisée de 4 001 ms. Un test unitaire distinct démontre que
+l'aide au seuil ne fixe pas prématurément le délai mesuré.
+Aucune modification de la mesure applicative.
+
+Le scénario navigateur renforce également le parcours reproduisant
+la récitation mixte rapportée par le testeur : Ayat al-Kursi,
+Al-Ikhlas, Al-Falaq, Al-Fatiha avec un seul micro. Une détection
+sur Al-Ikhlas est d'abord retenue ; une autre coordonnée transitoire
+de cette même sourate est ensuite retirée. Le bilan conserve
+la détection valide et exclut la transitoire, avec quatre
+changements de sourate signalés (incluant le retour transitoire)
+et un retrait. Un deuxième test unitaire couvre ce cas.
+261 tests locaux ciblés réussissent (58 Mushaf synthétiques,
+4 défilement, 6 chargement, 193 autres) ; syntaxe du scénario
+vérifiée. Les deux tests et le fichier panneau dépendant de
+l'actif réel épinglé, ainsi que l'exécution navigateur intégrale,
+restent à la CI. Le manifeste du candidat Noor AI gelé est
+vérifié. Aucun changement de fonctionnalité, modèle, capture
+ou distribution.

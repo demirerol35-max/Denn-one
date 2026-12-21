@@ -659,3 +659,24 @@ test('technical counter is bounded and explicitly marks saturation without block
  assert.equal(m.technicalSummary().initialAcquisitionMs,100001);
  assert.equal(m.wordState(2,255,1),'current');
 });
+
+test('measured acquisition ends at the actual lock, not the earlier guidance threshold',()=>{
+ const m=new LiveMushaf(idx),a=ref(112,1);
+ m.accept(pos(a,10,{state:'acquiring'}));m.accept(pos(a,4009,{state:'ambiguous'}));
+ assert.equal(m.trackingAdvice(),null);assert.equal(m.technicalSummary().initialAcquisitionMs,null);
+ m.accept(pos(a,4010,{state:'acquiring'}));
+ assert.deepEqual(m.trackingAdvice(),{kind:'acquiring'});
+ assert.equal(m.technicalSummary().initialAcquisitionMs,null);
+ m.accept(pos(a,4011));
+ assert.equal(m.trackingAdvice(),null);assert.equal(m.technicalSummary().initialAcquisitionMs,4001);
+});
+
+test('mixed four-surah route keeps a genuine Al-Ikhlas detection after transient coordinate withdrawal',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),ikhlas=ref(112,1,2),falaq=ref(113,1),transient=ref(112,1),fatiha=ref(1,1);
+ for(const [word,time] of [[a,100],[ikhlas,180],[falaq,200],[transient,260]])assert.ok(m.accept(pos(word,time)));
+ assert.ok(m.accept(pos(fatiha,300,{relocated:true,withdrawn:[transient]})));
+ assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:255,last:255},{surah:112,first:1,last:1},{surah:113,first:1,last:1},{surah:1,first:1,last:1}]);
+ assert.equal(m.wordState(112,1,1),'unseen');assert.equal(m.wordState(112,1,2),'tracked');
+ assert.equal(m.wordState(1,1,1),'current');assert.equal(m.technicalSummary().chapterChanges,4);
+ assert.equal(m.technicalSummary().withdrawnPositions,1);
+});
