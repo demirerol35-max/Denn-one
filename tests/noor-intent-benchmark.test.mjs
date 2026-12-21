@@ -24,6 +24,8 @@ test('Noor baseline handles guided questions and does not misroute or accept out
  assert.equal(report.byFamily.guided.inScopeRecall,1);
  assert.equal(report.wrongTopic,0);
  assert.equal(report.falseAccept,0);
+ // Keep the validated recall floor without making a future improvement fail.
+ assert.ok(report.correctTopic>=75, 'Frozen corpus recall regressed');
  // Novel paraphrase recall is measured, not assumed or enforced as perfect.
  assert.equal(report.byFamily.paraphrase.inScope,40);
  assert.equal(report.byFamily['out-of-scope'].outOfScope,40);

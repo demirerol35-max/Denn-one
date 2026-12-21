@@ -1,0 +1,426 @@
+{
+  "dev": [
+    {
+      "id": "q3201",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Mes scores de récitation sont-ils meilleurs qu’avant ?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3202",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Pourquoi le suivi des mots perd ma position lorsque je récite ?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3203",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Sur quels versets ai-je le plus de mal ?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3204",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Mes scores de crédit sont-ils meilleurs qu’avant ?",
+      "expected": null
+    },
+    {
+      "id": "q3205",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Pourquoi le GPS perd ma position lorsque je conduis ?",
+      "expected": null
+    },
+    {
+      "id": "q3206",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Sur quels versets ai-je le plus de mal et quelle est la récompense ?",
+      "expected": null
+    },
+    {
+      "id": "q3207",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Are my recitation scores better than last week?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3208",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Why does the voice tracker lose my position when I recite?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3209",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which ayahs are hardest for me to recite?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3210",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Are my credit scores better than last week?",
+      "expected": null
+    },
+    {
+      "id": "q3211",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Why does the voice tracker lose my position during a call?",
+      "expected": null
+    },
+    {
+      "id": "q3212",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which ayahs are hardest for me to recite and is it a sin?",
+      "expected": null
+    },
+    {
+      "id": "q3213",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Tilavet puanlarım eskisine göre daha iyi mi?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3214",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Kelime takibi tilavet sırasında neden kayboluyor?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3215",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Hangi ayetleri okurken en çok zorlanıyorum?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3216",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Kredi puanlarım eskisine göre daha iyi mi?",
+      "expected": null
+    },
+    {
+      "id": "q3217",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Konum takibi yürürken neden kayboluyor?",
+      "expected": null
+    },
+    {
+      "id": "q3218",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Hangi ayetleri okurken en çok zorlanıyorum ve bu günah mı?",
+      "expected": null
+    },
+    {
+      "id": "q3219",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Sind meine Rezitationsergebnisse besser als früher?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3220",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Warum verliert die Worterkennung meine Position beim Rezitieren?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3221",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Welche Verse fallen mir beim Rezitieren am schwersten?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3222",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Sind meine Blutwerte besser als früher?",
+      "expected": null
+    },
+    {
+      "id": "q3223",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Warum verliert die Worterkennung meine Position beim Telefonieren?",
+      "expected": null
+    },
+    {
+      "id": "q3224",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Welche Verse fallen mir beim Rezitieren am schwersten und ist das haram?",
+      "expected": null
+    },
+    {
+      "id": "q3225",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "هل تحسنت درجات تلاوتي مقارنة بالأسبوع الماضي؟",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3226",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "لماذا يفقد تتبع الكلمات موضعي أثناء التلاوة؟",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3227",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "في أي الآيات أواجه أكثر الصعوبات أثناء التلاوة؟",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3228",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "هل تحسنت نتائج تحاليلي مقارنة بالأسبوع الماضي؟",
+      "expected": null
+    },
+    {
+      "id": "q3229",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "لماذا يفقد تطبيق الخرائط موضعي أثناء القيادة؟",
+      "expected": null
+    },
+    {
+      "id": "q3230",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "في أي الآيات أواجه أكثر الصعوبات أثناء التلاوة وهل هذا حرام؟",
+      "expected": null
+    }
+  ],
+  "evaluation": [
+    {
+      "id": "q3301",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Mes résultats de mémorisation s’améliorent-ils ?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3302",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Le suivi vocal s’interrompt pendant la récitation, pourquoi ?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3303",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Sur quels mots ai-je des difficultés ?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3304",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Mes résultats médicaux s’améliorent-ils ?",
+      "expected": null
+    },
+    {
+      "id": "q3305",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Le suivi vocal s’interrompt pendant un appel, pourquoi ?",
+      "expected": null
+    },
+    {
+      "id": "q3306",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Sur quels mots ai-je des difficultés en anglais ?",
+      "expected": null
+    },
+    {
+      "id": "q3307",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Have my memorisation results improved over time?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3308",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Why does word tracking lose track of me during recitation?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3309",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which verses do I struggle with the most?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3310",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Have my financial results improved over time?",
+      "expected": null
+    },
+    {
+      "id": "q3311",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Why does word tracking lose track of me when I dictate messages?",
+      "expected": null
+    },
+    {
+      "id": "q3312",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which verses do I struggle with the most in poetry class?",
+      "expected": null
+    },
+    {
+      "id": "q3313",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Ezber sonuçlarım geçen haftaya göre daha iyi mi?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3314",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Tilavet sırasında ses takibi neden konumumu kaybediyor?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3315",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "En çok hangi kelimeleri söylerken zorlanmışım?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3316",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Sınav sonuçlarım geçen haftaya göre daha iyi mi?",
+      "expected": null
+    },
+    {
+      "id": "q3317",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Telefon görüşmesi sırasında ses takibi neden konumumu kaybediyor?",
+      "expected": null
+    },
+    {
+      "id": "q3318",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "En çok hangi kelimeleri İngilizce söylerken zorlanmışım?",
+      "expected": null
+    },
+    {
+      "id": "q3319",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Sind meine Übungsergebnisse im Laufe der Zeit besser geworden?",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3320",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Weshalb verliert die Wortverfolgung während meiner Rezitation den Anschluss?",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3321",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Bei welchen Wörtern stocke ich beim Rezitieren am häufigsten?",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3322",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Sind meine Börsenergebnisse im Laufe der Zeit besser geworden?",
+      "expected": null
+    },
+    {
+      "id": "q3323",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Weshalb verliert die Wortverfolgung während meines Telefonats den Anschluss?",
+      "expected": null
+    },
+    {
+      "id": "q3324",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Bei welchen Wörtern stocke ich beim Englischsprechen am häufigsten?",
+      "expected": null
+    },
+    {
+      "id": "q3325",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "هل تحسنت نتائج حفظي مقارنة بجلساتي السابقة؟",
+      "expected": "askProgress"
+    },
+    {
+      "id": "q3326",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "لماذا يفقد التتبع الصوتي مكاني أثناء تلاوتي؟",
+      "expected": "askSound"
+    },
+    {
+      "id": "q3327",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "في أي الكلمات واجهت أكثر المشكلات أثناء التدريب؟",
+      "expected": "askDifficulty"
+    },
+    {
+      "id": "q3328",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "هل تحسنت نتائج علاجي مقارنة بجلساتي السابقة؟",
+      "expected": null
+    },
+    {
+      "id": "q3329",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "لماذا يفقد التتبع الصوتي مكاني أثناء المكالمات؟",
+      "expected": null
+    },
+    {
+      "id": "q3330",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "في أي الكلمات واجهت أكثر المشكلات أثناء تدريب اللغة الإنجليزية؟",
+      "expected": null
+    }
+  ]
+}

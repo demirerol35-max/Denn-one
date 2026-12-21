@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {NOOR_QUESTION_TOPICS} from '../recitation-core.mjs';
-import {noorRulePredictions} from '../scripts/noor-intent-benchmark.mjs';
+import {evaluateNoorIntents,noorRulePredictions} from '../scripts/noor-intent-benchmark.mjs';
 import {evaluateNoorSemantic,noorSemanticInputs} from '../scripts/noor-intent-semantic.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL('./fixtures/'+name,import.meta.url),'utf8'));
@@ -31,7 +31,8 @@ test('semantic input export is deterministic and label/split-free',()=>{
 });
 test('oracle vectors exercise a passing corpus gate but cannot activate a model',()=>{
  const report=evaluate(fixture());
- assert.equal(report.baseline.correctTopic,60);
+ // Compare the exact current baseline; its quality floor lives in the benchmark test.
+ assert.deepEqual(report.baseline,evaluateNoorIntents(evaluation,noorRulePredictions(evaluation)));
  assert.equal(report.semantic.correctTopic,100);
  assert.equal(report.semantic.falseAccept,0);
  assert.equal(report.semantic.wrongTopic,0);

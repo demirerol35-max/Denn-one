@@ -346,3 +346,38 @@ acoustique, de tajwid ni de validation éditoriale ; pas de diffusion de
 bêta. Le numéro de shell reste celui de V335 sur cette itération de
 développement ; renouveler le cache et le numéro de build avant de
 distribuer la prochaine version.
+
+## Après V335 — comparaison, perte de position et difficultés
+
+Deuxième lot textuel, toujours local : les questions sur l'évolution des
+résultats, la perte de position du suivi vocal et les versets/mots
+difficiles sont reconnues dans chacune des cinq langues. Les règles
+restent limitées à des formulations complètes, avec sujet confirmé par
+l'utilisateur. Les questions combinées à un autre domaine restent hors
+périmètre ; aucune nouvelle action sur le microphone.
+
+`tests/fixtures/noor-intent-trends.json` ajoute 60 exemples synthétiques
+inédits, non dupliqués après normalisation dans les corpus précédents :
+30 de développement et 30 d'évaluation ciblée (15 applicables et 15
+hors périmètre chacun). Avant/après, sur chaque lot : 0/15 → 15/15 bons
+sujets, aucun mauvais sujet et aucune fausse acceptation. Les 60 cas du
+lot précédent restent également corrects. Les corpus synthétiques ne
+constituent pas une étude externe en aveugle.
+
+Le benchmark historique, conservé sans modification et déjà connu lors
+du développement, passe de 60/100 à 75/100 bons sujets (15/20 pour
+chacune des cinq langues), avec toujours 0 mauvais sujet et 0/40 fausse
+acceptation. Les 25 abstentions restantes restent explicites. Le test
+de régression impose désormais au minimum 75 bons sujets, tandis que
+le test de l'évaluateur sémantique compare son rapport au classifieur
+local courant, sans figer l'ancien résultat à 60.
+
+Tests réellement exécutés : `node --test tests/recitation-core.test.mjs
+tests/noor-address.test.mjs tests/noor-spoken.test.mjs
+tests/noor-spontaneous.test.mjs tests/noor-recurring-focus.test.mjs
+tests/noor-intent-benchmark.test.mjs tests/noor-intent-prototype.test.mjs
+tests/noor-intent-semantic.test.mjs` (173 réussis) et
+`node scripts/run-noor-intent-benchmark.mjs`. Aucun classifieur
+expérimental ou modèle neuronal activé. Pas de validation acoustique,
+religieuse, éditoriale ni de mise à disposition d'une nouvelle bêta.
+Le cache de distribution et le build ne sont pas modifiés dans ce lot.

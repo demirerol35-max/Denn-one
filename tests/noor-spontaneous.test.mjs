@@ -6,7 +6,10 @@ import {evaluateNoorIntents,noorRulePredictions,validateNoorCorpus} from '../scr
 import {noorPrototypeTextKey} from '../scripts/noor-intent-prototype.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL('./fixtures/'+name,import.meta.url),'utf8'));
-const splits=load('noor-intent-spontaneous.json');
+const splits={
+ ...Object.fromEntries(Object.entries(load('noor-intent-spontaneous.json')).map(([name,rows])=>['spontaneous '+name,rows])),
+ ...Object.fromEntries(Object.entries(load('noor-intent-trends.json')).map(([name,rows])=>['trends '+name,rows]))
+};
 const topics=['askProgress','askDifficulty','askSound'];
 
 test('spontaneous questions are separated from previous training, calibration and evaluation data',()=>{
@@ -34,7 +37,7 @@ test('spontaneous questions are separated from previous training, calibration an
 });
 
 for(const [split,cases] of Object.entries(splits)){
- test('Noor spontaneous '+split+': correct topic, no false accepts or wrong topics',()=>{
+ test('Noor '+split+': correct topic, no false accepts or wrong topics',()=>{
   const report=evaluateNoorIntents(cases,noorRulePredictions(cases));
   assert.equal(report.correctTopic,15,JSON.stringify(report.abstentions));
   assert.equal(report.correctReject,15);

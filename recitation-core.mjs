@@ -1773,6 +1773,14 @@ const noorConversationalForms={
   /^ما السورة التي (?:اراجعها|اتدرب عليها) بعد ذلك$/u
  ],
  askProgress:[
+  /^mes (?:scores|resultats)(?: de (?:recitation|memorisation))? (?:s ameliorent ils|sont ils meilleurs(?: qu avant| que la semaine derniere)?|montrent ils une amelioration)$/u,
+  /^(?:tilavet|ezber) (?:puanlarim|sonuclarim) (?:eskisine|gecen haftaya|onceki calismalarima) gore daha iyi mi$/u,
+  /^onceki calismalarimla karsilastirinca (?:sonucum|puanlarim) (?:iyilesiyor mu|daha iyi mi)$/u,
+  /^هل تحسنت (?:درجات|نتايج) (?:تلاوتي|حفظي) مقارنة ب(?:الاسبوع الماضي|جلساتي السابقة)$/u,
+  /^هل تظهر نتايجي السابقة ان مستواي يتحسن$/u,
+  /^are my (?:practice|recitation|memori[sz]ation) (?:results|scores) (?:getting better(?: over time)?|better than (?:before|last week))$/u,
+  /^have my (?:practice|recitation|memori[sz]ation) (?:results|scores) improved(?: over time| since (?:last week|earlier sessions))?$/u,
+  /^sind meine (?:ubungsergebnisse|ubungsbezogenen ergebnisse|rezitationsergebnisse|lernergebnisse beim rezitieren) (?:besser als fruher|(?:im laufe der zeit|im vergleich zu fruher) besser geworden)$/u,
   /^ou en suis je dans (?:ma memorisation|ma recitation|mon apprentissage du coran)$/u,
   /^(?:kuran|kur an) ezberimde ne (?:durumdayim|kadar ilerledim)$/u,
   /^tilavetimde ne (?:durumdayim|kadar ilerledim)$/u,
@@ -1786,6 +1794,15 @@ const noorConversationalForms={
   /^habe ich mich (?:beim rezitieren )?verbessert$/u
  ],
  askSound:[
+  /^pourquoi (?:le suivi (?:vocal|des mots)|le reperage) (?:perd (?:ma position|le fil)|s interrompt)(?: pendant (?:ma|la) recitation| (?:quand|lorsque) je recite)?$/u,
+  /^(?:le suivi (?:vocal|des mots)|le reperage) (?:perd (?:ma position|le fil)|s interrompt) (?:pendant (?:ma|la) recitation|(?:quand|lorsque) je recite),? pourquoi$/u,
+  /^(?:ses|kelime) takibi(?: tilavet sirasinda)? neden (?:kayboluyor|konumumu kaybediyor)$/u,
+  /^tilavet sirasinda (?:ses|kelime) takibi neden (?:kayboluyor|konumumu kaybediyor)$/u,
+  /^tilavet sirasinda kelime takibinin neden kayboldugunu merak ediyorum$/u,
+  /^لماذا يفقد (?:تتبع الكلمات|التتبع الصوتي) (?:موضعي|مكاني)(?: اثناء (?:التلاوة|تلاوتي))?$/u,
+  /^ما سبب فقدان (?:تتبع الكلمات|التتبع الصوتي) (?:لموضعها|لموضعي|للموضع) اثناء (?:التلاوة|تلاوتي)$/u,
+  /^why does (?:the |my )?(?:voice|word) track(?:er|ing) lose (?:my position|its place|track of me)(?: when i recite| during (?:my )?recitation)?$/u,
+  /^(?:warum|weshalb) verliert die (?:worterkennung|spracherkennung|wortverfolgung) (?:wahrend meiner rezitation )?(?:den anschluss|meine position)(?: beim rezitieren)?$/u,
   /^(?:le|mon) micro(?:phone)? ne (?:capte|detecte) plus ma voix(?: quand je recite)?$/u,
   /^mikrofon (?:tilavet sirasinda )?sesimi artik (?:almiyor|algilamiyor)$/u,
   /^الميكروفون لم يعد (?:يلتقط|يسمع) صوتي(?: اثناء التلاوة)?$/u,
@@ -1798,6 +1815,12 @@ const noorConversationalForms={
   /^(?:das|mein) mikrofon setzt (?:standig |immer wieder )?aus$/u
  ],
  askDifficulty:[
+  /^sur quels (?:mots|versets|mots ou versets) ai je (?:le plus de mal|des difficultes)$/u,
+  /^(?:en cok )?hangi (?:ayetleri|kelimeleri) (?:okurken|soylerken) (?:en cok )?(?:zorlaniyorum|zorlanmisim|takiliyorum)$/u,
+  /^في اي (?:الايات|الكلمات) (?:واجهت|اواجه) اكثر (?:المشكلات|الصعوبات) اثناء (?:التدريب|التلاوة)$/u,
+  /^which (?:verses|ayahs|words) (?:give me the most trouble|are (?:the )?hardest for me to recite|do i (?:struggle to recite most often|struggle with the most))$/u,
+  /^welche (?:verse|worter) fallen mir (?:bei der rezitation |beim rezitieren )?(?:besonders schwer|am schwersten)$/u,
+  /^bei welchen (?:versen|wortern) stocke ich beim rezitieren (?:am haufigsten|am meisten)$/u,
   /^quels (?:versets|mots) me (?:posent(?: encore)? probleme|donnent(?: encore)? du mal)$/u,
   /^hangi (?:ayetlerde|kelimelerde) (?:surekli|tekrar tekrar) (?:takiliyorum|hata yapiyorum)$/u,
   /^في اي (?:الايات|الكلمات) (?:اتعثر باستمرار|اكرر الاخطاء)$/u,
