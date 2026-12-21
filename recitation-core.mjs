@@ -1752,6 +1752,12 @@ function oneNoorTypo(a,b){
 // the exact baseline. The UI still asks the learner to confirm the topic.
 const noorConversationalForms={
  askWeek:[
+  /^quels versets de mon parcours hafiz (?:dois je (?:revoir|reviser)|sont prevus) dans (?:les sept jours|les sept prochains jours)$/u,
+  /^quelles revisions hafiz sont prevues (?:pour|dans) les sept jours a venir$/u,
+  /^onumuzdeki yedi (?:gunde|gun icinde) hangi hafizlik ayetlerini (?:tekrar edecegim|tekrar etmeliyim|gozden gecirecegim|gozden gecirmeliyim)$/u,
+  /^ما ايات الحفظ (?:التي اراجعها|المقرر (?:مراجعتها|تكرارها)) خلال الايام السبعة (?:القادمة|المقبلة)$/u,
+  /^which hafiz (?:verses|ayahs) (?:should i review|are due for review|are scheduled) (?:in|over) the next seven days$/u,
+  /^welche hafiz verse (?:muss ich in den nachsten sieben tagen wiederholen|stehen in den nachsten sieben tagen zur wiederholung an|sind fur die nachsten sieben tage zur wiederholung geplant)$/u,
   /^(?:(?:tu peux|peux tu) me dire )?(?:quoi|que dois je) (?:reviser|travailler) cette semaine$/u,
   /^(?:(?:can|could) you tell me )?what (?:to|should i) (?:review|practise|practice) this week$/u,
   /^bu hafta (?:ne|neyi) (?:calismam|tekrar etmem) gerektigini soyler misin$/u,
@@ -1759,13 +1765,27 @@ const noorConversationalForms={
   /^(?:هل يمكنك ان تخبرني )?ماذا (?:اراجع|احفظ) هذا الاسبوع$/u
  ],
  askMethod:[
-  /^comment (?:faire pour |puis je )?(?:retenir|memoriser|apprendre par coeur) (?:un|ce) verset$/u,
+  /^quelle (?:methode|technique) utiliser pour (?:memoriser|retenir|apprendre) (?:les|des) (?:versets|ayat)(?: du coran)?(?: par c(?:oe|œ)ur)?$/u,
+  /^ayetleri (?:hafizamda|ezberimde) tutmak icin nasil bir (?:yontem|teknik) (?:izleyebilirim|kullanabilirim)$/u,
+  /^(?:ما الاسلوب الذي يساعدني|ما الطريقة التي تساعدني|اي اسلوب يساعدني|اي طريقة تساعدني) على (?:تثبيت الايات في ذاكرتي|حفظ الايات عن ظهر قلب)$/u,
+  /^what (?:method|routine|technique) could help me (?:learn (?:quran )?(?:verses|ayahs) by heart|memori[sz]e (?:quran )?(?:verses|ayahs))$/u,
+  /^mit welcher (?:methode|technik) kann ich (?:koranverse|verse) (?:im gedachtnis behalten|auswendig lernen)$/u,
+  /^comment (?:faire pour |puis je )?(?:retenir|memoriser|apprendre par c(?:oe|œ)ur) (?:un|ce) verset$/u,
   /^how (?:can|do) i (?:learn (?:a|this) (?:verse|ayah) by heart|memori[sz]e (?:a|this) (?:verse|ayah))$/u,
   /^(?:bir|bu) ayeti nasil (?:ezberleyebilirim|ezberlerim)$/u,
   /^wie kann ich (?:mir (?:einen|diesen) vers merken|(?:einen|diesen) vers auswendig lernen)$/u,
   /^كيف (?:يمكنني حفظ|احفظ) (?:ايه|اية|هذه الاية)$/u
  ],
  askGlobal:[
+  /^quelle est ma (?:prochaine priorite|priorite de travail) parmi (?:toutes les sourates|les sourates du coran)$/u,
+  /^quel exercice doit passer en premier a l echelle du coran$/u,
+  /^(?:kur an|kuran) genelinde (?:siradaki|bir sonraki) calisma onceligim (?:hangisi|nedir)$/u,
+  /^tum sureler arasinda (?:siradaki|bir sonraki) calisma onceligim (?:hangisi|nedir)$/u,
+  /^ما اولويتي التالية في التدريب على مستوى القران (?:كله|باكمله)$/u,
+  /^ما التمرين الذي له الاولوية بين جميع السور$/u,
+  /^across (?:the quran|all surahs),? which exercise takes priority next$/u,
+  /^what is my next training priority across (?:the quran|all surahs)$/u,
+  /^welche (?:lernaufgabe|ubung) hat (?:koranweit|uber alle suren hinweg) als nachstes (?:vorrang|prioritat)$/u,
   /^quelle sourate (?:me conseilles tu de|devrais je) (?:travailler|reviser)$/u,
   /^(?:which|what) surah should i (?:work on|review|practice|practise) next$/u,
   /^sirada hangi sureyi (?:calisayim|tekrar edeyim)$/u,
@@ -1838,6 +1858,12 @@ const noorConversationalForms={
   /^wo mache ich (?:die meisten )?fehler$/u
  ],
  askPlan:[
+  /^quels (?:passages|versets) (?:me conseilles tu (?:de (?:travailler|reviser)|d etudier)|devrais je (?:etudier|travailler|reviser)) aujourd hui$/u,
+  /^bugun hangi (?:ayetlere odaklanmami|ayetleri (?:calismami|tekrar etmemi)) (?:onerirsin|tavsiye edersin)$/u,
+  /^ما (?:الايات|المقاطع) التي تنصحني (?:بمراجعتها|بالتركيز عليها) (?:في تدريب )?اليوم$/u,
+  /^which (?:passages|verses|ayahs) (?:would you advise me to|should i) (?:work on|review|focus on|practise|practice) today$/u,
+  /^welche verse empfiehlst du mir (?:heute zum uben|fur das heutige lernen)$/u,
+  /^welche verse sollte ich heute (?:wiederholen|uben)$/u,
   /^je (?:revise|travaille) quoi aujourd hui$/u,
   /^bugun (?:neyi|ne) tekrar edeyim$/u,
   /^ماذا علي ان (?:اراجع|احفظ) اليوم$/u,

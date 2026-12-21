@@ -6,11 +6,14 @@ import {evaluateNoorIntents,noorRulePredictions,validateNoorCorpus} from '../scr
 import {noorPrototypeTextKey} from '../scripts/noor-intent-prototype.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL('./fixtures/'+name,import.meta.url),'utf8'));
-const splits={
- ...Object.fromEntries(Object.entries(load('noor-intent-spontaneous.json')).map(([name,rows])=>['spontaneous '+name,rows])),
- ...Object.fromEntries(Object.entries(load('noor-intent-trends.json')).map(([name,rows])=>['trends '+name,rows]))
+const families={
+ spontaneous:['askProgress','askDifficulty','askSound'],
+ trends:['askProgress','askDifficulty','askSound'],
+ planning:['askPlan','askMethod','askWeek','askGlobal']
 };
-const topics=['askProgress','askDifficulty','askSound'];
+const splits=Object.entries(families).flatMap(([family,topics])=>
+ Object.entries(load('noor-intent-'+family+'.json')).map(([name,cases])=>({name:family+' '+name,cases,topics}))
+);
 
 test('spontaneous questions are separated from previous training, calibration and evaluation data',()=>{
  const seen=new Set([
@@ -19,13 +22,13 @@ test('spontaneous questions are separated from previous training, calibration an
   ...load('noor-intent-eval.json').map(row=>row.question)
  ].map(noorPrototypeTextKey));
  const ids=new Set();
- for(const cases of Object.values(splits)){
+ for(const {cases,topics} of splits){
   validateNoorCorpus(cases);
-  assert.equal(cases.length,30);
+  assert.equal(cases.length,topics.length*10);
   for(const lang of ['fr','en','tr','de','ar']){
    const rows=cases.filter(row=>row.lang===lang);
    assert.deepEqual(rows.filter(row=>row.expected!==null).map(row=>row.expected).sort(),[...topics].sort());
-   assert.equal(rows.filter(row=>row.expected===null).length,3);
+   assert.equal(rows.filter(row=>row.expected===null).length,topics.length);
   }
   for(const row of cases){
    const key=noorPrototypeTextKey(row.question);
@@ -36,11 +39,11 @@ test('spontaneous questions are separated from previous training, calibration an
  }
 });
 
-for(const [split,cases] of Object.entries(splits)){
- test('Noor '+split+': correct topic, no false accepts or wrong topics',()=>{
+for(const {name,cases,topics} of splits){
+ test('Noor '+name+': correct topic, no false accepts or wrong topics',()=>{
   const report=evaluateNoorIntents(cases,noorRulePredictions(cases));
-  assert.equal(report.correctTopic,15,JSON.stringify(report.abstentions));
-  assert.equal(report.correctReject,15);
+  assert.equal(report.correctTopic,topics.length*5,JSON.stringify(report.abstentions));
+  assert.equal(report.correctReject,topics.length*5);
   assert.equal(report.wrongTopic,0,JSON.stringify(report.misroutes));
   assert.equal(report.falseAccept,0,JSON.stringify(report.misroutes));
   for(const row of cases){

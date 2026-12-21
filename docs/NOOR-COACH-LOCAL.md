@@ -381,3 +381,47 @@ tests/noor-intent-semantic.test.mjs` (173 réussis) et
 expérimental ou modèle neuronal activé. Pas de validation acoustique,
 religieuse, éditoriale ni de mise à disposition d'une nouvelle bêta.
 Le cache de distribution et le build ne sont pas modifiés dans ce lot.
+
+## Après V335 — distinguer le programme du jour, la semaine, la méthode et la priorité globale
+
+Troisième lot textuel, toujours local. Les nouvelles formulations
+complètes dans les cinq langues distinguent :
+- le passage à travailler aujourd'hui (`askPlan`) ;
+- les révisions du parcours Hafiz sur les sept prochains jours (`askWeek`) ;
+- une technique de mémorisation (`askMethod`) ;
+- la priorité toutes sourates confondues (`askGlobal`).
+
+Elles ne changent ni les conseils existants, ni le microphone, ni
+l'historique, ni le classifieur exact. Les formes françaises avec
+« cœur » et « coeur » sont reconnues sans modifier la normalisation
+globale. Une seconde demande ou un sujet étranger reste hors périmètre.
+
+`tests/fixtures/noor-intent-planning.json` contient 80 nouveaux cas
+synthétiques, distincts après normalisation de tous les corpus
+précédents : 40 de développement et 40 d'évaluation ciblée, chaque lot
+équilibré entre 20 questions applicables et 20 hors périmètre. Avant
+modification, 0/20 bons sujets dans chacun des deux lots ; après,
+20/20 bons sujets par lot, avec 0 mauvais sujet et 0/20 fausse
+acceptation. Les 120 cas synthétiques des deux lots précédents restent
+corrects. Au total, 100/100 questions applicables et 100/100 refus
+corrects sur ces trois lots ciblés. Ces exemples ne sont pas un
+échantillon externe représentatif et n'établissent pas une précision
+universelle.
+
+Le benchmark historique, inchangé mais connu lors du développement,
+passe de 75/100 à 95/100 bons sujets (19/20 dans chacune des cinq
+langues), sans mauvaise orientation ni fausse acceptation (40/40
+refus corrects). Les cinq abstentions restantes concernent des
+formulations de ghounna ; ce lot ne modifie aucun contenu de tajwid.
+Le seuil de non-régression du benchmark est désormais 95/100, avec
+zéro mauvais sujet et zéro fausse acceptation toujours exigés.
+
+Tests locaux réellement exécutés : `node --test tests/recitation-core.test.mjs
+tests/noor-address.test.mjs tests/noor-spoken.test.mjs
+tests/noor-spontaneous.test.mjs tests/noor-recurring-focus.test.mjs
+tests/noor-intent-benchmark.test.mjs tests/noor-intent-prototype.test.mjs
+tests/noor-intent-semantic.test.mjs` (175 réussis) et
+`node scripts/run-noor-intent-benchmark.mjs`. Avant une bêta, mesurer
+sur un corpus externe indépendant et effectuer les validations
+acoustiques et éditoriales requises. Prototype non activé ; pas de
+changement de build/cache de distribution ni de diffusion.

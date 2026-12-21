@@ -1,0 +1,566 @@
+{
+  "dev": [
+    {
+      "id": "q3401",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quels versets me conseilles-tu de réviser aujourd’hui ?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3402",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quelle méthode utiliser pour mémoriser les versets du Coran ?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3403",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quels versets de mon parcours Hafiz dois-je revoir dans les sept prochains jours ?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3404",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quelle est ma prochaine priorité parmi toutes les sourates ?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3405",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quels examens me conseilles-tu de réviser aujourd’hui ?",
+      "expected": null
+    },
+    {
+      "id": "q3406",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quelle méthode utiliser pour mémoriser les mots de passe ?",
+      "expected": null
+    },
+    {
+      "id": "q3407",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quels paiements dois-je faire dans les sept prochains jours ?",
+      "expected": null
+    },
+    {
+      "id": "q3408",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quelle est ma prochaine priorité parmi tous mes crédits ?",
+      "expected": null
+    },
+    {
+      "id": "q3409",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which ayahs would you advise me to review today?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3410",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "What method could help me learn Quran verses by heart?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3411",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which Hafiz ayahs should I review over the next seven days?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3412",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Across all surahs, which exercise takes priority next?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3413",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which stocks would you advise me to buy today?",
+      "expected": null
+    },
+    {
+      "id": "q3414",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "What method could help me learn a password by heart?",
+      "expected": null
+    },
+    {
+      "id": "q3415",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which bills should I pay over the next seven days?",
+      "expected": null
+    },
+    {
+      "id": "q3416",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Across all my debts, which payment takes priority next?",
+      "expected": null
+    },
+    {
+      "id": "q3417",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Bugün hangi ayetleri çalışmamı önerirsin?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3418",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Ayetleri ezberimde tutmak için nasıl bir yöntem kullanabilirim?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3419",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Önümüzdeki yedi günde hangi hafızlık ayetlerini gözden geçireceğim?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3420",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Kur’an genelinde bir sonraki çalışma önceliğim nedir?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3421",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Bugün hangi hisseyi almamı önerirsin?",
+      "expected": null
+    },
+    {
+      "id": "q3422",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Şifreleri ezberimde tutmak için nasıl bir yöntem kullanabilirim?",
+      "expected": null
+    },
+    {
+      "id": "q3423",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Önümüzdeki yedi günde hangi faturaları ödeyeceğim?",
+      "expected": null
+    },
+    {
+      "id": "q3424",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "İşimde bir sonraki çalışma önceliğim nedir?",
+      "expected": null
+    },
+    {
+      "id": "q3425",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Welche Verse empfiehlst du mir heute zum Üben?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3426",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Mit welcher Technik kann ich Koranverse im Gedächtnis behalten?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3427",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Welche Hafiz-Verse muss ich in den nächsten sieben Tagen wiederholen?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3428",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Welche Übung hat koranweit als Nächstes Vorrang?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3429",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Welche Aktien empfiehlst du mir heute zum Kaufen?",
+      "expected": null
+    },
+    {
+      "id": "q3430",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Mit welcher Technik kann ich Passwörter im Gedächtnis behalten?",
+      "expected": null
+    },
+    {
+      "id": "q3431",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Welche Rechnungen muss ich in den nächsten sieben Tagen bezahlen?",
+      "expected": null
+    },
+    {
+      "id": "q3432",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Welche Übung hat im Fitnessstudio als Nächstes Vorrang?",
+      "expected": null
+    },
+    {
+      "id": "q3433",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "ما الآيات التي تنصحني بمراجعتها اليوم؟",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3434",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "ما الطريقة التي تساعدني على تثبيت الآيات في ذاكرتي؟",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3435",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "ما آيات الحفظ التي أراجعها خلال الأيام السبعة المقبلة؟",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3436",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "ما أولويتي التالية في التدريب على مستوى القرآن بأكمله؟",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3437",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "ما الأسهم التي تنصحني بشرائها اليوم؟",
+      "expected": null
+    },
+    {
+      "id": "q3438",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "ما الطريقة التي تساعدني على تثبيت كلمات المرور في ذاكرتي؟",
+      "expected": null
+    },
+    {
+      "id": "q3439",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "ما الفواتير التي أسددها خلال الأيام السبعة المقبلة؟",
+      "expected": null
+    },
+    {
+      "id": "q3440",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "ما أولويتي التالية في التدريب على مستوى فريق كرة القدم؟",
+      "expected": null
+    }
+  ],
+  "evaluation": [
+    {
+      "id": "q3501",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quels passages devrais-je travailler aujourd’hui ?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3502",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quelle technique utiliser pour retenir les ayat par cœur ?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3503",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quelles révisions Hafiz sont prévues pour les sept jours à venir ?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3504",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Quel exercice doit passer en premier à l’échelle du Coran ?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3505",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quels passages devrais-je travailler aujourd’hui au théâtre ?",
+      "expected": null
+    },
+    {
+      "id": "q3506",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quelle technique utiliser pour retenir une chanson par cœur ?",
+      "expected": null
+    },
+    {
+      "id": "q3507",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quelles révisions Hafiz sont prévues pour les sept jours à venir et puis-je les annuler ?",
+      "expected": null
+    },
+    {
+      "id": "q3508",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Quel exercice doit passer en premier à l’échelle de mon programme sportif ?",
+      "expected": null
+    },
+    {
+      "id": "q3509",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which verses should I focus on today?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3510",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "What technique could help me memorise ayahs?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3511",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "Which Hafiz verses are due for review over the next seven days?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3512",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "What is my next training priority across the Quran?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3513",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which verses should I focus on today for my poetry class?",
+      "expected": null
+    },
+    {
+      "id": "q3514",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "What technique could help me memorise credit card numbers?",
+      "expected": null
+    },
+    {
+      "id": "q3515",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Which Hafiz verses are due for review over the next seven days and can you erase them?",
+      "expected": null
+    },
+    {
+      "id": "q3516",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "What is my next training priority across my football sessions?",
+      "expected": null
+    },
+    {
+      "id": "q3517",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Bugün hangi ayetleri tekrar etmemi tavsiye edersin?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3518",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Ayetleri hafızamda tutmak için nasıl bir teknik izleyebilirim?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3519",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Önümüzdeki yedi gün içinde hangi hafızlık ayetlerini tekrar etmeliyim?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3520",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Tüm sureler arasında sıradaki çalışma önceliğim hangisi?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3521",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Bugün hangi şarkıları tekrar etmemi tavsiye edersin?",
+      "expected": null
+    },
+    {
+      "id": "q3522",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Şarkıları hafızamda tutmak için nasıl bir teknik izleyebilirim?",
+      "expected": null
+    },
+    {
+      "id": "q3523",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Önümüzdeki yedi gün içinde hangi hafızlık ayetlerini tekrar etmeliyim ve geçmişi sil?",
+      "expected": null
+    },
+    {
+      "id": "q3524",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Tüm spor dalları arasında sıradaki çalışma önceliğim hangisi?",
+      "expected": null
+    },
+    {
+      "id": "q3525",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Welche Verse sollte ich heute wiederholen?",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3526",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Mit welcher Methode kann ich Verse auswendig lernen?",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3527",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Welche Hafiz-Verse sind für die nächsten sieben Tage zur Wiederholung geplant?",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3528",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Welche Lernaufgabe hat über alle Suren hinweg als Nächstes Priorität?",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3529",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Welche Verse sollte ich heute im Deutschunterricht wiederholen?",
+      "expected": null
+    },
+    {
+      "id": "q3530",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Mit welcher Methode kann ich Telefonnummern auswendig lernen?",
+      "expected": null
+    },
+    {
+      "id": "q3531",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Welche Hafiz-Verse sind für die nächsten sieben Tage zur Wiederholung geplant und lösche sie?",
+      "expected": null
+    },
+    {
+      "id": "q3532",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Welche Lernaufgabe hat im Sprachkurs als Nächstes Priorität?",
+      "expected": null
+    },
+    {
+      "id": "q3533",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "ما المقاطع التي تنصحني بالتركيز عليها اليوم؟",
+      "expected": "askPlan"
+    },
+    {
+      "id": "q3534",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "أي أسلوب يساعدني على حفظ الآيات عن ظهر قلب؟",
+      "expected": "askMethod"
+    },
+    {
+      "id": "q3535",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "ما آيات الحفظ المقرر تكرارها خلال الأيام السبعة القادمة؟",
+      "expected": "askWeek"
+    },
+    {
+      "id": "q3536",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "ما التمرين الذي له الأولوية بين جميع السور؟",
+      "expected": "askGlobal"
+    },
+    {
+      "id": "q3537",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "ما المقاطع التي تنصحني بالتركيز عليها اليوم في الموسيقى؟",
+      "expected": null
+    },
+    {
+      "id": "q3538",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "أي أسلوب يساعدني على حفظ الأغاني عن ظهر قلب؟",
+      "expected": null
+    },
+    {
+      "id": "q3539",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "ما آيات الحفظ المقرر تكرارها خلال الأيام السبعة القادمة واحذفها؟",
+      "expected": null
+    },
+    {
+      "id": "q3540",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "ما التمرين الذي له الأولوية بين جميع التمارين الرياضية؟",
+      "expected": null
+    }
+  ]
+}
