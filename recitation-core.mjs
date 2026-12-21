@@ -743,15 +743,18 @@ function coachPriorities(valid,surah){
    // Overlapping or later attempts are not evidence from before the retry.
    if(!activeReviewFlag(e)||r.endedAt<cutoff)continue;
    const key=ayah+':'+kind,point=key+':'+word;
-   if(seen.has(point))continue;
-   seen.add(point);
    if(!verses.has(ayah))verses.set(ayah,{ayah,kinds:new Map(),points:0,recurrence:0,lastAt:-Infinity});
    const verse=verses.get(ayah);
    if(!verse.kinds.has(kind))verse.kinds.set(kind,{sessions:0,recurrence:0,targets:new Map()});
    const group=verse.kinds.get(kind);
    if(!seenKinds.has(key)){seenKinds.add(key);group.sessions++;}
-   if(!group.targets.has(word)){verse.points++;group.targets.set(word,{word,count:0,lastAt:-Infinity});}
+   if(!group.targets.has(word)){verse.points++;group.targets.set(word,{word:e.location.word,count:0,lastAt:-Infinity});}
    const hit=group.targets.get(word);
+   // Retain a unanimous tracker anchor for compatibility, never pick
+   // an arbitrary word when two reports point to different locations.
+   if(hit.word!==e.location.word)hit.word=null;
+   if(seen.has(point))continue;
+   seen.add(point);
    hit.count++;hit.lastAt=Math.max(hit.lastAt,r.endedAt);
    group.recurrence=Math.max(group.recurrence,hit.count);
    verse.recurrence=Math.max(verse.recurrence,group.recurrence);

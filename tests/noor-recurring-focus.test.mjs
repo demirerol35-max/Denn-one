@@ -67,3 +67,9 @@ test('distinct word positions and distinct verse-level categories remain separat
  const item=advice(rows).priorities[0];
  assert.equal(item.difficulty.errorClass,'wrong_word');assert.equal(item.count,1);assert.equal(item.word,2);
 });
+test('a stable verse anchor survives, but disagreement within a single session removes precision',()=>{
+ const flag=['added_word',2];
+ assert.equal(advice([attempt(1,[flag]),attempt(2,[flag])]).priorities[0].word,2);
+ const changed=advice([attempt(1,[flag,['added_word',1]])]).priorities[0];
+ assert.equal(changed.word,null);assert.equal(changed.count,1);
+});
