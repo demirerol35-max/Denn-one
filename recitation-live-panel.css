@@ -14,3 +14,8 @@
 #noor-live-locate{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;width:100%;margin-block:8px;min-height:44px;background:#183f34;color:#fff9eb;border:1px solid #b79956;border-radius:12px}
 #noor-live-locate bdi{color:#f3d48f;font-weight:700}
 .noor-live-word[data-state="review"][aria-current="location"]{outline:2px solid #176345;outline-offset:2px}
+/* Opt-in viewport: keep the rest of the app still during live text following. */
+#noor-live-scroll-label{display:flex!important;align-items:center;gap:8px;font-size:.92rem}
+#noor-live-auto-scroll{flex:none;inline-size:20px;block-size:20px;accent-color:#287e59}
+#noor-live-page.noor-live-scroll-viewport{box-sizing:border-box;max-block-size:min(60vh,30rem);overflow-y:auto;scroll-behavior:auto}
+#noor-live-page.noor-live-scroll-viewport:focus-visible{outline:2px solid #e4c57f;outline-offset:2px}

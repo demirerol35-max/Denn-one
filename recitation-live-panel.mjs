@@ -76,6 +76,37 @@ export function createLiveGraphicReader({
  }
  return {show,clear};
 }
+// Scroll only the text viewport: never focus a word or scroll the outer app.
+// Repeated locks on the same DOM word do not override the reader's scroll.
+export function createLiveWordScroller(){
+ let lastWord=null;
+ const reset=()=>{lastWord=null;};
+ function update({enabled,active,visible,following,locked,viewport,word}){
+  if(!enabled||!active||!visible||!following||!locked||!word||!viewport?.contains(word)){
+   reset();return false;
+  }
+  if(lastWord===word||viewport.clientHeight<=0)return false;
+  const bounds=viewport.getBoundingClientRect(),rect=word.getBoundingClientRect();
+  const top=bounds.top+viewport.clientTop,bottom=top+viewport.clientHeight;
+  if(![top,bottom,rect.top,rect.bottom].every(Number.isFinite)||rect.bottom<=rect.top)return false;
+  lastWord=word;
+  const margin=Math.min(12,Math.max(0,(viewport.clientHeight-(rect.bottom-rect.top))/2));
+  // Once visible, leave the user's reading position alone.
+  const delta=rect.top<top?rect.top-top-margin:rect.bottom>bottom?rect.bottom-bottom+margin:0;
+  const next=Math.max(0,Math.min(viewport.scrollHeight-viewport.clientHeight,viewport.scrollTop+delta));
+  if(Math.abs(next-viewport.scrollTop)<1)return false;
+  viewport.scrollTop=next;
+  return true;
+ }
+ return {update,reset};
+}
+const autoScrollCopy={
+ fr:'Défilement automatique du texte',
+ en:'Auto-scroll tracking text',
+ tr:'Takip metnini otomatik kaydır',
+ de:'Begleittext automatisch scrollen',
+ ar:'تمرير نص المتابعة تلقائيًا'
+};
 const graphicCopy={
  fr:['Page graphique (si validée)','Vérification de la page…','Page graphique indisponible ou non validée. Le texte reste disponible.','Suivi mot à mot','Page graphique Hafs','Source'],
  en:['Graphical page (if reviewed)','Verifying page…','Graphical page unavailable or not reviewed. Text remains available.','Word-by-word tracking','Hafs graphical page','Source'],
@@ -159,7 +190,8 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const graphicStatus=el('p','noor-live-graphic-status',root);graphicStatus.setAttribute('role','status');graphicStatus.hidden=true;
  const graphic=el('figure','noor-live-graphic',root);graphic.hidden=true;const graphicCaption=el('figcaption',null,graphic);
  const textTitle=el('h4','noor-live-text-title',root);textTitle.hidden=true;
- const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';
+ const scrollLabel=el('label','noor-live-scroll-label',root);const scrollToggle=el('input','noor-live-auto-scroll',scrollLabel);scrollToggle.type='checkbox';scrollToggle.disabled=true;scrollToggle.setAttribute('aria-controls','noor-live-page');const scrollTitle=el('span',null,scrollLabel);
+ const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';const wordScroller=createLiveWordScroller();
  const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('section','noor-live-issues',root);issues.hidden=true;issues.setAttribute('aria-labelledby','noor-live-issues-title');const issueTitle=el('h4','noor-live-issues-title',issues),issueList=el('ul','noor-live-issue-list',issues),issueRange=el('p','noor-live-issue-range',issues),issueNav=el('div','noor-live-issue-nav',issues),issuePrevious=el('button','noor-live-issue-prev',issueNav),issueNext=el('button','noor-live-issue-next',issueNav);issuePrevious.type=issueNext.type='button';issueRange.setAttribute('role','status');
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
@@ -285,19 +317,22 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    for(const verse of index.page(n)){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
     for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
     const marker=el('small',null,fragment);marker.className='noor-live-marker';marker.textContent=`﴿${verse.ayah.toLocaleString('ar-EG')}﴾ `;}
-   animation?.cancel();page.replaceChildren(fragment);
-   if(old&&visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:190,easing:'ease-out'});
+   animation?.cancel();page.replaceChildren(fragment);if(scrollToggle.checked)page.scrollTop=0;
+   if(old&&visible&&!scrollToggle.checked&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:190,easing:'ease-out'});
   }
   refreshGraphic();
+  let currentWord=null;
   for(const {span,s,a,w} of nodes){
    const p=live.position,current=p?.surah===s&&p.ayah===a&&p.word===w;
    const state=live.wordState(s,a,w);
    if(span.dataset.state!==state)span.dataset.state=state;
+   if(current)currentWord=span;
    if(current&&!span.hasAttribute('aria-current'))span.setAttribute('aria-current','location');
    if(!current&&span.hasAttribute('aria-current'))span.removeAttribute('aria-current');
    span.toggleAttribute('data-search-target',live.browseTarget?.surah===s&&live.browseTarget.ayah===a);
   }
   renderReviews();
+  wordScroller.update({enabled:scrollToggle.checked,active,visible,following:live.follow,locked:live.state==='locked',viewport:page,word:currentWord});
  }
  function closeSearch(){search.value='';results.replaceChildren();results.hidden=true;}
  function focusManualTarget(word=null,ref=live.browseTarget){
@@ -368,14 +403,20 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    (target||search).focus();
   }
  });
- function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];translateGraphic();say(status);render();updateSearch();renderSummary();}
+ function translate(){const w=words();title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
  function ensure(){if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
-  loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
- function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else{graphicReader.clear();clearSummary();}}
+  loading=Promise.resolve().then(()=>loadIndex()).then(value=>{index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;scrollToggle.disabled=false;say(8);render();return value;}).catch(error=>{say(12);retry.hidden=false;throw error;}).finally(()=>{loading=null;});return loading;}
+ function setVisible(value){visible=Boolean(value);root.hidden=!visible;if(visible){void ensure().then(refreshGraphic).catch(()=>{});}else{wordScroller.reset();graphicReader.clear();clearSummary();}}
  async function begin(signal){await ensure();if(signal?.aborted)return false;clearSummary();const selected=live.page;live.reset();reviewPage=1;live.page=selected;active=true;lastFinishStatus=null;say(9);render();return true;}
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
  function finish(interrupted=false){if(!live||!active)return;active=false;report=live.sessionSummary(interrupted);live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
+ scrollToggle.onchange=()=>{
+  page.classList.toggle('noor-live-scroll-viewport',scrollToggle.checked);
+  if(scrollToggle.checked){animation?.cancel();page.tabIndex=0;}
+  else page.removeAttribute('tabindex');
+  wordScroller.reset();render();
+ };
  search.oninput=updateSearch;retry.onclick=()=>void ensure().catch(()=>{});previous.disabled=next.disabled=follow.disabled=true;
  previous.onclick=()=>{if(live?.turn('previous')){say(15);render();}};next.onclick=()=>{if(live?.turn('next')){say(15);render();}};
  follow.onclick=()=>{if(!live)return;live.resumeFollow();say(active?(live.state==='locked'?10:9):(lastFinishStatus??8));render();};

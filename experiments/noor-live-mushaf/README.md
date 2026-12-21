@@ -199,3 +199,40 @@ Les deux tests à référence réelle et le fichier de tests panneau
 nécessitant l'actif épinglé restent à la CI. Aucun changement de
 modèle acoustique, d'examen, de capture, d'interface ou de build ;
 aucune validation de prononciation ou distribution.
+
+## Défilement automatique optionnel du texte
+
+Le lecteur intégré propose une case « Défilement automatique du
+texte », désactivée par défaut, traduite en français, anglais,
+turc, allemand et arabe. Elle crée une zone de lecture défilante
+limitée à 60 % de la hauteur de l'écran (maximum 30 rem), dans la
+palette existante. Lorsque l'écoute est active, le suivi automatique
+est enclenché et le moteur a une position verrouillée, le mot suivi
+hors de la zone visible est ramené dans cette zone. Le défilement
+reste interne au texte : pas d'appel à `focus` ou à
+`scrollIntoView` pour ce suivi automatique, pas de déplacement
+volontaire de la page principale, pas d'animation de page dans ce
+mode. Les mots déjà visibles et les callbacks répétés sur le même
+élément ne déplacent pas la lecture. Les actions explicites de
+navigation et de localisation conservent leurs effets habituels.
+Une perte de verrouillage, une navigation manuelle, la fin de
+session, un panneau masqué ou la désactivation de la case arrête
+le défilement automatique. La reprise du suivi autorise à nouveau
+le repositionnement. Le texte reste navigable au clavier via le
+conteneur défilant. La case ne persiste pas au-delà du panneau
+courant ; aucun changement de la capture, des références, des
+examens, du modèle ou de l'image graphique validée.
+
+Quatre nouveaux tests unitaires avec géométrie synthétique
+couvrent le mouvement borné, les mots visibles et callbacks
+répétés, les états interdisant le défilement, et le conteneur
+masqué ou déconnecté. Le scénario navigateur existant vérifie
+désormais l'activation optionnelle, le focus et la position
+extérieure inchangés, la répétition puis l'hésitation, et les
+cinq libellés. Syntaxe de ce scénario vérifiée ; son exécution
+intégrale reste à la CI. 244 tests locaux ciblés réussissent
+(47 tests Mushaf synthétiques, 4 tests défilement et 193 autres).
+Les deux tests à référence épinglée et le fichier de tests panneau
+qui dépend de cette référence réelle restent à la CI. Le manifeste
+du candidat Noor AI gelé est toujours vérifié. Pas de validation
+visuelle physique sur Samsung/iOS ni de distribution.

@@ -60,6 +60,27 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  await emit(position(2,255,2,102));await expect(cursor).toHaveAttribute('data-location','2:255:2');
  await emit(position(2,255,1,103));await expect(cursor).toHaveAttribute('data-state','review');
  await locate.click();await expect(cursor).toBeFocused();
+ // Opt-in tracking scrolls the text viewport, not the outer app or focus.
+ const autoScroll=page.locator('#noor-live-auto-scroll'),textViewport=page.locator('#noor-live-page');
+ await expect(autoScroll).not.toBeChecked();await autoScroll.check();
+ await expect(textViewport).toHaveClass(/noor-live-scroll-viewport/);
+ await textViewport.evaluate(el=>{el.style.maxHeight='96px';el.scrollTop=0;});
+ const lastWord=await textViewport.locator('.noor-live-word').last().getAttribute('data-location');
+ const [endSurah,endAyah,endWord]=lastWord.split(':').map(Number);
+ const beforeScroll=await page.evaluate(()=>({focus:document.activeElement?.id,outer:window.scrollY}));
+ await emit(position(endSurah,endAyah,endWord,104));
+ await expect.poll(()=>textViewport.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await expect(cursor).toHaveAttribute('data-location',lastWord);
+ expect(await page.evaluate(()=>({focus:document.activeElement?.id,outer:window.scrollY}))).toEqual(beforeScroll);
+ await textViewport.evaluate(el=>{el.scrollTop=0;});
+ await emit(position(endSurah,endAyah,endWord,105));
+ expect(await textViewport.evaluate(el=>el.scrollTop)).toBe(0);
+ await emit({...position(endSurah,endAyah,endWord,106),hold:true});
+ await expect(cursor).toHaveCount(0);
+ expect(await textViewport.evaluate(el=>el.scrollTop)).toBe(0);
+ await emit(position(2,255,1,107));await expect(cursor).toHaveAttribute('data-location','2:255:1');
+ await autoScroll.uncheck();await textViewport.evaluate(el=>el.style.removeProperty('max-height'));
+ await expect(textViewport).not.toHaveClass(/noor-live-scroll-viewport/);
  const review=page.locator('#noor-live-issue-list button');
  await expect(review).toHaveCount(1);await expect(review).toContainText('Mot à vérifier');await expect(review.locator('.noor-search-preview')).not.toBeEmpty();
  await page.locator('#noor-live-next').click();await expect(page.locator('#noor-live-page-number')).toContainText('43 / 604');
@@ -180,6 +201,8 @@ test('graphical page rejects unreviewed compatibility and corrupt bytes, while t
  for(const [lang,label] of [['fr','Page graphique'],['en','Graphical page'],['tr','Görsel sayfa'],['de','Grafische Seite'],['ar','صفحة مصورة']]){
   await page.evaluate(lang=>{document.documentElement.lang=lang;},lang);
   await expect(page.locator('#noor-live-graphic-label')).toContainText(label);
+  const scrollLabels={fr:'Défilement automatique du texte',en:'Auto-scroll tracking text',tr:'Takip metnini otomatik kaydır',de:'Begleittext automatisch scrollen',ar:'تمرير نص المتابعة تلقائيًا'};
+  await expect(page.locator('#noor-live-scroll-label')).toContainText(scrollLabels[lang]);
  }
 });
 
