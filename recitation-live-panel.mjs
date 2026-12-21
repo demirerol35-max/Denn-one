@@ -127,6 +127,13 @@ const guidedCopy={
  de:['Überprüfung starten','Vorherige Stelle','Nächste Stelle'],
  ar:['بدء المراجعة','الموضع السابق','الموضع التالي']
 };
+const locateCopy={
+ fr:['Rejoindre le mot suivi','Revoir le dernier verset détecté','mot'],
+ en:['Go to tracked word','Go to last detected verse','word'],
+ tr:['Takip edilen kelimeye git','Son algılanan ayete git','kelime'],
+ de:['Zum erkannten Wort','Zum zuletzt erkannten Vers','Wort'],
+ ar:['انتقل إلى الكلمة المتتبعة','انتقل إلى آخر آية تم التعرف عليها','الكلمة']
+};
 const reviewKinds=['wrong_word','omitted_word','added_word','skipped_passage'];
 const copy={
  fr:['Mushaf libre · Hafs','Le texte de suivi utilise la pagination de référence. Les alertes sont indicatives.','Sourate, verset, mot arabe, page ou Juz','Page','Précédente','Suivante','Suivre ma récitation','Chargement du texte…','Prêt à réciter','Recherche du passage…','Écoute en direct','Récitation arrêtée','Texte indisponible. Réessaie.','Aucun résultat','Points à relire','Navigation manuelle','Réessayer','Écoute interrompue'],
@@ -145,6 +152,9 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const announcement=el('p','noor-live-state',root);announcement.setAttribute('role','status');
  const retry=el('button','noor-live-retry',root);retry.type='button';retry.hidden=true;
  const nav=el('div','noor-live-nav',root);nav.dir='ltr';const previous=el('button','noor-live-prev',nav);previous.type='button';previous.textContent='→';const pageLabel=el('strong','noor-live-page-number',nav);const next=el('button','noor-live-next',nav);next.type='button';next.textContent='←';
+ const locate=el('button','noor-live-locate',root);locate.type='button';locate.hidden=true;
+ const locateLabel=el('span',null,locate),locateRef=el('bdi',null,locate);locateRef.dir='ltr';
+ const locateWord=el('span',null,locate);
  const graphicLabel=el('label','noor-live-graphic-label',root);const graphicToggle=el('input','noor-live-graphic-toggle',graphicLabel);graphicToggle.type='checkbox';graphicToggle.disabled=true;const graphicTitle=el('span',null,graphicLabel);
  const graphicStatus=el('p','noor-live-graphic-status',root);graphicStatus.setAttribute('role','status');graphicStatus.hidden=true;
  const graphic=el('figure','noor-live-graphic',root);graphic.hidden=true;const graphicCaption=el('figcaption',null,graphic);
@@ -253,7 +263,24 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  function refreshGraphic(){if(visible&&live&&graphicToggle.checked)void graphicReader.show(live.page);}
 
  function say(i){status=i;const text=words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
- function render(){if(!live)return;const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
+ function renderLocator(){
+  const p=active?live.position:null,ref=active&&(p||live.latestVerse);
+  locate.hidden=!ref;
+  const labels=locateCopy[language()]||locateCopy.fr;
+  const parts=ref?[labels[p?0:1],ref.surah+':'+ref.ayah,p?labels[2]+' '+p.word:'']:['','',''];
+  for(const [i,node] of [locateLabel,locateRef,locateWord].entries()){
+   if(node.textContent!==parts[i])node.textContent=parts[i];
+  }
+ }
+ locate.onclick=()=>{
+  if(!active||!live?.latestVerse)return;
+  const p=live.position,ref=p||live.latestVerse;
+  closeSearch();live.resumeFollow();say(p?10:9);render();
+  // After a loss, focus the verse opening without claiming a tracked word.
+  focusManualTarget(p?.word??1,ref);
+ };
+ function render(){if(!live)return;
+  renderLocator();const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
   if(n!==rendered){const old=rendered;rendered=n;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
    for(const verse of index.page(n)){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
     for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
@@ -263,13 +290,20 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   }
   refreshGraphic();
   const prompts=live.issues(),reviewByWord=new Set(prompts.filter(e=>['wrong_word','omitted_word'].includes(e.errorClass)).map(e=>`${e.location.surah}:${e.location.ayah}:${e.location.word}`));
-  for(const node of nodes){const {span,s,a,w}=node;const p=live.position;const state=reviewByWord.has(span.dataset.location)?'review':p?.surah===s&&p.ayah===a&&p.word===w?'current':live.attempts.get(s)?.recognized.has(`${a}:${w}`)?'tracked':'unseen';if(span.dataset.state!==state)span.dataset.state=state;const selected=live.browseTarget?.surah===s&&live.browseTarget.ayah===a;span.toggleAttribute('data-search-target',selected);}
+  for(const {span,s,a,w} of nodes){
+   const p=live.position,current=p?.surah===s&&p.ayah===a&&p.word===w;
+   const state=reviewByWord.has(span.dataset.location)?'review':current?'current':
+    live.attempts.get(s)?.recognized.has(`${a}:${w}`)?'tracked':'unseen';
+   if(span.dataset.state!==state)span.dataset.state=state;
+   if(current&&!span.hasAttribute('aria-current'))span.setAttribute('aria-current','location');
+   if(!current&&span.hasAttribute('aria-current'))span.removeAttribute('aria-current');
+   span.toggleAttribute('data-search-target',live.browseTarget?.surah===s&&live.browseTarget.ayah===a);
+  }
   renderReviews();
  }
  function closeSearch(){search.value='';results.replaceChildren();results.hidden=true;}
- function focusManualTarget(word=null){
+ function focusManualTarget(word=null,ref=live.browseTarget){
   // Only an explicit navigation action can move focus or scroll.
-  const ref=live.browseTarget;
   const exact=word!==null&&ref&&nodes.find(n=>n.s===ref.surah&&n.a===ref.ayah&&n.w===word)?.span;
   const target=exact||page.querySelector('[data-search-target]')||page;
   target.tabIndex=-1;target.focus({preventScroll:true});

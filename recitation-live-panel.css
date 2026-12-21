@@ -11,3 +11,6 @@
 #noor-live-summary-runs li{padding-block:7px;border-bottom:1px solid #47705b}#noor-live-summary-runs li:last-child{border-bottom:0}.noor-live-summary-actions{display:flex;flex-wrap:wrap;gap:6px;margin-block:5px}.noor-live-summary-actions button{flex:1 1 124px;text-align:start}
 
 #noor-live-coach{margin-top:12px;padding:12px;background:#183f34;border:1px solid #b79956;border-radius:10px}#noor-live-coach h4{color:#e4c57f;margin:0 0 6px}#noor-live-coach p{margin:6px 0}#noor-live-coach-action{width:100%;margin-top:6px}
+#noor-live-locate{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;width:100%;margin-block:8px;min-height:44px;background:#183f34;color:#fff9eb;border:1px solid #b79956;border-radius:12px}
+#noor-live-locate bdi{color:#f3d48f;font-weight:700}
+.noor-live-word[data-state="review"][aria-current="location"]{outline:2px solid #176345;outline-offset:2px}
