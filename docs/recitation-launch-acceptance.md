@@ -192,3 +192,37 @@ graphiques existants indépendants de la référence réelle passent
 Les essais avec la référence complète, le WebView, un microphone
 physique et le renouvellement des ressources hors ligne restent
 soumis à la recette et aux workflows de la révision exacte.
+
+### B06 — bilan des changements d'alertes du moteur
+
+À la fin d'une écoute libre, le bilan peut désormais afficher le nombre
+de points dont les alertes ont été levées et le nombre de points
+devenus incertains. Le nombre de points encore à relire reste celui du
+parcours guidé. Le calcul ne retient que des alertes ayant réellement
+été confirmées par le moteur puis la dernière transition acceptée de
+chaque identifiant, sans compter les annulations d'alertes inconnues.
+Les doublons sont regroupés par mot et classe pour les écarts de mots,
+par verset repère et classe pour les ajouts/sauts. Une confirmation
+encore active prévaut sur l'incertitude, qui prévaut sur la résolution.
+Les points incertains ne deviennent pas des erreurs confirmées et
+les alertes levées ne constituent pas une certification de la lecture
+ou une mesure d'autocorrection acoustique.
+
+Les deux compteurs additionnels sont calculés une seule fois après
+l'arrêt, en mémoire, dans les cinq langues. Ils disparaissent lors du
+masquage, de l'effacement ou de la nouvelle écoute. Si le plafond
+existant des confirmations acceptées est dépassé, le bilan signale
+qu'il est partiel ; les alertes déjà acceptées peuvent toujours être
+résolues. Aucun nouvel historique, enregistrement vocal, score,
+donnée de compte ou appel réseau. Aucun changement de modèle, seuil
+acoustique, examen ciblé ou du candidat indépendant Noor AI.
+
+Quatre nouveaux tests unitaires couvrent la priorité des états et
+leurs doublons, les repères de versets, les callbacks hors ordre et
+l'effacement, ainsi que l'indication de la limite. 288 tests locaux
+ciblés réussissent. Le scénario navigateur étendu vérifie, sur le
+parcours mixte, deux points restant à relire, quatorze points dont
+les alertes sont levées et un devenu incertain, les cinq langues et
+l'absence de report sur l'écoute suivante. Syntaxe vérifiée ; exécution
+complète à la CI. Le manifeste indépendant reste vérifié. La précision
+acoustique du moteur ne peut être déduite de ce bilan simulé.

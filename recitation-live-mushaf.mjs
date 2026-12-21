@@ -3,6 +3,12 @@ import {normalizeQuranSearch} from './quran-search.mjs';
 import {ERROR_CLASSES,RecitationAttempt} from './recitation-core.mjs';
 const key=(s,a)=>`${s}:${a}`;
 const posKey=p=>`${p.surah}:${p.ayah}:${p.word}`;
+// Review identity is a word only for word/omission flags. Additions and
+// skipped passages are anchored to a verse, not an asserted exact word.
+const reviewTarget=(loc,errorClass)=>{
+ const word=['wrong_word','omitted_word'].includes(errorClass)?loc.word:null;
+ return {id:`${loc.surah}:${loc.ayah}:${word??'verse'}:${errorClass}`,surah:loc.surah,ayah:loc.ayah,word,errorClass};
+};
 const searchText=s=>normalizeQuranSearch(s).replace(/ٱ/g,'ا').replace(/[\u06d6-\u06ed]/gu,'').replace(/\s+/gu,' ').trim();
 const compactName=s=>searchText(s).replace(/[^\p{L}\p{N}]/gu,'').replace(/(.)\1+/gu,'$1');
 const nameKey=s=>compactName(s).replace(/^al(?=.)/,'');
@@ -115,8 +121,9 @@ export class LiveMushaf {
   #reviewIndex=null;
   #uncertainSince=null;
   #technical=emptyTechnical();
+  #reviewLimited=false;
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -267,7 +274,7 @@ export class LiveMushaf {
       return false;
     }
     if(!attempt||e.timeMs<=(this.pendingCorrections.get(key)??-1))return false;
-    if(!previous&&this.errorOwners.size>=10000)return false;
+    if(!previous&&this.errorOwners.size>=10000){this.#reviewLimited=true;return false;}
     if(!attempt.checker(e))return false;
     this.pendingCorrections.delete(key);
     if(!previous)this.errorOwners.set(e.id,owner);
@@ -301,10 +308,9 @@ export class LiveMushaf {
     for(const e of this.issues()){
       const loc=this.index.location(e.location);
       if(!loc)continue;
-      const word=['wrong_word','omitted_word'].includes(e.errorClass)?loc.word:null;
-      if(word!==null)words.add(posKey(loc));
-      const id=`${loc.surah}:${loc.ayah}:${word??'verse'}:${e.errorClass}`;
-      if(!unique.has(id))unique.set(id,{id,surah:loc.surah,ayah:loc.ayah,word,errorClass:e.errorClass});
+      const row=reviewTarget(loc,e.errorClass);
+      if(row.word!==null)words.add(posKey(loc));
+      if(!unique.has(row.id))unique.set(row.id,row);
     }
     return this.#reviewIndex={words,rows:[...unique.values()]};
   }
@@ -317,6 +323,27 @@ export class LiveMushaf {
       return {...row,page:verse.page,referenceWord:row.word===null?null:verse.words[row.word-1]};
     });
     return {rows,total,page,pages};
+  }
+  // Calculate only for the stopped-session report, never per word/callback.
+  // The core stores only flags whose confirmation was accepted. Group their
+  // latest accepted states by review identity: a still-confirmed duplicate
+  // wins over uncertainty, which wins over resolution. This describes the
+  // engine's flag lifecycle, not independently verified learner corrections.
+  reviewOutcome(){
+    const priority={resolved:1,uncertain:2,confirmed:3},targets=new Map();
+    for(const attempt of this.attempts.values())for(const e of attempt.errors.values()){
+      const loc=this.index.location(e.location),rank=priority[e.state];
+      if(!loc||!rank)continue;
+      const {id}=reviewTarget(loc,e.errorClass);
+      targets.set(id,Math.max(targets.get(id)||0,rank));
+    }
+    const result={remaining:0,resolved:0,uncertain:0,limited:this.#reviewLimited};
+    for(const rank of targets.values()){
+      if(rank===3)result.remaining++;
+      else if(rank===2)result.uncertain++;
+      else result.resolved++;
+    }
+    return result;
   }
   // Zero-based index in the same deduplicated order as the review list.
   browseReview(offset){

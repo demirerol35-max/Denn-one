@@ -182,6 +182,13 @@ const summaryCopy={
  de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Erkennungen werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','مواضع أخرى تم التعرف عليها غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
+const outcomeCopy={
+ fr:['Points dont les alertes ont été levées','Points devenus incertains','Ces changements viennent du moteur et ne certifient pas la récitation.','Bilan partiel : limite de suivi des alertes atteinte.'],
+ en:['Prompts cleared by the engine','Prompts now uncertain','These engine changes do not certify the recitation.','Partial summary: the alert-tracking limit was reached.'],
+ tr:['Motorun kaldırdığı uyarı noktaları','Belirsiz hâle gelen noktalar','Motorun bu değişiklikleri tilavetin doğruluğunu kanıtlamaz.','Kısmi özet: uyarı takip sınırına ulaşıldı.'],
+ de:['Vom System aufgehobene Prüfhinweise','Jetzt unsichere Hinweise','Diese Systemänderungen bestätigen nicht die Richtigkeit der Rezitation.','Teilübersicht: Das Limit für die Hinweiserfassung wurde erreicht.'],
+ ar:['مواضع أزال النظام تنبيهاتها','مواضع أصبحت غير مؤكدة','هذه التغييرات صادرة عن النظام ولا تثبت صحة التلاوة.','ملخص جزئي: تم بلوغ حد تتبع التنبيهات.']
+};
 // Local, authored coaching. No model call, generated religious answer,
 // microphone activation, history write or invented error.
 const coachCopy={
@@ -281,13 +288,14 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  const discard=el('button','noor-live-discard',root);discard.type='button';discard.hidden=true;
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
+ const summaryOutcome=el('div','noor-live-review-outcome',summary);summaryOutcome.hidden=true;summary.insertBefore(summaryOutcome,summaryNote);
  summaryNote.className='noor-live-note';const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
  const guide=el('div','noor-live-guide',summary);guide.className='noor-live-summary-actions';
  summary.insertBefore(guide,summaryNote);
  const back=el('button','noor-live-guide-back',guide),currentPoint=el('button','noor-live-guide-current',guide),forward=el('button','noor-live-guide-next',guide);
  back.type=currentPoint.type=forward.type='button';
  summaryReview.setAttribute('aria-live','polite');
- let report=null,offset=-1;
+ let report=null,outcomeReport=null,offset=-1;
  function stepReview(target){
   if(active||!report)return;
   const hit=live.browseReview(target);if(!hit)return;
@@ -324,6 +332,19 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   diagnosticNote.textContent=copy[8];diagnosticCap.textContent=copy[9];diagnosticCap.hidden=!technicalReport.capped;
  }
 
+ function renderOutcome(){
+  summaryOutcome.replaceChildren();
+  const outcome=outcomeReport,lang=language(),copy=outcomeCopy[lang]||outcomeCopy.fr;
+  summaryOutcome.hidden=!outcome||!(outcome.resolved||outcome.uncertain||outcome.limited);
+  if(summaryOutcome.hidden)return;
+  for(const [i,key] of ['resolved','uncertain'].entries()){
+   if(!outcome[key])continue;
+   const row=el('p',null,summaryOutcome);row.append(copy[i]+' : ');
+   const value=el('bdi',null,row);value.dataset.outcome=key;value.textContent=outcome[key].toLocaleString(lang);
+  }
+  if(outcome.resolved||outcome.uncertain){const note=el('p',null,summaryOutcome);note.className='noor-live-note';note.textContent=copy[2];}
+  if(outcome.limited){const note=el('p',null,summaryOutcome);note.className='noor-live-note';note.textContent=copy[3];}
+ }
  function renderSummary(){
   summary.hidden=!report;if(!report)return;
   const lang=document.documentElement.lang.split('-')[0],c=summaryCopy[lang]||summaryCopy.fr,revisit=revisitCopy[lang]||revisitCopy.fr;
@@ -345,7 +366,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    }
 
   }
-  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderCoach();renderTechnical();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
+  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderCoach();renderOutcome();renderTechnical();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
  }
  function renderCoach(){
   const lang=language();
@@ -366,7 +387,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   };
 
  }
- function clearSummary(){technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
+ function clearSummary(){outcomeReport=null;summaryOutcome.hidden=true;summaryOutcome.replaceChildren();technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
@@ -547,7 +568,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;say(9);render();return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
+ function finish(interrupted=false){if(!live||!active)return;active=false;if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  scrollToggle.onchange=()=>{
   page.classList.toggle('noor-live-scroll-viewport',scrollToggle.checked);

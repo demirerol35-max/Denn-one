@@ -680,3 +680,57 @@ test('mixed four-surah route keeps a genuine Al-Ikhlas detection after transient
  assert.equal(m.wordState(1,1,1),'current');assert.equal(m.technicalSummary().chapterChanges,4);
  assert.equal(m.technicalSummary().withdrawnPositions,1);
 });
+
+test('review outcome separates open, resolved and uncertain targets without double counting duplicates',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255,1),b=ref(2,255,2),c=ref(2,255,3);
+ m.accept(pos(a,1));
+ for(const [id,p] of [['a',a],['a-duplicate',a],['b',b],['b-duplicate',b],['c',c]])assert.ok(m.accept(err('confirmed',2,p,{id})));
+ m.accept(err('resolved',3,a,{id:'a'})); // open duplicate takes precedence
+ m.accept(err('resolved',3,b,{id:'b'}));
+ m.accept(err('uncertain',3,b,{id:'b-duplicate'})); // uncertainty takes precedence
+ m.accept(err('resolved',3,c,{id:'c'}));
+ assert.deepEqual(m.reviewOutcome(),{remaining:1,resolved:1,uncertain:1,limited:false});
+ assert.equal(m.reviewRows().total,1);
+ m.accept(err('resolved',4,a,{id:'a-duplicate'}));
+ m.accept(err('resolved',4,b,{id:'b-duplicate'}));
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:3,uncertain:0,limited:false});
+});
+
+test('outcome groups added/skipped alerts by reference verse and class, not an asserted exact word',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(2,255,2);
+ m.accept(pos(a,1));
+ for(const [id,p,errorClass] of [['add-a',a,'added_word'],['add-b',b,'added_word'],['skip',a,'skipped_passage'],['wrong',a,'wrong_word']]){
+  assert.ok(m.accept(err('confirmed',2,p,{id,errorClass})));
+  assert.ok(m.accept(err('resolved',3,p,{id,errorClass})));
+ }
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:3,uncertain:0,limited:false});
+});
+
+test('tentative callbacks alone do not count as outcomes; latest accepted state and chapter are respected',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(113,1);
+ m.accept(err('uncertain',1,a,{id:'tentative'}));m.accept(err('resolved',2,a,{id:'unseen'}));
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:0,uncertain:0,limited:false});
+ m.accept(pos(a,3));m.accept(err('confirmed',4,a,{id:'a'}));m.accept(err('resolved',5,a,{id:'a'}));
+ assert.equal(m.accept(err('confirmed',4,a,{id:'a'})),false);
+ m.accept(pos(b,6));m.accept(err('confirmed',7,b,{id:'b'}));m.accept(err('uncertain',8,b,{id:'b'}));
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:1,uncertain:1,limited:false});
+ m.accept(err('confirmed',9,b,{id:'b'}));
+ m.accept(err('confirmed',10,a,{id:'a'}));
+ assert.deepEqual(m.reviewOutcome(),{remaining:2,resolved:0,uncertain:0,limited:false});
+ const outcome=m.reviewOutcome();outcome.remaining=99;assert.equal(m.reviewOutcome().remaining,2);
+ m.discardSession();
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:0,uncertain:0,limited:false});
+});
+
+test('outcome discloses omitted confirmations at the session cap without preventing resolution of accepted alerts',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(2,255,2);
+ m.accept(pos(a,1));
+ for(let i=0;i<10000;i++)assert.ok(m.accept(err('confirmed',i+2,a,{id:'cap-'+i})));
+ assert.deepEqual(m.reviewOutcome(),{remaining:1,resolved:0,uncertain:0,limited:false});
+ assert.equal(m.accept(err('confirmed',10002,b,{id:'extra'})),false);
+ assert.deepEqual(m.reviewOutcome(),{remaining:1,resolved:0,uncertain:0,limited:true});
+ for(let i=0;i<10000;i++)assert.ok(m.accept(err('resolved',10003+i,a,{id:'cap-'+i})));
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:1,uncertain:0,limited:true});
+ assert.equal(m.reviewRows().total,0);
+ m.reset();assert.equal(m.reviewOutcome().limited,false);
+});

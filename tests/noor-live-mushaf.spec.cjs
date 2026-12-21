@@ -129,11 +129,26 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});
  for(const [i,surah] of [2,2,113].entries())await emit({...flag,id:'guide-'+i,timeMs:310+i,errorClass:i===2?'omitted_word':'wrong_word',location:{surah,ayah:surah===2?255:1,word:2}});
+ // One of two duplicate confirmations is cleared; its point still needs review.
+ await emit({...flag,id:'guide-0',timeMs:313,state:'resolved',location:{surah:2,ayah:255,word:2}});
+ // A previously confirmed flag can become uncertain without being an open error.
+ await emit({...flag,id:'guide-uncertain',timeMs:314,location:{surah:1,ayah:1,word:2}});
+ await emit({...flag,id:'guide-uncertain',timeMs:315,state:'uncertain',location:{surah:1,ayah:1,word:2}});
  await expect(page.locator('#noor-live-summary')).toBeHidden();await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStopped)).toBe(true);
  await expect(page.locator('#noor-live-summary')).toBeVisible();
  await expect(locate).toBeHidden();await expect(locate).toHaveText('');await expect(cursor).toHaveCount(0);
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['2:255 → 2:256','112:1','113:1','1:1']);
  await expect(page.locator('#noor-live-summary-review')).toContainText('2');
+ const outcome=page.locator('#noor-live-review-outcome');
+ await expect(outcome).toBeVisible();
+ await expect(outcome.locator('[data-outcome="resolved"]')).toHaveText('14');
+ await expect(outcome.locator('[data-outcome="uncertain"]')).toHaveText('1');
+ await expect(outcome).toContainText('ne certifient pas la récitation');
+ for(const [language,label] of [['en','Prompts cleared by the engine'],['tr','Motorun kaldırdığı uyarı noktaları'],['de','Vom System aufgehobene Prüfhinweise'],['ar','مواضع أزال النظام تنبيهاتها'],['fr','Points dont les alertes ont été levées']]){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;},language);
+  await expect(outcome).toContainText(label);
+ }
+ await expect(outcome.locator('[data-outcome="resolved"]')).toHaveText('14');
  await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','review');
  const diagnostic=page.locator('#noor-live-technical');
  await expect(diagnostic).toBeVisible();await expect(diagnostic).toHaveJSProperty('open',false);
@@ -176,7 +191,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await page.locator('#noor-live-guide-back').click();
  await expect(page.locator('[data-location="2:255:2"]')).toBeFocused();await expect(method).toContainText('Relis le mot');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
- await page.locator('#noor-live-summary-hide').click();await expect(page.locator('#noor-live-summary')).toBeHidden();
+ await page.locator('#noor-live-summary-hide').click();await expect(page.locator('#noor-live-summary')).toBeHidden();await expect(outcome).toBeHidden();await expect(outcome).toBeEmpty();
  const discard=page.locator('#noor-live-discard');await expect(discard).toBeVisible();
  await expect(page.locator('[data-location="2:255:2"]')).toHaveAttribute('data-state','review');
  // Leaving the free mode intentionally drops the old ephemeral listening.
@@ -209,7 +224,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await page.locator('#noor-live-follow').click();await expect(recoveryHint).toHaveAttribute('data-kind','recovering');
  await page.evaluate(()=>{window.tilawaFixture.forceNativeDone=true;});
  await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(toggle).toBeEnabled();
- await expect(page.locator('#noor-live-summary-status')).toContainText('Écoute interrompue');
+ await expect(page.locator('#noor-live-summary-status')).toContainText('Écoute interrompue');await expect(outcome).toBeHidden();
  await expect(diagnostic).toHaveJSProperty('open',false);await diagnostic.locator('summary').click();
  // The guidance threshold was reached at t=4010, but the first
  // accepted lock is t=4011. The measured duration is 4011-10=4001 ms.
