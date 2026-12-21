@@ -136,3 +136,31 @@ Avant toute remise d'une bêta privée :
   au cours de cette correction. Les anomalies bloquantes, les
   résultats physiques et les validations éditoriales non constatées
   restent explicitement à faire.
+
+### B07 — stockage bloqué, annulation et contrôle d'intégrité
+
+La préparation explicite Tilawa 2.5.1 et l'audit en lecture seule
+bornent l'ouverture, les recherches, lectures, suppressions et
+écritures du cache, l'estimation du quota et la vérification SHA-256.
+Le délai par opération est de 30 secondes par défaut ; pour les
+lectures en flux, il est renouvelé uniquement à réception d'octets
+supplémentaires. Il ne limite pas la durée totale d'un téléchargement
+lent qui progresse. Les entrées en cache sont lues à taille bornée,
+avec les tailles, empreintes et URL épinglées inchangées.
+
+Une réponse corrompue est réparable pendant la préparation ; un
+stockage bloqué interrompt l'opération sans le déclarer simplement
+absent ou invalide. L'audit n'ouvre ni ne modifie les caches et
+n'accède pas au réseau. Une annulation arrête les mises à jour de
+progression et interdit un résultat de succès ; une écriture
+navigateur non coopérative déjà engagée peut toutefois se terminer
+ultérieurement (seuls des octets entièrement vérifiés lui sont confiés).
+
+Les trois scénarios de stockage bloqué sur l'ancien module
+reproduisent le dépassement du délai de test. Après correction,
+14 nouveaux tests synthétiques et 276 tests locaux ciblés au total
+réussissent, y compris le routage exact du service worker. Le manifeste
+du candidat Noor AI gelé reste vérifié. Les tests navigateur complets,
+le stockage du WebView Android réel, le redémarrage hors connexion
+et la reconnaissance vocale physique restent à qualifier. Aucun
+nouvel APK de diffusion ni changement des règles de signature.
