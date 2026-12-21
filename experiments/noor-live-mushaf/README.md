@@ -125,3 +125,38 @@ scénario Playwright complet doit tourner dans GitHub. Le manifeste
 du candidat Noor AI gelé est toujours vérifié par `--verify`.
 Aucune validation acoustique physique, graphique ou éditoriale,
 aucun changement de build/cache et aucune distribution.
+
+## Suivi en direct — index de relecture réutilisable
+
+Le panneau reconstruisait à chaque position détectée l'ensemble des
+alertes actives et les regroupait de nouveau pour la pagination.
+De son côté, `wordState` parcourait aussi les anciens flags résolus.
+Le Mushaf partage désormais un index privé des mots à relire et des
+cibles dédupliquées, recalculé seulement quand un identifiant entre
+dans les alertes actives ou en sort. Une confirmation répétée du
+même identifiant ne modifie ni son emplacement ni son ordre.
+Toute sortie invalide l'index, y compris si un doublon reste actif :
+l'ordre de première confirmation des alertes restantes est préservé.
+La pagination ne copie que les douze cibles visibles ; le retour de
+`reviewRows` reste indépendant de l'index.
+Les alertes de mot confirmé ont toujours priorité sur le surlignage
+courant ; les ajouts/sauts restent des ancres de verset. La résolution
+d'une alerte ne masque pas un autre signal encore actif sur le mot.
+La réinitialisation efface aussi cet index dérivé, uniquement en
+mémoire, borné par les alertes actives existantes.
+
+Deux tests échouaient avant modification : 75 parcours de
+l'historique pour 75 demandes de surlignage, et 54 reconstructions
+pour une liste inchangée. Après correction : zéro parcours
+historique et une construction de liste jusqu'au prochain changement
+d'adhésion. Un troisième test confirme les doublons, classes,
+retraits, réouvertures, changements de sourate et réinitialisation.
+Il s'agit de comptages déterministes d'opérations, pas d'une mesure
+de latence ou d'autonomie sur téléphone.
+
+Les 236 tests locaux ciblés réussissent (43 tests Mushaf synthétiques
+et 193 autres) ; les deux cas avec la référence réelle épinglée et
+le fichier de tests panneau dépendant du même actif restent à la CI.
+Syntaxe des deux modules modifiés et manifeste du candidat Noor AI
+gelé vérifiés. Aucun changement de modèle, d'examen, de langue,
+d'audio, de capture, d'interface graphique ou de distribution.

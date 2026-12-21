@@ -289,11 +289,9 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    if(old&&visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:190,easing:'ease-out'});
   }
   refreshGraphic();
-  const prompts=live.issues(),reviewByWord=new Set(prompts.filter(e=>['wrong_word','omitted_word'].includes(e.errorClass)).map(e=>`${e.location.surah}:${e.location.ayah}:${e.location.word}`));
   for(const {span,s,a,w} of nodes){
    const p=live.position,current=p?.surah===s&&p.ayah===a&&p.word===w;
-   const state=reviewByWord.has(span.dataset.location)?'review':current?'current':
-    live.attempts.get(s)?.recognized.has(`${a}:${w}`)?'tracked':'unseen';
+   const state=live.wordState(s,a,w);
    if(span.dataset.state!==state)span.dataset.state=state;
    if(current&&!span.hasAttribute('aria-current'))span.setAttribute('aria-current','location');
    if(!current&&span.hasAttribute('aria-current'))span.removeAttribute('aria-current');

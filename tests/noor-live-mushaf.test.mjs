@@ -409,3 +409,64 @@ test('report observation storage is bounded and omission never affects live dete
  assert.equal(m.sessionSummary().omitted,true);
  m.reset();assert.equal(m.reportPointCount,0);assert.equal(m.sessionSummary().omitted,false);
 });
+
+test('long live reading does not scan historical errors for each visible word',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),1));
+ for(let i=0;i<240;i++){
+  const extra={id:'history-'+i},loc=ref(2,255,2);
+  assert.ok(m.accept(err('confirmed',2+i*2,loc,extra)));
+  assert.ok(m.accept(err('resolved',3+i*2,loc,extra)));
+ }
+ assert.ok(m.accept(err('confirmed',500,ref(2,255,3))));
+ let scans=0;const errors=m.attempts.get(2).errors,values=errors.values.bind(errors);
+ errors.values=()=>{scans++;return values();};
+ for(let i=0;i<25;i++){
+  assert.equal(m.wordState(2,255,1),'current');
+  assert.equal(m.wordState(2,255,2),'unseen');
+  assert.equal(m.wordState(2,255,3),'review');
+ }
+ assert.equal(scans,0,'Rendering must not iterate historical errors');
+});
+
+test('review snapshot is reused across position callbacks and unchanged flag membership',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),1));
+ for(let i=1;i<=24;i++)assert.ok(m.accept(err('confirmed',i+1,ref(2,i,2),{id:'p'+i})));
+ let scans=0;const issues=m.issues.bind(m);m.issues=()=>{scans++;return issues();};
+ const first=m.reviewRows(1),second=m.reviewRows(2);
+ assert.equal(first.total,24);assert.equal(second.rows[0].ayah,13);
+ first.rows[0].ayah=99;assert.equal(m.reviewRows(1).rows[0].ayah,1);
+ for(let i=0;i<50;i++){
+  assert.ok(m.accept(pos(ref(2,255,(i%4)+1),30+i)));
+  assert.equal(m.reviewRows(2).rows[0].ayah,13);
+  assert.equal(m.wordState(2,1,2),'review');
+ }
+ assert.ok(m.accept(err('confirmed',100,ref(2,1,2),{id:'p1'})));
+ assert.equal(m.reviewRows(1).rows[0].ayah,1);
+ assert.equal(scans,1,'One scan per active membership snapshot');
+ assert.ok(m.accept(err('resolved',101,ref(2,1,2),{id:'p1'})));
+ assert.equal(m.reviewRows(1).total,23);assert.equal(m.reviewRows(1).rows[0].ayah,2);
+ assert.equal(scans,2);assert.equal(m.wordState(2,1,2),'unseen');
+});
+
+test('indexed word alerts retain duplicate and class semantics through correction, reordering and reset',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255,1),b=ref(2,255,2);
+ m.accept(pos(a,1));m.accept(err('confirmed',2,a,{id:'first'}));
+ m.accept(err('confirmed',3,b,{id:'second'}));
+ m.accept(err('confirmed',4,a,{id:'duplicate'}));
+ m.accept(err('confirmed',5,a,{id:'omission',errorClass:'omitted_word'}));
+ m.accept(err('confirmed',6,a,{id:'anchor',errorClass:'added_word'}));
+ assert.equal(m.wordState(2,255,1),'review');assert.equal(m.reviewRows().total,4);
+ m.accept(err('resolved',7,a,{id:'first'}));
+ assert.deepEqual(m.reviewRows().rows.map(r=>r.word),[2,1,1,null]);
+ m.accept(err('uncertain',8,a,{id:'duplicate'}));
+ assert.equal(m.wordState(2,255,1),'review');
+ m.accept(err('resolved',9,a,{id:'omission',errorClass:'omitted_word'}));
+ assert.equal(m.wordState(2,255,1),'current');
+ assert.equal(m.accept(err('confirmed',8,a,{id:'omission',errorClass:'omitted_word'})),false);
+ assert.equal(m.wordState(2,255,1),'current');
+ m.accept(err('confirmed',10,a,{id:'first'}));
+ assert.deepEqual(m.reviewRows().rows.map(r=>r.word),[2,null,1]);
+ m.accept(pos(ref(113,1),11));
+ assert.equal(m.wordState(113,1,1),'current');assert.equal(m.wordState(2,255,1),'review');
+ m.reset();assert.equal(m.reviewRows().total,0);assert.equal(m.wordState(2,255,1),'unseen');
+});

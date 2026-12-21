@@ -107,8 +107,9 @@ export class HafsPageIndex {
 // One subscription, no restart on navigation. Scoring stays in the existing
 // passage mode; free reading never invents a whole-Quran accuracy percentage.
 export class LiveMushaf {
+  #reviewIndex=null;
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
   browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;this.browseTarget=null;return true;}
   browseVerse(surah,ayah){if(!exactInt(surah,1,114)||!exactInt(ayah,1,286))return false;const verse=this.index.verse(surah,ayah);if(!verse||!this.browse(verse.page))return false;this.browseTarget={surah,ayah};return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}
@@ -226,13 +227,17 @@ export class LiveMushaf {
     if(!attempt.checker(e))return false;
     // Map preserves first confirmation order across chapter switches.
     // A resolved flag loses its place. A later repeat is a new review.
-    if(e.state==='confirmed')this.openFlags.set(e.id,attempt.errors.get(e.id));
+    const wasOpen=this.openFlags.has(e.id),isOpen=e.state==='confirmed';
+    if(isOpen)this.openFlags.set(e.id,attempt.errors.get(e.id));
     else this.openFlags.delete(e.id);
+    // The owner (location and class) is immutable for a checker ID.
+    // Repeated confirmations only update its timestamp, not display order.
+    if(wasOpen!==isOpen)this.#reviewIndex=null;
     return true;
   }
   wordState(s,a,w){
     const attempt=this.attempts.get(s),loc={surah:s,ayah:a,word:w};
-    if(attempt&&[...attempt.errors.values()].some(e=>e.state==='confirmed'&&posKey(e.location)===posKey(loc)&&['wrong_word','omitted_word'].includes(e.errorClass)))return 'review';
+    if(this.#reviewSnapshot().words.has(posKey(loc)))return 'review';
     if(this.position&&posKey(this.position)===posKey(loc))return 'current';
     return attempt?.recognized.has(`${a}:${w}`)?'tracked':'unseen';
   }
@@ -240,18 +245,28 @@ export class LiveMushaf {
   // Collapse duplicate engine flags only for display. Keep the underlying
   // report and checker state unchanged. Added/skipped events are verse anchors,
   // not evidence of an exact extra word or the full extent of a skipped span.
-  reviewRows(requestedPage=1){
-    const unique=new Map();
+  // Derive both indexes once per change of active membership, rather than
+  // rebuilding the full review list on each live position or visible word.
+  // Removing the earliest duplicate may change the display order, so every
+  // membership change invalidates this private snapshot.
+  #reviewSnapshot(){
+    if(this.#reviewIndex)return this.#reviewIndex;
+    const unique=new Map(),words=new Set();
     for(const e of this.issues()){
       const loc=this.index.location(e.location);
       if(!loc)continue;
       const word=['wrong_word','omitted_word'].includes(e.errorClass)?loc.word:null;
+      if(word!==null)words.add(posKey(loc));
       const id=`${loc.surah}:${loc.ayah}:${word??'verse'}:${e.errorClass}`;
       if(!unique.has(id))unique.set(id,{id,surah:loc.surah,ayah:loc.ayah,word,errorClass:e.errorClass});
     }
-    const total=unique.size,pages=Math.max(1,Math.ceil(total/12));
+    return this.#reviewIndex={words,rows:[...unique.values()]};
+  }
+  reviewRows(requestedPage=1){
+    const snapshot=this.#reviewSnapshot();
+    const total=snapshot.rows.length,pages=Math.max(1,Math.ceil(total/12));
     const page=Number.isSafeInteger(requestedPage)?Math.max(1,Math.min(pages,requestedPage)):1;
-    const rows=[...unique.values()].slice((page-1)*12,page*12).map(row=>{
+    const rows=snapshot.rows.slice((page-1)*12,page*12).map(row=>{
       const verse=this.index.verse(row.surah,row.ayah);
       return {...row,page:verse.page,referenceWord:row.word===null?null:verse.words[row.word-1]};
     });
@@ -291,7 +306,7 @@ export class LiveMushaf {
   // evidence of what was recited. Exclude private word/order bookkeeping.
   // Never save this report to account, device history, analytics or a trace.
   sessionSummary(interrupted=false){
-    return {runs:this.detectedRuns.map(({surah,first,last})=>({surah,first,last})),omitted:this.reportOmitted,reviewCount:this.issues().length,interrupted:interrupted===true};
+    return {runs:this.detectedRuns.map(({surah,first,last})=>({surah,first,last})),omitted:this.reportOmitted,reviewCount:this.openFlags.size,interrupted:interrupted===true};
   }
 
   subscribe(session,onChange){if(typeof session?.subscribe!=='function')throw Error('Invalid Tilawa session');return session.subscribe(e=>{if(this.accept(e))onChange?.(this);});}
