@@ -43,3 +43,27 @@ test('a later corrected or disputed flag cannot replace the repeated position',(
  assert.deepEqual(advice(sessions).priorities,advice(history).priorities);
  assert.equal(advice([...sessions,sessions[0]]).priorities[0].count,2);
 });
+
+for(const kind of ['skipped_passage','added_word']){
+ test(kind+' follows the verse across changing anchors and counts each session once',()=>{
+  const sessions=[attempt(1,[[kind,1]],2),attempt(2,[[kind,2]],2),
+   attempt(3,[['wrong_word',1],['wrong_word',2]],1)];
+  const expected={difficulty:{surah:112,ayah:2,errorClass:kind,sessions:2},word:null,count:2};
+  for(const rows of [sessions,[...sessions].reverse()]){
+   assert.deepEqual(advice(rows).priorities[0],expected);
+   assert.deepEqual(recitationCoach(rows,opts),expected.difficulty);
+  }
+  assert.deepEqual(advice([...sessions,attempt(4,[],2)]).priorities.map(p=>p.difficulty.ayah),[1]);
+ });
+ test(kind+' does not inflate priority from multiple anchors in one attempt',()=>{
+  const rows=[attempt(1,[[kind,1],[kind,2],[kind,3]]),attempt(2,[[kind,4,'resolved']]),
+   attempt(3,[[kind,1,'confirmed',{disputed:true}]]),attempt(4,[['wrong_word',1]],2)];
+  const priorities=advice(rows).priorities;
+  assert.deepEqual(priorities.map(p=>[p.difficulty.ayah,p.count]),[[2,1],[1,1]]);
+ });
+}
+test('distinct word positions and distinct verse-level categories remain separate',()=>{
+ const rows=[attempt(1,[['wrong_word',1],['added_word',1]]),attempt(2,[['wrong_word',2],['skipped_passage',1]])];
+ const item=advice(rows).priorities[0];
+ assert.equal(item.difficulty.errorClass,'wrong_word');assert.equal(item.count,1);assert.equal(item.word,2);
+});

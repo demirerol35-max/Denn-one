@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V332';
+export const RECITATION_BUILD='V333';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -734,7 +734,10 @@ function coachPriorities(valid,surah){
  for(const r of valid){
   const seen=new Set(),seenKinds=new Set();
   for(const e of r.errors){
-   const {ayah,word}=e.location,kind=e.errorClass;
+   const {ayah}=e.location,kind=e.errorClass;
+   // An added word or skipped passage has only a verse anchor. Its
+   // reported word may move between callbacks or separate attempts.
+   const word=kind==='added_word'||kind==='skipped_passage'?null:e.location.word;
    const cutoff=Math.max(reset.get(ayah)??-Infinity,
     kind==='skipped_passage'?(transitionReset.get(ayah)??-Infinity):-Infinity);
    // Overlapping or later attempts are not evidence from before the retry.
@@ -744,11 +747,11 @@ function coachPriorities(valid,surah){
    seen.add(point);
    if(!verses.has(ayah))verses.set(ayah,{ayah,kinds:new Map(),points:0,recurrence:0,lastAt:-Infinity});
    const verse=verses.get(ayah);
-   if(!verse.kinds.has(kind))verse.kinds.set(kind,{sessions:0,recurrence:0,words:new Map()});
+   if(!verse.kinds.has(kind))verse.kinds.set(kind,{sessions:0,recurrence:0,targets:new Map()});
    const group=verse.kinds.get(kind);
    if(!seenKinds.has(key)){seenKinds.add(key);group.sessions++;}
-   if(!group.words.has(word)){verse.points++;group.words.set(word,{word,count:0,lastAt:-Infinity});}
-   const hit=group.words.get(word);
+   if(!group.targets.has(word)){verse.points++;group.targets.set(word,{word,count:0,lastAt:-Infinity});}
+   const hit=group.targets.get(word);
    hit.count++;hit.lastAt=Math.max(hit.lastAt,r.endedAt);
    group.recurrence=Math.max(group.recurrence,hit.count);
    verse.recurrence=Math.max(verse.recurrence,group.recurrence);
@@ -761,8 +764,8 @@ function coachPriorities(valid,surah){
    // ranked this verse. Separate one-off flags only break a recurrence tie.
    const errorClass=ERROR_CLASSES.filter(kind=>kinds.has(kind)).sort((a,b)=>
     kinds.get(b).recurrence-kinds.get(a).recurrence||kinds.get(b).sessions-kinds.get(a).sessions)[0];
-   const {sessions,words}=kinds.get(errorClass);
-   const {word,count}=[...words.values()].sort((a,b)=>b.count-a.count||b.lastAt-a.lastAt||a.word-b.word)[0];
+   const {sessions,targets}=kinds.get(errorClass);
+   const {word,count}=[...targets.values()].sort((a,b)=>b.count-a.count||b.lastAt-a.lastAt||a.word-b.word)[0];
    return {difficulty:{surah,ayah,errorClass,sessions},word,count};
   });
 }
