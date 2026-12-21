@@ -314,7 +314,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
   const lang=language(),labels=guidedCopy[lang]||guidedCopy.fr;
   const point=offset>=0&&target?.kind==='review'?target:null;
   currentPoint.hidden=!point;
-  currentPoint.textContent=point?(reviewCopy[lang]||reviewCopy.fr)[reviewKinds.indexOf(point.errorClass)]+' · '+point.surah+':'+point.ayah:'';
+  currentPoint.textContent=point?(reviewCopy[lang]||reviewCopy.fr)[reviewKinds.indexOf(point.errorClass)]+' · '+point.surah+':'+point.ayah+(point.word===null?'':' ('+point.word+')'):'';
   summaryReview.textContent=(reviewCopy[lang]||reviewCopy.fr)[4]+' · '+(offset<0?total:(offset+1)+' / '+total);
   guide.hidden=!total||offset<0;back.disabled=offset<=0;
   forward.disabled=offset+1>=total;
@@ -517,7 +517,10 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
     const title=el('span',null,b);title.className='noor-search-label';
     const word=el('span',null,b);word.className='noor-search-preview';word.lang='ar';word.dir='rtl';
     b.onclick=()=>{
-     if(!live.reviewRows(reviewPage).rows.some(r=>r.id===row.id)||!live.browseVerse(row.surah,row.ayah))return;
+     const selected=live.reviewOffset(row.id,reviewPage);
+     if(selected===null)return;
+     if(!active&&report)return stepReview(selected);
+     if(!live.browseVerse(row.surah,row.ayah))return;
      closeSearch();say(15);render();focusManualTarget(row.word);
     };
    }

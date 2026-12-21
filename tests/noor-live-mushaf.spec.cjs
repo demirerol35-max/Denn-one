@@ -204,7 +204,22 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await page.locator('#noor-live-guide-back').click();
  await expect(page.locator('[data-location="2:255:2"]')).toBeFocused();await expect(method).toContainText('Relis le mot');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
+ // Selecting a prompt directly updates the guided cursor and advice.
+ await review.nth(1).click();
+ await expect(page.locator('[data-location="113:1:2"]')).toBeFocused();
+ await expect(page.locator('#noor-live-summary-review')).toContainText('2 / 2');
+ await expect(page.locator('#noor-live-guide-current')).toContainText('113:1 (2)');
+ await expect(method).toContainText('Suis chaque mot');
+ await expect(advance).toBeDisabled();
+ await review.first().click();
+ await expect(page.locator('[data-location="2:255:2"]')).toBeFocused();
+ await expect(page.locator('#noor-live-summary-review')).toContainText('1 / 2');
+ await expect(method).toContainText('Relis le mot');
+ await expect(advance).toBeEnabled();
+ expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
  await page.locator('#noor-live-summary-hide').click();await expect(page.locator('#noor-live-summary')).toBeHidden();await expect(outcome).toBeHidden();await expect(outcome).toBeEmpty();
+ await review.first().click();
+ await expect(page.locator('#noor-live-summary')).toBeHidden();
  const discard=page.locator('#noor-live-discard');await expect(discard).toBeVisible();
  await expect(page.locator('[data-location="2:255:2"]')).toHaveAttribute('data-state','review');
  // Leaving the free mode intentionally drops the old ephemeral listening.

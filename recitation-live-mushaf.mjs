@@ -382,6 +382,15 @@ export class LiveMushaf {
     }
     return result;
   }
+  // Reused list buttons can move after a correction. Resolve their ID
+  // against the currently displayed page at click time.
+  reviewOffset(id,page){
+    if(typeof id!=='string'||!Number.isSafeInteger(page)||page<1)return null;
+    const {rows,page:actual}=this.reviewRows(page);
+    if(actual!==page)return null;
+    const index=rows.findIndex(row=>row.id===id);
+    return index<0?null:(page-1)*12+index;
+  }
   // Zero-based index in the same deduplicated order as the review list.
   browseReview(offset){
     if(!Number.isSafeInteger(offset)||offset<0)return null;

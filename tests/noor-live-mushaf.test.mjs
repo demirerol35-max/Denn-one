@@ -845,3 +845,30 @@ test('same-session re-detection needs fresh warning evidence and reset clears wi
  assert.ok(m.accept(err('confirmed',12,a)));assert.equal(m.wordState(2,255,1),'review');
  m.discardSession();m.accept(pos(a,1));assert.ok(m.accept(err('confirmed',2,a)));
 });
+
+test('direct review selection uses the same deduplicated order as the coach on later pages',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,1),1));
+ for(let a=1;a<=13;a++)m.accept(err('confirmed',a+1,ref(2,a,2),{id:'p'+a}));
+ m.accept(err('confirmed',16,ref(2,13,2),{id:'duplicate'}));
+ m.accept(err('confirmed',17,ref(2,13,2),{id:'omission',errorClass:'omitted_word'}));
+ const [wrong,missing]=m.reviewRows(2).rows;
+ assert.equal(m.reviewOffset(wrong.id,2),12);
+ assert.equal(m.reviewOffset(missing.id,2),13);
+ assert.equal(m.reviewOffset(missing.id,1),null);
+ assert.equal(m.follow,true);
+ const hit=m.browseReview(m.reviewOffset(missing.id,2));
+ assert.equal(hit.row.id,missing.id);
+ assert.equal(m.sessionAdvice(false,13).target.errorClass,'omitted_word');
+ assert.equal(m.sessionAdvice(false,12).target.errorClass,'wrong_word');
+});
+test('review selection rechecks identity when rows shift, disappear or move between pages',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,1),1));
+ for(let a=1;a<=13;a++)m.accept(err('confirmed',a+1,ref(2,a,1),{id:'p'+a}));
+ const first=m.reviewRows().rows[0],last=m.reviewRows(2).rows[0];
+ m.accept(err('resolved',20,ref(2,1,1),{id:'p1'}));
+ assert.equal(m.reviewOffset(first.id,1),null);
+ assert.equal(m.reviewOffset(last.id,2),null);
+ assert.equal(m.reviewOffset(last.id,1),11);
+ for(const page of [0,-1,'1',NaN,1.3,999])assert.equal(m.reviewOffset(last.id,page),null);
+ m.discardSession();assert.equal(m.reviewOffset(last.id,1),null);
+});
