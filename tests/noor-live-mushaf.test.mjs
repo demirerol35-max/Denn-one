@@ -734,3 +734,44 @@ test('outcome discloses omitted confirmations at the session cap without prevent
  assert.equal(m.reviewRows().total,0);
  m.reset();assert.equal(m.reviewOutcome().limited,false);
 });
+
+function openingLock(end,timeMs,extra={}){
+ const start=ref(end.surah,end.ayah,1);
+ return pos(end,timeMs,{expected:end,observed:[{word:end,confidence:.92,cost:.1,per:.1,span:{start,end}}],...extra});
+}
+test('a new chapter during one listening session cannot replay opening credit',()=>{
+ const m=new LiveMushaf(idx);
+ assert.ok(m.accept(pos(ref(2,255),100)));
+ for(const [i,s] of [112,113,1].entries()){
+  const end=ref(s,1,3),event=openingLock(end,200+i);
+  assert.ok(m.accept(event));
+  assert.equal(m.wordState(s,1,1),'unseen');
+  assert.equal(m.wordState(s,1,2),'unseen');
+  assert.equal(m.wordState(s,1,3),'current');
+  assert.deepEqual(event.observed[0].span.start,ref(s,1,1));
+ }
+ assert.deepEqual(m.sessionSummary().runs.map(r=>r.surah),[2,112,113,1]);
+ assert.equal(m.technicalSummary().chapterChanges,3);
+});
+test('a loss and complete withdrawal do not reset opening credit, a fresh session does',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(112,1),c=ref(113,1,3);
+ m.accept(pos(a,1));m.accept(pos(b,2,{withdrawn:[a]}));
+ m.accept(pos(b,3,{state:'lost'}));m.browse(1);
+ assert.ok(m.accept(openingLock(c,4)));
+ assert.equal(m.wordState(113,1,1),'unseen');
+ assert.equal(m.page,1);m.resumeFollow();assert.equal(m.page,604);
+ m.discardSession();
+ assert.ok(m.accept(openingLock(c,5,{hold:true})));
+ assert.equal(m.accept(pos(c,6,{observed:[]})),false);
+ assert.ok(m.accept(openingLock(c,7)));
+ assert.equal(m.wordState(113,1,1),'tracked');
+ assert.equal(m.wordState(113,1,2),'tracked');
+ assert.equal(m.wordState(113,1,3),'current');
+});
+test('opening evidence stays bounded even when the first event lacks a reference version',()=>{
+ const m=new LiveMushaf(idx);
+ assert.ok(m.accept(pos(ref(1,1),1,{referenceVersion:undefined})));
+ assert.ok(m.accept(openingLock(ref(1,2,3),2)));
+ assert.equal(m.wordState(1,2,1),'unseen');
+ assert.equal(m.wordState(1,2,3),'current');
+});

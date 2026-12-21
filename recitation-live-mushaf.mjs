@@ -227,7 +227,12 @@ export class LiveMushaf {
       // Preserve the original withdrawal field for the current chapter:
       // the pinned core prohibits opening-span credit on a withdrawal.
       const current=this.attempt(p.surah);
-      if(!current.position(e))return false;
+      // Each chapter has its own attempt, but the tracker acquired the
+      // session only once. A later span may still carry an old origin.
+      // Keep direct observations and withdrawals, including on relocation.
+      const event=this.latestVerse&&candidate.span
+        ? {...e,observed:[{...candidate,span:undefined}]} : e;
+      if(!current.position(event))return false;
       const withdrawn=[...current.positionWithdrawals];
       // A V3 withdrawal may refer to an earlier chapter. Group by owner,
       // update each existing attempt once, and use only deletions actually

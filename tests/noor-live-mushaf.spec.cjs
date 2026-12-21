@@ -93,7 +93,13 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  // Reproduce Erol's spontaneous route: Ayat al-Kursi, Al-Ikhlas,
  // Al-Falaq, then Al-Fatiha. This accepted word remains when a later
  // unrelated coordinate on Al-Ikhlas is withdrawn.
- await emit(position(112,1,2,180));await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','current');
+ // A chapter change can carry an old opening span without a relocation flag.
+ const switchLock=position(112,1,2,180);
+ switchLock.expected=switchLock.observed[0].word;
+ Object.assign(switchLock.observed[0],{cost:.1,per:.1,span:{start:{surah:112,ayah:1,word:1},end:switchLock.expected}});
+ await emit(switchLock);
+ await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','current');
+ await expect(page.locator('[data-location="112:1:1"]')).toHaveAttribute('data-state','unseen');
  await emit(position(113,1,1,200));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','604');
  // More than twelve distinct flags remain reachable without a second capture.
  for(let i=1;i<=13;i++)await emit({...flag,id:'review-page-'+i,location:{surah:2,ayah:i,word:1},timeMs:201+i});
