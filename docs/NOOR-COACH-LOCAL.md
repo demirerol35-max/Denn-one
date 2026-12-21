@@ -600,3 +600,59 @@ Aucune nouvelle dépendance. Pour aller plus loin, travailler la
 détection des objectifs implicites sur un nouveau jeu de sûreté ;
 un test acoustique physique et une relecture qualifiée restent
 nécessaires pour la bêta.
+
+## Après V335 — contrôle des buts subordonnés et suivi allemand
+
+Le candidat de laboratoire vérifie désormais les compléments de but
+et les activités simultanées : un indice coranique dans la proposition
+principale ne suffit pas à autoriser une seconde proposition. Le
+complément doit lui-même fournir un indice de périmètre et, pour une
+finalité explicite, un verbe pédagogique. Les postpositions turques de
+but sont traitées avec abstention conservatrice lorsque la frontière
+du complément n'est pas analysable. Une particule additive dans une
+proposition turque détachée est également contrôlée. Les verbes
+allemands à particule séparable (« setzt ... aus », « bricht ... ab »)
+sont reconnus pour le sujet du suivi, en présence des autres indices
+requis, avec une distance de sept mots maximum. Ces heuristiques ne
+jugent ni l'acoustique ni les compétences religieuses ; des phrases
+légitimes peuvent être refusées.
+
+Le quatrième jeu de sûreté est devenu un jeu de régression connu.
+Un cinquième jeu synthétique distinct, rédigé avant modification et
+mesuré avant/après, `noor-intent-compose-purpose-holdout.json`, contient
+40 nouvelles entrées : trois questions applicables (progression,
+difficultés, suivi micro) et cinq hors périmètre par langue. Ce n'est
+pas une évaluation externe ou en aveugle.
+
+| Jeu | Bon sujet (ancien candidat → nouveau) | Faux accords (ancien → nouveau) |
+|---|---:|---:|
+| Challenge de développement | 38/40 → 38/40 | 0/40 → 0/40 |
+| Évaluation précédente | 40/40 → 40/40 | 0/40 → 0/40 |
+| Adversarial connu | — | 0/20 → 0/20 |
+| Quatrième jeu de sûreté | 9/10 → 10/10 | 8/30 → 0/30 |
+| Cinquième jeu, buts implicites | 13/15 → 14/15 | 17/25 → 4/25 |
+
+Quatre demandes de résultat social implicite, sans proposition
+explicitement marquée, sont encore prises à tort pour des questions
+de progression. Une demande légitime de suivi en français, avec
+coordination, est refusée par prudence. Le moteur actif reconnaît
+0/15 des nouvelles questions applicables et refuse 25/25 demandes
+hors périmètre. Le rapport de laboratoire v3 exige les cinq jeux
+séparés et maintient `eligibleOnCorpus=false` ainsi que le verrou
+inconditionnel `activationAllowed=false`. Ne pas importer ce
+candidat dans l'application.
+
+Contrôles locaux, sur le sous-ensemble exact des fichiers du SHA
+9000b4dcd9e276a9b63b70ca4a674c7bf367c396 (26 fichiers inchangés
+vérifiés par SHA de blob) :
+- `node --test tests/*.test.mjs` : 185 tests réussis dans les neuf
+  fichiers de tests disponibles ;
+- `node scripts/run-noor-intent-compose.mjs` : résultats ci-dessus,
+  sans exposer les textes des questions ;
+- `node scripts/run-noor-intent-benchmark.mjs` : contrôle historique
+  du moteur actif (100/100 sujets, 40/40 refus, aucun mauvais sujet).
+
+Aucun changement du moteur actif, du micro ou de l'interface,
+aucune dépendance ou source externe. Une étude du sens des buts
+implicites et les validations acoustiques et éditoriales restent
+nécessaires avant toute bêta.

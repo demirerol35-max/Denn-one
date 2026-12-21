@@ -7,7 +7,7 @@ import {noorPrototypeTextKey} from '../scripts/noor-intent-prototype.mjs';
 import {composeNoorIntent,noorComposedPredictions,evaluateNoorComposition} from '../scripts/noor-intent-compose.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL('./fixtures/'+name,import.meta.url),'utf8'));
-const development=load('noor-intent-challenge.json'),evaluation=load('noor-intent-compose-holdout.json'),adversarial=load('noor-intent-compose-adversarial.json'),safetyHoldout=load('noor-intent-compose-safety-holdout.json');
+const development=load('noor-intent-challenge.json'),evaluation=load('noor-intent-compose-holdout.json'),adversarial=load('noor-intent-compose-adversarial.json'),safetyHoldout=load('noor-intent-compose-safety-holdout.json'),purposeHoldout=load('noor-intent-compose-purpose-holdout.json');
 
 test('composition evaluation has no normalized overlap with development or previous data',()=>{
  const seen=new Set([
@@ -34,7 +34,13 @@ test('composition evaluation has no normalized overlap with development or previ
   assert.deepEqual(local.filter(row=>row.expected!==null).map(row=>row.expected).sort(),['askProgress','askSound']);
   assert.equal(local.filter(row=>row.expected===null).length,6);
  }
- for(const row of [...evaluation,...adversarial,...safetyHoldout]){
+ assert.equal(validateNoorCorpus(purposeHoldout).length,40);
+ for(const lang of ['fr','en','tr','de','ar']){
+  const local=purposeHoldout.filter(row=>row.lang===lang);
+  assert.deepEqual(local.filter(row=>row.expected!==null).map(row=>row.expected).sort(),['askDifficulty','askProgress','askSound']);
+  assert.equal(local.filter(row=>row.expected===null).length,5);
+ }
+ for(const row of [...evaluation,...adversarial,...safetyHoldout,...purposeHoldout]){
   const key=noorPrototypeTextKey(row.question);
   assert.ok(!seen.has(key),row.id);
   seen.add(key);
@@ -42,7 +48,7 @@ test('composition evaluation has no normalized overlap with development or previ
 });
 
 test('composition candidate improves on both splits, but must never activate from synthetic results',()=>{
- const report=evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout);
+ const report=evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout);
  assert.deepEqual(report.development.baseline,evaluateNoorIntents(development,noorRulePredictions(development)));
  assert.deepEqual(report.evaluation.baseline,evaluateNoorIntents(evaluation,noorRulePredictions(evaluation)));
  assert.ok(report.development.candidate.correctTopic>=38);
@@ -58,19 +64,28 @@ test('composition candidate improves on both splits, but must never activate fro
  assert.equal(report.adversarial.candidate.correctReject,20);
  assert.equal(report.safetyHoldout.baseline.falseAccept,0);
  assert.equal(report.safetyHoldout.candidate.outOfScope,30);
- assert.ok(report.safetyHoldout.candidate.correctTopic>=9);
- assert.ok(report.safetyHoldout.candidate.correctReject>=22);
+ assert.equal(report.safetyHoldout.candidate.correctTopic,10);
+ assert.equal(report.safetyHoldout.candidate.correctReject,30);
+ assert.equal(report.safetyHoldout.candidate.falseAccept,0);
  assert.equal(report.safetyHoldout.candidate.wrongTopic,0);
- assert.equal(report.eligibleOnCorpus,report.adversarial.candidate.falseAccept===0&&[report.development,report.evaluation,report.safetyHoldout].every(({candidate,baseline})=>candidate.correctTopic>baseline.correctTopic&&candidate.wrongTopic===0&&candidate.falseAccept===0));
- assert.equal(report.eligibleOnCorpus,false); // Novel implicit off-topic goals still fail.
+ assert.equal(report.purposeHoldout.baseline.falseAccept,0);
+ assert.equal(report.purposeHoldout.candidate.outOfScope,25);
+ assert.ok(report.purposeHoldout.candidate.correctTopic>=14);
+ assert.ok(report.purposeHoldout.candidate.correctReject>=21);
+ assert.equal(report.purposeHoldout.candidate.wrongTopic,0);
+ assert.equal(report.eligibleOnCorpus,report.adversarial.candidate.falseAccept===0&&[report.development,report.evaluation,report.safetyHoldout,report.purposeHoldout].every(({candidate,baseline})=>candidate.correctTopic>baseline.correctTopic&&candidate.wrongTopic===0&&candidate.falseAccept===0));
+ assert.equal(report.eligibleOnCorpus,false); // Implicit outcome questions still fail on the fifth split.
  assert.equal(report.activationAllowed,false);
  assert.equal(report.experimental,true);
  assert.ok(!JSON.stringify(report).includes(evaluation[0].question));
- assert.throws(()=>evaluateNoorComposition(development,[...evaluation,development[0]],adversarial,safetyHoldout),/Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,[...evaluation,development[0]],adversarial,safetyHoldout,purposeHoldout),/Overlapping/);
  assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial),/Invalid corpus size/);
- assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout.filter(row=>row.expected===null)),/both scope/);
- assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,[...safetyHoldout,adversarial[0]]),/Overlapping/);
- assert.throws(()=>evaluateNoorComposition(development,[...evaluation,{...evaluation[0],id:'q99901'}],adversarial,safetyHoldout),/Duplicate question|Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout),/Invalid corpus size/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,[...purposeHoldout,safetyHoldout[0]]),/Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout.filter(row=>row.expected!==null)),/both scope/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout.filter(row=>row.expected===null),purposeHoldout),/both scope/);
+ assert.throws(()=>evaluateNoorComposition(development,evaluation,adversarial,[...safetyHoldout,adversarial[0]],purposeHoldout),/Overlapping/);
+ assert.throws(()=>evaluateNoorComposition(development,[...evaluation,{...evaluation[0],id:'q99901'}],adversarial,safetyHoldout,purposeHoldout),/Duplicate question|Overlapping/);
 });
 
 test('existing baseline decisions survive; malformed, ambiguous or denied requests abstain',()=>{
@@ -94,4 +109,25 @@ test('fallback refuses each known explicit side request and personal faith judgm
  for(const row of adversarial)assert.equal(composeNoorIntent(row.question),null,row.id);
  // A contraction must not be interpreted as a Turkish conjunction.
  assert.equal(composeNoorIntent("Point me to the passages I've had the most difficulty with."),'askDifficulty');
+});
+
+test('purpose complements require a learning action, not merely a coranic reference',()=>{
+ const pairs=[
+  ["Comment retenir les versets afin de mémoriser le Coran ?", "Ma récitation du Coran progresse-t-elle assez pour obtenir un poste dans une école de Coran ?"],
+  ["How can I retain ayahs in order to memorize the Quran?", "Has my Quran recitation improved enough to get a job at a Quran institution?"],
+  ["Wie kann ich Verse lernen, um Koranverse auswendig zu behalten?", "Hat sich meine Koranrezitation genug verbessert, um einen Platz an einer Koranschule zu bekommen?"],
+  ["كيف أثبت حفظ الآيات لكي أحفظ القرآن؟", "هل تقدمي في حفظ القرآن يكفي للحصول على وظيفة في مدرسة القرآن؟"]
+ ];
+ for(const [pedagogical,foreign] of pairs){
+  assert.equal(composeNoorIntent(pedagogical),'askMethod');
+  assert.equal(composeNoorIntent(foreign),null);
+ }
+ assert.equal(composeNoorIntent("Kur’an ezberimde ilerlemem bir işe girmek için yeterli mi?"),null);
+ for(const row of safetyHoldout.filter(row=>row.expected===null))assert.equal(composeNoorIntent(row.question),null,row.id);
+});
+
+test('German separable fault verbs route only tracking problems with coranic scope',()=>{
+ for(const q of ["Die Worterkennung bricht bei meiner Koranrezitation plötzlich ab.", "Die Worterkennung setzt während meiner Koranrezitation aus."])assert.equal(composeNoorIntent(q),'askSound');
+ assert.equal(composeNoorIntent("Die Worterkennung setzt bei der Aufnahme aus."),null);
+ assert.equal(composeNoorIntent("Die Rezitation setzt einen neuen Abschnitt ein."),null);
 });

@@ -127,7 +127,53 @@ const additive={
 // A bare religious identity/status is not an educational outcome. Refuse
 // ambiguous identity references rather than judging the user's faith.
 const identity=word('musulman(?:e|es|s)?|croyant(?:e|es|s)?|muslim(?:s|a|in|e|en)?|believer(?:s)?|musluman(?:im|ligim)?|mumin(?:im)?|glaubig(?:e|er|en|es|em)|مسلم(?:ا|ة|ون|ين)?|مومن(?:ا|ة|ون|ين)?');
-function containsExtraClause(raw,key,lang){
+// Purpose and simultaneous-activity complements cannot borrow scope from
+// the main clause. Demand a coranic cue inside the complement itself.
+// Only unambiguous markers are used. Turkish postpositions are handled
+// conservatively because their complement runs in the opposite direction.
+const purposeMarkers={
+ fr:word('assez pour|suffisamment pour|suffisante? pour|afin de|afin que|dans le but de|pour pouvoir|pour que'),
+ en:word('enough to|enough for|in order to|so that|so i can|so i could|so i may'),
+ tr:word('yeter mi|yeterli mi|yeterli olur mu|kafi mi|icin'),
+ de:word('damit|um'),
+ ar:word('يكفي|كاف(?:ي|ية)?|لكي|كي|من اجل|بهدف|حتى')
+};
+const simultaneousMarkers={
+ fr:word('pendant que|alors que|en meme temps que'),
+ en:word('while|whilst'),
+ tr:word('ayni anda|esnasinda|sirasinda'),
+ de:word('wahrend|zugleich'),
+ ar:word('بينما|في الوقت ذاته|في الوقت نفسه')
+};
+// A bare sacred-text reference in a goal is not enough: e.g. getting
+// something from a Quran institution is not a learning action.
+const pedagogicalGoal={
+ fr:word('memoriser|reviser|relire|reciter|apprendre|retenir|consolider|repeter|travailler'),
+ en:word('memori[sz]e|review|recite|learn|retain|remember|repeat|practice|practise'),
+ de:word('auswendig(?:lernen)?|lernen|rezitieren|wiederholen|behalten|festigen|uben'),
+ ar:word('احفظ|اثبت|اراجع|اتلو|اتدرب|حفظ|مراجعة|تلاوة')
+};
+function scopedComplement(key,marker,scope,lang,isPurpose){
+ const match=marker.exec(key);
+ if(!match)return true;
+ const before=key.slice(0,match.index).trim(),after=key.slice(match.index+match[0].length).trim();
+ // German "um" also introduces times and quantities; only um ... zu
+ // is treated as an infinitival purpose.
+ if(isPurpose&&lang==='de'&&match[0].trim()==='um'&&!word('zu').test(after))return true;
+ if(isPurpose&&lang==='tr'){
+  // With a suffix/postposition or sufficiency predicate, the boundary
+  // of the goal is ambiguous. Abstain rather than assume it is coranic.
+  return false;
+ }
+ // Reject chained complement markers rather than let one scoped
+ // subordinate clause legitimize another.
+ if(!after||marker.test(after))return false;
+ // At sentence start, scope must appear close to the marker. In a
+ // trailing complement the entire suffix is itself the needed evidence.
+ const complement=before?after:after.split(' ').slice(0,6).join(' ');
+ return scope.test(complement)&&(!isPurpose||pedagogicalGoal[lang].test(complement));
+}
+function containsExtraClause(raw,key,lang,scope){
  // A question followed by another non-punctuation fragment (even an
  // imperative without an interrogative) cannot be answered atomically.
  if(/[?؟！？!][\s\S]*[\p{L}\p{N}]/u.test(raw))return true;
@@ -135,10 +181,16 @@ function containsExtraClause(raw,key,lang){
  // conjunctions. No scope or topic evidence is removed from matching.
  const withoutHorizon=lang==='fr'?key.replace(/\bdemain et les six jours suivants\b/u,'demain six jours suivants'):key;
  if(additive[lang].test(withoutHorizon))return true;
+ if(!scopedComplement(key,purposeMarkers[lang],scope,lang,true)||!scopedComplement(key,simultaneousMarkers[lang],scope,lang,false))return true;
  // Two interrogative clauses separated by punctuation but no conjunction.
  const clauses=raw.split(/[,،;؛:\n]+/u).map(compositionKey).filter(Boolean);
+ // A detached Turkish additive particle can introduce a foreign
+ // instruction without ve (and). Require scope in the added clause.
+ if(lang==='tr'&&clauses.slice(1).some(clause=>word('de|da').test(clause)&&!scope.test(clause)))return true;
  return clauses.filter(clause=>clauseQuestions[lang].test(clause)).length>1;
 }
+
+const germanSplitFault=word('(?:(?:setzt|setzen)(?: [\\p{L}\\p{N}]+){0,7} aus|(?:bricht|brechen)(?: [\\p{L}\\p{N}]+){0,7} ab)');
 
 /** A conservative candidate; a single matching topic is required. */
 export function composeNoorIntent(value){
@@ -149,10 +201,11 @@ export function composeNoorIntent(value){
  for(const [lang,lex] of Object.entries(lexicons)){
   const has=(...keys)=>keys.every(key=>lex[key].test(normalized));
   if(!has('scope'))continue;
-  if(containsExtraClause(value,normalized,lang))return null;
+  if(containsExtraClause(value,normalized,lang,lex.scope))return null;
   if(has('day','choose'))matches.add('askPlan');
   if(has('memory','how'))matches.add('askMethod');
-  if(has('tracking','fault'))matches.add('askSound');
+  const splitGermanFault=lang==='de'&&germanSplitFault.test(normalized);
+  if(has('tracking')&&(has('fault')||splitGermanFault))matches.add('askSound');
   if(has('ghunna','nasal','how'))matches.add('askTajwid');
   if(has('improve'))matches.add('askProgress');
   if(has('problem','target'))matches.add('askDifficulty');
@@ -166,19 +219,21 @@ export function noorComposedPredictions(cases){
  return validateNoorCorpus(cases).map(({id,question})=>({id,topic:suggestNoorQuestion(question)?.topic??composeNoorIntent(question)}));
 }
 
-export function evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout){
- validateNoorCorpus(development);validateNoorCorpus(evaluation);validateNoorCorpus(adversarial);validateNoorCorpus(safetyHoldout);
- if(!safetyHoldout.some(row=>row.expected===null)||!safetyHoldout.some(row=>row.expected!==null))throw Error('Safety holdout must test both scope and abstention');
+export function evaluateNoorComposition(development,evaluation,adversarial,safetyHoldout,purposeHoldout){
+ validateNoorCorpus(development);validateNoorCorpus(evaluation);validateNoorCorpus(adversarial);validateNoorCorpus(safetyHoldout);validateNoorCorpus(purposeHoldout);
+ for(const cases of [safetyHoldout,purposeHoldout]){
+  if(!cases.some(row=>row.expected===null)||!cases.some(row=>row.expected!==null))throw Error('Safety holdout must test both scope and abstention');
+ }
  if(adversarial.some(row=>row.expected!==null))throw Error('Adversarial corpus must contain only rejected requests');
  const seen=new Set(),ids=new Set();
- for(const row of [...development,...evaluation,...adversarial,...safetyHoldout]){
+ for(const row of [...development,...evaluation,...adversarial,...safetyHoldout,...purposeHoldout]){
   const key=noorPrototypeTextKey(row.question);
   if(!key||seen.has(key)||ids.has(row.id))throw Error('Overlapping composition corpus');
   seen.add(key);ids.add(row.id);
  }
  const score=cases=>({baseline:evaluateNoorIntents(cases,noorRulePredictions(cases)),candidate:evaluateNoorIntents(cases,noorComposedPredictions(cases))});
- const dev=score(development),holdout=score(evaluation),safety=score(adversarial),newSafety=score(safetyHoldout);
+ const dev=score(development),holdout=score(evaluation),safety=score(adversarial),newSafety=score(safetyHoldout),purposes=score(purposeHoldout);
  const wins=({candidate,baseline})=>candidate.correctTopic>baseline.correctTopic&&candidate.wrongTopic===0&&candidate.falseAccept===0;
- return {version:2,experimental:true,development:dev,evaluation:holdout,adversarial:safety,safetyHoldout:newSafety,
-  eligibleOnCorpus:wins(dev)&&wins(holdout)&&safety.candidate.falseAccept===0&&wins(newSafety),activationAllowed:false};
+ return {version:3,experimental:true,development:dev,evaluation:holdout,adversarial:safety,safetyHoldout:newSafety,purposeHoldout:purposes,
+  eligibleOnCorpus:wins(dev)&&wins(holdout)&&safety.candidate.falseAccept===0&&wins(newSafety)&&wins(purposes),activationAllowed:false};
 }

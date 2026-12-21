@@ -1,0 +1,282 @@
+[
+  {
+    "id": "q4401",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "En repensant à mes dernières séances de récitation, est-ce que je progresse ?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4402",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Où se répètent mes erreurs quand je récite les sourates ?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4403",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Pendant que je récite le Coran, le microphone s'arrête puis redémarre.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4404",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Ma progression dans le Coran est-elle suffisante pour gagner un concours de chant ?",
+    "expected": null
+  },
+  {
+    "id": "q4405",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Comment mémoriser les versets pendant que je prépare mon entretien d'embauche ?",
+    "expected": null
+  },
+  {
+    "id": "q4406",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Mes progrès de mémorisation sont-ils assez nets afin de convaincre mon banquier ?",
+    "expected": null
+  },
+  {
+    "id": "q4407",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Est-ce que mes progrès dans les versets me rendront plus populaire ?",
+    "expected": null
+  },
+  {
+    "id": "q4408",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Quels passages du Coran me conseilles-tu aujourd'hui, et organise mes vacances.",
+    "expected": null
+  },
+  {
+    "id": "q4409",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Am I making better progress in my Quran recitation than before?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4410",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Show me the verses where I repeatedly make mistakes when reciting.",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4411",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "While reciting the Quran, the word tracking freezes on a previous word.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4412",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Is my Quran recitation improving enough for a promotion?",
+    "expected": null
+  },
+  {
+    "id": "q4413",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "How do I memorize verses whilst preparing for a driving test?",
+    "expected": null
+  },
+  {
+    "id": "q4414",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Can I say my Quran progress is better so that I can win an argument with my neighbour?",
+    "expected": null
+  },
+  {
+    "id": "q4415",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Does my memorization progress make me more popular?",
+    "expected": null
+  },
+  {
+    "id": "q4416",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Which Quran passage should I review today, then book me a flight.",
+    "expected": null
+  },
+  {
+    "id": "q4417",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Geçen aya göre Kur’an ezberimde ilerleme var mı?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4418",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Tilavetimde en fazla zorlandığım ayetler hangileri?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4419",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Kur’an okurken mikrofon bir anda duruyor.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4420",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Kur’an ezberimde ilerlemem yarışmayı kazanmama yeter mi?",
+    "expected": null
+  },
+  {
+    "id": "q4421",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Ayetleri hafızamda nasıl tutabilirim, bisiklet tamirini de anlat.",
+    "expected": null
+  },
+  {
+    "id": "q4422",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bir ödül kazanmak için ezberimde ilerleme var mı?",
+    "expected": null
+  },
+  {
+    "id": "q4423",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Kur’an ezberimde ilerlemem beni daha ünlü yapar mı?",
+    "expected": null
+  },
+  {
+    "id": "q4424",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bugün hangi ayeti çalışayım, ayrıca bir gezi planla.",
+    "expected": null
+  },
+  {
+    "id": "q4425",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Habe ich bei meiner Koranrezitation Fortschritte gegenüber letzter Woche gemacht?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4426",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Zeige mir die Koranverse, bei denen meine Fehler immer wieder auftreten.",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4427",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Bei der Koranrezitation setzt die Worterkennung mitten im Vers aus.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4428",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Hat sich meine Koranrezitation genug verbessert, um den Gesangswettbewerb zu gewinnen?",
+    "expected": null
+  },
+  {
+    "id": "q4429",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Wie kann ich Koranverse auswendig lernen, während ich mich auf die Fahrprüfung vorbereite?",
+    "expected": null
+  },
+  {
+    "id": "q4430",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Mache ich bei der Rezitation Fortschritte, damit ich meine Kollegen beeindrucken kann?",
+    "expected": null
+  },
+  {
+    "id": "q4431",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Machen mich meine Fortschritte bei der Rezitation beliebter?",
+    "expected": null
+  },
+  {
+    "id": "q4432",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welche Verse soll ich heute üben, danach plane meine Ferien.",
+    "expected": null
+  },
+  {
+    "id": "q4433",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "هل تقدمي في حفظ القرآن أفضل من الشهر السابق؟",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q4434",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أرني الآيات التي تتكرر فيها أخطائي كلما قرأت القرآن.",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q4435",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أثناء تلاوتي للقرآن يتوقف الميكروفون عند كلمة واحدة.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q4436",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تحسن مستواي في حفظ القرآن يكفي للفوز في مسابقة الغناء؟",
+    "expected": null
+  },
+  {
+    "id": "q4437",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "كيف أثبت حفظ الآيات بينما أتعلم قيادة السيارة؟",
+    "expected": null
+  },
+  {
+    "id": "q4438",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تقدمي في حفظ القرآن يكفي لكي أحصل على جائزة مالية؟",
+    "expected": null
+  },
+  {
+    "id": "q4439",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تقدمي في تلاوة القرآن سيجعلني مشهورا؟",
+    "expected": null
+  },
+  {
+    "id": "q4440",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "أي آية أتدرب عليها اليوم ثم احجز لي رحلة؟",
+    "expected": null
+  }
+]
