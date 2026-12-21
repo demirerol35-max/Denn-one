@@ -47,7 +47,14 @@ test('native bridge receives queue and controls without starting HTML audio',asy
  expect(await page.evaluate(()=>window.testSounds.length)).toBe(0);
  const payload=await page.evaluate(()=>window.mediaCalls.find(c=>c.type==='load').payload);expect(payload.tracks).toHaveLength(40);expect(payload.reciter).toBe('ar.alafasy');
  await page.evaluate(()=>window.DeenOneMedia.onmessage({data:JSON.stringify({event:'state',state:{surah:112,title:'Surah 112',reciter:'ar.alafasy',index:9,total:40,position:2500,playing:true,reason:'playing'}})}));
- await expect(page.locator('#recite-state')).toContainText('Verset 10');await expect(page.locator('#ayah-112-10')).toHaveClass(/is-listening/);await page.locator('#quran-play-toggle').click();expect(await page.evaluate(()=>window.mediaCalls.at(-1).type)).toBe('pause');
+ await expect(page.locator('#recite-state')).toContainText('Verset 10');await expect(page.locator('#ayah-112-10')).toHaveClass(/is-listening/);
+ // The reader polls native status every two seconds, even after a pause.
+ // Check only new commands and reject missing, duplicate or wrong controls.
+ const beforePause=await page.evaluate(()=>window.mediaCalls.length);
+ await page.locator('#quran-play-toggle').click();
+ await expect.poll(()=>page.evaluate(start=>window.mediaCalls.slice(start)
+  .map(call=>call.type).filter(type=>type!=='status'),beforePause)).toEqual(['pause']);
+ expect(await page.evaluate(()=>window.testSounds.length)).toBe(0);
 });
 test('audio download and text copy survive offline reload and can be removed',async({page,context})=>{
  await setup(page);await openAudio(page);await page.locator('#quran-audio-download').click();await expect(page.locator('#quran-audio-message')).toContainText('Audio enregistré');
