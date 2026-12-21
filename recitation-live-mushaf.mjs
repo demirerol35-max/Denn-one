@@ -1,6 +1,6 @@
 // Isolated Hafs reading experiment. No changes to the production engine, exams or history.
 import {normalizeQuranSearch} from './quran-search.mjs';
-import {RecitationAttempt} from './recitation-core.mjs';
+import {ERROR_CLASSES,RecitationAttempt} from './recitation-core.mjs';
 const key=(s,a)=>`${s}:${a}`;
 const posKey=p=>`${p.surah}:${p.ayah}:${p.word}`;
 const searchText=s=>normalizeQuranSearch(s).replace(/ٱ/g,'ا').replace(/[\u06d6-\u06ed]/gu,'').replace(/\s+/gu,' ').trim();
@@ -106,7 +106,7 @@ export class HafsPageIndex {
 // passage mode; free reading never invents a whole-Quran accuracy percentage.
 export class LiveMushaf {
   constructor(index){this.index=index;this.reset();}
-  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
+  reset(){this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.lastRunSurah=null;}
   browse(page){if(!this.index.page(page))return false;this.follow=false;this.page=page;this.browseTarget=null;return true;}
   browseVerse(surah,ayah){if(!exactInt(surah,1,114)||!exactInt(ayah,1,286))return false;const verse=this.index.verse(surah,ayah);if(!verse||!this.browse(verse.page))return false;this.browseTarget={surah,ayah};return true;}
   turn(direction){if(!['next','previous'].includes(direction))return false;const page=Math.max(1,Math.min(604,this.page+(direction==='next'?1:-1)));return page!==this.page&&this.browse(page);}
@@ -136,6 +136,7 @@ export class LiveMushaf {
       this.lastTime=e.timeMs;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       // Record only accepted chapter transitions, not audio, raw SDK events,
       // confidence, timestamps, searches, or guesses during acquisition.
+      this.latestVerse={surah:p.surah,ayah:p.ayah};
       if(p.surah!==this.lastRunSurah){
         this.lastRunSurah=p.surah;
         if(this.detectedRuns.length<MAX_SESSION_RUNS)this.detectedRuns.push({surah:p.surah,first:p.ayah,last:p.ayah});
@@ -143,13 +144,34 @@ export class LiveMushaf {
       }else if(!this.reportOmitted)this.detectedRuns.at(-1).last=p.ayah;
       return true;
     }
-    if(e.type!=='checker')return false;
-    const loc=this.index.location(e.location);if(!loc||!this.attempts.has(loc.surah)||typeof e.id!=='string'||!e.id||e.id.length>160)return false;
+    if(e.type!=='checker'||!ERROR_CLASSES.includes(e.errorClass)||
+       !['confirmed','resolved','uncertain'].includes(e.state)||
+       typeof e.id!=='string'||!e.id||e.id.length>160)return false;
+    const loc=this.index.location(e.location);if(!loc)return false;
     const owner=posKey(loc)+':'+e.errorClass,previous=this.errorOwners.get(e.id);
     if(previous&&previous!==owner)return false;
+    const attempt=this.attempts.get(loc.surah);
+    // A correction can arrive before the first lock for this chapter.
+    // Keep only a bounded time watermark, never create an attempt or flag.
+    const key=owner+':'+e.id;
+    if(!attempt){
+      if(e.state!=='confirmed'&&e.timeMs>(this.pendingCorrections.get(key)??-1)){
+        this.pendingCorrections.delete(key);
+        this.pendingCorrections.set(key,e.timeMs);
+        if(this.pendingCorrections.size>2000)this.pendingCorrections.delete(this.pendingCorrections.keys().next().value);
+      }
+      return false;
+    }
+    if(e.timeMs<=(this.pendingCorrections.get(key)??-1))return false;
     if(!previous&&this.errorOwners.size>=10000)return false;
+    this.pendingCorrections.delete(key);
     this.errorOwners.set(e.id,owner);
-    return this.attempts.get(loc.surah).checker(e);
+    if(!attempt.checker(e))return false;
+    // Map preserves first confirmation order across chapter switches.
+    // A resolved flag loses its place. A later repeat is a new review.
+    if(e.state==='confirmed')this.openFlags.set(e.id,attempt.errors.get(e.id));
+    else this.openFlags.delete(e.id);
+    return true;
   }
   wordState(s,a,w){
     const attempt=this.attempts.get(s),loc={surah:s,ayah:a,word:w};
@@ -157,7 +179,7 @@ export class LiveMushaf {
     if(this.position&&posKey(this.position)===posKey(loc))return 'current';
     return attempt?.recognized.has(`${a}:${w}`)?'tracked':'unseen';
   }
-  issues(){return [...this.attempts.values()].flatMap(a=>[...a.errors.values()].filter(e=>e.state==='confirmed'));}
+  issues(){return [...this.openFlags.values()];}
   // Collapse duplicate engine flags only for display. Keep the underlying
   // report and checker state unchanged. Added/skipped events are verse anchors,
   // not evidence of an exact extra word or the full extent of a skipped span.
@@ -202,9 +224,9 @@ export class LiveMushaf {
     const index=Number.isSafeInteger(offset)&&offset>=0?offset:0;
     const {rows,total}=this.reviewRows(Math.floor(index/12)+1);
     const selected=index<total?rows[index%12]:total?this.reviewRows(1).rows[0]:null;
-    const last=this.detectedRuns.at(-1);
+    const last=this.latestVerse;
     const target=selected?{kind:'review',surah:selected.surah,ayah:selected.ayah,word:selected.word,errorClass:selected.errorClass}:
-      last?{kind:'detected',surah:last.surah,ayah:last.last,word:null}:null;
+      last?{kind:'detected',surah:last.surah,ayah:last.ayah,word:null}:null;
     const kind=interrupted===true?'interrupted':selected?'review':last?'repeat':'find';
     return {kind,target,reviewCount:total};
   }

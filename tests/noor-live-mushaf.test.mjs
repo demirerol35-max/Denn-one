@@ -272,3 +272,59 @@ test('Noor follows the guided cursor across pages without changing the report or
  for(const offset of [13,24,-1,NaN,'2'])assert.deepEqual(m.sessionAdvice(false,offset),m.sessionAdvice());
  assert.equal(m.follow,true);assert.equal(m.browseTarget,null);assert.deepEqual(m.sessionSummary(),report);
 });
+
+test('a correction received before the first lock blocks stale confirmations only for that target',()=>{
+ const m=new LiveMushaf(idx);
+ assert.equal(m.accept(err('resolved',110)),false);
+ assert.equal(m.attempts.size,0);
+ m.accept(pos(ref(2,255),120));
+ for(const time of [109,110])assert.equal(m.accept(err('confirmed',time)),false);
+ assert.equal(m.reviewRows().total,0);
+ assert.equal(m.sessionAdvice().kind,'repeat');
+ assert.ok(m.accept(err('confirmed',121)));
+ assert.ok(m.accept(err('resolved',122)));
+ assert.equal(m.sessionAdvice().reviewCount,0);
+ m.reset();m.accept(pos(ref(2,255),1));assert.ok(m.accept(err('confirmed',2)));
+});
+test('invalid checker payloads cannot reserve an id or throw during a surah change',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),1));
+ for(const data of [{state:'invalid'},{errorClass:'bogus'},{errorClass:{toString:null}}])
+  assert.equal(m.accept(err('confirmed',2,ref(2,255),data)),false);
+ assert.equal(m.errorOwners.size,0);
+ m.accept(pos(ref(113,1),3));
+ assert.ok(m.accept(err('confirmed',4,ref(113,1))));
+ assert.equal(m.sessionAdvice().target.surah,113);
+});
+test('review follows confirmation order across chapter returns and a reopened flag goes last',()=>{
+ const m=new LiveMushaf(idx);
+ const route=[ref(2,255),ref(112,1),ref(113,1),ref(1,1),ref(2,256)];
+ route.forEach((p,i)=>{m.accept(pos(p,i*10));m.accept(err('confirmed',i*10+1,p,{id:'route'+i}));});
+ const order=()=>m.reviewRows().rows.map(r=>[r.surah,r.ayah]);
+ assert.deepEqual(order(),route.map(p=>[p.surah,p.ayah]));
+ m.accept(err('resolved',50,route[0],{id:'route0'}));
+ assert.equal(m.sessionAdvice().target.surah,112);
+ m.accept(err('confirmed',51,route[0],{id:'route0'}));
+ assert.deepEqual(order(),[...route.slice(1),route[0]].map(p=>[p.surah,p.ayah]));
+ assert.equal(m.sessionAdvice(true).target.surah,112);
+});
+test('Noor can revisit the final accepted verse even when chapter history is full',async()=>{
+ const {MAX_SESSION_RUNS}=await import('../recitation-live-mushaf.mjs');
+ const m=new LiveMushaf(idx);
+ for(let i=0;i<MAX_SESSION_RUNS;i++)m.accept(pos(ref(i%2+1,1),i));
+ m.accept(pos(ref(113,1),100));m.accept(pos(ref(113,4),101));
+ m.accept(pos(ref(1,1),102,{state:'lost'}));m.browseVerse(1,1);
+ assert.equal(m.sessionSummary().runs.length,MAX_SESSION_RUNS);
+ assert.deepEqual(m.sessionAdvice().target,{kind:'detected',surah:113,ayah:4,word:null});
+ m.reset();assert.equal(m.sessionAdvice().target,null);
+});
+test('early corrections are bounded and cannot suppress a different word or overwrite newer evidence',()=>{
+ const m=new LiveMushaf(idx);
+ for(let i=0;i<2010;i++)m.accept(err('uncertain',i,ref(2,255),{id:'early'+i}));
+ assert.equal(m.pendingCorrections.size,2000);
+ m.accept(err('resolved',20));m.accept(err('uncertain',10));
+ m.accept(pos(ref(2,255),21));
+ assert.equal(m.accept(err('confirmed',15)),false);
+ assert.ok(m.accept(err('confirmed',15,ref(2,255,2))));
+ assert.equal(m.sessionAdvice().target.word,2);
+ m.reset();assert.equal(m.pendingCorrections.size,0);assert.equal(m.issues().length,0);
+});
