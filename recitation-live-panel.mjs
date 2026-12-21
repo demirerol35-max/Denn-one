@@ -5,12 +5,17 @@ import {MODEL_RESOURCES} from './recitation-v251-prep.mjs';
 import {mushafSwipeDirection,loadMushafManifest,loadVerifiedMushafPage} from './mushaf.mjs';
 const INDEX_HASH='6fb95dd3f1efac75cb188a95ceb8cc41629a2e91c60d6ff6791e49dd4c7c0b65';
 const MODEL=MODEL_RESOURCES.find(r=>r.path==='reference/ref-v3.json');
-async function verify(bytes,hash,size){
+async function verify(bytes,hash,size,{signal,idleTimeoutMs,cryptoRef}){
+ checkActive(signal);
  if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==size)throw Error('integrity');
- const value=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ const digest=await waitFor(()=>cryptoRef.subtle.digest('SHA-256',bytes),signal,idleTimeoutMs);
+ checkActive(signal);
+ const value=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
  if(value!==hash)throw Error('integrity');
  return JSON.parse(new TextDecoder().decode(bytes));
 }
+const timeoutLimit=value=>Number.isFinite(value)&&value>0?Math.min(value,120000):30000;
+const timeoutError=()=>new DOMException('Resource operation timed out','TimeoutError');
 const abortReason=signal=>signal?.reason||new DOMException('Aborted','AbortError');
 function checkActive(signal){if(signal?.aborted)throw abortReason(signal);}
 // Race every read, including non-cooperative network/cache promises. The
@@ -25,7 +30,7 @@ function waitFor(action,signal,timeoutMs,onTimeout){
   };
   const cancel=()=>finish(reject,abortReason(signal));
   signal?.addEventListener('abort',cancel,{once:true});
-  if(timeoutMs)timer=setTimeout(onTimeout,timeoutMs);
+  if(timeoutMs)timer=setTimeout(()=>{onTimeout?.();finish(reject,timeoutError());},timeoutMs);
   Promise.resolve().then(()=>{checkActive(signal);return action();}).then(
    value=>finish(resolve,value),error=>finish(reject,error));
  });
@@ -41,12 +46,15 @@ async function pinnedBytes(load,size,{signal,idleTimeoutMs}){
   if(!response)return null;
   if(!response.ok||response.redirected||!response.body?.getReader)throw Error('unavailable');
   reader=response.body.getReader();
-  const bytes=new Uint8Array(size);let offset=0;
+  const bytes=new Uint8Array(size);let offset=0,empty=0;
   for(;;){
    const {done,value}=await wait(()=>reader.read());
-   if(done)break;
+   checkActive(controller.signal);if(done)break;
    if(!(value instanceof Uint8Array)||offset+value.byteLength>size)throw Error('integrity');
-   bytes.set(value,offset);offset+=value.byteLength;
+   // Empty reads make no progress. Reject a pathological stream rather
+   // than repeatedly resetting the inactivity limit or starving the UI.
+   if(!value.byteLength){if(++empty>=32)throw Error('integrity');continue;}
+   empty=0;bytes.set(value,offset);offset+=value.byteLength;
   }
   if(offset!==size)throw Error('integrity');
   return bytes.buffer;
@@ -60,19 +68,19 @@ async function pinnedBytes(load,size,{signal,idleTimeoutMs}){
 }
 // Prefer prepared local model data, then the pinned same-origin source.
 // Stream only the declared size; verify actual length and hash before parsing.
-export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fetcher=globalThis.fetch,cacheStorage=globalThis.caches,signal,idleTimeoutMs=30000}={}){
+export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fetcher=globalThis.fetch,cacheStorage=globalThis.caches,signal,idleTimeoutMs=30000,cryptoRef=globalThis.crypto}={}){
  const base=new URL('./',baseURL);if(!['http:','https:'].includes(base.protocol))throw Error('origin');
- const options={signal,idleTimeoutMs:Number.isFinite(idleTimeoutMs)&&idleTimeoutMs>0?Math.min(idleTimeoutMs,120000):30000};
+ const options={signal,idleTimeoutMs:timeoutLimit(idleTimeoutMs),cryptoRef};
  const read=(path,size)=>pinnedBytes(readSignal=>fetcher(new URL(path,base),{signal:readSignal,credentials:'omit',redirect:'error'}),size,options);
  checkActive(signal);
- const meta=await verify(await read('data/recitation-live-page-index.json',9078),INDEX_HASH,9078);checkActive(signal);
+ const meta=await verify(await read('data/recitation-live-page-index.json',9078),INDEX_HASH,9078,options);checkActive(signal);
  let reference;
  try{
   const saved=await pinnedBytes(()=>cacheStorage?.match('https://tilawa.models/'+MODEL.key,{cacheName:'noor-tilawa-v251-models'}),MODEL.bytes,options);
-  if(saved)reference=await verify(saved,MODEL.sha256,MODEL.bytes);
+  if(saved)reference=await verify(saved,MODEL.sha256,MODEL.bytes,options);
  }catch{}
  checkActive(signal);
- if(!reference)reference=await verify(await read('vendor/tilawa/v251/assets/'+MODEL.path,MODEL.bytes),MODEL.sha256,MODEL.bytes);
+ if(!reference)reference=await verify(await read('vendor/tilawa/v251/assets/'+MODEL.path,MODEL.bytes),MODEL.sha256,MODEL.bytes,options);
  checkActive(signal);return new HafsPageIndex(meta,reference);
 }
 // A reviewed manifest must additionally attest that its page boundaries match
@@ -95,7 +103,7 @@ export function createLiveGraphicReader({
  loadManifest=signal=>loadLiveGraphicManifest({signal,fetcher:localGraphicFetch}),
  loadPage=(entry,signal)=>loadVerifiedMushafPage(entry,{signal,fetcher:localGraphicFetch}),
  createURL=blob=>URL.createObjectURL(blob),revokeURL=url=>URL.revokeObjectURL(url),
- decodeImage=decodeGraphic,onState=()=>{}
+ decodeImage=decodeGraphic,onState=()=>{},idleTimeoutMs=30000
 }={}){
  let request=null,manifest=null,target=0;
  function release(r){if(r?.url){revokeURL(r.url);r.url=null;}}
@@ -107,20 +115,23 @@ export function createLiveGraphicReader({
   cancel();target=number;
   const r={controller:new AbortController(),url:null};request=r;
   const signal=r.controller.signal,current=()=>request===r&&!signal.aborted;
+  const wait=action=>waitFor(action,signal,timeoutLimit(idleTimeoutMs),()=>r.controller.abort(timeoutError()));
   onState({state:'loading',number});
   try{
-   const edition=manifest||await loadManifest(signal);
+   const edition=manifest||await wait(()=>loadManifest(signal));
    if(!current())return;
    manifest=edition;
-   const entry=edition.pages[number-1],loaded=await loadPage(entry,signal);
+   const entry=edition.pages[number-1],loaded=await wait(()=>loadPage(entry,signal));
    if(!current())return;
    r.url=createURL(new Blob([loaded.bytes],{type:imageType(entry.image)}));
-   const image=await decodeImage(r.url);
+   const image=await wait(()=>decodeImage(r.url));
    if(!current())return;
    onState({state:'ready',number,image,source:edition.source,license:edition.license});
   }catch(error){
-   if(!current())return;
-   release(r);manifest=null;target=0;request=null;
+   // A timeout aborts this request but still requires an unavailable state.
+   // An explicit cancellation or newer page changes its identity instead.
+   if(request!==r)return;
+   r.controller.abort();release(r);manifest=null;target=0;request=null;
    onState({state:'unavailable',number});
   }
  }

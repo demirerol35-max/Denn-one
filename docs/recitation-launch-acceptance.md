@@ -164,3 +164,31 @@ du candidat Noor AI gelé reste vérifié. Les tests navigateur complets,
 le stockage du WebView Android réel, le redémarrage hors connexion
 et la reconnaissance vocale physique restent à qualifier. Aucun
 nouvel APK de diffusion ni changement des règles de signature.
+
+### B07 — ouverture du Mushaf libre et page graphique facultative
+
+Le contrôle SHA-256 de l'index et du texte de référence est désormais
+annulable côté interface et borné par le délai de 30 s par défaut.
+Une lecture qui renvoie 32 blocs vides consécutifs (aucun progrès)
+est refusée. Une vérification annulée ne peut ni publier un résultat
+tardif ni déclencher la récupération réseau de secours. Les tailles,
+empreintes, sources et limites de pagination Hafs sont inchangées.
+
+Le manifeste graphique, la page vérifiée puis le décodage de l'image
+ont chacun un délai borné. En cas d'échec, le panneau revient à l'état
+graphique indisponible, laisse le texte de suivi utilisable et permet
+une nouvelle demande explicite ; l'URL de l'image précédente est
+libérée. Une navigation ou la fermeture du panneau annule la demande
+en cours sans attendre un navigateur non coopératif. Aucun changement
+du micro, de la reconnaissance acoustique, du score des examens ou du
+contenu du Coran. Une opération navigateur déjà initiée peut se
+terminer en arrière-plan, mais son résultat obsolète est ignoré.
+
+Deux scénarios graphiques restent en attente indéfinie avec le
+module précédent. Après correction, 8 nouveaux tests synthétiques
+et 284 tests locaux ciblés au total réussissent ; les 6 tests
+graphiques existants indépendants de la référence réelle passent
+également. Le manifeste du candidat Noor AI gelé reste vérifié.
+Les essais avec la référence complète, le WebView, un microphone
+physique et le renouvellement des ressources hors ligne restent
+soumis à la recette et aux workflows de la révision exacte.
