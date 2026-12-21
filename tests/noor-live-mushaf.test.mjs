@@ -470,3 +470,72 @@ test('indexed word alerts retain duplicate and class semantics through correctio
  assert.equal(m.wordState(113,1,1),'current');assert.equal(m.wordState(2,255,1),'review');
  m.reset();assert.equal(m.reviewRows().total,0);assert.equal(m.wordState(2,255,1),'unseen');
 });
+
+test('unconfirmed callbacks after acquisition cannot reserve an id across chapter changes',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255),b=ref(113,1);
+ assert.ok(m.accept(pos(a,100)));
+ assert.equal(m.accept(err('uncertain',101,a)),false);
+ assert.equal(m.errorOwners.size,0);
+ assert.ok(m.accept(pos(b,102)));
+ // The incoming flag is a different target; no previously confirmed owner.
+ assert.ok(m.accept(err('confirmed',103,b)));
+ assert.equal(m.wordState(113,1,1),'review');
+ assert.equal(m.wordState(2,255,1),'tracked');
+ // Once confirmed, an ID cannot be stolen by a late correction elsewhere.
+ assert.equal(m.accept(err('resolved',104,a)),false);
+ assert.equal(m.issues().length,1);
+ assert.ok(m.accept(err('resolved',105,b)));
+ assert.equal(m.wordState(113,1,1),'current');
+});
+
+test('early checker withdrawal is target-scoped both before and after the first lock',()=>{
+ for(const afterLock of [false,true]){
+  const m=new LiveMushaf(idx),a=ref(2,255),b=ref(2,255,2);
+  if(afterLock)m.accept(pos(a,1));
+  assert.equal(m.accept(err('resolved',20,a)),false);
+  assert.equal(m.accept(err('uncertain',10,a)),false);
+  if(!afterLock)m.accept(pos(a,21));
+  assert.equal(m.accept(err('confirmed',19,a)),false);
+  assert.equal(m.accept(err('confirmed',20,a)),false);
+  assert.ok(m.accept(err('confirmed',19,b)));
+  assert.equal(m.wordState(2,255,1),'current');
+  assert.equal(m.wordState(2,255,2),'review');
+  assert.equal(m.accept(err('confirmed',22,a)),false);
+  assert.ok(m.accept(err('resolved',23,b)));
+  assert.equal(m.reviewRows().total,0);
+ }
+});
+
+test('tentative correction flood does not exhaust confirmed warning capacity in a long session',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ m.accept(pos(a,1));
+ for(let i=0;i<10020;i++)assert.equal(m.accept(err('uncertain',i+2,a,{id:'tentative-'+i})),false);
+ assert.equal(m.errorOwners.size,0);
+ assert.equal(m.pendingCorrections.size,2000);
+ assert.equal(m.issues().length,0);
+ assert.ok(m.accept(err('confirmed',11000,a,{id:'genuine'})));
+ assert.equal(m.errorOwners.size,1);
+ assert.equal(m.wordState(2,255,1),'review');
+ assert.ok(m.accept(err('resolved',11001,a,{id:'genuine'})));
+ assert.equal(m.wordState(2,255,1),'current');
+ m.reset();
+ assert.equal(m.pendingCorrections.size,0);
+ assert.equal(m.errorOwners.size,0);
+});
+
+test('a later confirmation of a previously tentative target may reopen it without changing chapter',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255);
+ m.accept(pos(a,100));
+ assert.equal(m.accept(err('uncertain',110,a)),false);
+ assert.equal(m.accept(err('confirmed',110,a)),false);
+ assert.equal(m.accept(err('confirmed',109,a)),false);
+ assert.ok(m.accept(err('confirmed',111,a)));
+ assert.equal(m.errorOwners.size,1);
+ assert.equal(m.pendingCorrections.size,0);
+ assert.equal(m.wordState(2,255,1),'review');
+ assert.ok(m.accept(err('uncertain',112,a)));
+ assert.equal(m.wordState(2,255,1),'current');
+ assert.equal(m.accept(err('confirmed',112,a)),false);
+ assert.ok(m.accept(err('confirmed',113,a)));
+ assert.equal(m.wordState(2,255,1),'review');
+});

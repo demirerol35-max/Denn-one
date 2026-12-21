@@ -46,6 +46,9 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks three d
  const emit=event=>page.evaluate(e=>window.tilawaFixture.emit(e),event);
  await emit(position(2,255,1,100));await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
  const flag={type:'checker',v:1,referenceVersion:'ref-v3',timeMs:101,id:'free-mistake',state:'confirmed',errorClass:'wrong_word',location:{surah:2,ayah:255,word:1},confidence:.9};
+ // A tentative withdrawal is not an owner of a future confirmed ID.
+ await emit({...flag,state:'uncertain',timeMs:100,location:{surah:2,ayah:255,word:2}});
+ await expect(page.locator('#noor-live-issues')).toBeHidden();
  await emit(flag);await expect(page.locator('[data-location="2:255:1"]')).toHaveAttribute('data-state','review');
  const locate=page.locator('#noor-live-locate'),cursor=page.locator('#noor-live-page [aria-current="location"]');
  await expect(cursor).toHaveAttribute('data-state','review');

@@ -209,22 +209,25 @@ export class LiveMushaf {
     const owner=posKey(loc)+':'+e.errorClass,previous=this.errorOwners.get(e.id);
     if(previous&&previous!==owner)return false;
     const attempt=this.attempts.get(loc.surah);
-    // A correction can arrive before the first lock for this chapter.
-    // Keep only a bounded time watermark, never create an attempt or flag.
+    // A correction can precede its confirmation, with or without a lock.
+    // Scope that tentative watermark to the exact target and ID, not the
+    // whole session or chapter. Only an accepted confirmed flag owns an ID.
+    // Otherwise an unrelated tentative callback can steal a future flag or
+    // exhaust the confirmed-owner budget during an extended reading.
     const key=owner+':'+e.id;
-    if(!attempt){
-      if(e.state!=='confirmed'&&e.timeMs>(this.pendingCorrections.get(key)??-1)){
+    if(!previous&&e.state!=='confirmed'){
+      if(e.timeMs>(this.pendingCorrections.get(key)??-1)){
         this.pendingCorrections.delete(key);
         this.pendingCorrections.set(key,e.timeMs);
         if(this.pendingCorrections.size>2000)this.pendingCorrections.delete(this.pendingCorrections.keys().next().value);
       }
       return false;
     }
-    if(e.timeMs<=(this.pendingCorrections.get(key)??-1))return false;
+    if(!attempt||e.timeMs<=(this.pendingCorrections.get(key)??-1))return false;
     if(!previous&&this.errorOwners.size>=10000)return false;
-    this.pendingCorrections.delete(key);
-    this.errorOwners.set(e.id,owner);
     if(!attempt.checker(e))return false;
+    this.pendingCorrections.delete(key);
+    if(!previous)this.errorOwners.set(e.id,owner);
     // Map preserves first confirmation order across chapter switches.
     // A resolved flag loses its place. A later repeat is a new review.
     const wasOpen=this.openFlags.has(e.id),isOpen=e.state==='confirmed';

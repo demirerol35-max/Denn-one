@@ -160,3 +160,42 @@ le fichier de tests panneau dépendant du même actif restent à la CI.
 Syntaxe des deux modules modifiés et manifeste du candidat Noor AI
 gelé vérifiés. Aucun changement de modèle, d'examen, de langue,
 d'audio, de capture, d'interface graphique ou de distribution.
+
+## Corrections anticipées — identifiants et transitions
+
+Une correction ou une incertitude peut arriver avant sa confirmation,
+y compris après un premier verrouillage sur une sourate. Avant ce
+correctif, le wrapper réservait immédiatement l'identifiant au
+premier événement provisoire après acquisition, même si le moteur
+n'avait enregistré aucune erreur. Cela pouvait masquer une alerte
+valide sur une autre cible, et remplir le plafond des propriétaires
+confirmés avec 10 000 événements non confirmés.
+
+Les corrections/annulations d'identifiants encore inconnus passent
+désormais par le même filigrane temporaire avant et après le premier
+verrouillage, limité à 2 000 entrées sur la session et indexé par
+coordonnée, classe et identifiant. Une confirmation ancienne ou
+simultanée sur cette cible reste rejetée ; une confirmation plus
+récente reste possible. Une confirmation acceptée seule attribue
+un propriétaire au flag. Après cette attribution, les règles
+existantes du moteur continuent à rejeter les changements de cible,
+les confirmations tardives et les résolutions incohérentes. Les
+10 000 places existantes restent réservées aux identifiants ayant
+été confirmés ; aucune nouvelle persistance ni donnée audio.
+
+Trois régressions reproduites et corrigées : identifiant réservé
+sur une sourate avant confirmation sur une autre, retrait anticipé
+bloquant une autre cible de la même sourate, saturation par 10 020
+événements provisoires. Un quatrième test maintient la protection
+contre la réapparition d'une alerte au même instant après son retrait
+et autorise une confirmation réellement plus récente. Le scénario
+navigateur existant inclut maintenant un retrait provisoire avant la
+confirmation d'une autre cible. Le code du scénario est validé
+syntaxiquement ; l'exécution Playwright reste à la CI.
+
+240 tests locaux ciblés réussissent (47 tests Mushaf synthétiques
+et 193 autres), manifeste du candidat Noor AI gelé vérifié.
+Les deux tests à référence réelle et le fichier de tests panneau
+nécessitant l'actif épinglé restent à la CI. Aucun changement de
+modèle acoustique, d'examen, de capture, d'interface ou de build ;
+aucune validation de prononciation ou distribution.
