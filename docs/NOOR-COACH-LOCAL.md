@@ -425,3 +425,63 @@ tests/noor-intent-semantic.test.mjs` (175 réussis) et
 sur un corpus externe indépendant et effectuer les validations
 acoustiques et éditoriales requises. Prototype non activé ; pas de
 changement de build/cache de distribution ni de diffusion.
+
+## Après V335 — accès à la leçon de ghounna et nouvelle mesure de généralisation
+
+Ce lot reconnaît dans les cinq langues des questions complètes sur la
+résonance nasale de la ghounna, et les dirige uniquement vers la leçon
+explicative existante, après confirmation du sujet. Il ne couvre ni
+l'ensemble du tajwid, ni le jugement personnel d'une récitation, ni
+l'activation du microphone. Aucun texte religieux ni exemple coranique
+n'a été modifié. La vérification acoustique et la relecture qualifiée
+sont toujours nécessaires.
+
+`tests/fixtures/noor-intent-tajwid.json` ajoute 20 exemples synthétiques
+inédits (deux lots de 5 demandes pédagogiques et 5 demandes hors
+périmètre). Avant : 0/10 bons sujets et 10/10 refus ; après : 10/10
+bons sujets et 10/10 refus. Les demandes de certification ou de
+notation personnelle sont refusées. Les 200 cas synthétiques ciblés
+précédents restent corrects.
+
+Le benchmark historique connu et inchangé est désormais saturé :
+100/100 sujets applicables et 40/40 refus, aucun mauvais sujet. Il
+reste utile comme test de non-régression, pas comme preuve d'une
+compréhension de toutes les questions. Les tests de l'évaluateur
+sémantique conservent deux questions de contrat distinctes, uniquement
+pour exercer le mécanisme de sélection d'un candidat ; le corpus
+historique saturé ne peut plus démontrer un gain, même avec des
+vecteurs oracle artificiels. Aucun modèle réel n'a été activé.
+
+### Corpus challenge distinct (gelé, sans ajustement sur ses résultats)
+
+`tests/fixtures/noor-intent-challenge.json` contient 80 exemples
+synthétiques nouveaux, rédigés après la modification des règles :
+40 questions pertinentes (une pour chacun des huit sujets dans
+chacune des cinq langues), allant au-delà des formulaires courts,
+et 40 demandes hors périmètre (dont des demandes de note de tajwid,
+de suppression ou des sujets non coraniques).
+Le contrôle de séparation exclut les doublons normalisés avec les
+corpus précédents. Il ne s'agit pas d'une évaluation externe en aveugle.
+
+Résultat mesuré **sans ajuster les règles à ce jeu** :
+- 0/40 questions pertinentes classées correctement ; 40 abstentions ;
+- 40/40 demandes hors périmètre refusées ; 0 faux accord, 0 mauvais sujet.
+
+Cette mesure révèle une limite fondamentale des règles actuelles :
+les phrases libres et composées restent largement non comprises.
+Le prochain chantier doit évaluer des approches de compréhension
+plus générales en conservant la confirmation, l'abstention et la
+restriction aux sujets pédagogiques. Le corpus challenge est conservé
+pour mesurer les progrès ; si on l'utilise pour régler un candidat,
+une nouvelle évaluation distincte est nécessaire. Le score historique
+de 100 % ne doit donc pas servir à annoncer une bêta prête.
+
+Commandes réelles :
+- `node scripts/run-noor-intent-benchmark.mjs` (100/100 ; 40/40 refus) ;
+- `node scripts/run-noor-intent-benchmark.mjs --challenge` (0/40 ; 40/40 refus) ;
+- `node scripts/run-noor-intent-benchmark.mjs --challenge --questions`
+  (80 entrées sans labels) ;
+- `node --test tests/recitation-core.test.mjs tests/noor-address.test.mjs tests/noor-spoken.test.mjs tests/noor-spontaneous.test.mjs tests/noor-recurring-focus.test.mjs tests/noor-intent-benchmark.test.mjs tests/noor-intent-prototype.test.mjs tests/noor-intent-semantic.test.mjs`
+  (179 tests réussis, y compris le contrôle de refus du challenge, pas
+  une validation de compréhension des 40 questions pertinentes).
+Aucun service externe, changement de build/cache ou diffusion.

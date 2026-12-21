@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {classifyNoorQuestion,suggestNoorQuestion} from '../recitation-core.mjs';
+import {classifyNoorQuestion,suggestNoorQuestion,NOOR_QUESTION_TOPICS} from '../recitation-core.mjs';
 import {evaluateNoorIntents,noorRulePredictions,validateNoorCorpus} from '../scripts/noor-intent-benchmark.mjs';
 import {noorPrototypeTextKey} from '../scripts/noor-intent-prototype.mjs';
 
@@ -9,8 +9,10 @@ const load=name=>JSON.parse(readFileSync(new URL('./fixtures/'+name,import.meta.
 const families={
  spontaneous:['askProgress','askDifficulty','askSound'],
  trends:['askProgress','askDifficulty','askSound'],
- planning:['askPlan','askMethod','askWeek','askGlobal']
+ planning:['askPlan','askMethod','askWeek','askGlobal'],
+ tajwid:['askTajwid']
 };
+const challenge=load('noor-intent-challenge.json');
 const splits=Object.entries(families).flatMap(([family,topics])=>
  Object.entries(load('noor-intent-'+family+'.json')).map(([name,cases])=>({name:family+' '+name,cases,topics}))
 );
@@ -22,7 +24,7 @@ test('spontaneous questions are separated from previous training, calibration an
   ...load('noor-intent-eval.json').map(row=>row.question)
  ].map(noorPrototypeTextKey));
  const ids=new Set();
- for(const {cases,topics} of splits){
+ for(const {cases,topics} of [...splits,{cases:challenge,topics:NOOR_QUESTION_TOPICS}]){
   validateNoorCorpus(cases);
   assert.equal(cases.length,topics.length*10);
   for(const lang of ['fr','en','tr','de','ar']){
@@ -52,3 +54,16 @@ for(const {name,cases,topics} of splits){
   }
  });
 }
+
+// A deliberately more varied synthetic measurement set, authored after the
+// current rules. Do not freeze its recall at the measured value, or tune on
+// it and continue calling it unseen. Refusal and misroute guards still apply.
+test('broader paraphrase challenge preserves scope and measures recall separately',()=>{
+ const report=evaluateNoorIntents(challenge,noorRulePredictions(challenge));
+ assert.equal(report.inScope,40);
+ assert.equal(report.outOfScope,40);
+ assert.equal(report.falseAccept,0,JSON.stringify(report.misroutes));
+ assert.equal(report.wrongTopic,0,JSON.stringify(report.misroutes));
+ assert.equal(report.correctTopic+report.abstainedInScope,report.inScope);
+ assert.equal(report.correctReject,40);
+});

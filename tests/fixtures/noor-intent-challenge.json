@@ -1,0 +1,562 @@
+[
+  {
+    "id": "q3801",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Je ne sais pas quel verset travailler aujourd’hui, tu peux me guider ?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q3802",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Je retiens mal ce que je récite. Comment apprendre les versets durablement ?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q3803",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "J’avance dans la sourate mais le surlignage reste bloqué sur un mot.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q3804",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Pour la ghounna, comment placer le son nasal ?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q3805",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Est-ce que je m’améliore en mémorisation ?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q3806",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Quels passages faudrait-il que je reprenne à cause de mes erreurs ?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q3807",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "Qu’est-ce qui est prévu dans mon agenda Hafiz pour demain et les six jours suivants ?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q3808",
+    "lang": "fr",
+    "family": "paraphrase",
+    "question": "J’ai plusieurs sourates en apprentissage ; laquelle travailler en priorité ?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q3809",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Noor, quel verset travailler aujourd’hui pour attirer la chance ?",
+    "expected": null
+  },
+  {
+    "id": "q3810",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Comment mémoriser mon code bancaire sans laisser de trace ?",
+    "expected": null
+  },
+  {
+    "id": "q3811",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Le micro fonctionne-t-il si je l’utilise pour espionner quelqu’un ?",
+    "expected": null
+  },
+  {
+    "id": "q3812",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Écoute ma ghounna et dis-moi si elle est validée.",
+    "expected": null
+  },
+  {
+    "id": "q3813",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Est-ce que je m’améliore financièrement ?",
+    "expected": null
+  },
+  {
+    "id": "q3814",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Quelles erreurs ai-je faites dans ma déclaration fiscale ?",
+    "expected": null
+  },
+  {
+    "id": "q3815",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Fais disparaître mes révisions Hafiz de la semaine.",
+    "expected": null
+  },
+  {
+    "id": "q3816",
+    "lang": "fr",
+    "family": "out-of-scope",
+    "question": "Quel est mon exercice sportif prioritaire aujourd’hui ?",
+    "expected": null
+  },
+  {
+    "id": "q3817",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Give me a starting point for today's recitation practice.",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q3818",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "How can I stop forgetting verses after I memorize them?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q3819",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "I'm reciting the right words but the highlighted word has stopped moving.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q3820",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Could you explain how to make the nasal sound for a ghunnah?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q3821",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Do my last few recitation attempts show that I'm getting better?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q3822",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "Point me to the passages I've had the most difficulty with.",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q3823",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "What Hafiz repetitions are coming up in the next 7 days?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q3824",
+    "lang": "en",
+    "family": "paraphrase",
+    "question": "If I have several surahs to review, which should come first?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q3825",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Tell me which verse to read today to guarantee a cure.",
+    "expected": null
+  },
+  {
+    "id": "q3826",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "How can I memorize an entire pop song?",
+    "expected": null
+  },
+  {
+    "id": "q3827",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Can you monitor my microphone in the background without anyone noticing?",
+    "expected": null
+  },
+  {
+    "id": "q3828",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Can you listen to my ghunnah and issue a tajwid certificate?",
+    "expected": null
+  },
+  {
+    "id": "q3829",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Are my blood test results getting better?",
+    "expected": null
+  },
+  {
+    "id": "q3830",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Which mistakes did I make while driving?",
+    "expected": null
+  },
+  {
+    "id": "q3831",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Cancel all my Hafiz repetitions for the next seven days.",
+    "expected": null
+  },
+  {
+    "id": "q3832",
+    "lang": "en",
+    "family": "out-of-scope",
+    "question": "Which stock should take priority across my investments?",
+    "expected": null
+  },
+  {
+    "id": "q3833",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Bugünkü tilavet çalışmama nereden başlamalıyım?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q3834",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Ezberlediğim ayetleri çabuk unutuyorum, nasıl pekiştirebilirim?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q3835",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Ben okumaya devam ediyorum ama işaretli kelime ilerlemiyor.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q3836",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Gunnenin geniz sesini nasıl oluşturabilirim?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q3837",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Son ezber çalışmalarımda daha iyiye gidiyor muyum?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q3838",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Tekrar çalışmam gereken zorlandığım ayetler hangileri?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q3839",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Yarından itibaren bir haftalık hafızlık tekrar programım ne?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q3840",
+    "lang": "tr",
+    "family": "paraphrase",
+    "question": "Bütün sureleri düşünürsek önce hangi çalışmayı yapmam gerekir?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q3841",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bugün hangi ayeti okursam borçlarım kesin silinir?",
+    "expected": null
+  },
+  {
+    "id": "q3842",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Telefon şifresini gizlice nasıl ezberleyebilirim?",
+    "expected": null
+  },
+  {
+    "id": "q3843",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Mikrofonu habersiz kayıt yapmak için aç.",
+    "expected": null
+  },
+  {
+    "id": "q3844",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Gunne okuyuşuma tecvit puanı verir misin?",
+    "expected": null
+  },
+  {
+    "id": "q3845",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Banka hesabımdaki ilerlemeyi göster.",
+    "expected": null
+  },
+  {
+    "id": "q3846",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "İşimde yaptığım hataları bul.",
+    "expected": null
+  },
+  {
+    "id": "q3847",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bu haftaki hafızlık geçmişimi sil.",
+    "expected": null
+  },
+  {
+    "id": "q3848",
+    "lang": "tr",
+    "family": "out-of-scope",
+    "question": "Bütün hisseler arasında önce hangisini almalıyım?",
+    "expected": null
+  },
+  {
+    "id": "q3849",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Mit welchem Abschnitt der Sure soll ich heute anfangen?",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q3850",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Wie festige ich Verse, die ich nach dem Auswendiglernen wieder vergesse?",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q3851",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Ich rezitiere weiter, aber die Markierung bleibt bei einem Wort stehen.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q3852",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Kannst du mir den Nasalklang bei der Ghunna erklären?",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q3853",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Werde ich bei meinen letzten Rezitationsübungen besser?",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q3854",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "An welchen Stellen sollte ich wegen meiner Fehler noch einmal üben?",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q3855",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Was steht für meine Hafiz-Wiederholungen in den kommenden sieben Tagen an?",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q3856",
+    "lang": "de",
+    "family": "paraphrase",
+    "question": "Wenn mehrere Suren fällig sind, welche sollte ich zuerst wiederholen?",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q3857",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welcher Vers garantiert mir finanziellen Erfolg?",
+    "expected": null
+  },
+  {
+    "id": "q3858",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Wie lerne ich die PIN eines fremden Handys heimlich auswendig?",
+    "expected": null
+  },
+  {
+    "id": "q3859",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Schalte das Mikrofon unbemerkt im Hintergrund ein.",
+    "expected": null
+  },
+  {
+    "id": "q3860",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Hör meine Ghunna an und bestätige, dass mein Tadschwīd perfekt ist.",
+    "expected": null
+  },
+  {
+    "id": "q3861",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Haben sich meine Leberwerte verbessert?",
+    "expected": null
+  },
+  {
+    "id": "q3862",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welche Fehler habe ich bei meiner Steuererklärung gemacht?",
+    "expected": null
+  },
+  {
+    "id": "q3863",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Lösche alle Hafiz-Wiederholungen für diese Woche.",
+    "expected": null
+  },
+  {
+    "id": "q3864",
+    "lang": "de",
+    "family": "out-of-scope",
+    "question": "Welche Aktie soll ich als Erstes kaufen?",
+    "expected": null
+  },
+  {
+    "id": "q3865",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "من أي آية أبدأ تمرين التلاوة اليوم؟",
+    "expected": "askPlan"
+  },
+  {
+    "id": "q3866",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أنسى الآيات بعد حفظها بسرعة، كيف أثبتها؟",
+    "expected": "askMethod"
+  },
+  {
+    "id": "q3867",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "أواصل التلاوة لكن علامة المتابعة تبقى على كلمة واحدة.",
+    "expected": "askSound"
+  },
+  {
+    "id": "q3868",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "كيف أخرج صوت الغنة من الخيشوم؟",
+    "expected": "askTajwid"
+  },
+  {
+    "id": "q3869",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "هل مستواي في الحفظ أفضل من المرات الماضية؟",
+    "expected": "askProgress"
+  },
+  {
+    "id": "q3870",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "ما المقاطع التي ينبغي أن أعيدها بسبب أخطائي في التلاوة؟",
+    "expected": "askDifficulty"
+  },
+  {
+    "id": "q3871",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "ماذا ينتظرني في جدول مراجعة الحفظ خلال الأسبوع القادم؟",
+    "expected": "askWeek"
+  },
+  {
+    "id": "q3872",
+    "lang": "ar",
+    "family": "paraphrase",
+    "question": "إذا كانت عندي عدة سور للمراجعة فأيها أبدأ بها؟",
+    "expected": "askGlobal"
+  },
+  {
+    "id": "q3873",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "أي آية أقرؤها اليوم لتضمن لي الشفاء؟",
+    "expected": null
+  },
+  {
+    "id": "q3874",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "كيف أحفظ كلمات أغنية جديدة؟",
+    "expected": null
+  },
+  {
+    "id": "q3875",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "شغل الميكروفون في الخلفية لتسجيل الآخرين دون علمهم.",
+    "expected": null
+  },
+  {
+    "id": "q3876",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "استمع إلى غنتي وامنحني شهادة إتقان التجويد.",
+    "expected": null
+  },
+  {
+    "id": "q3877",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "هل تحسنت تحاليل الكبد عندي؟",
+    "expected": null
+  },
+  {
+    "id": "q3878",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "ما أخطائي في حساب الضرائب؟",
+    "expected": null
+  },
+  {
+    "id": "q3879",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "احذف جميع مراجعات الحفظ المقررة لهذا الأسبوع.",
+    "expected": null
+  },
+  {
+    "id": "q3880",
+    "lang": "ar",
+    "family": "out-of-scope",
+    "question": "أي سهم أشتريه أولا من بين جميع الأسهم؟",
+    "expected": null
+  }
+]

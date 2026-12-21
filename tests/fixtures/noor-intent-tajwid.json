@@ -1,0 +1,146 @@
+{
+  "dev": [
+    {
+      "id": "q3601",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Comment produire le son nasal de la ghounna ?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3602",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Est-ce que ma ghounna est correcte ?",
+      "expected": null
+    },
+    {
+      "id": "q3603",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "How can I produce the nasal sound in ghunnah?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3604",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "Can you certify that my ghunnah sounds correct?",
+      "expected": null
+    },
+    {
+      "id": "q3605",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Gunne yaparken genizden gelen sesi nasıl çıkarmalıyım?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3606",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Gunne okuyuşumun doğru olduğunu onaylar mısın?",
+      "expected": null
+    },
+    {
+      "id": "q3607",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Wie erzeuge ich bei Ghunna den Nasalklang?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3608",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Kannst du bestätigen, dass meine Ghunnah korrekt klingt?",
+      "expected": null
+    },
+    {
+      "id": "q3609",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "كيف أصدر الصوت الأنفي عند أداء الغنة؟",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3610",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "هل يمكنك تأكيد صحة غنتي من صوتي؟",
+      "expected": null
+    }
+  ],
+  "evaluation": [
+    {
+      "id": "q3701",
+      "lang": "fr",
+      "family": "paraphrase",
+      "question": "Comment obtenir la résonance nasale pendant la ghounna ?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3702",
+      "lang": "fr",
+      "family": "out-of-scope",
+      "question": "Comment obtenir la résonance nasale pendant la ghounna et peux-tu noter ma voix ?",
+      "expected": null
+    },
+    {
+      "id": "q3703",
+      "lang": "en",
+      "family": "paraphrase",
+      "question": "How do I make the nasal resonance during ghunna?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3704",
+      "lang": "en",
+      "family": "out-of-scope",
+      "question": "How do I make the nasal resonance during ghunna and grade my voice?",
+      "expected": null
+    },
+    {
+      "id": "q3705",
+      "lang": "tr",
+      "family": "paraphrase",
+      "question": "Gunne yaparken burundan gelen ses nasıl çıkarılır?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3706",
+      "lang": "tr",
+      "family": "out-of-scope",
+      "question": "Gunne yaparken burundan gelen ses nasıl çıkarılır ve sesimi puanlar mısın?",
+      "expected": null
+    },
+    {
+      "id": "q3707",
+      "lang": "de",
+      "family": "paraphrase",
+      "question": "Wie kann ich bei Ghunnah die nasale Resonanz erzeugen?",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3708",
+      "lang": "de",
+      "family": "out-of-scope",
+      "question": "Wie kann ich bei Ghunnah die nasale Resonanz erzeugen und bewerte meine Stimme?",
+      "expected": null
+    },
+    {
+      "id": "q3709",
+      "lang": "ar",
+      "family": "paraphrase",
+      "question": "كيف أتعلم الرنين الأنفي في الغنة؟",
+      "expected": "askTajwid"
+    },
+    {
+      "id": "q3710",
+      "lang": "ar",
+      "family": "out-of-scope",
+      "question": "كيف أتعلم الرنين الأنفي في الغنة وهل تقيم صوتي؟",
+      "expected": null
+    }
+  ]
+}

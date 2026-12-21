@@ -1751,6 +1751,15 @@ function oneNoorTypo(a,b){
 // Whole, normalized questions only. Keep these out of the typo index and
 // the exact baseline. The UI still asks the learner to confirm the topic.
 const noorConversationalForms={
+ // Only questions about the existing explanatory ghunnah lesson.
+ // A personal pronunciation assessment is not a supported intent.
+ askTajwid:[
+  /^comment (?:produire|obtenir|faire resonner) (?:le son nasal|la resonance nasale) (?:de|pendant) la (?:ghounna|ghunna|ghunnah)$/u,
+  /^how (?:can|do|should) i (?:produce|make) the (?:nasal sound|nasal resonance) (?:in|during) (?:ghunnah|ghunna)$/u,
+  /^gunne yaparken (?:genizden|burundan) gelen ses(?:i nasil cikarmaliyim| nasil (?:olmali|cikarilir))$/u,
+  /^wie (?:erzeuge ich bei (?:ghunnah|ghunna) (?:den nasalklang|die nasale resonanz)|kann ich bei (?:ghunnah|ghunna) (?:den nasalklang|die nasale resonanz) erzeugen)$/u,
+  /^كيف (?:اتعلم الرنين الانفي|اصدر الصوت الانفي) (?:في الغنة|عند اداء الغنة)$/u
+ ],
  askWeek:[
   /^quels versets de mon parcours hafiz (?:dois je (?:revoir|reviser)|sont prevus) dans (?:les sept jours|les sept prochains jours)$/u,
   /^quelles revisions hafiz sont prevues (?:pour|dans) les sept jours a venir$/u,
