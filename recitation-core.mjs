@@ -1,5 +1,5 @@
 // UI bookkeeping around Tilawa's public events. No microphone or model code.
-export const RECITATION_BUILD='V333';
+export const RECITATION_BUILD='V334';
 const TRACKING_RECOVERY_MS=1500;
 // Conservative UX threshold; not a calibrated model parameter or a silence timer.
 const TRACKING_ACQUISITION_MS=4000;
@@ -320,7 +320,11 @@ function isResult(r) {
 // until real, annotated acoustic recordings are available.
 const activeReviewFlag=e=>e.state==='confirmed'&&e.disputed!==true;
 const cleanEvidence=r=>r?.complete===true&&r.recognized===r.total&&r.score===100&&r.hints===0&&Array.isArray(r.errors)&&r.errors.length===0;
-const reviewPoint=e=>e.errorClass+':'+e.location.ayah+':'+e.location.word;
+// A dispute identifies a specific tracker position. Scheduling groups
+// passage skips and additions at verse level because the anchor can move.
+const flagPosition=e=>e.errorClass+':'+e.location.ayah+':'+e.location.word;
+const reviewWord=e=>e.errorClass==='added_word'||e.errorClass==='skipped_passage'?null:e.location.word;
+const reviewPoint=e=>e.errorClass+':'+e.location.ayah+':'+(reviewWord(e)??'verse');
 export function classifyAttempt(r,{prior=[],maxUnobserved=0.10}={}){
  const answer=(grade,reason,targets=[])=>({grade,reason,targets});
  if(!isResult(r)||!['memorization','exam'].includes(r.mode)||r.score===null||
@@ -408,11 +412,11 @@ export function progression(sessions, now = Date.now()) {
   while (days.has(dayKey(d.getTime()))) { streak++; d.setDate(d.getDate()-1); }
   const review = new Map();
   for (const r of valid) {
-    // Recurrence means the number of sessions with this word/error class,
+    // Recurrence means the number of sessions with this review point,
     // not the number of checker IDs emitted during one session.
     const seen = new Set();
     for (const e of r.errors) if (activeReviewFlag(e)) {
-      const key = `${r.surah}:${e.location.ayah}:${e.location.word}:${e.errorClass}`;
+      const key = r.surah+':'+reviewPoint(e);
       if (seen.has(key)) continue;
       seen.add(key);
       const old = review.get(key);
@@ -737,12 +741,12 @@ function coachPriorities(valid,surah){
    const {ayah}=e.location,kind=e.errorClass;
    // An added word or skipped passage has only a verse anchor. Its
    // reported word may move between callbacks or separate attempts.
-   const word=kind==='added_word'||kind==='skipped_passage'?null:e.location.word;
+   const word=reviewWord(e);
    const cutoff=Math.max(reset.get(ayah)??-Infinity,
     kind==='skipped_passage'?(transitionReset.get(ayah)??-Infinity):-Infinity);
    // Overlapping or later attempts are not evidence from before the retry.
    if(!activeReviewFlag(e)||r.endedAt<cutoff)continue;
-   const key=ayah+':'+kind,point=key+':'+word;
+   const key=ayah+':'+kind,point=reviewPoint(e);
    if(!verses.has(ayah))verses.set(ayah,{ayah,kinds:new Map(),points:0,recurrence:0,lastAt:-Infinity});
    const verse=verses.get(ayah);
    if(!verse.kinds.has(kind))verse.kinds.set(kind,{sessions:0,recurrence:0,targets:new Map()});
@@ -1938,7 +1942,7 @@ export function setFlagDisputed(storage,{id,endedAt,surah,errorId},disputed){
   const flag=r.errors.find(e=>e.id===errorId&&e.state==='confirmed');
   if(!flag)return false;
   const errors=r.errors.map(e=>{
-   if(e.state!=='confirmed'||reviewPoint(e)!==reviewPoint(flag))return e;
+   if(e.state!=='confirmed'||flagPosition(e)!==flagPosition(flag))return e;
    const next={...e};
    if(disputed)next.disputed=true;else delete next.disputed;
    return next;

@@ -73,3 +73,44 @@ test('a stable verse anchor survives, but disagreement within a single session r
  const changed=advice([attempt(1,[flag,['added_word',1]])]).priorities[0];
  assert.equal(changed.word,null);assert.equal(changed.count,1);
 });
+
+import {classifyAttempt,progression,reviewPlan,spacedVerseReview,setFlagDisputed} from '../recitation-core.mjs';
+for(const kind of ['added_word','skipped_passage']){
+ test(kind+' moving anchor alone never triggers an immediate Hafiz retry',()=>{
+  const row=attempt(1,[[kind,1],[kind,3]]);
+  assert.equal(classifyAttempt(row).grade,'hard');
+  assert.deepEqual(spacedVerseReview([row],opts),[]);
+  assert.equal(reviewPlan([row])[0].points,1);
+  assert.equal(progression([row],opts.now).review.length,1);
+ });
+ test(kind+' moving anchor in a separate attempt counts as recurrence',()=>{
+  const first=attempt(1,[[kind,1]]),next=attempt(2,[[kind,4]]);
+  const rows=[next,first,next];
+  assert.equal(classifyAttempt(next,{prior:[first]}).reason,'repeated-point');
+  assert.equal(spacedVerseReview(rows,opts)[0]?.due,true);
+  assert.equal(reviewPlan(rows)[0].recurrence,2);
+  assert.equal(advice(rows).priorities[0].count,2);
+  assert.equal(progression(rows,opts.now).review[0].count,2);
+  assert.equal(classifyAttempt(next,{prior:[{...first,endedAt:next.startedAt}]}).grade,'hard');
+  assert.equal(classifyAttempt(attempt(3,[[kind,2]]),{prior:[first,attempt(2,[])]}).grade,'hard');
+ });
+}
+test('different words, categories and chapters remain independent review points',()=>{
+ for(const flags of [[['wrong_word',1],['wrong_word',2]],[['omitted_word',1],['omitted_word',2]],[['added_word',1],['skipped_passage',1]]]){
+  const row=attempt(1,flags);
+  assert.equal(classifyAttempt(row).reason,'multiple-points');
+  assert.equal(reviewPlan([row])[0].points,2);
+ }
+ const row=attempt(1,[['added_word',1]]);
+ const other={...row,surah:113,id:'other',errors:row.errors.map(e=>({...e,location:{...e.location,surah:113}}))};
+ assert.equal(progression([row,other],opts.now).review.length,2);
+});
+test('a learner dispute remains scoped to the original location even for verse-level scheduling',()=>{
+ const row=attempt(1,[['added_word',1],['added_word',3]]);
+ let data=JSON.stringify({version:1,sessions:[row]});
+ const storage={getItem:()=>data,setItem:(_,v)=>{data=v;}};
+ assert.ok(setFlagDisputed(storage,{...row,errorId:'f0'},true));
+ const saved=JSON.parse(data).sessions[0];
+ assert.equal(saved.errors[0].disputed,true);assert.equal(saved.errors[1].disputed,undefined);
+ assert.equal(saved.score,row.score);assert.equal(reviewPlan([saved])[0].points,1);
+});
