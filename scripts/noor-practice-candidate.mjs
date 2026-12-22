@@ -47,8 +47,24 @@ const relativeReferences=[
  /(?:^| )(?:اخي|اختي|ابني|ابنتي|ولدي|بنتي|اولادي|اطفالي|ابي|امي|زوجي|زوجتي)(?= |$)/u
 ];
 
+// A valid symptom can mask a second instruction in the upstream matcher.
+// Match explicit device commands after normalization, including pronouns.
+// This guard only selects abstention and never accesses microphone APIs.
+const micCommands=[
+ /(?:^| )(?:active|allume|reactive|redemarre|desactive|eteins) (?:le|mon|ce)(?: micro(?:phone)?)?(?= |$)/u,
+ /(?:^| )(?:(?:turn|switch) (?:(?:it|(?:my|the) mic(?:rophone)?) (?:on|off)|(?:on|off) (?:my|the) mic(?:rophone)?)|(?:restart|enable|disable|activate) (?:it|(?:my|the) mic(?:rophone)?))(?= |$)/u,
+ /(?:^| )(?:mikrofonu|mikrofonumu|onu) (?:(?:yeniden|tekrar) )?(?:ac|kapat|baslat|calistir)(?= |$)/u,
+ /(?:^| )(?:(?:schalte|schalt) (?:es|das mikrofon|mein mikrofon) (?:ein|aus|an)|nimm (?:meine stimme|mich|meine rezitation) auf|starte (?:es|das mikrofon|mein mikrofon) neu)(?= |$)/u,
+ /(?:^| )(?:و|ف)?(?:(?:اعد )?تشغيل (?:الميكروفون|الميكرفون)|(?:شغل|افتح|اغلق|اوقف)(?:ه| الميكروفون| الميكرفون))(?= |$)/u
+];
+
 export function composeNoorPracticeCandidate(value){
  const topic=composeNoorMicCandidate(value)??experimentalPracticeIntent(value);
- if((topic==='askDifficulty'||topic==='askProgress')&&relativeReferences.some(pattern=>pattern.test(noorPrototypeTextKey(value))))return null;
+ const guards=topic==='askSound'?micCommands:
+  (topic==='askDifficulty'||topic==='askProgress')?relativeReferences:null;
+ if(guards){
+  const key=noorPrototypeTextKey(value);
+  if(guards.some(pattern=>pattern.test(key)))return null;
+ }
  return topic;
 }

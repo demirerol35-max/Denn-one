@@ -848,3 +848,22 @@ les treize corpus gelés. Les 204 tests Noor/Mushaf passent
 (`node --test --test-concurrency=1 tests/noor*.test.mjs`).
 Le manifeste gelé confirme 876 questions connues exclues et
 `activationAllowed=false`. Aucun changement du moteur actif.
+
+## Demandes combinant une panne et une commande du microphone
+
+Sur 14a93ef, le candidat expérimental classait comme aide technique
+dix signalements suivis d’une commande de remise en marche, ainsi
+qu’une demande allemande d’enregistrement. La nouvelle vérification
+s’applique au résultat askSound du candidat complet avant de le rendre.
+Elle refuse certaines commandes explicites dans les cinq langues.
+Aucun accès au microphone ni changement du moteur actif.
+
+Les paires fictives de tests/noor-mic-candidate.test.mjs couvrent
+cinq signalements simples conservés, dix commandes refusées avec
+ou sans ponctuation et cinq demandes d’enregistrement refusées
+(dont quatre déjà refusées). Les règles lexicales peuvent manquer
+des paraphrases ou refuser une commande simplement citée.
+Ces exemples ne constituent pas une évaluation humaine indépendante.
+
+Les 206 tests de node --test --test-concurrency=1 tests/noor*.test.mjs
+passent en local. Le manifeste gelé reste valide et interdit l’activation.

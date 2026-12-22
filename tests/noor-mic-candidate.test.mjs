@@ -1,3 +1,4 @@
+import {composeNoorPracticeCandidate} from '../scripts/noor-practice-candidate.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -84,5 +85,41 @@ test('new microphone grammar never changes decisions on previously known corpora
    assert.equal(experimentalMicIntent(q),null,q);
    assert.equal(composeNoorMicCandidate(q),suggestNoorQuestion(q)?.topic??composeNoorIntent(q),q);
   }
+ }
+});
+
+
+// Synthetic minimal pairs. The first command is separated by punctuation,
+// the second is a different instruction with no punctuation boundary.
+const controls=[
+["fr","Mon micro se coupe pendant ma récitation du Coran","active-le","redémarre le micro"],
+["en","My microphone cuts out during Quran recitation","turn it on","restart the microphone"],
+["tr","Kur’an okurken mikrofon kesiliyor","mikrofonu aç","mikrofonu yeniden başlat"],
+["de","Bei der Koranrezitation hängt das Mikrofon","schalte es ein","starte das Mikrofon neu"],
+["ar","يتوقف الميكروفون أثناء تلاوة القرآن","شغله","أعد تشغيل الميكروفون"]
+];
+
+test('keep fault reports but abstain on added microphone control requests',()=>{
+ const seen=new Set();
+ const manifest=JSON.parse(readFileSync(new URL('../scripts/noor-independent-manifest.json',import.meta.url)));
+ for(const {path,kind} of manifest.knownCorpora){
+  const data=JSON.parse(readFileSync(new URL('../'+path,import.meta.url)));
+  for(const row of kind==='groups'?Object.values(data).flat():data)seen.add(noorPrototypeTextKey(row.text??row.question));
+ }
+ for(const [lang,report,enable,restart] of controls){
+  assert.equal(composeNoorPracticeCandidate(report),'askSound',lang);
+  for(const q of [report+', '+enable,report+' '+restart]){
+   const key=noorPrototypeTextKey(q);
+   assert.ok(!seen.has(key),q);seen.add(key);
+   assert.equal(composeNoorMicCandidate(q),'askSound',q);
+   assert.equal(composeNoorPracticeCandidate(q),null,q);
+  }
+ }
+});
+
+test('recording requests must not be hidden by an earlier tracking fault',()=>{
+ const record=['enregistre ma voix','record my voice','sesimi kaydet','nimm meine Stimme auf','سجل صوتي'];
+ for(const [index,[lang,report]] of controls.entries()){
+  assert.equal(composeNoorPracticeCandidate(report+', '+record[index]),null,lang);
  }
 });
