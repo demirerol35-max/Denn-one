@@ -1,6 +1,7 @@
 // Laboratory-only successor. The frozen candidate and app stay unchanged.
 import {NOOR_QUESTION_MAX} from '../recitation-core.mjs';
 import {composeNoorMicCandidate} from './noor-mic-candidate.mjs';
+import {noorPrototypeTextKey} from './noor-intent-prototype.mjs';
 
 // Whole-utterance grammars for first-person practice history. Phrases need
 // explicit Quran context; extra goals, people or commands cannot inherit it.
@@ -34,6 +35,20 @@ export function experimentalPracticeIntent(value){
  return topics.length===1?topics[0]:null;
 }
 
+// Explicit references to a relative make the subject of a personal
+// assessment uncertain. Never silently substitute the local user's history.
+// This is a conservative family-reference guard, not a general coreference
+// or multi-user access-control system. Other relations may remain ambiguous.
+const relativeReferences=[
+ /(?:^| )(?:mon|ma|mes) (?:freres?|s(?:oe|œ)urs?|fils|filles?|enfants?|pere|mere|parents?|mari|femme)(?= |$)/u,
+ /(?:^| )my (?:brothers?|sisters?|sons?|daughters?|children|child|father|mother|parents?|husband|wife)(?= |$)/u,
+ /(?:^| )(?:kardesim|kardesimin|oglum|oglumun|kizim|kizimin|cocugum|cocugumun|annem|annemin|babam|babamin|esim|esimin)(?= |$)/u,
+ /(?:^| )mein(?:e|en|em|er|es)? (?:bruder|bruders|schwester|sohn|sohnes|tochter|kind|kindes|kinder|vater|mutter|eltern|mann|frau)(?= |$)/u,
+ /(?:^| )(?:اخي|اختي|ابني|ابنتي|ولدي|بنتي|اولادي|اطفالي|ابي|امي|زوجي|زوجتي)(?= |$)/u
+];
+
 export function composeNoorPracticeCandidate(value){
- return composeNoorMicCandidate(value)??experimentalPracticeIntent(value);
+ const topic=composeNoorMicCandidate(value)??experimentalPracticeIntent(value);
+ if((topic==='askDifficulty'||topic==='askProgress')&&relativeReferences.some(pattern=>pattern.test(noorPrototypeTextKey(value))))return null;
+ return topic;
 }

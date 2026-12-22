@@ -821,3 +821,30 @@ Le contrôle du manifeste gelé (`--verify`) confirme toujours
 876 questions exclues et `activationAllowed=false`.
 Aucune dépendance, aucun changement runtime ou de microphone.
 Les contrôles navigateur et essais physiques restent distincts.
+
+## Successeur expérimental — ne pas confondre le bilan d'un proche
+
+Un défaut a été reproduit dans le successeur du SHA
+7f81e216efe5037772f0200b2c6d061c5b064b2a : dix questions
+fictives sur les difficultés d'un frère, d'une sœur ou d'un enfant
+étaient orientées vers le bilan personnel `askDifficulty`.
+Ce bilan concerne uniquement l'historique de l'utilisateur courant ;
+il ne faut pas substituer ses données à celles d'une autre personne.
+
+Le module expérimental de pratique refuse donc les sujets
+`askDifficulty` et `askProgress` contenant une référence familiale
+explicite dans les cinq langues. Il ne tente pas de déterminer qui
+parle ni de consulter un autre historique. Cette garde lexicale
+conservatrice n'est ni un contrôle d'accès ni une résolution
+générale des références à autrui ; elle peut s'abstenir sur des
+phrases légitimes et ne couvre pas toutes les formulations.
+
+Trois tests dans `tests/noor-personal-scope.test.mjs` :
+deux séries disjointes de cinq cas synthétiques hors périmètre,
+10/10 faux accords supprimés, et neuf demandes personnelles
+toujours reconnues. Le test ciblé échouait avant correction.
+La régression existante confirme l'absence de changement sur
+les treize corpus gelés. Les 204 tests Noor/Mushaf passent
+(`node --test --test-concurrency=1 tests/noor*.test.mjs`).
+Le manifeste gelé confirme 876 questions connues exclues et
+`activationAllowed=false`. Aucun changement du moteur actif.
