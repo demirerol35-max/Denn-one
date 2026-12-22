@@ -754,3 +754,41 @@ Les 31 fichiers locaux inchangés ont été vérifiés par SHA de blob
 contre le SHA gelé via GitHub. Les benchmarks synthétiques et
 historiques restent respectivement éligible sur corpus (activation
 interdite) et 100/100 sujets, 40/40 refus.
+
+## Successeur expérimental — aide microphone sans détection de voix
+
+Le moteur actif et le candidat gelé restent inchangés. Un module
+strictement de laboratoire, `scripts/noor-mic-candidate.mjs`, étend
+les décisions existantes seulement en cas d'abstention. Il reconnaît
+des descriptions complètes d'une absence de captation du microphone
+dans un contexte explicitement coranique, dans les cinq langues.
+Il retourne uniquement `askSound` ou une abstention pour cette
+extension, sans diagnostiquer le matériel ni démarrer le micro.
+Les phrases hors contexte, les objectifs étrangers et les demandes
+d'action supplémentaires ne correspondent pas à cette grammaire.
+
+`tests/noor-mic-candidate.test.mjs` contient deux séries fictives
+disjointes de cinq questions (une par langue chacune) et quinze
+contre-exemples. Il vérifie leur non-chevauchement normalisé avec
+les 13 corpus gelés. Avant correction, les dix questions étaient
+ignorées par les deux moteurs de référence et le nouveau test
+échouait ; après correction, 10/10 sont reconnues, 15/15 refusées,
+et aucun résultat des corpus gelés n'est changé. Les deux séries
+sont des régressions synthétiques écrites par le développeur et non
+une évaluation indépendante ou une mesure représentative.
+
+Vérifications locales sur le clone du commit fb696684801aae31bf46d8361f6024ed70ab8867 :
+- 53 tests ciblés Noor AI réussis, dont quatre nouveaux tests ;
+- `node scripts/run-noor-independent-eval.mjs --verify` : gel
+  intact, 876 questions connues exclues, activation interdite.
+
+Ce successeur n'est pas importé par l'application et ne remplace
+pas le gel existant ; une évaluation indépendante et un nouveau
+gel explicite seraient nécessaires avant de considérer sa
+promotion. Aucune nouvelle dépendance, aucun audio ni réseau.
+
+Régression élargie : `node --test --test-concurrency=1 tests/noor*.test.mjs`
+réussit 197/197 tests. Une première exécution concurrente avait
+échoué sur le délai du test de cache Mushaf préexistant (196/197) ;
+la relance séquentielle passe sans changement du Mushaf. Les tests
+Playwright et les essais physiques ne sont pas inclus dans ce lot.
