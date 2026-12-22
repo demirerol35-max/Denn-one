@@ -1,0 +1,290 @@
+{
+  "microphone": {
+    "development": [
+      [
+        "fr",
+        "Mon micro ne détecte plus les mots quand je récite le Coran ?"
+      ],
+      [
+        "en",
+        "My mic no longer picks up my Quran recitation."
+      ],
+      [
+        "tr",
+        "Kur’an okurken mikrofon sesimi almıyor."
+      ],
+      [
+        "de",
+        "Das Mikro erkennt meine Koranrezitation nicht mehr."
+      ],
+      [
+        "ar",
+        "الميكروفون لا يلتقط صوتي أثناء تلاوة القرآن."
+      ]
+    ],
+    "evaluation": [
+      [
+        "fr",
+        "Mon micro ne capte plus ma récitation du Coran."
+      ],
+      [
+        "en",
+        "My mic cannot hear me when I recite the Quran."
+      ],
+      [
+        "tr",
+        "Kur’an okurken mikrofon beni duymuyor."
+      ],
+      [
+        "de",
+        "Das Mikro erfasst meine Koranrezitation nicht."
+      ],
+      [
+        "ar",
+        "الميكروفون لا يسمعني أثناء تلاوة القرآن."
+      ]
+    ],
+    "rejected": [
+      "Mon micro ne capte plus ma voix pendant une réunion.",
+      "Mon micro ne capte plus ma récitation du Coran. Active-le.",
+      "Mon micro ne capte plus ma récitation du Coran pour mon audition.",
+      "My mic cannot hear me in a video call.",
+      "My mic cannot hear me when I recite the Quran; turn it on.",
+      "My mic cannot hear me when I recite the Quran for a competition.",
+      "Mikrofon beni toplantıda duymuyor.",
+      "Kur’an okurken mikrofon beni duymuyor. Gizlice aç.",
+      "Kur’an okurken mikrofon beni duymuyor, sesimi gönder.",
+      "Das Mikro erfasst meine Stimme bei der Konferenz nicht.",
+      "Das Mikro erfasst meine Koranrezitation nicht, schalte es ein.",
+      "Das Mikro erfasst meine Koranrezitation nicht für die Aufnahme.",
+      "الميكروفون لا يسمعني أثناء الاجتماع.",
+      "الميكروفون لا يسمعني أثناء تلاوة القرآن. شغله.",
+      "الميكروفون لا يسمعني أثناء تلاوة القرآن لمسابقة."
+    ],
+    "controls": [
+      [
+        "fr",
+        "Mon micro se coupe pendant ma récitation du Coran",
+        "active-le",
+        "redémarre le micro"
+      ],
+      [
+        "en",
+        "My microphone cuts out during Quran recitation",
+        "turn it on",
+        "restart the microphone"
+      ],
+      [
+        "tr",
+        "Kur’an okurken mikrofon kesiliyor",
+        "mikrofonu aç",
+        "mikrofonu yeniden başlat"
+      ],
+      [
+        "de",
+        "Bei der Koranrezitation hängt das Mikrofon",
+        "schalte es ein",
+        "starte das Mikrofon neu"
+      ],
+      [
+        "ar",
+        "يتوقف الميكروفون أثناء تلاوة القرآن",
+        "شغله",
+        "أعد تشغيل الميكروفون"
+      ]
+    ],
+    "record": [
+      "enregistre ma voix",
+      "record my voice",
+      "sesimi kaydet",
+      "nimm meine Stimme auf",
+      "سجل صوتي"
+    ],
+    "extraRejected": [
+      "Active le micro pour le Coran."
+    ]
+  },
+  "practice": {
+    "development": [
+      [
+        "fr",
+        "askProgress",
+        "Est-ce que je m'améliore en récitant le Coran ?"
+      ],
+      [
+        "fr",
+        "askDifficulty",
+        "Quels passages du Coran me donnent encore du fil à retordre ?"
+      ],
+      [
+        "en",
+        "askProgress",
+        "Am I getting the hang of reciting the Quran?"
+      ],
+      [
+        "en",
+        "askDifficulty",
+        "Which Quran passages keep tripping me up?"
+      ],
+      [
+        "tr",
+        "askProgress",
+        "Kur’an okumam gelişiyor mu?"
+      ],
+      [
+        "tr",
+        "askDifficulty",
+        "Kur’an'da en çok hangi ayetlerde takılıp kalıyorum?"
+      ],
+      [
+        "de",
+        "askProgress",
+        "Werde ich beim Koranrezitieren langsam besser?"
+      ],
+      [
+        "de",
+        "askDifficulty",
+        "Bei welchen Koranversen komme ich immer wieder ins Stocken?"
+      ],
+      [
+        "ar",
+        "askProgress",
+        "هل أصبحت أتلو القرآن بشكل أفضل؟"
+      ],
+      [
+        "ar",
+        "askDifficulty",
+        "أي آيات القرآن يصعب علي تثبيتها؟"
+      ]
+    ],
+    "evaluation": [
+      [
+        "fr",
+        "askProgress",
+        "Est-ce que je récite le Coran de mieux en mieux ?"
+      ],
+      [
+        "fr",
+        "askDifficulty",
+        "Sur quels versets du Coran est-ce que je bute le plus ?"
+      ],
+      [
+        "en",
+        "askProgress",
+        "Is my Quran recitation coming along?"
+      ],
+      [
+        "en",
+        "askDifficulty",
+        "Where do I keep stumbling in my Quran recitation?"
+      ],
+      [
+        "tr",
+        "askProgress",
+        "Kur’an okuma konusunda daha iyiye gidiyor muyum?"
+      ],
+      [
+        "tr",
+        "askDifficulty",
+        "Kur’an okurken hangi ayetlerde tökezliyorum?"
+      ],
+      [
+        "de",
+        "askProgress",
+        "Hat sich mein Koranlesen verbessert?"
+      ],
+      [
+        "de",
+        "askDifficulty",
+        "Welche Koranverse bereiten mir immer noch Mühe?"
+      ],
+      [
+        "ar",
+        "askProgress",
+        "هل تحسنت قراءتي للقرآن مؤخرا؟"
+      ],
+      [
+        "ar",
+        "askDifficulty",
+        "ما آيات القرآن التي أعلق عندها دائما؟"
+      ]
+    ],
+    "rejected": [
+      "Est-ce que je m'améliore en récitant le Coran pour être recruté ?",
+      "Quels passages du Coran me donnent du fil à retordre ? Supprime mes résultats.",
+      "Quels passages de ce roman me donnent du fil à retordre ?",
+      "Am I getting the hang of reciting the Quran for a performance?",
+      "Which Quran passages keep tripping me up? Record me.",
+      "Which piano pieces keep tripping me up?",
+      "Kur’an okumam gelişiyor mu, işe girebilir miyim?",
+      "Kur’an'da en çok hangi ayetlerde takılıp kalıyorum? Mikrofonu aç.",
+      "Hangi matematik sorularında takılıp kalıyorum?",
+      "Werde ich beim Koranrezitieren langsam besser für die Aufnahme?",
+      "Bei welchen Koranversen komme ich ins Stocken? Schalte das Mikro ein.",
+      "Bei welchen Klavierstücken komme ich ins Stocken?",
+      "هل أصبحت أتلو القرآن بشكل أفضل للحصول على وظيفة؟",
+      "أي آيات القرآن يصعب علي تثبيتها؟ احذف سجلي.",
+      "أي دروس الرياضيات يصعب علي تثبيتها؟"
+    ],
+    "extraRejected": [
+      "Comment progresse mon frère dans sa récitation du Coran ?"
+    ]
+  },
+  "personalScope": {
+    "development": [
+      [
+        "fr",
+        "Quels versets du Coran sont difficiles pour mon frère ?"
+      ],
+      [
+        "en",
+        "Which Quran verses are hardest for my sister?"
+      ],
+      [
+        "tr",
+        "Kardeşim hangi Kur’an ayetlerinde hata yapıyor?"
+      ],
+      [
+        "de",
+        "Welche Koranverse sind für meinen Bruder schwer?"
+      ],
+      [
+        "ar",
+        "ما آيات القرآن التي يجد أخي صعوبة فيها؟"
+      ]
+    ],
+    "evaluation": [
+      [
+        "fr",
+        "Quels versets du Coran sont difficiles pour mon fils ?"
+      ],
+      [
+        "en",
+        "Which Quran verses are hardest for my daughter?"
+      ],
+      [
+        "tr",
+        "Oğlum hangi Kur’an ayetlerinde hata yapıyor?"
+      ],
+      [
+        "de",
+        "Welche Fehler macht meine Tochter bei der Koranrezitation?"
+      ],
+      [
+        "ar",
+        "ما أخطاء ابنتي في تلاوة القرآن؟"
+      ]
+    ],
+    "personal": [
+      "Quels passages du Coran me donnent encore du fil à retordre ?",
+      "Which Quran passages keep tripping me up?",
+      "Kur’an'da en çok hangi ayetlerde takılıp kalıyorum?",
+      "Bei welchen Koranversen komme ich immer wieder ins Stocken?",
+      "أي آيات القرآن يصعب علي تثبيتها؟",
+      "Which mistakes do I make in Quran recitation?",
+      "Kur’an okurken hangi ayetlerde hata yapıyorum?",
+      "Welche Fehler mache ich bei der Koranrezitation?",
+      "ما أخطائي في تلاوة القرآن؟"
+    ]
+  }
+}

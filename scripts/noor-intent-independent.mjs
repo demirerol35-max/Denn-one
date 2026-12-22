@@ -137,7 +137,7 @@ export function meetsNoorIndependentCriteria(baseline,candidate){
 }
 export function evaluateNoorIndependent(input,reviewA,reviewB,snapshot){
  const packet=prepareQuestions(input,snapshot),cases=adjudicate(packet,reviewA,reviewB,snapshot);
- const baselinePredictions=noorRulePredictions(cases),candidatePredictions=noorComposedPredictions(cases);
+ const baselinePredictions=noorRulePredictions(cases),candidatePredictions=(snapshot.candidatePredictions??noorComposedPredictions)(cases);
  const baseline=evaluateNoorIntents(cases,baselinePredictions),candidate=evaluateNoorIntents(cases,candidatePredictions);
  // A high pooled or language recall must not hide a completely missed
  // topic in one language; require at least one correct case per topic.

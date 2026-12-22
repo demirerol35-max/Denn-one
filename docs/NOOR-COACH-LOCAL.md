@@ -867,3 +867,18 @@ Ces exemples ne constituent pas une évaluation humaine indépendante.
 
 Les 206 tests de node --test --test-concurrency=1 tests/noor*.test.mjs
 passent en local. Le manifeste gelé reste valide et interdit l’activation.
+
+## Évaluation indépendante du candidat actualisé
+
+Le candidat du commit a34280f est maintenant sélectionnable dans
+le harnais indépendant par l'option --successor. Les 96 nouvelles
+formulations normalisées distinctes s'ajoutent aux 876 déjà exclues.
+Le corpus partagé alimente les tests et cette exclusion.
+Les empreintes des deux modules expérimentaux et du corpus sont
+vérifiées avant la préparation et la notation. Le profil antérieur
+reste utilisable sans modification de son manifeste.
+Quatre nouveaux tests couvrent les exclusions, la bonne orientation
+vers le candidat sélectionné, la séparation des relectures entre
+profils et le parcours CLI complet sur des données fictives.
+Les 210 tests Noor passent en local. Aucune note issue d'un véritable
+lot indépendant ni autorisation d'activation n'est revendiquée.

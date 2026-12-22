@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "candidateCommit": "a34280fa0f8e3e96f7ce20e9524aa2626d01abbd",
+  "baseManifestSha256": "167f6137fc5979b6f4a5a4ba3b3c65ebded73061215c95b305e9217c0218f118",
+  "files": {
+    "scripts/noor-mic-candidate.mjs": "60274f0a4cba0584d0532666e9ce58b84fa13dd0874f022940deeba3852fa063",
+    "scripts/noor-practice-candidate.mjs": "225dd498a140142360cf2db71c2d2902179a54955ff4e1340cb184ffaacaf1cf",
+    "tests/fixtures/noor-successor-regressions.json": "641bb3b9596c78988acab2edf84ec58c1d545cca2bfea7233788372544ec4d23"
+  }
+}

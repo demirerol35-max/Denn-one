@@ -1,3 +1,4 @@
+import {personalScope} from './fixtures/noor-successor-regressions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,33 +6,11 @@ import {noorPrototypeTextKey} from '../scripts/noor-intent-prototype.mjs';
 import {composeNoorMicCandidate} from '../scripts/noor-mic-candidate.mjs';
 import {composeNoorPracticeCandidate} from '../scripts/noor-practice-candidate.mjs';
 
+const {development, evaluation, personal}=personalScope;
+
 // Fictional cases: these explicitly ask about a relative's difficulties,
 // not the current user's own practice. No actual user information.
-const development=[
- ['fr','Quels versets du Coran sont difficiles pour mon frère ?'],
- ['en','Which Quran verses are hardest for my sister?'],
- ['tr','Kardeşim hangi Kur’an ayetlerinde hata yapıyor?'],
- ['de','Welche Koranverse sind für meinen Bruder schwer?'],
- ['ar','ما آيات القرآن التي يجد أخي صعوبة فيها؟']
-];
-const evaluation=[
- ['fr','Quels versets du Coran sont difficiles pour mon fils ?'],
- ['en','Which Quran verses are hardest for my daughter?'],
- ['tr','Oğlum hangi Kur’an ayetlerinde hata yapıyor?'],
- ['de','Welche Fehler macht meine Tochter bei der Koranrezitation?'],
- ['ar','ما أخطاء ابنتي في تلاوة القرآن؟']
-];
-const personal=[
- 'Quels passages du Coran me donnent encore du fil à retordre ?',
- 'Which Quran passages keep tripping me up?',
- "Kur’an'da en çok hangi ayetlerde takılıp kalıyorum?",
- 'Bei welchen Koranversen komme ich immer wieder ins Stocken?',
- 'أي آيات القرآن يصعب علي تثبيتها؟',
- 'Which mistakes do I make in Quran recitation?',
- 'Kur’an okurken hangi ayetlerde hata yapıyorum?',
- 'Welche Fehler mache ich bei der Koranrezitation?',
- 'ما أخطائي في تلاوة القرآن؟'
-];
+
 const historical=()=>{
  const manifest=JSON.parse(readFileSync(new URL('../scripts/noor-independent-manifest.json',import.meta.url)));
  return manifest.knownCorpora.flatMap(({path,kind})=>{

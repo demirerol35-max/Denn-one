@@ -23,11 +23,14 @@ async function readPacket(path){
  }finally{if(file)await file.close();}
 }
 try{
- const [mode,...paths]=process.argv.slice(2);
+ const args=process.argv.slice(2);
+ const successor=args[0]==='--successor';
+ if(successor)args.shift();
+ const [mode,...paths]=args;
  if(!((mode==='--verify'&&paths.length===0)||(mode==='--prepare'&&paths.length===1)||(mode==='--score'&&paths.length===3))){
-  throw Error('Usage: --verify | --prepare questions.json | --score questions.json review-a.json review-b.json');
+  throw Error('Usage: [--successor] --verify | --prepare questions.json | --score questions.json review-a.json review-b.json');
  }
- const snapshot=await loadNoorIndependentSnapshot();
+ const snapshot=successor?await (await import('./noor-intent-successor-independent.mjs')).loadNoorSuccessorSnapshot():await loadNoorIndependentSnapshot();
  let result;
  if(mode==='--verify')result={candidateCommit:snapshot.candidateCommit,manifestSha256:snapshot.manifestSha256,excludedKnownQuestions:snapshot.known.size,activationAllowed:false};
  else if(mode==='--prepare')result=prepareNoorIndependentReview(await readPacket(paths[0]),snapshot);

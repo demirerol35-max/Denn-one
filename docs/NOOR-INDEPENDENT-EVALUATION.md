@@ -164,3 +164,35 @@ vérification → préparation → scoring a été exécuté localement sur
 160 entrées factices ; il a refusé la réutilisation du même code de
 relecteur et produit un rapport non activable. Le véritable lot
 humain n'a pas encore été recueilli ni évalué.
+
+## 6. Évaluation du successeur expérimental
+
+Le protocole initial reste disponible et son manifeste n'est pas
+remplacé. L'option explicite `--successor` sélectionne le candidat
+du commit `a34280fa0f8e3e96f7ce20e9524aa2626d01abbd`.
+Elle vérifie le manifeste initial, les deux modules supplémentaires
+et le corpus des régressions récentes. La liste d'exclusion passe de
+876 à 972 formulations normalisées distinctes. Les nouveaux tests
+réutilisent ce corpus partagé afin que les exclusions et les
+régressions restent synchronisées. Ce filtre ne détecte pas toute
+paraphrase ni toute question éventuellement déjà vue.
+
+```sh
+node scripts/run-noor-independent-eval.mjs --successor --verify
+node scripts/run-noor-independent-eval.mjs --successor --prepare /dossier/prive/questions.json
+node scripts/run-noor-independent-eval.mjs --successor --score /dossier/prive/questions.json /dossier/prive/review-a.json /dossier/prive/review-b.json
+```
+
+Dans le fichier de questions décrit plus haut, utiliser le
+`candidateCommit` retourné par la vérification du profil choisi.
+Les empreintes et relectures sont liées à ce profil et ne sont
+pas transférables. Les exigences de confidentialité, de provenance,
+de couverture et de double relecture restent identiques. Le score
+du successeur emploie bien les nouvelles règles de microphone,
+progression, difficultés et demandes visant un proche.
+Le programme n'autorise toujours aucune activation.
+
+Les tests contractuels vérifient localement la sélection du candidat,
+le rejet des exemples connus récents et l'ensemble du flux CLI sur
+160 entrées factices. Ils ne constituent pas une mesure de la
+compréhension spontanée sur des questions humaines indépendantes.
