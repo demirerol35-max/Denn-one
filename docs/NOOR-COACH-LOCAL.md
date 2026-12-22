@@ -792,3 +792,32 @@ réussit 197/197 tests. Une première exécution concurrente avait
 échoué sur le délai du test de cache Mushaf préexistant (196/197) ;
 la relance séquentielle passe sans changement du Mushaf. Les tests
 Playwright et les essais physiques ne sont pas inclus dans ce lot.
+
+## Successeur expérimental — bilan et difficultés formulés spontanément
+
+Le module de laboratoire `scripts/noor-practice-candidate.mjs`
+élargit le successeur microphone, sans toucher au candidat gelé ni
+au moteur actif. Il oriente les expressions personnelles de progrès
+et de difficultés vers les sujets pédagogiques existants
+`askProgress` et `askDifficulty`. Il ne mesure pas la qualité de
+la récitation, ne juge pas la foi et n'exécute aucune action.
+
+Deux séries fictives séparées, chacune de dix questions (un cas de
+progression et un de difficulté par langue), ainsi que quinze refus,
+sont définies dans `tests/noor-practice-candidate.test.mjs`.
+Les vingt questions étaient ignorées par le successeur précédent ;
+le test initial échouait. Après correction, 20/20 sont reconnues
+et 15/15 demandes hors périmètre sont refusées. Aucun chevauchement
+normalisé avec les treize corpus du manifeste et aucune modification
+des décisions sur ces corpus. Les expressions sont des régressions
+synthétiques connues de l'auteur, non une nouvelle évaluation
+indépendante. La grammaire reste étroite et ne couvre pas toutes
+les paraphrases naturelles.
+
+Sur le clone du commit 0f6a68c6b0aa6361e16a5426d60541e4ca37656d,
+les quatre nouveaux tests et les 201 tests ciblés Noor AI/Mushaf
+(`node --test --test-concurrency=1 tests/noor*.test.mjs`) réussissent.
+Le contrôle du manifeste gelé (`--verify`) confirme toujours
+876 questions exclues et `activationAllowed=false`.
+Aucune dépendance, aucun changement runtime ou de microphone.
+Les contrôles navigateur et essais physiques restent distincts.
