@@ -6,6 +6,8 @@ on:
       - '.github/workflows/network-observation.yml'
       - 'tests/csp-network-observation.spec.cjs'
       - 'playwright.network.config.cjs'
+      - 'scripts/csp-network-policy.cjs'
+      - 'tests/csp-network-policy.test.cjs'
 permissions:
   contents: read
 jobs:
@@ -17,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test tests/csp-network-policy.test.cjs
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --config playwright.network.config.cjs

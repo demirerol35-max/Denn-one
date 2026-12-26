@@ -32,6 +32,15 @@ test('shell changes also run branding and recitation release compatibility check
  assert.ok(plan.focusedTests.includes('tests/recitation-core.test.mjs'));
  assert.ok(plan.remainingChecks.includes('npm test'));
 });
+test('network CSP changes select origin and script policy checks and preserve the device validation gate',()=>{
+ const plan=planChecks(['scripts/csp-network-policy.cjs','tests/csp-network-observation.spec.cjs','.github/workflows/network-observation.yml'],all);
+ assert.deepEqual(plan.groups,['network-csp']);
+ assert.ok(plan.focusedTests.includes('tests/csp-network-policy.test.cjs'));
+ assert.ok(plan.focusedTests.includes('tests/csp-script-policy.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('Network origin observation (CI)'));
+ assert.ok(plan.remainingChecks.includes('Review Android WebView and authenticated connectivity before enforcement'));
+ assert.equal(plan.unmappedCount,0);
+});
 test('unknown changes require full verification instead of a misleading focused pass',()=>{
  const plan=planChecks(['unknown-module.mjs','tests/../secret.test.mjs'],all);
  assert.equal(plan.unmappedCount,2);

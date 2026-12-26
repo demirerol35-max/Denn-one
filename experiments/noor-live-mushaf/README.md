@@ -722,3 +722,29 @@ du cache actif, du modèle ou des références.
   navigateur en CI à confirmer. Le test complet avec la référence réelle
   de 8,5 Mo nécessite le dépôt complet ; aucune mesure sur appareil effectuée.
 - A7–A9 restent ouverts.
+
+
+## Audit indépendant Claude — A7, première phase (26 décembre 2026)
+
+- Inventaire statique actualisé des connexions du shell, séparation des
+  usages médias/navigation/connexions, préparation d'une politique
+  `connect-src` candidate avec origines exactes (aucun HTTPS/WSS global).
+  V251 utilise les ressources locales ; les clés de cache synthétiques ne
+  sont pas des hôtes autorisés. La politique de production reste inchangée,
+  conformément à la procédure de validation réseau/Android.
+- Collecteur de diagnostic limité aux origines normalisées, catégories,
+  comptes et directives CSP ; ni URL complète, ni en-têtes, ni données,
+  ni trames WebSocket. Observation Chromium sous politique actuelle et
+  scénario séparé sous en-tête candidat avec API simulée et connexions
+  HTTPS/WSS interdites. Aucun nouvel accès réseau ou service dans l'app.
+- Quatre tests de politique échouaient avant implémentation ; 43 tests
+  Node ciblés passent après. Vérification des hashes CSP et syntaxe du
+  scénario réussies. Le workflow réseau doit désormais établir les traces
+  et la réelle application de la politique candidate ; exécution Chromium
+  locale et recette physique non effectuées. Vérifier les origines manquantes
+  puis les usages authentifiés, les travailleurs, médias et WebView
+  avant de modifier la politique du produit.
+- Sur [b7a69fe](https://github.com/demirerol35-max/Denn-one/commit/b7a69fe46616dac496458e7280b66d58f562edc6),
+  six workflows étaient verts au contrôle : régression complète,
+  récitation intelligente, Coran hors ligne, navigateur Mushaf,
+  édition Mushaf et dépendances externes. Accueil et Android à confirmer.

@@ -17,3 +17,5 @@ Inventory actual requests from prayer calculations, geocoding, mosque providers,
 Include redirects, worker requests and configured backend origins. Test browser and Android separately.
 Do not replace the current connect-src HTTPS/WSS permissions until the required origins are confirmed.
 The simulated recitation suite does not establish real microphone or model initialization compatibility.
+
+A7 tooling: see `docs/csp-network-inventory.md`, `scripts/csp-network-policy.cjs` and the Network origin observation workflow. The candidate is test-only until the documented release gates pass. Do not interpret a successful negative canary as authenticated/device compatibility.
