@@ -10,6 +10,8 @@ Its existing strict script hashes and frame restrictions are unchanged.
 | --- | --- |
 | https://api.aladhan.com | Prayer times and calendar: vision.html, prayer-calendar.mjs |
 | https://api.alquran.cloud | Quran text and training: vision.html, quran-offline.mjs |
+| https://cdn.islamic.network | Explicit Quran audio download with fetch: quran-audio.mjs (phase 3) |
+| https://audio.opendua.org | Explicit reviewed dua audio download with fetch: duas-audio.mjs (phase 3) |
 | https://api.bigdatacloud.net | Reverse geocoding: vision.html |
 | https://geocoding-api.open-meteo.com | City search fallback: vision.html |
 | https://geodb-free-service.wirefreethought.com | City search: vision.html |
@@ -27,10 +29,11 @@ model and reference files from the app origin. Synthetic Cache API keys
 remote destinations. Preserve `'self'`, `blob:` and `data:` in this
 candidate while validating local WASM and worker compatibility.
 
-`cdn.islamic.network` (Quran audio), `audio.opendua.org` (dua audio),
-Wikimedia (Adhan/images, including redirect destinations), Google/OpenStreetMap
-links, YouTube frames and editorial source links are not automatically
-connect-src origins; classify their actual resource type and redirects first.
+Quran and dua streaming may use media elements, but phase 3 also verified
+explicit fetch download paths on the two origins listed above. Wikimedia
+(Adhan/images, including redirect destinations), Google/OpenStreetMap links,
+YouTube frames and editorial links are not automatically connect-src origins;
+classify their actual resource type and redirects first.
 Google Places is disabled (empty endpoint); community optional video services
 are disabled by default and their enabled API paths are same-origin.
 OAuth navigation and the final identity-provider callback require an
@@ -128,3 +131,44 @@ et Android API 35/36. Aucun APK signé livré.
   restent inchangés. Cette phase ne vérifie pas la précision vocale,
   l'authentification réelle, la lecture audio des médias ni les WebView
   physiques. Un résultat vert ne permet pas à lui seul l'enforcement.
+
+
+## Phase 3 — médias et téléchargements explicites (26 décembre 2026)
+
+Base [df8f1be](https://github.com/demirerol35-max/Denn-one/commit/df8f1be4031c58aed12a9fbd98841f8dce18e7a1) :
+les quatre workflows déclenchés ont réussi. L'étape
+"Verify the real offline Tilawa runtime with the candidate network policy"
+du [workflow Quran offline reading](https://github.com/demirerol35-max/Denn-one/actions/runs/52005600062)
+a explicitement réussi.
+
+- Défaut du candidat reproduit : le nouveau test Node échouait car
+  `quran-audio.mjs::downloadAudio` et
+  `duas-audio.mjs::downloadDuaAudio` font des fetch CORS sur
+  `https://cdn.islamic.network` et `https://audio.opendua.org`.
+  La lecture avec un élément audio seul ne suffit pas à identifier ces
+  connexions. Les deux origines HTTPS exactes sont ajoutées au **candidat**,
+  sans wildcard, sous-domaine arbitraire, port alternatif ni ajout de
+  Wikimedia à connect-src. Le contrôle rouge passe après correction.
+- Le scénario Chromium candidat utilise les modules de téléchargement,
+  CacheStorage et lecteur Web existants, avec de vraies instances Audio et
+  un MP3 silencieux de 6192 octets (6,192 s, généré à partir d'anullsrc,
+  échantillons décodés à zéro). Les réponses locales supportent les requêtes
+  Range et CORS. Les URLs exactes sont interceptées ; aucune récitation,
+  invocation ou autre voix/musique n'est téléchargée. Le scénario vérifie
+  le transport HTTPS, les deux fetch de téléchargement, le stockage,
+  le décodage et la lecture blob dans un nouveau document hors réseau,
+  sans nouvelle requête média. Un deuxième scénario vérifie l'aperçu Adhan
+  via le vrai bouton de l'application et le décodage natif ; la réponse
+  Wikimedia est simulée directement, les redirections réelles ne sont pas
+  testées. Les rapports de violations ne conservent que directive et origine.
+- Les tests de politique et de réponse MP3 sont intégrés aux précontrôles
+  Node, la suite Chromium candidate et Noor Dev AI ; déclenchement CI sur
+  les fichiers de test et audio concernés. 23/23 tests ciblés et
+  255/258 Node sur copie partielle (trois ENOENT vendor historiques),
+  4 tests Python et contrôles hashes/candidats gelés verts.
+  Vérification FFmpeg locale : 49 536 échantillons décodés, amplitude
+  maximale zéro. La CI Chromium des nouveaux scénarios est encore à
+  confirmer (runner et ressources vendor absents localement).
+- App, CSP de production, V335/r5, textes, SDK et seuils inchangés.
+  Restent la disponibilité réelle des fournisseurs et leurs redirections,
+  l'authentification, les tests WebView/iOS et la recette physique.

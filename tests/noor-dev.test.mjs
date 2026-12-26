@@ -58,6 +58,14 @@ test('candidate offline worker scenario selects the server preflight and both CI
  assert.ok(plan.remainingChecks.includes('Quran offline reading (CI)'));
  assert.equal(plan.unmappedCount,0);
 });
+test('candidate audio smoke tests and fixture select policy, server and network gates',()=>{
+ const plan=planChecks(['tests/csp-media-offline.spec.cjs','tests/fixtures/csp-silent-audio.cjs'],all);
+ assert.deepEqual(plan.groups,['network-csp']);
+ assert.ok(plan.focusedTests.includes('tests/csp-network-policy.test.cjs'));
+ assert.ok(plan.focusedTests.includes('tests/csp-candidate-server.test.cjs'));
+ assert.ok(plan.remainingChecks.includes('Quran offline reading (CI)'));
+ assert.equal(plan.unmappedCount,0);
+});
 test('Noor review UI changes require local mic routing, input and frozen candidate checks',()=>{
  const plan=planChecks(['recitation-review-ui.mjs'],all);
  assert.ok(plan.groups.includes('recitation-logic'));

@@ -41,3 +41,39 @@ test('inventory separates connect-src requests from pictures, media and navigati
  const serialized=JSON.stringify(result);
  for(const word of ['secret','private','token=','/socket','/file','/v1/'])assert.ok(!serialized.includes(word),word);
 });
+test('candidate permits the two verified product audio download origins, not arbitrary streaming hosts',async()=>{
+ const {validAudioUrl}=await import('../quran-audio.mjs');
+ const {duaRecording}=await import('../duas-audio.mjs');
+ const quran='https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3';
+ const dua=duaRecording('bukhari:6325-wake').url;
+ assert.equal(validAudioUrl(quran),true);
+ assert.equal(policy.candidateAllows(quran,app),true);
+ assert.equal(policy.candidateAllows(dua,app),true);
+ for(const url of [
+  'https://cdn.islamic.network.evil.invalid/quran/audio/128/ar.alafasy/1.mp3',
+  'http://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3',
+  'https://audio.opendua.org:444/hisn/v0.0.3/OD-001.mp3',
+  'https://opendua.org/dua/when-you-wake-up-1',
+  'https://commons.wikimedia.org/wiki/Special:Redirect/file/Azan.ogg',
+  'https://upload.wikimedia.org/file.ogg'
+ ])assert.equal(policy.candidateAllows(url,app),false,url);
+ const inventory=policy.createInventory(app);
+ inventory.record('quran','fetch',quran);inventory.record('duas','fetch',dua);
+ inventory.record('prayer','media','https://commons.wikimedia.org/wiki/Special:Redirect/file/Azan.ogg');
+ const report=inventory.report();
+ assert.deepEqual(report.candidateMisses,[]);
+ assert.equal(report.requests.find(row=>row.type==='media').candidateAllowed,null);
+});
+test('silent MP3 fixture supports full and bounded range responses without real media',()=>{
+ const {silentAudio,audioResponse}=require('./fixtures/csp-silent-audio.cjs');
+ const {createHash}=require('node:crypto');
+ assert.equal(silentAudio.length,6192);
+ assert.equal(createHash('sha256').update(silentAudio).digest('hex'),'019fedce813a7269cb912832fa6aae4c8e0c2244cd6db41cacb06b98762d0ed0');
+ assert.equal(audioResponse().status,200);
+ assert.equal(audioResponse().headers['content-type'],'audio/mpeg');
+ const partial=audioResponse('bytes=5-10');
+ assert.equal(partial.status,206);assert.equal(partial.headers['content-range'],'bytes 5-10/6192');
+ assert.deepEqual(partial.body,silentAudio.subarray(5,11));
+ assert.equal(audioResponse('bytes=0-').body.length,silentAudio.length);
+ assert.equal(audioResponse('bytes=9000-').status,416);
+});

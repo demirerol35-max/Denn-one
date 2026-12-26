@@ -1,9 +1,10 @@
 // Review candidate only: the production meta CSP is intentionally unchanged.
 // This fixed inventory contains connect-src destinations, not external links,
-// image/audio hosts, synthetic Cache API keys or credential-bearing URLs.
+// media-only hosts, synthetic Cache API keys or credential-bearing URLs.
 const CANDIDATE_CONNECT_SOURCES=Object.freeze([
  "'self'",'blob:','data:',
  'https://api.aladhan.com','https://api.alquran.cloud','https://api.bigdatacloud.net',
+ 'https://cdn.islamic.network','https://audio.opendua.org', // Explicit offline audio fetches, not just media playback.
  'https://geocoding-api.open-meteo.com','https://geodb-free-service.wirefreethought.com',
  'https://nominatim.openstreetmap.org','https://overpass-api.de','https://overpass.kumi.systems','https://overpass.private.coffee',
  'https://kyvgbbmngslofnkzkzru.supabase.co','wss://kyvgbbmngslofnkzkzru.supabase.co',
