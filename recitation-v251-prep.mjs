@@ -165,12 +165,47 @@ export async function prepareTilawaRuntime({baseURL,signal,onProgress=()=>{},cac
  abort(signal);
  return {runtimeCached:true,bytes:complete};
 }
-export async function prepareTilawaResources(options={}){
- const onProgress=options.onProgress||(()=>{});
- await prepareTilawaModel({...options,onProgress:n=>onProgress(n,PREPARATION_BYTES)});
- await prepareTilawaRuntime({...options,onProgress:n=>onProgress(MODEL_BYTES+n,PREPARATION_BYTES)});
+// Explicit preparation may be requested in two tabs sharing the same cache.
+// Supported browsers serialize complete preparations; the second caller checks
+// the newly filled cache instead of fetching the same 65 MB again.
+export const PREPARATION_LOCK='noor-tilawa-v251-preparation';
+async function withPreparationLock(options,task){
  abort(options.signal);
- return {modelCached:true,runtimeCached:true,bytes:PREPARATION_BYTES};
+ let locks;
+ try{locks=options.lockManager===undefined?globalThis.navigator?.locks:options.lockManager;}
+ catch(_){return task();}
+ if(typeof locks?.request!=='function')return task();
+ const gate=new AbortController();
+ const cancel=()=>gate.abort(new DOMException('Canceled','AbortError'));
+ options.signal?.addEventListener('abort',cancel,{once:true});
+ if(options.signal?.aborted)cancel();
+ // The wait has a deadline of its own; once acquired, each existing
+ // storage/download inactivity deadline applies instead.
+ const wait=Number.isFinite(options.lockWaitMs)&&options.lockWaitMs>0?Math.min(options.lockWaitMs,120000):120000;
+ const timer=setTimeout(()=>gate.abort(new Error('preparation-busy')),wait);
+ let entered=false;
+ try{
+  return await abortable(()=>locks.request(PREPARATION_LOCK,{mode:'exclusive',signal:gate.signal},async lock=>{
+   abort(gate.signal);
+   if(!lock)throw Error('preparation-busy');
+   entered=true;clearTimeout(timer);
+   return task();
+  }),gate.signal);
+ }catch(error){
+  // Some WebViews expose an unusable Locks API. Never retry a failed task
+  // or bypass a queued/aborted lock: that would permit competing downloads.
+  if(!entered&&!gate.signal.aborted&&['SecurityError','NotSupportedError'].includes(error?.name))return task();
+  throw error;
+ }finally{clearTimeout(timer);options.signal?.removeEventListener('abort',cancel);}
+}
+export async function prepareTilawaResources(options={}){
+ return withPreparationLock(options,async()=>{
+  const onProgress=options.onProgress||(()=>{});
+  await prepareTilawaModel({...options,onProgress:n=>onProgress(n,PREPARATION_BYTES)});
+  await prepareTilawaRuntime({...options,onProgress:n=>onProgress(MODEL_BYTES+n,PREPARATION_BYTES)});
+  abort(options.signal);
+  return {modelCached:true,runtimeCached:true,bytes:PREPARATION_BYTES};
+ });
 }
 
 // Explicit read-only cache audit. Use CacheStorage.match with the exact cache

@@ -39,19 +39,61 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
   });
   expect(workerHeader).toBe(candidateHeader());
  }
- const prepared=await page.evaluate(async()=>{
-  const {prepareTilawaResources,RUNTIME_CACHE,RUNTIME_RESOURCES,checkTilawaResources}=await import('./recitation-v251-prep.mjs');
+ const baseline=await page.evaluate(async()=>{
+  const {RUNTIME_CACHE,checkTilawaResources}=await import('./recitation-v251-prep.mjs');
   const before=await caches.has(RUNTIME_CACHE);
   const {loadLiveHafsIndex}=await import('./recitation-live-panel.mjs');
   const index=await loadLiveHafsIndex({baseURL:document.baseURI});
   const referenceAudit=await checkTilawaResources({baseURL:document.baseURI});
-  const versePage=index.verse(2,255).page;
-  const result=await prepareTilawaResources({baseURL:document.baseURI});
-  const audit=await checkTilawaResources({baseURL:document.baseURI});
-  const cache=await caches.open(RUNTIME_CACHE);
-  const keys=(await cache.keys()).map(r=>new URL(r.url).pathname).sort();
-  return {before,referenceAudit,versePage,result,audit,keys,expected:RUNTIME_RESOURCES.map(r=>'/'+r.path).sort()};
+  return {before,referenceAudit,versePage:index.verse(2,255).page};
  });
+ // Real second document on the same origin. Hold the first real download
+ // just long enough to prove the other tab's preparation is queued.
+ const peer=await context.newPage();
+ await peer.goto(origin+'/privacy-policy.html');
+ let prepared;
+ try{
+  await page.evaluate(async()=>{
+   const {prepareTilawaResources}=await import('./recitation-v251-prep.mjs');
+   const gate=new Promise(resolve=>{window.__noorReleasePreparation=resolve;});
+   window.__noorPreparationFetches=0;
+   window.__noorPreparation=prepareTilawaResources({baseURL:document.baseURI,fetchImpl:async(...args)=>{
+    window.__noorPreparationFetches++;
+    if(window.__noorPreparationFetches===1)await gate;
+    return fetch(...args);
+   }}).catch(()=>({failed:true}));
+  });
+  await expect.poll(()=>page.evaluate(()=>window.__noorPreparationFetches),{timeout:10000}).toBe(1);
+  await peer.evaluate(async()=>{
+   const {prepareTilawaResources}=await import('./recitation-v251-prep.mjs');
+   window.__noorPeerFetches=0;
+   window.__noorPeerPreparation=prepareTilawaResources({baseURL:document.baseURI,fetchImpl:()=>{
+    window.__noorPeerFetches++;
+    throw Error('duplicate download');
+   }}).catch(()=>({failed:true}));
+  });
+  await expect.poll(()=>page.evaluate(async()=>{
+   const {PREPARATION_LOCK}=await import('./recitation-v251-prep.mjs');
+   const state=await navigator.locks.query();
+   return state.held.some(lock=>lock.name===PREPARATION_LOCK)&&state.pending.some(lock=>lock.name===PREPARATION_LOCK);
+  }),{timeout:10000}).toBe(true);
+  await page.evaluate(()=>window.__noorReleasePreparation());
+  const [result,peerResult]=await Promise.all([page.evaluate(()=>window.__noorPreparation),peer.evaluate(()=>window.__noorPeerPreparation)]);
+  expect(result).toEqual({modelCached:true,runtimeCached:true,bytes:65721577});
+  expect(peerResult).toEqual(result);
+  expect(await page.evaluate(()=>window.__noorPreparationFetches)).toBe(5);
+  expect(await peer.evaluate(()=>window.__noorPeerFetches)).toBe(0);
+  prepared={...baseline,...await page.evaluate(async()=>{
+   const {RUNTIME_CACHE,RUNTIME_RESOURCES,checkTilawaResources}=await import('./recitation-v251-prep.mjs');
+   const audit=await checkTilawaResources({baseURL:document.baseURI});
+   const cache=await caches.open(RUNTIME_CACHE);
+   const keys=(await cache.keys()).map(r=>new URL(r.url).pathname).sort();
+   return {audit,keys,expected:RUNTIME_RESOURCES.map(r=>'/'+r.path).sort()};
+  }),result};
+ }finally{
+  await page.evaluate(()=>window.__noorReleasePreparation?.()).catch(()=>{});
+  await peer.close();
+ }
  expect(prepared.before).toBe(false);
  expect(prepared.versePage).toBe(42);
  expect(prepared.referenceAudit).toEqual({total:6,verified:1,missing:5,invalid:0,bytes:8517268});

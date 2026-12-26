@@ -164,3 +164,12 @@ test('synthetic SDK and browser authentication checks retain the CI and physical
  assert.ok(plan.remainingChecks.includes('Authenticated backend and physical OAuth validation'));
  assert.equal(plan.unmappedCount,0);
 });
+
+test('v251 preparation changes select lock, cache, worker and real-browser CI gates',()=>{
+ const plan=planChecks(['recitation-v251-prep.mjs','tests/recitation-v251-preparation-lock.test.mjs'],all);
+ assert.deepEqual(plan.groups,['recitation-offline-model']);
+ assert.ok(plan.focusedTests.includes('tests/recitation-v251-preparation-lock.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/tilawa-runtime-cache.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('Quran offline reading (CI)'));
+ assert.equal(plan.unmappedCount,0);
+});
