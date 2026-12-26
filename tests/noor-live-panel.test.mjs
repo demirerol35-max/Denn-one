@@ -92,3 +92,30 @@ test('composing text with an IME does not navigate or clear an unfinished search
  f.press('Enter',{keyCode:229});
  assert.deepEqual(f.calls,[]);
 });
+
+const {createLiveImmersiveDialog,liveImmersiveStage}=await import('../recitation-live-panel.mjs');
+test('immersive opening never presents an undetected page, and lost tracking keeps the real last page',async()=>{
+ const {LiveMushaf}=await import('../recitation-live-mushaf.mjs');
+ const index=await loadLiveHafsIndex({...options,...fake()}),m=new LiveMushaf(index);
+ m.browse(604);m.discardSession();
+ const stage=()=>liveImmersiveStage(true,true,m.latestVerse);
+ assert.equal(stage(),'searching');
+ const position=(surah,ayah,timeMs,state='locked')=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state,observed:[{word:{surah,ayah,word:1},confidence:.9}]});
+ m.accept(position(1,1,1,'lost'));assert.equal(stage(),'searching');
+ m.accept(position(2,255,2));assert.equal(stage(),'reading');assert.equal(m.page,42);
+ m.accept(position(112,1,3,'ambiguous'));assert.equal(stage(),'reading');assert.equal(m.page,42);
+ m.accept(position(112,1,4));assert.equal(m.page,604);
+ assert.equal(liveImmersiveStage(false,true,m.latestVerse),null);assert.equal(liveImmersiveStage(true,false,m.latestVerse),null);
+ m.discardSession();assert.equal(stage(),'searching');
+});
+test('immersive dialog uses the same root, cleans up and falls back when modal is unsupported',()=>{
+ const parent={},root={parentNode:parent},calls=[];
+ const dialog={open:false,append(node){assert.equal(node,root);root.parentNode=this;calls.push('move');},
+  before(node){assert.equal(node,root);root.parentNode=parent;calls.push('restore');},
+  showModal(){this.open=true;calls.push('open');},close(){this.open=false;calls.push('close');}};
+ const view=createLiveImmersiveDialog(dialog,root);
+ assert.equal(view.open(),true);assert.equal(view.open(),true);assert.equal(root.parentNode,dialog);assert.equal(view.isOpen(),true);
+ view.close();view.close();assert.equal(root.parentNode,parent);assert.deepEqual(calls,['move','open','close','restore']);
+ dialog.showModal=()=>{throw Error('not supported');};assert.equal(view.open(),false);assert.equal(root.parentNode,parent);assert.equal(view.isOpen(),false);
+ dialog.showModal=undefined;assert.equal(view.open(),false);assert.equal(root.parentNode,parent);
+});

@@ -2308,7 +2308,7 @@ const freeSelected=()=>freeToggle.checked&&tilawaMode.value==='reading';
 function getFreePanel(){
  if(freePanel)return Promise.resolve(freePanel);
  if(!freePanelPromise)freePanelPromise=import('./recitation-live-panel.mjs').then(({mountLiveMushafPanel})=>{
-  freePanel=mountLiveMushafPanel({anchor:status});freePanel.setVisible(freeSelected());return freePanel;
+  freePanel=mountLiveMushafPanel({anchor:status,onStop:()=>{if(!stop.disabled)stop.click();}});freePanel.setVisible(freeSelected());return freePanel;
  }).finally(()=>{freePanelPromise=null;});
  return freePanelPromise;
 }

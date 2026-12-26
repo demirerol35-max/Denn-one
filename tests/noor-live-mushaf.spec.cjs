@@ -393,3 +393,39 @@ test('hiding the panel cancels stale loading and a canceled start cannot activat
  await expect(page.locator('#noor-live-search')).toBeEnabled();
  expect(await page.evaluate(()=>window.noorLoadingFixture.panel.accept({type:'position',state:'locked',timeMs:1,observed:[{word:{surah:2,ayah:255,word:1},confidence:.9}]}))).toBe(false);
 });
+
+test('immersive book opens while searching, reveals the real detected page and delegates stop to the single capture',async({page})=>{
+ test.setTimeout(60000);
+ await page.addInitScript(()=>{
+  sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
+  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0};
+  Object.defineProperty(navigator,'mediaDevices',{value:navigator.mediaDevices});Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected browser microphone');}});
+  let stopped=false,frames=0;
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){const q=JSON.parse(raw),state=window.tilawaFixture;const result={id:q.id,session:q.session,ok:true};if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}if(q.type==='read'){result.done=stopped;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));}};
+ });
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});return route.continue();});
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await page.locator('#noor-live-toggle').check();const immersive=page.locator('#noor-live-immersive-toggle');
+ await expect(immersive).toBeEnabled({timeout:20000});await expect(immersive).not.toBeChecked();await immersive.check();
+ const dialog=page.locator('#noor-live-immersive'),root=page.locator('#noor-live-mushaf'),book=page.locator('#noor-live-book-opening'),textPage=page.locator('#noor-live-page');
+ const emit=event=>page.evaluate(e=>window.tilawaFixture.emit(e),event);
+ const position=(surah,ayah,word,timeMs,state='locked')=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state,observed:[{word:{surah,ayah,word},confidence:.9}]});
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
+ await expect(dialog).toHaveAttribute('open','');await expect(root).toHaveAttribute('data-immersive-stage','searching');
+ await expect(book).toBeVisible();await expect(textPage).toBeHidden();await expect(page.locator('#noor-live-page-number')).toBeHidden();
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(book.locator('.noor-live-book-leaf')).toHaveCSS('animation-name','none');
+ await emit(position(1,1,1,10,'lost'));await expect(book).toBeVisible();await expect(textPage).toBeHidden();
+ await emit(position(2,255,1,20));await expect(root).toHaveAttribute('data-immersive-stage','reading');await expect(book).toBeHidden();await expect(textPage).toBeVisible();
+ await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');await expect(textPage.locator('[data-location="2:255:1"]')).toHaveAttribute('aria-current','location');
+ await emit(position(112,1,1,30,'ambiguous'));await expect(book).toBeHidden();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ await emit(position(112,1,1,40));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await page.setViewportSize({width:844,height:390});await expect(page.locator('#noor-live-immersive-stop')).toBeVisible();
+ expect(await dialog.evaluate(el=>({width:el.getBoundingClientRect().width,viewport:innerWidth}))).toEqual({width:844,viewport:844});
+ await page.locator('#noor-live-minimize').click();await expect(dialog).not.toHaveAttribute('open','');await expect(root).toBeVisible();
+ expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
+ await emit(position(1,1,1,50));await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('#noor-live-summary')).toBeVisible();
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(2);await expect(dialog).toHaveAttribute('open','');
+ await page.locator('#noor-live-immersive-stop').click();await expect(dialog).not.toHaveAttribute('open','');await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested,stopped:window.tilawaFixture.nativeStopped}))).toEqual({nativeStarts:2,webMic:0,stopped:true});
+});

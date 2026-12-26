@@ -519,3 +519,40 @@ arabes, une véritable ambiguïté latine et la navigation clavier ;
 sa syntaxe est vérifiée localement, son exécution reste à la CI.
 Aucun changement du moteur, du microphone, des examens, des sources
 coraniques, de l'identité visuelle ou de la confidentialité.
+
+### Livre immersif pendant la récitation (prototype visuel)
+
+Dans le Mushaf libre, l'option « Ouvrir le livre en plein écran pendant
+l'écoute » ouvre le lecteur existant dans un dialogue natif lors du début
+de la séance. Elle reste volontaire sur cette branche expérimentale.
+Le livre stylisé feuillette des feuilles vierges pendant l'acquisition ;
+aucune page ou référence fictive n'est affichée. Une première observation
+acceptée par le moteur révèle la vraie page du texte Hafs épinglé, puis
+les changements de page suivent les détections. La perte du suivi conserve
+la dernière page réellement détectée ; le mot courant garde sa distinction
+et le texte défile dans son propre espace. Le rendu réduit les animations
+si demandé dans les préférences système ou de l'application.
+
+Le dialogue déplace le même lecteur sans dupliquer l'état ni le microphone.
+« Réduire le livre » revient aux commandes ordinaires sans interrompre
+l'écoute ; « Arrêter l'écoute » délègue à l'unique propriétaire existant.
+Le dialogue se ferme à l'arrêt, à la disparition du panneau ou par Échap.
+Les examens et le moteur acoustique ne sont pas modifiés. Les pages
+illustrées restent soumises à l'attestation éditoriale existante ; le livre
+animé ne constitue pas un fac-similé du Coran.
+
+Deux tests locaux couvrent le premier verrouillage, la perte de suivi, les
+changements de sourate et le déplacement/restauration du même lecteur,
+y compris le repli si le dialogue n'est pas disponible. La suite locale Noor,
+recitation-core et quran-search passe (349 tests) et le successeur Noor AI
+reste gelé avec 972 questions connues exclues. Un scénario Playwright
+couvre le mode immersif, la réduction des animations, le paysage,
+la réduction sans arrêt et l'arrêt via l'unique capture simulée. La syntaxe
+est vérifiée ; l'exécution navigateur et la recette visuelle physique
+restent à valider. Aucun APK ni publication.
+
+Les deux régressions navigateur du commit 699d496 échouaient sur un
+sélecteur de test `#noor-typed-search` inexistant (89 autres scénarios
+réussis dans Intelligent recitation regression). Le scénario Noor AI
+utilise maintenant le véritable attribut `data-review-focus="noor-typed-search"`.
+Ce correctif ne modifie pas la logique de saisie ; sa validation reste à la CI.

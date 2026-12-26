@@ -26,3 +26,34 @@
 #noor-live-technical>summary{cursor:pointer;color:#e4c57f;font-weight:600;min-height:44px;align-content:center}
 #noor-live-technical-list{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px 12px;margin:10px 0}
 #noor-live-technical-list dt{overflow-wrap:anywhere}#noor-live-technical-list dd{margin:0;text-align:end;color:#e4c57f;font-variant-numeric:tabular-nums}
+
+/* Immersive pilot: the same verified text and live state inside a native
+   dialog. The blank animated leaves are a search indicator, not Quran art. */
+#noor-live-mushaf #noor-live-immersive-label{display:flex;align-items:center;gap:10px;font-size:.92rem}
+#noor-live-immersive-toggle{inline-size:20px;block-size:20px;flex:none;accent-color:#287e59}
+#noor-live-immersive:not([open]){display:none}
+#noor-live-immersive[open]{position:fixed;inset:0;box-sizing:border-box;inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;margin:0;padding:0;border:0;background:#0b3027;color:#f5ead3;overflow:auto;overscroll-behavior:contain}
+#noor-live-immersive::backdrop{background:#082c25}
+#noor-live-immersive #noor-live-mushaf{box-sizing:border-box;min-block-size:100%;margin:0;border:0;border-radius:0;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:visible;background:radial-gradient(ellipse at 50% 20%,#235b46 0%,#123d32 55%,#0b3027 100%)}
+#noor-live-immersive #noor-live-title{text-align:center;font-size:clamp(1.15rem,4vw,1.65rem);margin-block:4px 12px}
+#noor-live-immersive-actions{position:sticky;inset-block-start:0;z-index:2;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;background:#123d32;border-block-end:1px solid #b79956}
+#noor-live-immersive-actions button{flex:1;min-inline-size:0;white-space:normal;overflow-wrap:anywhere}
+#noor-live-mushaf #noor-live-immersive-stop{background:#e8c86d;color:#173b2c;font-weight:700}
+#noor-live-immersive #noor-live-state{text-align:center;margin:10px 0;min-block-size:1.4em}
+#noor-live-immersive #noor-live-nav{max-inline-size:58rem;margin-inline:auto}
+#noor-live-immersive #noor-live-page{box-sizing:border-box;max-inline-size:58rem;margin-inline:auto;min-block-size:120px;max-block-size:65vh;max-block-size:max(120px,calc(100dvh - 220px));overflow-y:auto;overscroll-behavior:contain;font-size:clamp(1.65rem,6.1vw,2.8rem);padding:clamp(14px,4vw,32px);line-height:2.05;border:1px solid #b79956;border-inline-start:5px solid #d5bd85;border-inline-end:5px solid #d5bd85;border-radius:9px;box-shadow:0 10px 28px #051c1766, inset 0 0 24px #d4b57827;scroll-behavior:auto}
+#noor-live-immersive #noor-live-graphic{max-inline-size:58rem;margin-inline:auto}
+#noor-live-immersive #noor-live-graphic img{max-block-size:70vh;object-fit:contain}
+#noor-live-immersive #noor-live-locate,#noor-live-immersive #noor-live-follow{max-inline-size:58rem;margin-inline:auto}
+#noor-live-immersive #noor-live-mushaf>:is(.noor-live-note,#noor-live-immersive-label,#noor-live-search-label,#noor-live-search,#noor-live-results,#noor-live-graphic-label,#noor-live-scroll-label,#noor-live-issues){display:none!important}
+#noor-live-mushaf[data-immersive-stage=searching]>:is(#noor-live-nav,#noor-live-locate,#noor-live-page,#noor-live-graphic,#noor-live-graphic-status,#noor-live-text-title,#noor-live-follow){display:none!important}
+#noor-live-book-opening{position:relative;box-sizing:border-box;inline-size:min(78vw,360px);aspect-ratio:1.55;margin:min(14vh,100px) auto 28px;perspective:900px;isolation:isolate;border:5px solid #a68a49;border-radius:14px 14px 16px 16px;background:#9c7941;box-shadow:0 25px 48px #051c1780}
+#noor-live-book-opening::before,#noor-live-book-opening::after,.noor-live-book-leaf{position:absolute;inset-block:4px;inline-size:50%;border:1px solid #c6ae76;background:linear-gradient(100deg,#dfcfa7,#fff9eb 15%,#fff9eb 89%,#e0cba0);box-shadow:inset 0 0 12px #96733b35;box-sizing:border-box;content:''}
+#noor-live-book-opening::before{inset-inline-start:0;border-radius:7px 2px 2px 7px}
+#noor-live-book-opening::after{inset-inline-end:0;border-radius:2px 7px 7px 2px}
+.noor-live-book-leaf{inset-inline-start:50%;transform-origin:left center;border-radius:2px 7px 7px 2px;z-index:1;animation:noor-live-leaf-turn 1.65s ease-in-out infinite}
+[dir=rtl] .noor-live-book-leaf{transform-origin:right center;animation-direction:reverse}
+@keyframes noor-live-leaf-turn{0%,15%{transform:rotateY(0)}75%,100%{transform:rotateY(-178deg)}}
+@media (orientation:landscape) and (max-height:520px){#noor-live-book-opening{inline-size:min(52vw,280px);margin:14px auto}#noor-live-immersive #noor-live-title{margin-block:2px 4px}#noor-live-immersive #noor-live-page{font-size:clamp(1.55rem,4vw,2.3rem)}}
+@media(prefers-reduced-motion:reduce){.noor-live-book-leaf{animation:none}}
+html[data-motion=reduced] .noor-live-book-leaf{animation:none}

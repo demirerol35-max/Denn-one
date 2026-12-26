@@ -1230,10 +1230,10 @@ test('Noor typed question survives IME confirmation and duplicate submission wit
  await input.press('Enter');await expect(input).toHaveValue('');
  await expect(confirm).toBeVisible();await expect(answer).toBeEmpty();
  // Repeated or empty Enter/click must neither clear the proposal nor answer it.
- await keyboard({repeat:true});await input.press('Enter');await page.locator('#noor-typed-search').click();
+ await keyboard({repeat:true});await input.press('Enter');await page.locator('[data-review-focus="noor-typed-search"]').click();
  await expect(confirm).toBeVisible();await expect(answer).toBeEmpty();
  await confirm.click();await expect(answer.locator('[lang=ar].noor-example')).toHaveText(['ٱلنَّاسِ','عَمَّ']);
- const original=await answer.textContent();await input.press('Enter');await page.locator('#noor-typed-search').click();
+ const original=await answer.textContent();await input.press('Enter');await page.locator('[data-review-focus="noor-typed-search"]').click();
  await expect(answer).toHaveText(original);await expect(confirm).toBeHidden();
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(question);
