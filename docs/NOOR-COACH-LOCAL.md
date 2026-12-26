@@ -882,3 +882,32 @@ vers le candidat sélectionné, la séparation des relectures entre
 profils et le parcours CLI complet sur des données fictives.
 Les 210 tests Noor passent en local. Aucune note issue d'un véritable
 lot indépendant ni autorisation d'activation n'est revendiquée.
+
+## Saisie Noor AI — confirmation IME et soumissions doublées
+
+Le champ de question effaçait prématurément la saisie lors d'un
+événement Enter avec `keyCode=229` et `isComposing=false`, forme
+possible d'une confirmation de composition sur IME/WebView. Une
+pression prolongée sur Entrée ou une deuxième recherche sur le
+champ déjà vidé pouvait également remplacer un sujet en attente
+par un refus de question vide et faire disparaître la confirmation.
+
+La même fonction de soumission équipe maintenant le bouton et le
+clavier : aucune soumission pour une composition, une répétition
+de touche ou une requête blanche ; les nouvelles saisies continuent
+à révoquer la proposition. Une recherche volontaire non vide efface
+toujours le texte et exige une confirmation avant la réponse.
+Les réponses rédigées, le classificateur gelé, les cinq langues,
+les examens et la capture audio sont inchangés. Aucun stockage du
+texte ni appel réseau ajouté.
+
+Trois tests de la gestion d'événements échouaient avec l'ancienne
+logique et réussissent après la correction. La campagne locale
+séquentielle Noor, recitation-core et quran-search passe (347 tests).
+Le manifeste indépendant du successeur reste intact (972 formulations
+connues exclues, activation interdite). Un scénario Playwright couvre
+le champ et la confirmation réels de Noor AI, la question arabe,
+les événements répétés et l'absence de demande micro. Sa syntaxe
+est vérifiée ; le navigateur local n'a pas démarré (binaire Chromium
+absent derrière son lanceur), donc son exécution reste à la CI.
+La simulation IME n'est pas une validation physique Android.

@@ -1212,6 +1212,34 @@ test('Noor typed questions require confirmation, reject unknown topics and never
 });
 
 
+test('Noor typed question survives IME confirmation and duplicate submission without bypassing consent',async({page})=>{
+ await openPractice(page);await page.locator('#noor-coach-open').click();
+ const input=page.locator('#noor-typed-question'),suggest=page.locator('#noor-typed-suggestion');
+ const answer=page.locator('#noor-answer'),confirm=suggest.locator('button');
+ const question='ما هي الغنة؟';
+ await input.fill(question);
+ // Some Android/WebView IMEs report Enter + 229 even with isComposing=false.
+ const keyboard=async options=>input.evaluate((el,options)=>{
+  const event=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true,...options});
+  el.dispatchEvent(event);return {composing:event.isComposing,code:event.keyCode,prevented:event.defaultPrevented};
+ },options);
+ expect(await keyboard({keyCode:229})).toEqual({composing:false,code:229,prevented:false});
+ await expect(input).toHaveValue(question);await expect(confirm).toBeHidden();await expect(answer).toBeEmpty();
+ expect(await keyboard({isComposing:true})).toMatchObject({composing:true,prevented:false});
+ await expect(input).toHaveValue(question);
+ await input.press('Enter');await expect(input).toHaveValue('');
+ await expect(confirm).toBeVisible();await expect(answer).toBeEmpty();
+ // Repeated or empty Enter/click must neither clear the proposal nor answer it.
+ await keyboard({repeat:true});await input.press('Enter');await page.locator('#noor-typed-search').click();
+ await expect(confirm).toBeVisible();await expect(answer).toBeEmpty();
+ await confirm.click();await expect(answer.locator('[lang=ar].noor-example')).toHaveText(['ٱلنَّاسِ','عَمَّ']);
+ const original=await answer.textContent();await input.press('Enter');await page.locator('#noor-typed-search').click();
+ await expect(answer).toHaveText(original);await expect(confirm).toBeHidden();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(question);
+});
+
+
 test('Noor answers progress and difficulty using comparable personal sessions and prepares a precise review',async({page})=>{
  await openPractice(page);await page.locator('#noor-coach-open').click();
  const answer=page.locator('#noor-answer'),panel=page.locator('#deen-review-plan');

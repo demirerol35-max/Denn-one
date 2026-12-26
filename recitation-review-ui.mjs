@@ -1,5 +1,23 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
+// The input lives only as long as the panel's current render. Keep keyboard
+// and tap submission on the same local-only path.
+export function wireNoorQuestionInput(input,search,propose,clear){
+ const submit=()=>{
+  // Double taps or Enter after the original text was cleared must not
+  // replace a pending proposal (or an already confirmed answer).
+  if(!input.value.trim()){input.value='';return;}
+  propose();
+ };
+ search.addEventListener('click',submit);
+ input.addEventListener('keydown',e=>{
+  // Android/WebView can report the IME's confirmation as Enter + 229
+  // while isComposing is already false. Leave composition to the IME.
+  if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
+  e.preventDefault();if(!e.repeat)submit();
+ });
+ input.addEventListener('input',clear);
+}
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
  if(!anchor||doc.getElementById('deen-review-plan'))return;
@@ -287,9 +305,7 @@ export function mountRecitationReview(doc=globalThis.document){
    typedQuestionStatus.textContent=typedQuestionTopic?tr(suggestion.match==='typo'?'noorTypedApproximate':'noorTypedMatch',{topic:tr(typedQuestionTopic)}):tr('noorTypedUnknown');
    typedQuestionConfirm.hidden=!typedQuestionTopic;typedQuestionConfirm.disabled=!typedQuestionTopic;
   }
-  typedQuestionSearch.addEventListener('click',proposeTypedQuestion);
-  typedQuestionInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();proposeTypedQuestion();}});
-  typedQuestionInput.addEventListener('input',clearTypedQuestion);
+  wireNoorQuestionInput(typedQuestionInput,typedQuestionSearch,proposeTypedQuestion,clearTypedQuestion);
   typedQuestionConfirm.addEventListener('click',()=>{
    if(!typedQuestionTopic||exerciseBusy()){clearTypedQuestion();say('reviewPlanBusy');return;}
    topic=typedQuestionTopic;clearTypedQuestion();showAnswer();
