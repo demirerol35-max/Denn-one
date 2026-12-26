@@ -433,3 +433,21 @@ test('web stop drains an already bounded backlog without the former two-second c
  const timer=setTimeout(()=>pending.resolve([]),2150);
  try{assert.equal(await stopped,true);}finally{clearTimeout(timer);pending.resolve([]);await audio;}
 });
+
+test('browser stop cannot claim a complete report when accepted audio fails during the final drain',async()=>{
+ const {capture,devices,Context}=fixture(),pending=Promise.withResolvers(),entered=Promise.withResolvers();
+ let push,notices=0;
+ capture.session.pushAudio=()=>pending.promise;
+ capture.engine.listen=async(session,options)=>{
+  let sdkPending=Promise.resolve();
+  push=()=>{sdkPending=session.pushAudio(new Float32Array(16000),16000).catch(options.onError);};
+  return {async stop(){entered.resolve();await sdkPending;await session.end();}};
+ };
+ await capture.listen(()=>notices++,devices,Context);
+ push();
+ const closing=capture.close();
+ await entered.promise;
+ pending.reject(Error('inference failed'));
+ assert.equal(await closing,false,'failed accepted audio must invalidate the final report');
+ assert.equal(notices,0,'closing must not trigger a second interruption');
+});

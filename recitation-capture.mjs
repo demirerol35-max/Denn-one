@@ -185,8 +185,13 @@ export class RecitationCapture {
         return Promise.reject(new Error('audio backlog'));
       }
       pendingMs+=duration;pendingJobs++;this.pendingBrowserMs=pendingMs;
-      try{return Promise.resolve(push(samples,rate)).finally(()=>settled(duration));}
-      catch(error){settled(duration);return Promise.reject(error);}
+      // The SDK handles push errors through onError and may still resolve
+      // stop(). During close that callback is intentionally suppressed.
+      // Remember failed accepted audio independently of UI notifications.
+      try{return Promise.resolve(push(samples,rate)).catch(error=>{
+        this.browserInferenceFailed=true;throw error;
+      }).finally(()=>settled(duration));}
+      catch(error){this.browserInferenceFailed=true;settled(duration);return Promise.reject(error);}
     };
   }
 
@@ -329,6 +334,6 @@ export class RecitationCapture {
     try { this.unsubscribe?.(); } catch {}
     try { this.session?.dispose(); } catch {}
     await wait(()=>this.engine?.dispose());
-    return flushed&&this.failureKey!=='micTooSlow';
+    return flushed&&!this.browserInferenceFailed&&this.failureKey!=='micTooSlow';
   }
 }
