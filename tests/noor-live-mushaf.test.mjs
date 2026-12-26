@@ -936,3 +936,22 @@ test('same-frame or delayed stale resolution cannot make withdrawn evidence a re
   assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:1,uncertain:0,limited:false});
  }
 });
+
+test('Arabic repeated letters stay distinct in name matching and common words reach text search',()=>{
+ const real=new HafsPageIndex(meta,JSON.parse(readFileSync(new URL('../vendor/tilawa/v251/assets/reference/ref-v3.json',import.meta.url))));
+ // The old article stripping + repeated-letter normalization turned الله
+ // into a one-letter prefix matching Al-Humaza, instead of searching text.
+ for(const q of ['الله','اللّه','اللهم']){
+  const hits=real.search(q);
+  assert.ok(hits.length>0,q);
+  assert.ok(hits.every(hit=>hit.kind==='text'),q);
+  assert.deepEqual(real.findSurahs(q),[],q);
+ }
+ assert.equal(real.search('الله')[0].surah,1);
+ assert.equal(real.search('الله')[0].ayah,1);
+ // Retain genuine Arabic exact/prefix names and doubled Latin spelling.
+ for(const [q,s] of [['الفلق',113],['سورة الفل',113],['Al-Faatiha',1],['Fatiha',1]]){
+  assert.equal(real.search(q)[0]?.surah,s,q);
+  assert.equal(real.search(q)[0]?.kind,'surah',q);
+ }
+});

@@ -10,7 +10,10 @@ const reviewTarget=(loc,errorClass)=>{
  return {id:`${loc.surah}:${loc.ayah}:${word??'verse'}:${errorClass}`,surah:loc.surah,ayah:loc.ayah,word,errorClass};
 };
 const searchText=s=>normalizeQuranSearch(s).replace(/ٱ/g,'ا').replace(/[\u06d6-\u06ed]/gu,'').replace(/\s+/gu,' ').trim();
-const compactName=s=>searchText(s).replace(/[^\p{L}\p{N}]/gu,'').replace(/(.)\1+/gu,'$1');
+// Only Latin transliterations permit doubled-letter spelling variants.
+// Collapsing Arabic letters can turn a Quran word into a different name
+// prefix after the article is removed (e.g. الله → Al-Humaza).
+const compactName=s=>searchText(s).replace(/[^\p{L}\p{N}]/gu,'').replace(/(\p{Script=Latin})\1+/gu,'$1');
 const nameKey=s=>compactName(s).replace(/^al(?=.)/,'');
 // Search aliases only: never rewrite the Arabic text, verses or source metadata.
 // Account for transliterated articles, Arabic alif-lam and common Turkish names.

@@ -490,3 +490,32 @@ Noor, recitation-core et quran-search. Le gel du successeur
 Noor AI est intact. L'exécution du scénario navigateur reste
 à la CI, et la qualification acoustique et éditoriale reste à
 effectuer. Aucun changement de capture, d'examen ou de texte.
+
+### Recherche arabe et sélection explicite d'un résultat
+
+Défaut reproduit sur les données Hafs épinglées : `الله`, `اللّه`
+et `اللهم` étaient interprétés comme un préfixe de nom de sourate
+et ouvraient une suggestion Al-Humaza, au lieu de rechercher
+les occurrences du texte. La normalisation des doubles lettres,
+prévue pour les translittérations latines, supprimait aussi des
+lettres arabes distinctives. Elle est désormais réservée aux
+caractères latins ; le texte source n'est jamais modifié.
+Les noms de sourate exacts et les préfixes réels restent accessibles.
+
+La recherche du Mushaf libre, également accessible depuis le conseil
+local Noor AI, ne sélectionne plus le premier résultat arbitrairement
+avec Entrée lorsque plusieurs correspondances sont affichées. Elle
+place le focus sur la première proposition, avec navigation par
+flèches et sélection explicite. Une correspondance unique conserve
+le raccourci direct. Les touches de composition IME ne déclenchent
+ni navigation ni effacement de la requête.
+
+Trois tests de régression échouaient avant leurs correctifs respectifs
+et réussissent après. La suite locale séquentielle Noor,
+recitation-core et quran-search réussit (344 tests) ; le gel du
+successeur Noor AI reste vérifié (972 questions connues exclues,
+activation interdite). Le scénario Playwright couvre les résultats
+arabes, une véritable ambiguïté latine et la navigation clavier ;
+sa syntaxe est vérifiée localement, son exécution reste à la CI.
+Aucun changement du moteur, du microphone, des examens, des sources
+coraniques, de l'identité visuelle ou de la confidentialité.

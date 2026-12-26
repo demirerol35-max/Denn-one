@@ -70,3 +70,25 @@ test('failure to load or decode leaves no visible image; an explicit retry can r
  const unavailable=graphicFixture({loadManifest:async()=>{throw Error('not reviewed');}});
  await unavailable.reader.show(42);assert.equal(unavailable.states.at(-1).state,'unavailable');assert.equal(unavailable.loaded.length,0);
 });
+
+const {handleLiveSearchKeys}=await import('../recitation-live-panel.mjs');
+function searchKeysFixture(count,{hidden=false}={}){
+ const calls=[];
+ const buttons=Array.from({length:count},(_,i)=>({click:()=>calls.push('select:'+i),focus:()=>calls.push('focus:'+i)}));
+ const results={hidden,querySelector:()=>buttons[0]??null,querySelectorAll:()=>buttons};
+ const press=(key,extra={})=>handleLiveSearchKeys({key,preventDefault:()=>calls.push('prevent'),...extra},results,()=>calls.push('close'));
+ return {calls,press};
+}
+test('Enter on ambiguous search focuses a choice, not an arbitrary verse; exact search still opens',()=>{
+ const ambiguous=searchKeysFixture(5);ambiguous.press('Enter');assert.deepEqual(ambiguous.calls,['prevent','focus:0']);
+ const exact=searchKeysFixture(1);exact.press('Enter');assert.deepEqual(exact.calls,['prevent','select:0']);
+ const empty=searchKeysFixture(0);empty.press('Enter');assert.deepEqual(empty.calls,[]);
+ const hidden=searchKeysFixture(1,{hidden:true});hidden.press('Enter');assert.deepEqual(hidden.calls,[]);
+ const arrow=searchKeysFixture(2);arrow.press('ArrowDown');arrow.press('Escape');assert.deepEqual(arrow.calls,['prevent','focus:0','prevent','close']);
+});
+test('composing text with an IME does not navigate or clear an unfinished search',()=>{
+ const f=searchKeysFixture(1);
+ for(const key of ['Enter','Escape','ArrowDown'])f.press(key,{isComposing:true});
+ f.press('Enter',{keyCode:229});
+ assert.deepEqual(f.calls,[]);
+});

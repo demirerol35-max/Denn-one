@@ -344,7 +344,20 @@ test('multilingual named verse search and keyboard navigation select exact words
  await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(page.locator('[data-location="113:3:1"]')).toHaveAttribute('data-search-target','');
  await search.fill('سورة الفلق آية ٤');await search.press('Enter');
  await expect(page.locator('[data-location="113:4:1"]')).toHaveAttribute('data-search-target','');await expect(page.locator('[data-location="113:3:1"]')).not.toHaveAttribute('data-search-target','');
- await search.fill('Al-Fa');await search.press('Escape');await expect(page.locator('#noor-live-results')).toBeHidden();
+ const hits=page.locator('#noor-live-results button');
+ // Real Arabic text search must not become an unrelated chapter prefix.
+ await search.fill('الله');await expect(hits.first()).toHaveAttribute('data-reference','1:1');
+ expect(await hits.count()).toBeGreaterThan(1);
+ await search.press('Enter');await expect(hits.first()).toBeFocused();
+ await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await hits.first().press('Escape');await expect(page.locator('#noor-live-results')).toBeHidden();await expect(search).toBeFocused();
+ // Partial Latin names likewise require a deliberate selection.
+ await search.fill('Al-Fa');expect(await hits.count()).toBeGreaterThan(1);
+ await search.press('Enter');await expect(hits.first()).toBeFocused();
+ await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await hits.first().press('ArrowDown');await expect(hits.nth(1)).toBeFocused();
+ await expect(hits.nth(1)).toHaveAttribute('data-page','434');await hits.nth(1).press('Enter');
+ await expect(page.locator('#noor-live-page-number')).toContainText('434 / 604');
  await page.locator('#noor-live-prev').click();await expect(page.locator('[data-search-target]')).toHaveCount(0);
  await search.fill('page:42');await search.press('Enter');await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');await expect(page.locator('[data-search-target]')).toHaveCount(0);
 });

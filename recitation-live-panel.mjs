@@ -270,6 +270,21 @@ const copy={
  de:['Freier Mushaf · Hafs','Der begleitende Text nutzt Referenzseiten. Hinweise sind Empfehlungen.','Sure, Vers, arabisches Wort, Seite oder Dschuz','Seite','Zurück','Weiter','Rezitation folgen','Text wird geladen…','Bereit zur Rezitation','Abschnitt wird gesucht…','Hört zu','Rezitation gestoppt','Text nicht verfügbar. Erneut versuchen.','Keine Ergebnisse','Prüfhinweise','Manuelle Navigation','Erneut versuchen','Hören unterbrochen'],
  ar:['المصحف الحر · حفص','يستخدم نص المتابعة ترقيم الصفحات المرجعي. التنبيهات إرشادية.','سورة أو آية أو كلمة أو صفحة أو جزء','صفحة','السابق','التالي','تتبع تلاوتي','جارٍ تحميل النص…','جاهز للتلاوة','جارٍ تحديد الموضع…','استماع مباشر','توقفت التلاوة','النص غير متاح. حاول مجددًا.','لا نتائج','مواضع للمراجعة','تنقل يدوي','حاول مجددًا','توقف الاستماع']
 };
+// The search input owns this keyboard handler; result buttons are separately
+// navigable using the arrow keys and normal button activation.
+export function handleLiveSearchKeys(event,results,closeSearch){
+ // Enter may be confirming an IME candidate rather than a Quran result.
+ if(event.isComposing||event.keyCode===229)return;
+ const choices=results.hidden?[]:results.querySelectorAll('button'),first=choices[0];
+ if(event.key==='Escape'){event.preventDefault();closeSearch();}
+ else if(first&&event.key==='Enter'){
+  event.preventDefault();
+  // One unambiguous hit is convenient. Multiple hits need an explicit
+  // choice, not a jump to the first partial name or first text occurrence.
+  if(choices.length===1)first.click();else first.focus();
+ }
+ else if(first&&event.key==='ArrowDown'){event.preventDefault();first.focus();}
+}
 export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
  if(!anchor)throw Error('missing anchor');
  const el=(tag,id,parent)=>{const n=document.createElement(tag);if(id)n.id=id;parent?.append(n);return n;};
@@ -542,13 +557,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex}={}){
    const preview=el('span',null,b);preview.className='noor-search-preview';preview.lang='ar';preview.dir='rtl';preview.textContent=(r.previewLeading?'… ':'')+r.preview.join(' ')+(r.previewTrailing?' …':'');
    b.onclick=()=>selectResult(r);
   }}
- function searchKeys(event){
-  const first=results.hidden?null:results.querySelector('button');
-  if(event.key==='Escape'){event.preventDefault();closeSearch();}
-  else if(first&&event.key==='Enter'){event.preventDefault();first.click();}
-  else if(first&&event.key==='ArrowDown'){event.preventDefault();first.focus();}
- }
- search.addEventListener('keydown',searchKeys);
+ search.addEventListener('keydown',event=>handleLiveSearchKeys(event,results,closeSearch));
  results.addEventListener('keydown',event=>{
   if(event.key==='Escape'){event.preventDefault();closeSearch();search.focus();}
   else if(event.key==='ArrowDown'||event.key==='ArrowUp'){
