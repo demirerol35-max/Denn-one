@@ -173,3 +173,11 @@ test('v251 preparation changes select lock, cache, worker and real-browser CI ga
  assert.ok(plan.remainingChecks.includes('Quran offline reading (CI)'));
  assert.equal(plan.unmappedCount,0);
 });
+
+test('visual preview exporter runs its local contract and preserves recitation browser checks',()=>{
+ const plan=planChecks(['scripts/verify-recitation-visual-preview.mjs','tests/recitation-visual-preview.test.mjs','tests/noor-live-mushaf.spec.cjs'],all);
+ assert.deepEqual(plan.groups,['live-mushaf']);
+ assert.ok(plan.focusedTests.includes('tests/recitation-visual-preview.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('npm run test:recitation'));
+ assert.equal(plan.unmappedCount,0);
+});

@@ -40,6 +40,18 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:recitation
+      - name: Validate visual preview contents
+        run: node scripts/verify-recitation-visual-preview.mjs
+      - name: Export verified recitation UI screenshots
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: noor-recitation-visual-preview
+          path: |
+            test-results/**/noor-visual-*.png
+            test-results/**/noor-visual-LISEZ-MOI.txt
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -86,4 +98,3 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
-
