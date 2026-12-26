@@ -1,7 +1,7 @@
 // In-app, opt-in free recitation view. Microphone and session ownership belong
 // exclusively to the existing vision.html Tilawa controller.
 import {HafsPageIndex,LiveMushaf} from './recitation-live-mushaf.mjs';
-import {MODEL_RESOURCES} from './recitation-v251-prep.mjs';
+import {MODEL_CACHE,MODEL_RESOURCES} from './recitation-v251-prep.mjs';
 import {mushafSwipeDirection,loadMushafManifest,loadVerifiedMushafPage} from './mushaf.mjs';
 const INDEX_HASH='6fb95dd3f1efac75cb188a95ceb8cc41629a2e91c60d6ff6791e49dd4c7c0b65';
 const MODEL=MODEL_RESOURCES.find(r=>r.path==='reference/ref-v3.json');
@@ -74,14 +74,34 @@ export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fe
  const read=(path,size)=>pinnedBytes(readSignal=>fetcher(new URL(path,base),{signal:readSignal,credentials:'omit',redirect:'error'}),size,options);
  checkActive(signal);
  const meta=await verify(await read('data/recitation-live-page-index.json',9078),INDEX_HASH,9078,options);checkActive(signal);
- let reference;
+ const key='https://tilawa.models/'+MODEL.key;
+ let reference,downloaded;
  try{
-  const saved=await pinnedBytes(()=>cacheStorage?.match('https://tilawa.models/'+MODEL.key,{cacheName:'noor-tilawa-v251-models'}),MODEL.bytes,options);
+  const saved=await pinnedBytes(()=>cacheStorage?.match(key,{cacheName:MODEL_CACHE}),MODEL.bytes,options);
   if(saved)reference=await verify(saved,MODEL.sha256,MODEL.bytes,options);
  }catch{}
  checkActive(signal);
- if(!reference)reference=await verify(await read('vendor/tilawa/v251/assets/'+MODEL.path,MODEL.bytes),MODEL.sha256,MODEL.bytes,options);
- checkActive(signal);return new HafsPageIndex(meta,reference);
+ if(!reference){
+  downloaded=await read('vendor/tilawa/v251/assets/'+MODEL.path,MODEL.bytes);
+  reference=await verify(downloaded,MODEL.sha256,MODEL.bytes,options);
+ }
+ checkActive(signal);
+ const index=new HafsPageIndex(meta,reference);
+ // Share the original, hash-verified bytes (not reserialized JSON) with the
+ // pinned model preparer and SDK. Storage failure must not block reading.
+ if(downloaded&&cacheStorage?.open){
+  const limit=Math.min(options.idleTimeoutMs,1000);
+  try{
+   const cache=await waitFor(()=>cacheStorage.open(MODEL_CACHE),signal,limit);
+   checkActive(signal);
+   // Cache.put itself cannot be aborted, but any late write contains only
+   // the exact verified public reference. Never start a put after a late open.
+   await waitFor(()=>cache.put(key,new Response(downloaded,{headers:{
+    'content-length':String(downloaded.byteLength),'content-type':'application/json'
+   }})),signal,limit);
+  }catch{}
+ }
+ checkActive(signal);return index;
 }
 // A reviewed manifest must additionally attest that its page boundaries match
 // this exact text index. Never infer compatibility from 604 pages alone.

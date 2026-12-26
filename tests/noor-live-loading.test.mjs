@@ -151,3 +151,24 @@ test('cancellation of a pending cached reference digest cannot trigger a fallbac
  resolveDigest(new ArrayBuffer(32));await new Promise(r=>setImmediate(r));
  assert.equal(fetches,1);assert.equal(matches,1);
 });
+
+test('reference integrity failure never opens the shared model cache',async()=>{
+ let opens=0;const cacheStorage={match:async()=>undefined,open:async()=>{opens++;}};
+ const corrupt=new Uint8Array(8517268);
+ await assert.rejects(loadLiveHafsIndex({...options,idleTimeoutMs:1000,cacheStorage,
+  fetcher:async url=>new Response(url.pathname.includes('page-index')?meta:corrupt)}),/integrity/);
+ assert.equal(opens,0);
+});
+test('structural validation precedes any cache write even after a simulated digest success',async()=>{
+ // Deliberately invalid synthetic JSON, never a substitute for the real reference.
+ const invalid=new Uint8Array(8517268).fill(32);invalid.set(new TextEncoder().encode('{}'));
+ const {MODEL_RESOURCES}=await import('../recitation-v251-prep.mjs');
+ const hash=MODEL_RESOURCES.find(r=>r.path==='reference/ref-v3.json').sha256;
+ let opens=0;
+ const cryptoRef={subtle:{digest:(algorithm,bytes)=>bytes.byteLength===meta.length?
+  crypto.subtle.digest(algorithm,bytes):Promise.resolve(Uint8Array.from(hash.match(/../g),v=>parseInt(v,16)).buffer)}};
+ await assert.rejects(loadLiveHafsIndex({...options,idleTimeoutMs:1000,cryptoRef,
+  cacheStorage:{match:async()=>undefined,open:async()=>{opens++;}},
+  fetcher:async url=>new Response(url.pathname.includes('page-index')?meta:invalid)}),/Invalid Hafs sources/);
+ assert.equal(opens,0);
+});

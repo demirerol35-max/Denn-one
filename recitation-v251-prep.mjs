@@ -5,6 +5,7 @@ export const MODEL_RESOURCES=Object.freeze([
  Object.freeze({"path":"reference/ref-v3.json","bytes":8517268,"sha256":"9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077","key":"reference/ref-v3.json"}),
  Object.freeze({"path":"models/tilawa-v5-word-microscope-int8/1/model.onnx","bytes":2293351,"sha256":"419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013","key":"tilawa-v5-word-microscope-int8@1/model.onnx"})
 ]);
+export const MODEL_CACHE='noor-tilawa-v251-models';
 export const MODEL_BYTES=MODEL_RESOURCES.reduce((n,r)=>n+r.bytes,0);
 // The pinned all-provider ORT bundle selects the JSEP pair even for WASM.
 export const RUNTIME_CACHE='deen-tilawa-runtime-v251';
@@ -106,7 +107,7 @@ export async function prepareTilawaModel({baseURL=globalThis.document?.baseURI,s
  abort(signal);
  if(!cacheStorage?.open||!cryptoRef?.subtle||typeof fetchImpl!=='function')throw Error('storage');
  const options={signal,idleTimeoutMs};
- const cache=await guarded(()=>cacheStorage.open('noor-tilawa-v251-models'),options);
+ const cache=await guarded(()=>cacheStorage.open(MODEL_CACHE),options);
  let complete=0;
  for(const resource of MODEL_RESOURCES){
   abort(signal);
@@ -180,7 +181,7 @@ export async function checkTilawaResources({baseURL,signal,onProgress=()=>{},cac
  if(typeof cacheStorage?.match!=='function'||typeof cryptoRef?.subtle?.digest!=='function')throw Error('storage');
  const base=runtimeBase(baseURL);
  const targets=[
-  ...MODEL_RESOURCES.map(resource=>({resource,target:url(resource),cacheName:'noor-tilawa-v251-models'})),
+  ...MODEL_RESOURCES.map(resource=>({resource,target:url(resource),cacheName:MODEL_CACHE})),
   ...RUNTIME_RESOURCES.map(resource=>({resource,target:new URL(resource.path,base).href,cacheName:RUNTIME_CACHE}))
  ];
  const options={signal,idleTimeoutMs};

@@ -159,3 +159,85 @@ test('selecting immersive while already listening opens immediately; minimize ke
  active=false;toggle.checked=true;toggle.dispatchEvent(new Event('change'));assert.equal(opened,false);
  assert.deepEqual(actions,['open','minimize','open','close','render','render']);
 });
+
+// Exercise only the actual pinned reference, not a manufactured Quran fixture.
+const REF_KEY='https://tilawa.models/reference/ref-v3.json',REF_CACHE='noor-tilawa-v251-models';
+function modelCache({initial,open,put}={}){
+ let bytes=initial,opens=0,writes=0;
+ const cache={
+  match:async key=>{assert.equal(key,REF_KEY);return bytes?new Response(bytes):undefined;},
+  put:async(key,response)=>{assert.equal(key,REF_KEY);writes++;assert.equal(response.headers.get('content-length'),String(ref.length));if(put)await put();bytes=Buffer.from(await response.arrayBuffer());}
+ };
+ const storage={
+  match:async(key,{cacheName})=>{assert.equal(cacheName,REF_CACHE);return cache.match(key);},
+  open:async name=>{assert.equal(name,REF_CACHE);opens++;if(open)await open();return cache;}
+ };
+ return {storage,cache,counts:()=>({opens,writes}),bytes:()=>bytes};
+}
+test('first verified live read populates the exact model cache; a second read transfers only metadata',async()=>{
+ const cache=modelCache(),f=fake();
+ const opts={...options,fetcher:f.fetcher,cacheStorage:cache.storage};
+ assert.equal((await loadLiveHafsIndex(opts)).verse(2,255).page,42);
+ assert.deepEqual(cache.counts(),{opens:1,writes:1});
+ assert.deepEqual(cache.bytes(),ref);
+ // The resource audit revalidates the same entry under the exact shared key.
+ const {checkTilawaResources}=await import('../recitation-v251-prep.mjs');
+ const audit=await checkTilawaResources({baseURL:options.baseURL,cacheStorage:{
+  match:(key,config)=>key===REF_KEY?cache.storage.match(key,config):undefined
+ }});
+ assert.equal(audit.verified,1);assert.equal(audit.bytes,ref.length);
+ assert.equal((await loadLiveHafsIndex(opts)).verse(113,1).page,604);
+ assert.equal(f.calls.filter(url=>url.endsWith('/ref-v3.json')).length,1);
+ assert.deepEqual(cache.counts(),{opens:1,writes:1});
+});
+test('a corrupt cached reference is repaired only with the verified original bytes',async()=>{
+ const invalid=Buffer.from(ref);invalid[120]^=1;
+ const cache=modelCache({initial:invalid}),f=fake();
+ await loadLiveHafsIndex({...options,...f,cacheStorage:cache.storage});
+ assert.deepEqual(cache.bytes(),ref);assert.deepEqual(cache.counts(),{opens:1,writes:1});
+});
+test('a corrupt network reference never opens or changes the model cache',async()=>{
+ const corrupt=Buffer.from(ref);corrupt[120]^=1;
+ const cache=modelCache(),f=fake(meta,corrupt);
+ await assert.rejects(loadLiveHafsIndex({...options,...f,cacheStorage:cache.storage}),/integrity/);
+ assert.deepEqual(cache.counts(),{opens:0,writes:0});
+});
+test('unavailable storage and quota failures do not prevent the verified index from opening',async()=>{
+ for(const failures of [{open:()=>{throw Error('Storage unavailable');}},{put:()=>{throw new DOMException('Full','QuotaExceededError');}}]){
+  const cache=modelCache(failures),f=fake();
+  assert.equal((await loadLiveHafsIndex({...options,...f,cacheStorage:cache.storage})).verse(2,255).page,42);
+ }
+});
+test('a stalled model cache open cannot subsequently publish after the bounded wait',async()=>{
+ let release;
+ const cache=modelCache({open:()=>new Promise(r=>{release=r;})}),f=fake();
+ const index=await loadLiveHafsIndex({...options,...f,cacheStorage:cache.storage,idleTimeoutMs:1000});
+ assert.equal(index.verse(2,255).page,42);assert.equal(cache.counts().opens,1);
+ release();await new Promise(r=>setImmediate(r));
+ assert.equal(cache.counts().writes,0);
+});
+test('cancellation while opening the cache prevents publication and a late cache write',async()=>{
+ const controller=new AbortController(),entered=Promise.withResolvers();let release;
+ const cache=modelCache({open:()=>{entered.resolve();return new Promise(r=>{release=r;});}}),f=fake();
+ const pending=loadLiveHafsIndex({...options,...f,cacheStorage:cache.storage,signal:controller.signal});
+ await entered.promise;controller.abort();
+ await assert.rejects(pending,{name:'AbortError'});
+ release();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(cache.counts(),{opens:1,writes:0});
+});
+test('a stalled cache write returns the usable verified index; late writes contain only verified bytes',async()=>{
+ let release;
+ const cache=modelCache({put:()=>new Promise(r=>{release=r;})}),f=fake();
+ const index=await loadLiveHafsIndex({...options,...f,cacheStorage:cache.storage,idleTimeoutMs:1000});
+ assert.equal(index.verse(2,255).page,42);assert.deepEqual(cache.counts(),{opens:1,writes:1});
+ release();await new Promise(r=>setImmediate(r));assert.deepEqual(cache.bytes(),ref);
+});
+test('abort during an already-started cache put prevents index publication',async()=>{
+ const controller=new AbortController(),entered=Promise.withResolvers();let release;
+ const cache=modelCache({put:()=>{entered.resolve();return new Promise(r=>{release=r;});}}),f=fake();
+ const pending=loadLiveHafsIndex({...options,...f,cacheStorage:cache.storage,signal:controller.signal});
+ await entered.promise;controller.abort();
+ await assert.rejects(pending,{name:'AbortError'});
+ release();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(cache.bytes(),ref);assert.deepEqual(cache.counts(),{opens:1,writes:1});
+});

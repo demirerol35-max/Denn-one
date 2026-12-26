@@ -812,3 +812,40 @@ du cache actif, du modèle ou des références.
   modification de V335, du moteur coranique ni de sa logique de notation.
   A9 reste ouvert ; A7 attend encore les vérifications authentifiées et
   physiques avant durcissement de la politique réseau de production.
+
+
+## Audit indépendant Claude — correctif A9 (26 décembre 2026)
+
+- Base vérifiée : [69df93a](https://github.com/demirerol35-max/Denn-one/commit/69df93ad45eaa3186157c6026f263384c44b5415),
+  huit workflows réussis. Le lecteur libre pouvait télécharger puis jeter
+  les 8 517 268 octets de la référence Hafs alors que le moteur et la
+  préparation hors ligne utilisent le cache modèle existant.
+- Le lecteur conserve maintenant les octets originaux dans
+  `noor-tilawa-v251-models`, à la clé
+  `https://tilawa.models/reference/ref-v3.json`, uniquement après vérification
+  de la taille, de SHA-256 et construction valide de l'index Hafs. La
+  préparation et le contrôle hors ligne revérifient l'entrée comme avant.
+  Une référence invalide ou partielle ne peut pas être écrite. Une entrée
+  valide déjà présente n'est pas réécrite. Aucune modification du SDK,
+  des fichiers du Coran, des seuils, du micro ou des candidats Noor AI.
+- Le cache reste facultatif : ouverture et écriture sont chacune limitées
+  à une seconde maximum, et un refus de stockage/quota ne bloque pas la
+  lecture validée. L'annulation empêche la publication de l'index et un
+  put après une ouverture tardive ; un put déjà lancé par le navigateur
+  peut se terminer tardivement, mais contient uniquement les octets publics
+  vérifiés. Pas de garantie de déduplication entre deux demandes simultanées
+  ou en cas de stockage indisponible. Le gain potentiel est un transfert
+  de 8 517 268 octets évité lors d'une réutilisation séquentielle du cache,
+  pas une mesure de latence ou d'autonomie.
+- Préparation locale : 31/31 tests ciblés, puis 250/253 tests Node réussis
+  sur la copie partielle (trois échecs ENOENT : ref-v3.json, ancien tilawa.mjs,
+  SHA256SUMS). Quatre tests Python et contrôles CSP/estampilles/candidats
+  gelés réussis. Les deux tests supplémentaires de refus d'écriture sur
+  des données invalides ont réussi. Huit scénarios sur la vraie référence
+  ajoutés : réutilisation et audit de cache, réparation, corruption réseau,
+  stockage refusé, ouverture/écriture bloquées, annulation aux deux phases.
+  Ils n'ont pas tourné localement faute de la vraie référence ; la CI doit
+  les exécuter. Ne pas remplacer le fichier absent par une référence factice.
+- Génération de stockage `deen-one-shell-v335-r5`, version publique
+  V335 inchangée. À suivre : résultats CI, mesure sur appareils, recette
+  physique R01–R14 et vérifications restantes d'A7. Pas d'APK livré.
