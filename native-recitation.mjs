@@ -18,7 +18,11 @@ export function decodeNativePcm(encoded){
  }
  return samples;
 }
-export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20}={}){
+// The Android bridge holds at most four seconds of PCM. Once the recorder
+// stops, allow a little longer to finish that bounded backlog; a hung
+// processor still fails explicitly and never starts another microphone.
+export const NATIVE_DRAIN_TIMEOUT_MS=6000;
+export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20,drainTimeoutMs=NATIVE_DRAIN_TIMEOUT_MS}={}){
  if(!nativeRecitationAvailable(bridge)||typeof session?.pushAudio!=='function')throw nativeFailure('setup');
  if(signal?.aborted)throw nativeFailure('inactive');
  const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -57,13 +61,24 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   if(signal?.aborted){await requestStop();throw nativeFailure('inactive');}
   if(opened.rate!==16000)throw nativeFailure('setup');
   started=true;
-  // Single outstanding read and single outstanding inference; a bounded
-  // native queue detects a consumer that cannot keep up with real time.
-  let pumpFailure;
+  // One read may overlap the single ongoing inference. This removes the
+  // bridge round-trip from the processing critical path without growing an
+  // unbounded JS PCM queue. The native four-second queue still detects a
+  // consumer that sustainably cannot keep up with real time.
+  let pumpFailure,nextRead,notified=false;
+  const reportFailure=error=>{
+   pumpFailure??=error;
+   if(!stopping&&!signal?.aborted&&!notified&&!closed){notified=true;queueMicrotask(()=>{if(!closed)onError(error);});}
+  };
+  const prefetch=()=>{
+   nextRead=rpc('read');
+   // Inference may time out before this read is consumed.
+   void nextRead.catch(reportFailure);
+  };
   pump=(async()=>{
    try{
     while(!closed){
-     const next=await rpc('read');
+     const next=await (nextRead||rpc('read'));nextRead=null;
      if(next.done===true){
       // A native recorder that ends before a user-requested stop is an
       // interruption, not a successful silent session. The controller will
@@ -76,15 +91,16 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
      if(samples.length){
       let sum=0;for(const sample of samples)sum+=sample*sample;
       onLevel(10*Math.log10(sum/samples.length+1e-12));
+      prefetch();
       await session.pushAudio(samples,opened.rate);
      }else await new Promise(resolve=>setTimeout(resolve,pollMs));
     }
-   }catch(error){pumpFailure=error;if(!stopping&&!signal?.aborted)queueMicrotask(()=>onError(error));}
+   }catch(error){reportFailure(error);}
   })();
   return {sampleRate:opened.rate,async stop(){
     let timer;
     try{
-     await Promise.race([Promise.all([requestStop(),pump]),new Promise((_,reject)=>{timer=setTimeout(()=>reject(nativeFailure('timeout')),1300);})]);
+     await Promise.race([Promise.all([requestStop(),pump]),new Promise((_,reject)=>{timer=setTimeout(()=>reject(nativeFailure('drain-timeout')),Math.min(NATIVE_DRAIN_TIMEOUT_MS,Math.max(1,drainTimeoutMs)));})]);
      if(pumpFailure)throw pumpFailure;
      if(stopFailure)throw stopFailure;
     }finally{

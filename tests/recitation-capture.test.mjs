@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RecitationCapture} from '../recitation-capture.mjs';
+import {RecitationCapture,micTooSlowText} from '../recitation-capture.mjs';
 
 function fixture() {
   const calls = [];
@@ -361,4 +361,75 @@ test('V313: stalled AudioContext closure cannot hold a stopped track or block th
  class Audio extends Context{close(){return new Promise(()=>{});}}
  await capture.listen(assert.fail,devices,Audio);await capture.close();
  assert.equal(track.readyState,'ended');assert.equal(capture.context,null);
+});
+
+test('screen stays awake only during a live browser capture and releases even after late acquisition',async()=>{
+ for(const late of [false,true]){
+  const {capture,devices,Context}=fixture();
+  const request=Promise.withResolvers();let requests=0,releases=0;
+  capture.wakeLock={request(type){assert.equal(type,'screen');requests++;return request.promise;}};
+  await capture.listen(assert.fail,devices,Context);
+  assert.equal(requests,1);
+  if(!late){request.resolve({release(){releases++;}});await Promise.resolve();}
+  await capture.close();
+  if(late){request.resolve({release(){releases++;}});await Promise.resolve();}
+  assert.equal(releases,1);
+ }
+});
+
+test('web microphone caps unresolved inference at four seconds and reports overload exactly once',async()=>{
+ const {capture,devices,Context,track}=fixture();let calls=0,notices=[],push;
+ const pending=Promise.withResolvers();capture.session.pushAudio=()=>{calls++;return pending.promise;};
+ capture.engine.listen=async(session,options)=>{
+  assert.equal(session,capture.session,'SDK must receive the same session object');
+  push=()=>session.pushAudio(new Float32Array(16000),16000).catch(options.onError);
+  return {async stop(){}};
+ };
+ await capture.listen(key=>notices.push(key),devices,Context);
+ const work=Array.from({length:7},()=>push());await Promise.resolve();await Promise.resolve();
+ try{
+  assert.equal(calls,4);assert.deepEqual(notices,['micTooSlow']);
+  assert.equal(track.readyState,'ended','overload must cut input immediately');
+ }finally{pending.resolve([]);await Promise.all(work);await capture.close();}
+});
+
+test('screen lock rejection does not prevent listening, and a setup failure never requests the lock',async()=>{
+ for(const failSetup of [false,true]){
+  const {capture,devices,Context,track}=fixture();let requests=0;
+  capture.wakeLock={request(){requests++;return Promise.reject(Error('not supported'));}};
+  if(failSetup)capture.engine.listen=async()=>{throw Error('setup');};
+  if(failSetup)await assert.rejects(capture.listen(assert.fail,devices,Context));
+  else assert.equal(await capture.listen(assert.fail,devices,Context),true);
+  assert.equal(requests,failSetup?0:1);
+  await capture.close();assert.equal(track.readyState,'ended');
+ }
+});
+
+test('successful web pushes free capacity; a closed owner cannot feed the engine again',async()=>{
+ const {capture,devices,Context}=fixture();let calls=0;
+ capture.session.pushAudio=async()=>{calls++;return [];};
+ await capture.listen(assert.fail,devices,Context);
+ for(let i=0;i<9;i++)await capture.session.pushAudio(new Float32Array(16000),16000);
+ await capture.close();
+ await assert.rejects(capture.session.pushAudio(new Float32Array(16000),16000),/closed/);
+ assert.equal(calls,9);
+});
+
+
+test('overload diagnostic is localized independently of the frozen Noor candidate',()=>{
+ const messages=['fr','en','tr','de','ar'].map(micTooSlowText);
+ assert.equal(new Set(messages).size,5);assert.match(messages[4],/\p{Script=Arabic}/u);
+ assert.equal(micTooSlowText('unsupported'),messages[0]);
+});
+
+test('web stop drains an already bounded backlog without the former two-second cutoff',async()=>{
+ const {capture,devices,Context,track}=fixture();const pending=Promise.withResolvers();
+ capture.session.pushAudio=()=>pending.promise;
+ capture.engine.listen=async()=>({async stop(){track.stop();await pending.promise;}});
+ await capture.listen(assert.fail,devices,Context);
+ const audio=capture.session.pushAudio(new Float32Array(64000),16000);
+ const stopped=capture.close();
+ await Promise.resolve();assert.equal(track.readyState,'ended');
+ const timer=setTimeout(()=>pending.resolve([]),2150);
+ try{assert.equal(await stopped,true);}finally{clearTimeout(timer);pending.resolve([]);await audio;}
 });

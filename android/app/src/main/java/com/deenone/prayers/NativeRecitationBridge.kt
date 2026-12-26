@@ -8,6 +8,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.SystemClock
 import android.util.Base64
+import android.view.WindowManager
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
@@ -25,6 +26,13 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
     private var foreground = false
     private var current: Capture? = null
     private var releasing: Capture? = null
+    private var screenHeld = false
+    private fun keepScreen(keep: Boolean) {
+        if (screenHeld == keep) return
+        screenHeld = keep
+        if (keep) activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
     val recording: Boolean get() = current?.finished == false || releasing?.finished == false
     var permissionInFlight = false
         private set
@@ -34,6 +42,7 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
     fun resume() { foreground = true }
     fun pause() { foreground = false; cancel() }
     fun cancel() {
+        keepScreen(false)
         current?.let { it.cancel(); if (!it.finished) releasing = it }; current = null
     }
     fun close() { pause() }
@@ -72,29 +81,39 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
                 QuranPlaybackService.interrupt()
                 val capture = Capture(token)
                 current = capture
-                Thread({ capture.run { error -> activity.runOnUiThread {
-                    if (current === capture && foreground && trusted()) {
-                        if (error == null) reply(proxy, req, true) { put("rate", RATE) }
-                        else reply(proxy, req, false) { put("error", error) }
+                Thread({
+                    try {
+                        capture.run { error -> activity.runOnUiThread {
+                            if (current === capture && foreground && trusted()) {
+                                if (error == null) {
+                                    if (capture.isActive) keepScreen(true)
+                                    reply(proxy, req, true) { put("rate", RATE) }
+                                } else reply(proxy, req, false) { put("error", error) }
+                            }
+                        } }
+                    } finally {
+                        // A late completion from an old recorder must not
+                        // clear the screen flag of the next capture.
+                        activity.runOnUiThread { if (current === capture) keepScreen(false) }
                     }
-                } } }, "Noor-recitation-input").start()
+                }, "Noor-recitation-input").start()
                 return@addWebMessageListener
             }
             val capture = current?.takeIf { it.token == token }
             when (type) {
                 "read" -> {
                     if (!foreground || !permitted() || capture == null) {
-                        capture?.cancel(); reply(proxy, req, false) { put("error", "inactive") }; return@addWebMessageListener
+                        if (capture != null) cancel(); reply(proxy, req, false) { put("error", "inactive") }; return@addWebMessageListener
                     }
                     val error = capture.failure
-                    if (error != null) { capture.cancel(); reply(proxy, req, false) { put("error", error) }; return@addWebMessageListener }
+                    if (error != null) { cancel(); reply(proxy, req, false) { put("error", error) }; return@addWebMessageListener }
                     val data = capture.queue.poll()
                     reply(proxy, req, true) {
                         put("pcm", if (data == null) "" else Base64.encodeToString(data, Base64.NO_WRAP))
                         put("done", capture.finished && capture.queue.isEmpty() && data == null)
                     }
                 }
-                "stop" -> { capture?.stop(); reply(proxy, req, true) }
+                "stop" -> { if (capture != null) { capture.stop(); keepScreen(false) }; reply(proxy, req, true) }
                 "cancel" -> { if (capture != null) cancel(); reply(proxy, req, true) }
             }
         }
@@ -102,6 +121,7 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
     private class Capture(val token: String) {
         private val active = AtomicBoolean(true)
         private val discard = AtomicBoolean(false)
+        val isActive: Boolean get() = active.get()
         val queue = ArrayBlockingQueue<ByteArray>(40) // Four seconds maximum.
         @Volatile var finished = false; private set
         @Volatile var failure: String? = null; private set
@@ -153,7 +173,7 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
                         used = 0
                     }
                 }
-                if (!discard.get() && failure == null && used > 0) queue.offer(pcmBytes(buffer, used))
+                if (!discard.get() && failure == null && used > 0 && !queue.offer(pcmBytes(buffer, used))) failure = "overrun"
             } catch (e: Exception) {
                 failure = if (started) "read" else "busy"
                 if (!started) onStart(failure)

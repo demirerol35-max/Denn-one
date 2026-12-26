@@ -40,8 +40,8 @@ test('cancelled delayed native start cannot send any audio to Tilawa',async()=>{
  ctl.abort();f.releaseStart();await assert.rejects(opening);assert.deepEqual(f.ops,['start','cancel']);assert.equal(f.frames.length,0);assert.equal(f.bridge.onmessage,null);
 });
 test('hung inference releases the native recorder and bridge in bounded time',async()=>{
- const f=fixture();f.session.pushAudio=()=>new Promise(()=>{});const mic=await startNativeRecitation({bridge:f.bridge,session:f.session,timeoutMs:1000});
- await new Promise(r=>setTimeout(r,20));await assert.rejects(mic.stop(),e=>e.nativeCode==='timeout');
+ const f=fixture();f.session.pushAudio=()=>new Promise(()=>{});const mic=await startNativeRecitation({bridge:f.bridge,session:f.session,timeoutMs:1000,drainTimeoutMs:100});
+ await new Promise(r=>setTimeout(r,20));await assert.rejects(mic.stop(),e=>e.nativeCode==='drain-timeout');
  assert.ok(f.ops.includes('stop'));assert.ok(f.ops.includes('cancel'));assert.equal(f.bridge.onmessage,null);
 });
 
@@ -63,4 +63,44 @@ test('failed native stop acknowledgement is not counted as a successful cleanup'
  await f.received;
  assert.equal(await capture.close(),false);
  assert.ok(f.ops.includes('stop'));assert.ok(f.ops.includes('cancel'));assert.equal(f.bridge.onmessage,null);
+});
+
+test('native stop immediately stops capture and permits a bounded slow inference drain beyond 1300ms',async()=>{
+ const f=fixture(),entered=Promise.withResolvers(),pending=Promise.withResolvers();
+ f.session.pushAudio=()=>{entered.resolve();return pending.promise;};
+ const mic=await startNativeRecitation({bridge:f.bridge,session:f.session});
+ await entered.promise;
+ const stopped=mic.stop();assert.ok(f.ops.includes('stop'));
+ const timer=setTimeout(()=>pending.resolve([]),1450);
+ try{await stopped;}finally{clearTimeout(timer);pending.resolve([]);}
+ assert.equal(f.bridge.onmessage,null);
+});
+
+test('native saturation is reported as an incomplete session rather than a microphone permission error',async()=>{
+ const f=fixture(),noticed=Promise.withResolvers();
+ const send=f.bridge.postMessage.bind(f.bridge);let reads=0;
+ f.bridge.postMessage=raw=>{
+  const req=JSON.parse(raw);
+  if(req.type==='read'&&++reads===2){
+   queueMicrotask(()=>f.bridge.onmessage?.({data:JSON.stringify({id:req.id,session:req.session,ok:false,error:'overrun'})}));
+  }else send(raw);
+ };
+ const capture=new RecitationCapture({nativeBridge:f.bridge});capture.session=f.session;
+ await capture.listen(key=>noticed.resolve(key),{getUserMedia:assert.fail},class{});
+ assert.equal(await noticed.promise,'micTooSlow');
+ assert.equal(await capture.close(),false);
+ assert.equal(f.bridge.onmessage,null);
+ assert.ok(f.ops.includes('stop'));
+});
+
+test('native bridge prefetches at most one frame while inference is busy',async()=>{
+ const f=fixture(),entered=Promise.withResolvers(),pending=Promise.withResolvers();let pushes=0;
+ f.session.pushAudio=()=>{pushes++;entered.resolve();return pending.promise;};
+ const mic=await startNativeRecitation({bridge:f.bridge,session:f.session});
+ try{
+  await entered.promise;
+  assert.equal(f.ops.filter(op=>op==='read').length,2);
+  await Promise.resolve();await Promise.resolve();
+  assert.equal(f.ops.filter(op=>op==='read').length,2);assert.equal(pushes,1);
+ }finally{pending.resolve([]);await mic.stop();}
 });
