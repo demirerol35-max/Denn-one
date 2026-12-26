@@ -696,9 +696,15 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
    renderTrackingAdvice();
   }
  }
- async function begin(signal){
+ // Load the verified text without entering listening mode or hiding the
+ // controller's model progress, permission prompt and Stop button.
+ async function prepare(signal){
   if(signal?.aborted)return false;
   try{await waitFor(ensure,signal);}catch(error){if(signal?.aborted)return false;throw error;}
+  return !signal?.aborted&&visible;
+ }
+ async function begin(signal){
+  if(!index&&!await prepare(signal))return false;
   if(signal?.aborted||!visible)return false;
   clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;immersiveStop.disabled=false;
   if(!enterImmersion()){say(9);render();}return true;
@@ -725,5 +731,5 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  follow.onclick=()=>{if(!live)return;live.resumeFollow();say(active?(live.state==='locked'?10:9):(lastFinishStatus??8));render();};
  for(const surface of [page,graphic]){surface.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});surface.addEventListener('touchcancel',()=>touch=null);surface.addEventListener('touchend',e=>{const t=touch;touch=null;if(!t||e.touches.length||!e.changedTouches.length)return;const dir=mushafSwipeDirection(e.changedTouches[0].clientX-t[0],e.changedTouches[0].clientY-t[1]);if(dir==='next')next.click();else if(dir==='previous')previous.click();},{passive:true});}
  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});translate();
- return {setVisible,begin,accept,finish};
+ return {setVisible,prepare,begin,accept,finish};
 }
