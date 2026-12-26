@@ -8,6 +8,9 @@ on:
       - 'playwright.network.config.cjs'
       - 'scripts/csp-network-policy.cjs'
       - 'tests/csp-network-policy.test.cjs'
+      - 'account.js'
+      - 'welcome.js'
+      - 'tests/account-*.test.mjs'
 permissions:
   contents: read
 jobs:
@@ -19,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/csp-network-policy.test.cjs
+      - run: node --test tests/csp-network-policy.test.cjs tests/account-cloud-epoch.test.mjs tests/account-session-regression.test.mjs tests/account-progress-save.test.mjs
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --config playwright.network.config.cjs

@@ -172,3 +172,45 @@ a explicitement réussi.
 - App, CSP de production, V335/r5, textes, SDK et seuils inchangés.
   Restent la disponibilité réelle des fournisseurs et leurs redirections,
   l'authentification, les tests WebView/iOS et la recette physique.
+
+
+## A10 — isolation des opérations compte/progression (26 décembre 2026)
+
+Base [7cdd436](https://github.com/demirerol35-max/Denn-one/commit/7cdd43643984c4c828105b699d78c0580059adb7) :
+les cinq workflows déclenchés ont réussi. L'étape offline Tilawa et médias
+du [workflow Quran offline reading](https://github.com/demirerol35-max/Denn-one/actions/runs/52007571745)
+a réussi et la [Network origin observation](https://github.com/demirerol35-max/Denn-one/actions/runs/52007571727)
+est verte.
+
+- Défaut compte reproduit par un backend en mémoire différé : la seule
+  comparaison de l'identifiant ne distinguait pas une déconnexion puis
+  reconnexion avec le même compte. De plus, la récupération du mot de passe
+  permettait les opérations ordinaires. Les deux nouveaux tests échouaient
+  sur la base.
+- `account.js` associe maintenant les opérations cloud à l'identifiant ET
+  à une époque locale invalidée lors d'un changement d'identité ou d'état
+  de récupération, mais pas par un rafraîchissement ordinaire du jeton.
+  Les lectures, accusés d'écriture (progression, prénom, suggestion) et la
+  vérification d'identité initiale ignorent les réponses obsolètes.
+  La récupération ne publie pas d'état authentifié ordinaire, bloque la
+  synchronisation de profil/progression et ne réactive pas la session à
+  cause d'une ancienne réponse de modification de mot de passe. Une
+  erreur asynchrone de getSession n'écrase pas un événement auth plus
+  récent. Les diagnostics backend de suggestion restent génériques.
+- Cela n'annule pas les mutations déjà envoyées au serveur et ne remplace
+  pas les règles d'autorisation/RLS. Les tests utilisent uniquement des
+  identités fictives, sans compte utilisateur, secrets ou réseau réel.
+  Le SDK local épinglé, la CSP de production et le PKCE restent inchangés.
+- 45/45 tests Node ciblés (dont SDK, OAuth Android, reconnexion même
+  identité, récupération, rafraîchissement, réponse tardive, sérialisation)
+  et 279/282 Node sur la copie partielle réussis ; trois échecs ENOENT
+  vendor connus (ref-v3.json, ancien tilawa.mjs, SHA256SUMS). Quatre
+  tests Python et hashes/estampilles/candidats gelés verts. Contrôles
+  account ajoutés au plan Noor Dev AI et au workflow Network origin
+  observation, déclenché aussi par les changements compte. Nouvelle
+  génération de stockage `deen-one-shell-v335-r6` ; version publique V335
+  inchangée.
+- À confirmer en CI. Étape suivante : scénario navigateur avec SDK réel
+  et réponses réseau de test sous candidat, puis validation authentifiée
+  réellement autorisée, OAuth/session/sync sur appareils. Le test simulé
+  de session ne suffit pas pour l'enforcement réseau.

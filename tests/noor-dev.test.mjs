@@ -66,6 +66,14 @@ test('candidate audio smoke tests and fixture select policy, server and network 
  assert.ok(plan.remainingChecks.includes('Quran offline reading (CI)'));
  assert.equal(plan.unmappedCount,0);
 });
+test('account changes select cloud epoch, SDK and OAuth checks without claiming live authentication',()=>{
+ const plan=planChecks(['account.js','tests/account-cloud-epoch.test.mjs'],all);
+ assert.deepEqual(plan.groups,['account-cloud']);
+ for(const path of ['account-cloud-epoch','account-progress-save','account-session-regression','account-sdk-policy','android-oauth-callback-policy'])assert.ok(plan.focusedTests.includes('tests/'+path+'.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('Network origin observation (CI)'));
+ assert.ok(plan.remainingChecks.includes('Authenticated backend and physical OAuth validation'));
+ assert.equal(plan.unmappedCount,0);
+});
 test('Noor review UI changes require local mic routing, input and frozen candidate checks',()=>{
  const plan=planChecks(['recitation-review-ui.mjs'],all);
  assert.ok(plan.groups.includes('recitation-logic'));
