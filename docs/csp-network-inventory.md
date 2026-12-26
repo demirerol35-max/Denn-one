@@ -90,3 +90,41 @@ requests to Overpass Kumi and one to Private Coffee were reported failed
 the stubbed reviewed API and blocked the HTTPS and WSS negative canaries.
 The production policy remains unchanged: authenticated account, live model
 and media paths, service workers and real devices are still unverified.
+
+
+## Phase 2 — modèle réel et service worker (26 décembre 2026)
+
+Base [ced135c](https://github.com/demirerol35-max/Denn-one/commit/ced135cb8f238f74d7bac1168bf9277598ccac80) :
+les huit workflows A9 ont réussi, dont [Quran offline reading](https://github.com/demirerol35-max/Denn-one/actions/runs/52002249024)
+et Android API 35/36. Aucun APK signé livré.
+
+- Le serveur d'essai `scripts/csp-candidate-server.py` est uniquement
+  lié à 127.0.0.1. Il sert les fichiers originaux avec le seul en-tête
+  candidat `connect-src` provenant de la définition canonique JS (en plus
+  de la meta CSP existante), y compris le script du service worker.
+  `Cache-Control: no-store` empêche le cache HTTP de masquer une panne ;
+  les CacheStorage explicites du produit sont conservés. Le serveur
+  n'enregistre pas les chemins ou requêtes. Il ne doit pas servir de serveur
+  de production.
+- La commande `NOOR_TEST_NETWORK_CSP=1 npx playwright test --config playwright.quran.config.cjs`
+  utilise un port isolé, sans réutiliser un serveur existant. Le workflow
+  Quran offline reading lance ce scénario en plus de la suite normale.
+  Le scénario prépare le Mushaf libre depuis la référence authentique,
+  audite son entrée, prépare toutes les ressources épinglées, compte les
+  demandes réseau de la référence (une seule attendue) et vérifie les
+  en-têtes du document initial, du worker et du document servi hors ligne.
+  Il compile le WASM, initialise puis libère le moteur et le vérificateur
+  réels après fermeture du document initial et coupure réseau ; l'absence
+  de violations connect-src dans les documents est contrôlée, sans URL
+  complète. Les canaries hors réseau existantes sont conservées.
+- Le test de prévalidation du serveur échouait avant implémentation,
+  puis 42/42 tests Node ciblés réussissent (dont corps de réponse et
+  en-têtes inchangés hors politique de test). 252/255 tests Node de la
+  copie partielle réussissent ; les trois échecs ENOENT concernent
+  ref-v3.json, l'ancien SDK et SHA256SUMS. Quatre tests Python, vérification
+  des hashes et candidats Noor AI gelés réussis. CI Chromium à confirmer :
+  le runner et les ressources vendor ne sont pas présents localement.
+- La CSP de production, le cache r5, V335, les modèles et les seuils
+  restent inchangés. Cette phase ne vérifie pas la précision vocale,
+  l'authentification réelle, la lecture audio des médias ni les WebView
+  physiques. Un résultat vert ne permet pas à lui seul l'enforcement.

@@ -50,6 +50,14 @@ test('network CSP changes select origin and script policy checks and preserve th
  assert.ok(plan.remainingChecks.includes('Review Android WebView and authenticated connectivity before enforcement'));
  assert.equal(plan.unmappedCount,0);
 });
+test('candidate offline worker scenario selects the server preflight and both CI gates',()=>{
+ const plan=planChecks(['scripts/csp-candidate-server.py','tests/tilawa-runtime-offline.spec.cjs','.github/workflows/quran-offline.yml'],all);
+ assert.deepEqual(plan.groups,['network-csp']);
+ assert.ok(plan.focusedTests.includes('tests/csp-candidate-server.test.cjs'));
+ assert.ok(plan.remainingChecks.includes('Network origin observation (CI)'));
+ assert.ok(plan.remainingChecks.includes('Quran offline reading (CI)'));
+ assert.equal(plan.unmappedCount,0);
+});
 test('Noor review UI changes require local mic routing, input and frozen candidate checks',()=>{
  const plan=planChecks(['recitation-review-ui.mjs'],all);
  assert.ok(plan.groups.includes('recitation-logic'));

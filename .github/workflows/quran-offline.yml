@@ -8,8 +8,17 @@ on:
       - 'quran-*.mjs'
       - 'quran-reader.css'
       - 'service-worker.js'
+      - 'recitation-v251-prep.mjs'
+      - 'recitation-live-panel.mjs'
+      - 'recitation-live-mushaf.mjs'
+      - 'data/recitation-live-page-index.json'
+      - 'vendor/tilawa/v251/**'
       - 'tests/quran-*'
       - 'playwright.quran.config.cjs'
+      - 'tests/tilawa-runtime-offline.spec.cjs'
+      - 'scripts/csp-candidate-server.py'
+      - 'tests/csp-candidate-server.test.cjs'
+      - 'scripts/csp-network-policy.cjs'
       - '.github/workflows/quran-offline.yml'
   pull_request:
     paths:
@@ -19,8 +28,17 @@ on:
       - 'quran-*.mjs'
       - 'quran-reader.css'
       - 'service-worker.js'
+      - 'recitation-v251-prep.mjs'
+      - 'recitation-live-panel.mjs'
+      - 'recitation-live-mushaf.mjs'
+      - 'data/recitation-live-page-index.json'
+      - 'vendor/tilawa/v251/**'
       - 'tests/quran-*'
       - 'playwright.quran.config.cjs'
+      - 'tests/tilawa-runtime-offline.spec.cjs'
+      - 'scripts/csp-candidate-server.py'
+      - 'tests/csp-candidate-server.test.cjs'
+      - 'scripts/csp-network-policy.cjs'
       - '.github/workflows/quran-offline.yml'
   workflow_dispatch:
 permissions:
@@ -38,7 +56,7 @@ jobs:
         run: |
           node --check quran-offline.mjs
           node scripts/check-prayer-week.mjs
-          node --test tests/quran-offline.test.mjs
+          node --test tests/quran-offline.test.mjs tests/csp-candidate-server.test.cjs
       - run: npm install --no-save --package-lock=false @playwright/test@1.62.1
       - run: npx playwright install --with-deps chromium
       - name: Exercise saving, offline reload, translations and deletion
@@ -47,6 +65,10 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           npx playwright test --config playwright.quran.config.cjs
+      - name: Verify the real offline Tilawa runtime with the candidate network policy
+        env:
+          NOOR_TEST_NETWORK_CSP: '1'
+        run: npx playwright test --config playwright.quran.config.cjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

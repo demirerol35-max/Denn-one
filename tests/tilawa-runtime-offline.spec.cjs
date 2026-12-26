@@ -1,10 +1,17 @@
 const {test,expect}=require('@playwright/test');
+const {candidateHeader}=require('../scripts/csp-network-policy.cjs');
 
 // Real pinned JS/WASM resources, real CacheStorage and service worker.
 // Real models are prepared locally; no real speech or microphone is simulated as successful.
-test('prepared Tilawa runtime survives a fresh document with the network disabled',async({page,context})=>{
+test('prepared Tilawa runtime survives a fresh document with the network disabled',async({page,context,baseURL})=>{
  test.setTimeout(180000);
- const origin='http://127.0.0.1:8765';
+ const origin=new URL(baseURL).origin;
+ const candidate=process.env.NOOR_TEST_NETWORK_CSP==='1';
+ let referenceRequests=0;
+ context.on('request',request=>{
+  const url=new URL(request.url());
+  if(url.origin===origin&&url.pathname==='/vendor/tilawa/v251/assets/reference/ref-v3.json')referenceRequests++;
+ });
  let networkCut=false;
  const blocked=[];
  await context.route('**/*',route=>{
@@ -12,19 +19,44 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
   if(new URL(route.request().url()).origin===origin)return route.continue();
   return route.abort();
  });
- await context.addInitScript(()=>sessionStorage.setItem('deen-opening-shown','1'));
- await page.goto('/vision.html');
+ await context.addInitScript(()=>{
+  sessionStorage.setItem('deen-opening-shown','1');
+  window.__noorConnectViolations=[];
+  document.addEventListener('securitypolicyviolation',event=>{
+   if(event.effectiveDirective!=='connect-src')return;
+   // Keep origins only, never raw URLs, paths or query strings.
+   try{window.__noorConnectViolations.push(new URL(event.blockedURI).origin);}
+   catch{window.__noorConnectViolations.push('non-network');}
+  });
+ });
+ const firstResponse=await page.goto('/vision.html');
+ if(candidate)expect(firstResponse.headers()['content-security-policy']).toBe(candidateHeader());
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:20000}).toBe(true);
+ if(candidate){
+  const workerHeader=await page.evaluate(async()=>{
+   const response=await fetch('./service-worker.js',{cache:'no-store'});
+   return response.headers.get('content-security-policy');
+  });
+  expect(workerHeader).toBe(candidateHeader());
+ }
  const prepared=await page.evaluate(async()=>{
   const {prepareTilawaResources,RUNTIME_CACHE,RUNTIME_RESOURCES,checkTilawaResources}=await import('./recitation-v251-prep.mjs');
   const before=await caches.has(RUNTIME_CACHE);
+  const {loadLiveHafsIndex}=await import('./recitation-live-panel.mjs');
+  const index=await loadLiveHafsIndex({baseURL:document.baseURI});
+  const referenceAudit=await checkTilawaResources({baseURL:document.baseURI});
+  const versePage=index.verse(2,255).page;
   const result=await prepareTilawaResources({baseURL:document.baseURI});
   const audit=await checkTilawaResources({baseURL:document.baseURI});
   const cache=await caches.open(RUNTIME_CACHE);
   const keys=(await cache.keys()).map(r=>new URL(r.url).pathname).sort();
-  return {before,result,audit,keys,expected:RUNTIME_RESOURCES.map(r=>'/'+r.path).sort()};
+  return {before,referenceAudit,versePage,result,audit,keys,expected:RUNTIME_RESOURCES.map(r=>'/'+r.path).sort()};
  });
  expect(prepared.before).toBe(false);
+ expect(prepared.versePage).toBe(42);
+ expect(prepared.referenceAudit).toEqual({total:6,verified:1,missing:5,invalid:0,bytes:8517268});
+ expect(referenceRequests).toBe(1);
+ if(candidate)expect(await page.evaluate(()=>window.__noorConnectViolations)).toEqual([]);
  expect(prepared.result).toEqual({modelCached:true,runtimeCached:true,bytes:65721577});
  expect(prepared.audit).toEqual({total:6,verified:6,missing:0,invalid:0,bytes:65721577});
  expect(prepared.keys).toEqual(prepared.expected);
@@ -33,7 +65,8 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  networkCut=true;
  await context.setOffline(true);
  const offline=await context.newPage();
- await offline.goto(origin+'/vision.html');
+ const offlineResponse=await offline.goto(origin+'/vision.html');
+ if(candidate)expect(offlineResponse.headers()['content-security-policy']).toBe(candidateHeader());
  await expect(offline).toHaveTitle(/Noor Al-Imene/);
  await expect.poll(()=>offline.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
  const result=await offline.evaluate(async()=>{
@@ -59,6 +92,8 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  });
  expect(result).toMatchObject({model:'tilawa-v3-lite-c16-l256-int8',verifier:'tilawa-v5-word-microscope-int8',sdk:'function',loader:'function',type:'application/wasm',bytes:28312028,compiled:true,queryBlocked:true,networkBlocked:true});
  expect(result.digest).toBe(result.expected);
+ expect(referenceRequests).toBe(1);
+ if(candidate)expect(await offline.evaluate(()=>window.__noorConnectViolations)).toEqual([]);
  // The page route must independently block the uncached probe; successful
  // SDK/WASM imports above are served by the active worker, not a live route.
  expect(blocked.some(url=>url.includes('/tilawa-offline-network-probe.json?fresh='))).toBe(true);
