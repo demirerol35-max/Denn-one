@@ -74,3 +74,19 @@ manual review.
 4. Only after these checks may the production connect-src be narrowed.
    Use a new storage-cache generation for the changed shell; keep the
    pinned public build and script hashes consistent. Do not publish without approval.
+
+
+## First observed run — 26 December 2026
+
+[Network origin observation](https://github.com/demirerol35-max/Denn-one/actions/runs/51989403220)
+on [d5510c6](https://github.com/demirerol35-max/Denn-one/commit/d5510c6c18193b2d4b5aa2be77a27a94382101f0)
+completed successfully: four Node policy tests and both Chromium scenarios.
+The unauthenticated observation visited all seven declared sections and
+reported zero candidate misses and zero CSP violations. Observed external
+connect origins were Aladhan, Alquran Cloud, Nominatim and the three Overpass
+origins. Four Aladhan redirect responses were observed with no candidate miss recorded; two
+requests to Overpass Kumi and one to Private Coffee were reported failed
+(the report does not determine the reason). The isolated candidate allowed
+the stubbed reviewed API and blocked the HTTPS and WSS negative canaries.
+The production policy remains unchanged: authenticated account, live model
+and media paths, service workers and real devices are still unverified.

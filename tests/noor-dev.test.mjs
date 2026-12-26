@@ -29,8 +29,17 @@ test('Mushaf and shell changes deduplicate checks; changed test is included',()=
 test('shell changes also run branding and recitation release compatibility checks',()=>{
  const plan=planChecks(['service-worker.js','scripts/stamp-web-shell.mjs'],all);
  assert.ok(plan.focusedTests.includes('tests/branding.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/android-shell-version.test.mjs'));
  assert.ok(plan.focusedTests.includes('tests/recitation-core.test.mjs'));
  assert.ok(plan.remainingChecks.includes('npm test'));
+});
+test('Android packaged shell validation has a cheap preflight and retains the emulator gate',()=>{
+ const plan=planChecks(['android/app/src/androidTest/java/com/deenone/prayers/BundledRecitationAssetsTest.kt','.github/workflows/android-ci.yml'],all);
+ assert.deepEqual(plan.groups,['android-shell']);
+ assert.ok(plan.focusedTests.includes('tests/android-shell-version.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/web-shell-version.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('Android build and tests (CI)'));
+ assert.equal(plan.unmappedCount,0);
 });
 test('network CSP changes select origin and script policy checks and preserve the device validation gate',()=>{
  const plan=planChecks(['scripts/csp-network-policy.cjs','tests/csp-network-observation.spec.cjs','.github/workflows/network-observation.yml'],all);

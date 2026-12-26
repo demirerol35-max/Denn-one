@@ -2,12 +2,30 @@ package com.deenone.prayers
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BundledRecitationAssetsTest {
+    // The storage generation (-rN) is independent of the public app revision.
+    private fun publicShellRevision(shell: String): String? =
+        Regex("const CACHE = 'deen-one-shell-v([0-9]+)(?:-r[0-9]+)?';")
+            .find(shell)?.groupValues?.get(1)?.let { "V$it" }
+
+    @Test fun shellStorageGenerationDoesNotChangePublicRevision() {
+        fun cache(name: String) = "const CACHE = '$name';"
+        listOf("deen-one-shell-v335", "deen-one-shell-v335-r2", "deen-one-shell-v335-r103").forEach { name ->
+            assertEquals(name, "V335", publicShellRevision(cache(name)))
+        }
+        assertEquals("V336", publicShellRevision(cache("deen-one-shell-v336-r1")))
+        listOf("deen-one-shell-v335-r", "deen-one-shell-v335-extra", "deen-one-shell-v335-r2-v336").forEach { name ->
+            assertNull(name, publicShellRevision(cache(name)))
+        }
+    }
+
     @Test fun reviewedRecitationModulesAndEntryArePackaged() {
         val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
         val modules = listOf(
@@ -29,9 +47,7 @@ class BundledRecitationAssetsTest {
         }
         val html = assets.open("web/vision.html").bufferedReader().use { it.readText() }
         val shell = assets.open("web/service-worker.js").bufferedReader().use { it.readText() }
-        val cacheRevision = Regex("const CACHE = 'deen-one-shell-v([0-9]+)';")
-            .find(shell)?.groupValues?.get(1) ?: throw AssertionError("Missing shell revision")
-        val revision = "V" + cacheRevision
+        val revision = publicShellRevision(shell) ?: throw AssertionError("Missing shell revision")
         val reviewUrl = "./recitation-review-ui.mjs?shell=$revision"
         val core = assets.open("web/recitation-core.mjs").bufferedReader().use { it.readText() }
         assertTrue("Recitation build and offline shell revision disagree", core.contains("RECITATION_BUILD='$revision'"))

@@ -748,3 +748,30 @@ du cache actif, du modèle ou des références.
   six workflows étaient verts au contrôle : régression complète,
   récitation intelligente, Coran hors ligne, navigateur Mushaf,
   édition Mushaf et dépendances externes. Accueil et Android à confirmer.
+
+
+### Validation A7 et compatibilité Android du cache (26 décembre 2026)
+
+- Les quatre workflows du commit [d5510c6](https://github.com/demirerol35-max/Denn-one/commit/d5510c6c18193b2d4b5aa2be77a27a94382101f0)
+  sont verts. Le [contrôle réseau](https://github.com/demirerol35-max/Denn-one/actions/runs/51989403220)
+  confirme zéro origine candidate manquante, zéro violation CSP pendant
+  l'observation anonyme, et le blocage des deux connexions interdites
+  sous l'en-tête candidat. Pas de changement de la politique de production :
+  les tests authentifiés, les travailleurs, le moteur réel, les médias et
+  les appareils restent requis.
+- Le build Android A6 compile et réussit les tests unitaires, mais les
+  émulateurs API 35 et 36 échouent chacun sur
+  `BundledRecitationAssetsTest.reviewedRecitationModulesAndEntryArePackaged`
+  (« Missing shell revision »). Voir [workflow Android A6](https://github.com/demirerol35-max/Denn-one/actions/runs/51988303596).
+  La regex Kotlin n'acceptait pas encore le suffixe de stockage `-rN`.
+  Elle accepte désormais uniquement les formes valides legacy ou révisées
+  et conserve toutes les vérifications de cohérence version/SDK/fichiers.
+  Le nouveau test Android vérifie les cas valides et invalides.
+- Deux tests Node de prévalidation croisée utilisant la regex effective
+  Kotlin échouaient avant réparation (0/2). Après correction, 192 tests Node
+  ciblés et 4 Python réussissent ; vérifications des estampilles et hashes
+  CSP réussies. Le plan Noor Dev AI et le workflow Android déclenchent
+  maintenant ce précontrôle avant compilation et émulateurs. Aucun
+  changement du code applicatif, du modèle, des références ou du cache.
+  L'exécution du test instrumenté sur API 35/36 reste à confirmer dans la
+  nouvelle CI ; aucune recette physique.
