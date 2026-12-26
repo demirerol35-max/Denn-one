@@ -556,3 +556,20 @@ sélecteur de test `#noor-typed-search` inexistant (89 autres scénarios
 réussis dans Intelligent recitation regression). Le scénario Noor AI
 utilise maintenant le véritable attribut `data-review-focus="noor-typed-search"`.
 Ce correctif ne modifie pas la logique de saisie ; sa validation reste à la CI.
+
+### Synchronisation de la politique CSP du prototype immersif
+
+Après bb1127a, les workflows Android et Intelligent recitation regression
+échouaient respectivement sur `csp-apply-hashes.mjs --check` et
+`csp-script-policy.test.mjs`. Le changement de liaison du bouton Arrêter
+avait modifié un script inline sans synchroniser son empreinte dans
+`vision.html`. Le générateur existant remplace exactement l'ancienne
+empreinte par la nouvelle : aucune source autorisée ajoutée ou politique
+assouplie. L'intégralité du HTML hors directive script-src est identique.
+
+Les deux contrôles reproduits localement réussissent après correction :
+55 empreintes CSP synchronisées, 79 scripts inline analysés, contrôles du
+pont de prière réussis. La suite intégrale `npm test` passe (945/945).
+Le manifeste indépendant Noor AI reste inchangé et l'activation interdite.
+Aucun changement du moteur, du design immersif ou de la distribution.
+Les scénarios navigateur et le build Android restent à valider sur la CI.
