@@ -145,3 +145,17 @@ test('lightweight scope fails closed if a retained detection is unavailable or i
   assert.deepEqual(liveTextScope(index,{lightweight:true,active:true,following:true,page:604,latestVerse}),{kind:'waiting',key:'waiting',verses:[]});
  }
 });
+
+const {wireLiveImmersionControls}=await import('../recitation-live-panel.mjs');
+test('selecting immersive while already listening opens immediately; minimize keeps preference and expand reopens',()=>{
+ const toggle=new EventTarget(),expand=new EventTarget(),minimize=new EventTarget();let active=true,opened=false;const actions=[];
+ toggle.checked=false;
+ wireLiveImmersionControls({toggle,expand,minimize,onEnter:()=>{if(!active)return false;opened=true;actions.push('open');return true;},onLeave:restore=>{opened=false;actions.push(restore?'minimize':'close');},onChange:()=>actions.push('render')});
+ toggle.checked=true;toggle.dispatchEvent(new Event('change'));assert.equal(opened,true);
+ minimize.dispatchEvent(new Event('click'));assert.equal(opened,false);assert.equal(toggle.checked,true);
+ expand.dispatchEvent(new Event('click'));assert.equal(opened,true);
+ toggle.checked=false;toggle.dispatchEvent(new Event('change'));assert.equal(opened,false);
+ expand.dispatchEvent(new Event('click'));assert.equal(opened,false);
+ active=false;toggle.checked=true;toggle.dispatchEvent(new Event('change'));assert.equal(opened,false);
+ assert.deepEqual(actions,['open','minimize','open','close','render','render']);
+});

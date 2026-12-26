@@ -64,3 +64,4 @@ html[data-motion=reduced] .noor-live-book-leaf{animation:none}
 #noor-live-mushaf[data-lightweight] #noor-live-page{background:#fff9eb;box-shadow:none;border-radius:8px;line-height:2;font-size:clamp(1.45rem,5.6vw,2.1rem)}
 #noor-live-mushaf[data-lightweight] :is(#noor-live-graphic,#noor-live-graphic-status,#noor-live-book-opening){display:none!important}
 #noor-live-immersive #noor-live-lightweight-label{display:none!important}
+#noor-live-mushaf #noor-live-expand{width:100%;margin:4px 0 8px;background:#183f34;color:#fff9eb;border:1px solid #b79956}

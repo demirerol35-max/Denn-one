@@ -605,3 +605,31 @@ Playwright vérifie les choix exclusifs, la suppression d'image, l'absence
 de nouvelles requêtes graphiques, la reprise manuelle, les changements de
 mode sans redémarrage de capture et la fin de séance sur un microphone
 simulé. Sa syntaxe a été vérifiée ; exécution CI et essai réel à confirmer.
+
+### Revenir au plein écran sans interrompre la récitation
+
+Avec 786a3d1, sélectionner le livre immersif pendant une écoute déjà
+active ne faisait rien : le choix n'était lu qu'au démarrage. Après avoir
+réduit le dialogue, il fallait également terminer la séance pour le
+rouvrir. Le défaut a été reproduit dans le test local de câblage des
+commandes, qui échouait avant l'ajout du gestionnaire de changement.
+
+La case immersive ouvre maintenant immédiatement le livre lorsqu'une
+écoute existe, et le bouton « Rouvrir le livre » est visible après une
+réduction tant que l'option reste sélectionnée. L'ouverture revient au
+suivi réel, même si le lecteur avait parcouru manuellement une autre page.
+Sans détection, le livre reste en recherche ; après une perte de suivi, il
+montre la dernière page réellement détectée sans curseur inventé. Le mode
+léger continue de désactiver le dialogue, ainsi que l'animation et les
+images ; le choix reste volontaire. Les cinq langues sont prises en compte.
+Aucun redémarrage de capture, moteur, note ou transmission ajouté.
+
+Le nouveau test local passe et la suite intégrale `npm test` réussit
+(948 tests). Les contrôles CSP et du pont de prière sont valides ; le
+manifeste indépendant Noor AI est intact et l'activation reste interdite.
+Les deux scénarios Playwright existants vérifient désormais la réouverture
+après navigation manuelle et le passage du mode léger à l'immersion
+pendant la même capture simulée. La syntaxe est vérifiée ; la nouvelle
+exécution navigateur et la recette physique restent à effectuer.
+Les workflows de régression et d'accueil du commit 786a3d1 étaient verts
+avant cette modification ; son build Android restait en file d'attente.

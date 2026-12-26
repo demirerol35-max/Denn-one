@@ -422,6 +422,15 @@ test('immersive book opens while searching, reveals the real detected page and d
  await page.setViewportSize({width:844,height:390});await expect(page.locator('#noor-live-immersive-stop')).toBeVisible();
  expect(await dialog.evaluate(el=>({width:el.getBoundingClientRect().width,viewport:innerWidth}))).toEqual({width:844,viewport:844});
  await page.locator('#noor-live-minimize').click();await expect(dialog).not.toHaveAttribute('open','');await expect(root).toBeVisible();
+ const expand=page.locator('#noor-live-expand');await expect(expand).toBeVisible();
+ // Reopen from a manual page, not from stale navigation: return to the
+ // last actually detected verse without requesting a second microphone.
+ const search=page.locator('#noor-live-search');await search.fill('2:255');await search.press('Enter');
+ await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ await expand.click();await expect(dialog).toHaveAttribute('open','');await expect(expand).toBeHidden();
+ await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await expect(textPage.locator('[data-location="112:1:1"]')).toHaveAttribute('aria-current','location');
+ await page.locator('#noor-live-minimize').click();await expect(dialog).not.toHaveAttribute('open','');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
  await emit(position(1,1,1,50));await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('#noor-live-summary')).toBeVisible();
@@ -463,7 +472,12 @@ test('lightweight mode shows only real followed verses, cancels graphic work and
  await search.fill('2:255');await search.press('Enter');await expect(textPage).toHaveAttribute('data-text-scope','page');await expect(words).toHaveCount(fullCount);
  await page.locator('#noor-live-follow').click();await expect(textPage).toHaveAttribute('data-text-scope','verse');await expect(words.first()).toHaveAttribute('data-location','113:1:1');
  await light.uncheck();await expect(textPage).toHaveAttribute('data-text-scope','page');await expect(graphic).toBeEnabled();await expect(graphic).not.toBeChecked();await expect(immersive).not.toBeChecked();
- await light.check();await expect(textPage).toHaveAttribute('data-text-scope','verse');await emit(position(1,1,1,400));await expect(words.first()).toHaveAttribute('data-location','1:1:1');
+ // Switching directly to immersive during the same session opens the real
+ // detected page, even after uncertainty; the user need not stop or restart.
+ await immersive.check();await expect(page.locator('#noor-live-immersive')).toHaveAttribute('open','');
+ await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');await expect(textPage.locator('[aria-current="location"]')).toHaveCount(0);
+ await page.locator('#noor-live-minimize').click();await expect(page.locator('#noor-live-immersive')).not.toHaveAttribute('open','');await expect(page.locator('#noor-live-expand')).toBeVisible();
+ await light.check();await expect(page.locator('#noor-live-expand')).toBeHidden();await expect(textPage).toHaveAttribute('data-text-scope','verse');await emit(position(1,1,1,400));await expect(words.first()).toHaveAttribute('data-location','1:1:1');
  expect(graphicRequests).toBe(requestsBefore);expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested}))).toEqual({nativeStarts:1,webMic:0});
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('#noor-live-summary')).toBeVisible();await expect(textPage).toHaveAttribute('data-text-scope','page');
 });

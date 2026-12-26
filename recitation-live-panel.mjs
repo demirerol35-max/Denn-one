@@ -304,11 +304,11 @@ export function liveTextScope(index,{lightweight,active,following,page,latestVer
  return {kind:'page',key:`page:${page}`,verses:index.page(page)||[]};
 }
 const immersiveCopy={
- fr:['Ouvrir le livre en plein écran pendant l’écoute','Réduire le livre','Arrêter l’écoute'],
- en:['Open the book full screen while listening','Minimize the book','Stop listening'],
- tr:['Dinlerken kitabı tam ekran aç','Kitabı küçült','Dinlemeyi durdur'],
- de:['Buch beim Zuhören im Vollbild öffnen','Buch verkleinern','Zuhören beenden'],
- ar:['فتح المصحف بملء الشاشة أثناء الاستماع','تصغير المصحف','إيقاف الاستماع']
+ fr:['Ouvrir le livre en plein écran pendant l’écoute','Réduire le livre','Arrêter l’écoute','Rouvrir le livre'],
+ en:['Open the book full screen while listening','Minimize the book','Stop listening','Reopen the book'],
+ tr:['Dinlerken kitabı tam ekran aç','Kitabı küçült','Dinlemeyi durdur','Kitabı yeniden aç'],
+ de:['Buch beim Zuhören im Vollbild öffnen','Buch verkleinern','Zuhören beenden','Buch erneut öffnen'],
+ ar:['فتح المصحف بملء الشاشة أثناء الاستماع','تصغير المصحف','إيقاف الاستماع','إعادة فتح المصحف']
 };
 // A closed/unlocked search never presents a guessed Quran page. Once a
 // direct accepted lock exists, even loss of tracking retains its real page.
@@ -329,6 +329,15 @@ export function createLiveImmersiveDialog(dialog,root){
  function close(){if(dialog.open)dialog.close();restore();}
  return {open,close,isOpen};
 }
+// Bind the view-only controls separately from the capture owner.
+export function wireLiveImmersionControls({toggle,expand,minimize,onEnter,onLeave,onChange}){
+ minimize.addEventListener('click',()=>onLeave(true));
+ toggle.addEventListener('change',()=>{
+  if(toggle.checked){if(onEnter())return;}else onLeave(false);
+  onChange();
+ });
+ expand.addEventListener('click',()=>{if(toggle.checked)onEnter();});
+}
 export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}={}){
  if(!anchor)throw Error('missing anchor');
  const el=(tag,id,parent)=>{const n=document.createElement(tag);if(id)n.id=id;parent?.append(n);return n;};
@@ -338,6 +347,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const immersiveView=createLiveImmersiveDialog(dialog,root);
  const immersiveLabel=el('label','noor-live-immersive-label',root),immersiveToggle=el('input','noor-live-immersive-toggle',immersiveLabel),immersiveTitle=el('span',null,immersiveLabel);
  immersiveToggle.type='checkbox';immersiveToggle.disabled=true;immersiveLabel.hidden=typeof onStop!=='function'||typeof dialog.showModal!=='function';
+ const expand=el('button','noor-live-expand',root);expand.type='button';expand.hidden=true;expand.setAttribute('aria-controls',dialog.id);
  const lightweightLabel=el('label','noor-live-lightweight-label',root),lightToggle=el('input','noor-live-lightweight-toggle',lightweightLabel),lightTitle=el('span',null,lightweightLabel);
  lightToggle.type='checkbox';lightToggle.disabled=true;
  const immersiveActions=el('div','noor-live-immersive-actions',root);immersiveActions.hidden=true;
@@ -490,6 +500,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   const acquired=root.dataset.immersiveStage==='searching'&&stage==='reading';
   if(stage)root.dataset.immersiveStage=stage;else delete root.dataset.immersiveStage;
   immersiveActions.hidden=!stage;openingBook.hidden=stage!=='searching';
+  expand.hidden=!active||!visible||Boolean(stage)||!immersiveToggle.checked||lightToggle.checked||immersiveLabel.hidden;
   return acquired;
  }
  function leaveImmersion(restoreFocus=false){
@@ -497,7 +508,17 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   immersiveView.close();renderImmersion();wordScroller.reset();
   if(restoreFocus&&visible){render();immersiveToggle.focus({preventScroll:true});}
  }
- minimize.onclick=()=>leaveImmersion(true);
+ // Enlarge during the same capture. A manually browsed page is not the
+ // detected passage: deliberately resume following before displaying it.
+ function enterImmersion(){
+  if(!active||!visible||!live||lightToggle.checked||!immersiveToggle.checked||immersiveLabel.hidden||immersiveView.isOpen())return false;
+  if(!immersiveView.open())return false;
+  live.resumeFollow();closeSearch();wordScroller.reset();
+  if(!live.latestVerse)graphicReader.clear();
+  say(live.state==='locked'?10:9);render();minimize.focus({preventScroll:true});
+  return true;
+ }
+ wireLiveImmersionControls({toggle:immersiveToggle,expand,minimize,onEnter:enterImmersion,onLeave:leaveImmersion,onChange:render});
  dialog.addEventListener('cancel',e=>{e.preventDefault();leaveImmersion(true);});
  dialog.addEventListener('close',()=>{if(!dialog.open&&root.parentNode===dialog)leaveImmersion(true);});
  immersiveStop.onclick=()=>{
@@ -645,7 +666,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
    (target||search).focus();
   }
  });
- function translate(){const w=words(),im=immersiveCopy[language()]||immersiveCopy.fr;lightTitle.textContent=lightweightCopy[language()]||lightweightCopy.fr;immersiveTitle.textContent=im[0];minimize.textContent=im[1];immersiveStop.textContent=im[2];title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];discard.textContent=discardCopy[language()]||discardCopy.fr;scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
+ function translate(){const w=words(),im=immersiveCopy[language()]||immersiveCopy.fr;lightTitle.textContent=lightweightCopy[language()]||lightweightCopy.fr;immersiveTitle.textContent=im[0];minimize.textContent=im[1];immersiveStop.textContent=im[2];expand.textContent=im[3];title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];discard.textContent=discardCopy[language()]||discardCopy.fr;scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
  function ensure(){
   if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   const controller=new AbortController();loadController=controller;
@@ -680,8 +701,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   try{await waitFor(ensure,signal);}catch(error){if(signal?.aborted)return false;throw error;}
   if(signal?.aborted||!visible)return false;
   clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;immersiveStop.disabled=false;
-  if(!lightToggle.checked&&immersiveToggle.checked&&!immersiveLabel.hidden&&immersiveView.open()){graphicReader.clear();wordScroller.reset();renderImmersion();minimize.focus({preventScroll:true});}
-  say(9);render();return true;
+  if(!enterImmersion()){say(9);render();}return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
  function finish(interrupted=false){if(!live||!active)return;active=false;leaveImmersion();if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
