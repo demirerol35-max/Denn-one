@@ -22,8 +22,11 @@ const NAME_ALIASES=Object.freeze({
  1:['Fatiha'],2:['Bakara'],3:['Ali Imran','Âl-i İmran'],36:['Yasin','Ya Sin'],55:['Rahman'],67:['Mülk'],
  112:['Ihlas','İhlâs','Al-Ihlas','El-Ihlas'],113:['Felak','El-Felak'],114:['Nas','En-Nas']
 });
-const CHAPTER_PREFIX=/^(?:sourate|surah|sura|sure|sureh|süre|سورة|سوره)\s*[:.]?\s+/u;
-const VERSE_SEPARATOR=/(?:\s*[:.]\s*|\s+(?:(?:verset|verse|vers|ayah|ayat|ayet|aya|آية|اية|ايه)\s*[:.]?\s+)?)(\d{1,3})$/u;
+const CHAPTER_PREFIX=/^(?:sourate|surah|sura|sure|sureh|süre|سورة|سوره)(?:\s*[:.]\s*|\s+)/u;
+// An explicit verse label may be separated by a Latin or Arabic comma.
+// Keep unlabeled comma-separated numbers ambiguous; direct ':' and '.' and
+// the established space-separated reference remain supported.
+const VERSE_SEPARATOR=/(?:\s*[:.]\s*|(?:\s*[,،]\s*|\s+)(?:verset|verse|vers|ayah|ayat|ayet|aya|آية|اية|ايه)(?:\s*[:.]\s*|\s+)|\s+)(\d{1,3})$/u;
 const exactInt=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 export const MAX_SESSION_RUNS=40;
 // Bound distinct direct observations retained for withdrawal-aware reporting.
@@ -97,7 +100,7 @@ export class HafsPageIndex {
     if(page)return one(result(this.page(+page[1])?.[0],'page'));
     const juz=query.match(/^(?:juz|juz'|cuz|cüz|dschuz|جزء|الجزء)\s*[:.]?\s*(\d{1,2})$/u);
     if(juz)return one(result(this.ayahs[this.juzStarts[+juz[1]-1]],'juz'));
-    if(['ayatal kursi','ayatul kursi','ayat al kursi','ayatul kursiy','ayetel kursi','آية الكرسي','اية الكرسي'].map(nameKey).includes(nameKey(query)))return one(result(this.verse(2,255)));
+    if(['ayatal kursi','ayatul kursi','ayat al kursi','ayatul kursiy','ayat al kursiy','ayetel kursi','ayetul kursi','آية الكرسي','اية الكرسي'].map(nameKey).includes(nameKey(query)))return one(result(this.verse(2,255)));
     const chapterQuery=query.replace(CHAPTER_PREFIX,'').trim();
     // Name + verse, numeric chapter + verse, or a traditional 2:255 reference.
     const verse=chapterQuery.match(VERSE_SEPARATOR);

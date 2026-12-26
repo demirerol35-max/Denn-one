@@ -437,3 +437,27 @@ l'actif réel épinglé, ainsi que l'exécution navigateur intégrale,
 restent à la CI. Le manifeste du candidat Noor AI gelé est
 vérifié. Aucun changement de fonctionnalité, modèle, capture
 ou distribution.
+
+## Recherche par référence avec ponctuation
+
+Les références explicites telles que « Sourate:2 verset:255 »,
+« Surah 2, verse 255 », « Sure 2, Vers 255 », « Sure 2, ayet 255 »
+et « سورة ٢، آية ٢٥٥ » n'étaient pas toutes reconnues. Deux
+changements localisés dans l'analyse de la requête permettent
+les deux-points sans espace après un libellé et la virgule,
+y compris la virgule arabe, avant le libellé de verset.
+Les noms complets, les limites réelles des versets et les
+coordonnées du Mushaf demeurent requis. Les deux nombres séparés
+uniquement par une virgule restent sans interprétation.
+Les alias « Ayetül Kürsi » et « Ayat al Kursiy » dirigent
+maintenant vers la même référence épinglée 2:255, page 42.
+Aucun texte coranique, coordonnée ou actif éditorial modifié.
+
+Les deux nouveaux tests échouaient avant correction. Ils passent
+ainsi que les 77 tests du module Mushaf. La campagne locale
+séquentielle `node --test --test-concurrency=1 tests/noor*.test.mjs`
+passe 212/212. Les 163 tests complémentaires (quran-search,
+recitation-core, recitation-capture, native-recitation) passent
+également. Le manifeste indépendant du successeur Noor AI reste
+valide, activation interdite. Les validations navigateur à la CI
+et les essais physiques et éditoriaux restent distincts.

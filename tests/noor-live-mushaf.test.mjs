@@ -872,3 +872,34 @@ test('review selection rechecks identity when rows shift, disappear or move betw
  for(const page of [0,-1,'1',NaN,1.3,999])assert.equal(m.reviewOffset(last.id,page),null);
  m.discardSession();assert.equal(m.reviewOffset(last.id,1),null);
 });
+
+test('explicit chapter and verse labels accept ordinary punctuation in all five languages',()=>{
+ const labels=[
+  ['Sourate','verset'],['Surah','verse'],['Sure','Vers'],
+  ['Sure','ayet'],['سورة','آية']
+ ];
+ for(const [chapter,verse] of labels){
+  const n=chapter==='سورة'?'٢':'2',a=chapter==='سورة'?'٢٥٥':'255',comma=chapter==='سورة'?'،':',';
+  for(const q of [
+   chapter+':'+n+' '+verse+':'+a,
+   chapter+' '+n+comma+' '+verse+' '+a,
+   chapter+' '+n+comma+verse+':'+a
+  ]){
+   assert.deepEqual(idx.search(q).map(hit=>[hit.surah,hit.ayah,hit.page,hit.kind]),[[2,255,42,'verse']],q);
+  }
+  assert.deepEqual(idx.search(chapter+':'+n).map(hit=>[hit.surah,hit.ayah,hit.kind]),[[2,1,'surah']]);
+ }
+ for(const q of ['Sourate Al-Baqara, verset:255','سورة البقرة، آية:٢٥٥','Sure Bakara, ayet:255']){
+  assert.deepEqual(idx.search(q).map(hit=>[hit.surah,hit.ayah]),[[2,255]],q);
+ }
+ for(const q of ['Sourate:0','Surah:115','Sure 2, Vers 999','Sure 2, ayet:0','سورة ٢، آية:٠','Sourate Al-Ba, verset:255','Sourate 2, 255','Sourate:2 verset:255 et 256']){
+  assert.deepEqual(idx.search(q),[],q);
+ }
+});
+
+test('common Turkish and Latin transliterations of Ayat al-Kursi use the exact verse',()=>{
+ for(const q of ['Ayetül Kürsi','Ayet-ül Kürsi','Ayat al Kursiy','Âyetü’l Kürsî']){
+  assert.deepEqual(idx.search(q).map(hit=>[hit.surah,hit.ayah,hit.page]),[[2,255,42]],q);
+ }
+ assert.deepEqual(idx.search('Ayetül Kürsi 256'),[]);
+});
