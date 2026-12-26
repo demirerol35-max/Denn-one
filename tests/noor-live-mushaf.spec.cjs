@@ -146,6 +146,9 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await expect(page.locator('#noor-live-issue-list button')).toHaveAttribute('data-reference','112:1 (1)');
  await emit({...position(1,1,1,300),relocated:true,withdrawn:[{surah:112,ayah:1,word:1}]});await expect(page.locator('#noor-live-page-number')).toContainText('603 / 604');
  await emit({...transientFlag,id:'late-ikhlas',timeMs:299});
+ // A delayed resolution from before the withdrawal must leave the
+ // transient point uncertain in the stopped-session report.
+ await emit({...transientFlag,state:'resolved',timeMs:299});
  await expect(page.locator('#noor-live-issues')).toBeHidden();
  await page.locator('#noor-live-follow').click();await expect(page.locator('#noor-live-page-number')).toContainText('1 / 604');await expect(graphic.locator('img')).toHaveAttribute('data-page','1');await expect(page.locator('[data-location="1:1:1"]')).toHaveAttribute('data-state','current');
  expect(await page.evaluate(()=>({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested,starts:window.tilawaFixture.nativeStarts}))).toEqual({created:1,requested:0,starts:1});

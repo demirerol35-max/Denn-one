@@ -461,3 +461,32 @@ recitation-core, recitation-capture, native-recitation) passent
 également. Le manifeste indépendant du successeur Noor AI reste
 valide, activation interdite. Les validations navigateur à la CI
 et les essais physiques et éditoriaux restent distincts.
+
+## Bilan des alertes après retrait d'une détection
+
+Un cas limite existait dans le bilan local : si un mot avait
+déclenché une alerte puis une résolution, le retrait ultérieur
+de sa coordonnée n'annulait pas le classement « alerte levée ».
+Une résolution retardée, datée d'avant ou du même instant que
+le retrait, produisait le même résultat.
+
+Lorsqu'un retrait d'une coordonnée est effectivement accepté par
+le moteur, le bilan traite désormais comme incertain tout état
+wrong_word daté au plus tard à cet instant. Les événements
+ultérieurs recevables gardent leur cycle de vie normal.
+La liste des alertes ouvertes et l'historique interne du moteur
+restent inchangés. Cette règle ne déduit rien sur les omissions
+ou les passages à partir d'un retrait de mot. Elle ne constitue
+ni une certification de la correction ni une mesure du tajwid.
+
+Deux tests locaux reproduisaient le défaut avant correction et
+réussissent après, y compris les retraits entre sourates et une
+nouvelle résolution recevable. Le scénario navigateur mixte
+Ayat al-Kursi, Al-Ikhlas, Al-Falaq, Al-Fatiha comporte maintenant
+une résolution retardée et vérifie que le bilan affiche toujours
+le point transitoire comme incertain. Sa syntaxe a été vérifiée.
+341 tests locaux réussissent dans la campagne séquentielle
+Noor, recitation-core et quran-search. Le gel du successeur
+Noor AI est intact. L'exécution du scénario navigateur reste
+à la CI, et la qualification acoustique et éditoriale reste à
+effectuer. Aucun changement de capture, d'examen ou de texte.

@@ -903,3 +903,36 @@ test('common Turkish and Latin transliterations of Ayat al-Kursi use the exact v
  }
  assert.deepEqual(idx.search('Ayetül Kürsi 256'),[]);
 });
+
+test('a later coordinate withdrawal makes an earlier resolved wrong-word flag uncertain',()=>{
+ const m=new LiveMushaf(idx),a=ref(2,255,1),b=ref(113,1,1);
+ assert.ok(m.accept(pos(a,10)));
+ assert.ok(m.accept(err('confirmed',11,a,{id:'wrong'})));
+ assert.ok(m.accept(err('resolved',12,a,{id:'wrong'})));
+ // Non-word warnings retain their own lifecycle; withdrawing one
+ // position is not evidence about the extent of an omission/addition.
+ assert.ok(m.accept(err('confirmed',11,a,{id:'omission',errorClass:'omitted_word'})));
+ assert.ok(m.accept(err('resolved',12,a,{id:'omission',errorClass:'omitted_word'})));
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:2,uncertain:0,limited:false});
+ assert.ok(m.accept(pos(b,20,{relocated:true,withdrawn:[a]})));
+ assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:1,uncertain:1,limited:false});
+ assert.equal(m.wordState(2,255,1),'unseen');
+ assert.equal(m.reviewRows().total,0);
+ assert.equal(m.sessionAdvice().target.surah,113);
+});
+
+test('same-frame or delayed stale resolution cannot make withdrawn evidence a resolved review outcome',()=>{
+ for(const t of [19,20]){
+  const m=new LiveMushaf(idx),a=ref(112,1),b=ref(1,1);
+  m.accept(pos(a,10));m.accept(err('confirmed',11,a));
+  m.accept(pos(b,20,{relocated:true,withdrawn:[a]}));
+  assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:0,uncertain:1,limited:false});
+  assert.ok(m.accept(err('resolved',t,a)));
+  assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:0,uncertain:1,limited:false});
+  // A genuinely newer lifecycle event remains eligible, without
+  // claiming any acoustic or religious correctness.
+  assert.ok(m.accept(err('confirmed',21,a)));
+  assert.ok(m.accept(err('resolved',22,a)));
+  assert.deepEqual(m.reviewOutcome(),{remaining:0,resolved:1,uncertain:0,limited:false});
+ }
+});

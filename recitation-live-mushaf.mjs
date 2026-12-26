@@ -223,9 +223,12 @@ export class LiveMushaf {
   // The key space is bounded by the pinned word index. A withdrawal
   // invalidates old wrong-word evidence for that coordinate only. Omission
   // and passage flags do not require a directly tracked word.
-  #superseded(e,loc){
-    return e.errorClass==='wrong_word'&&e.state==='confirmed'&&
+  #withdrawnEvidence(e,loc){
+    return e.errorClass==='wrong_word'&&
       e.timeMs<=(this.#withdrawalTimes.get(posKey(loc))??-1);
+  }
+  #superseded(e,loc){
+    return e.state==='confirmed'&&this.#withdrawnEvidence(e,loc);
   }
   #reconcileWithdrawals(withdrawn,timeMs){
     if(!withdrawn.length)return;
@@ -370,9 +373,10 @@ export class LiveMushaf {
     for(const attempt of this.attempts.values())for(const e of attempt.errors.values()){
       const loc=this.index.location(e.location);
       if(!loc)continue;
-      // Preserve the original checker history and apply uncertainty only
-      // to the local summary until a newer confirmation or resolution.
-      const rank=this.#superseded(e,loc)?priority.uncertain:priority[e.state];
+      // Preserve the original checker history. A resolution at or before
+      // an acknowledged coordinate withdrawal is also stale evidence;
+      // report uncertainty until a newer accepted lifecycle event.
+      const rank=this.#withdrawnEvidence(e,loc)?priority.uncertain:priority[e.state];
       if(!rank)continue;
       const {id}=reviewTarget(loc,e.errorClass);
       targets.set(id,Math.max(targets.get(id)||0,rank));
