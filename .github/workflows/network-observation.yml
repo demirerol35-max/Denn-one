@@ -5,6 +5,11 @@ on:
     paths:
       - '.github/workflows/network-observation.yml'
       - 'tests/csp-network-observation.spec.cjs'
+      - 'tests/csp-authenticated.spec.cjs'
+      - 'tests/csp-auth-backend.test.cjs'
+      - 'tests/csp-auth-sdk.test.mjs'
+      - 'tests/fixtures/csp-auth-backend.cjs'
+      - 'vendor/supabase/**'
       - 'playwright.network.config.cjs'
       - 'scripts/csp-network-policy.cjs'
       - 'tests/csp-network-policy.test.cjs'
@@ -22,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/csp-network-policy.test.cjs tests/account-cloud-epoch.test.mjs tests/account-session-regression.test.mjs tests/account-progress-save.test.mjs
+      - run: node --test tests/csp-auth-backend.test.cjs tests/csp-auth-sdk.test.mjs tests/csp-network-policy.test.cjs tests/account-cloud-epoch.test.mjs tests/account-session-regression.test.mjs tests/account-progress-save.test.mjs
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --config playwright.network.config.cjs

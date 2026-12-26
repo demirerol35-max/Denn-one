@@ -214,3 +214,29 @@ est verte.
   et réponses réseau de test sous candidat, puis validation authentifiée
   réellement autorisée, OAuth/session/sync sur appareils. Le test simulé
   de session ne suffit pas pour l'enforcement réseau.
+
+## Phase 4 — authentification synthétique (26 décembre 2026)
+
+- Base A10 [10e2536](https://github.com/demirerol35-max/Denn-one/commit/10e25369d8a69d59babc081b087725a215e2e771) :
+  huit workflows terminés verts, Android en cours au contrôle.
+- Le vrai SDK Supabase vendored (blob Git vérifié) est testé localement
+  avec un transport injecté sur un domaine réservé `.invalid` : connexion,
+  restauration de session, lecture/écriture d'une valeur booléenne et
+  déconnexion. Les fixtures valident aussi les refus hors propriétaire,
+  la révocation de l'ancien jeton et le scénario de réponse retardée.
+- Le scénario Chromium applique l'en-tête candidat au document réel,
+  charge `account.js` et le SDK épinglé, simule uniquement les endpoints
+  nécessaires et interdit toute connexion externe réelle (HTTP intercepté,
+  WebSockets fermés, service workers bloqués). Il teste la connexion avec
+  des données fictives, rechargement, lecture/écriture et déconnexion,
+  puis la reconnexion au même ID et le rejet d'une lecture retardée.
+  Le rapport joint contient uniquement des compteurs et le nombre de
+  violations connect-src associées à l'origine Supabase ; aucune donnée
+  d'authentification réelle ni URL complète n'est collectée.
+- 46 tests Node ciblés verts, dont deux tests de fixture et un du SDK réel.
+  Le scénario Chromium est intégré au workflow Network origin observation,
+  à confirmer (navigateur local absent). Aucun changement de CSP de
+  production, de version, de modèle ou de politique backend.
+- Ce scénario ne valide ni le service Supabase de production, ni ses
+  règles RLS, ni OAuth Google, ni le rafraîchissement réel de jetons, ni
+  les WebView physiques. Ces contrôles restent nécessaires avant enforcement.

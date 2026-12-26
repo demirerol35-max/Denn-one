@@ -153,3 +153,14 @@ test('symlinked tests are not selected for execution',t=>{
  symlinkSync(join(root,'target.mjs'),join(root,'tests/linked.test.mjs'));
  assert.equal(safeTestFile(root,'tests/linked.test.mjs'),false);
 });
+
+test('synthetic SDK and browser authentication checks retain the CI and physical gates',()=>{
+ const plan=planChecks(['tests/csp-authenticated.spec.cjs','tests/fixtures/csp-auth-backend.cjs','tests/csp-auth-sdk.test.mjs'],all);
+ assert.ok(plan.groups.includes('network-csp'));
+ assert.ok(plan.groups.includes('account-cloud'));
+ assert.ok(plan.focusedTests.includes('tests/csp-auth-sdk.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/csp-auth-backend.test.cjs'));
+ assert.ok(plan.remainingChecks.includes('Network origin observation (CI)'));
+ assert.ok(plan.remainingChecks.includes('Authenticated backend and physical OAuth validation'));
+ assert.equal(plan.unmappedCount,0);
+});
