@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,copyFileSync,symlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {planChecks,collectSnapshot,parseArgs,safeTestFile} from '../scripts/noor-dev.mjs';
+
+const all=()=>true;
+test('capture changes select only relevant first-pass checks and retain full and Android gates',()=>{
+ const plan=planChecks(['native-recitation.mjs','recitation-capture.mjs'],all);
+ assert.deepEqual(plan.groups,['audio-capture']);
+ assert.deepEqual(plan.focusedTests,['tests/native-recitation.test.mjs','tests/recitation-capture.test.mjs']);
+ assert.ok(plan.remainingChecks.includes('npm test'));
+ assert.ok(plan.remainingChecks.includes('npm run test:recitation'));
+ assert.ok(plan.remainingChecks.includes('Android build and tests (CI)'));
+ assert.equal(plan.unmappedCount,0);
+});
+test('Mushaf and shell changes deduplicate checks; changed test is included',()=>{
+ const plan=planChecks(['vision.html','recitation-live-panel.mjs','tests/noor-live-loading.test.mjs'],all);
+ assert.ok(plan.groups.includes('live-mushaf'));
+ assert.ok(plan.groups.includes('web-shell'));
+ assert.ok(plan.focusedTests.includes('tests/noor-live-startup.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/csp-script-policy.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/noor-live-loading.test.mjs'));
+ assert.equal(new Set(plan.focusedTests).size,plan.focusedTests.length);
+});
+test('unknown changes require full verification instead of a misleading focused pass',()=>{
+ const plan=planChecks(['unknown-module.mjs','tests/../secret.test.mjs'],all);
+ assert.equal(plan.unmappedCount,2);
+ assert.equal(plan.focusedTests.length,0);
+ assert.ok(plan.remainingChecks.includes('npm test'));
+ assert.equal(plan.focusedReady,false);
+});
+test('documentation-only changes need no local runtime test but do not claim CI success',()=>{
+ const plan=planChecks(['AGENTS.md','docs/noor-dev/NEXT.md','.agents/skills/noor-context-handoff/SKILL.md'],all);
+ assert.equal(plan.docsOnly,true);
+ assert.equal(plan.focusedTests.length,0);
+ assert.deepEqual(plan.remainingChecks,['Verify actual GitHub workflow status after push']);
+});
+test('deleted or missing selected test is reported explicitly and disables focused execution',()=>{
+ const plan=planChecks(['recitation-capture.mjs','tests/removed.test.mjs'],p=>!p.includes('removed')&&!p.includes('native-recitation'));
+ assert.deepEqual(plan.missingTests,['tests/native-recitation.test.mjs','tests/removed.test.mjs']);
+ assert.equal(plan.focusedReady,false);
+ assert.ok(plan.remainingChecks.includes('npm test'));
+});
+test('tool changes select the tool test and command arguments are validated',()=>{
+ assert.deepEqual(planChecks(['scripts/noor-dev.mjs'],all).focusedTests,['tests/noor-dev.test.mjs']);
+ assert.deepEqual(parseArgs(['--base','HEAD^','--run']),{base:'HEAD^',run:true});
+ for(const args of [['--base'],['--base','--help'],['--anything'],['--base','HEAD','--base','HEAD^']]) assert.throws(()=>parseArgs(args));
+});
+test('local git snapshot includes staged, unstaged, and untracked paths without printing filenames',t=>{
+ const root=mkdtempSync(join(tmpdir(),'noor-dev-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const git=(...args)=>execFileSync('git',['-C',root,...args],{stdio:['ignore','pipe','pipe']}).toString().trim();
+ git('init','-b','review-test');git('config','user.email','test@example.invalid');git('config','user.name','Noor fixture');
+ mkdirSync(join(root,'tests'));writeFileSync(join(root,'recitation-capture.mjs'),'// initial');
+ writeFileSync(join(root,'vision.html'),'initial');
+ writeFileSync(join(root,'tests/native-recitation.test.mjs'),'');writeFileSync(join(root,'tests/recitation-capture.test.mjs'),'');
+ git('add','.');git('commit','-m','synthetic baseline');
+ writeFileSync(join(root,'recitation-capture.mjs'),'// changed');git('add','recitation-capture.mjs');
+ writeFileSync(join(root,'vision.html'),'changed');writeFileSync(join(root,'private-example.txt'),'not for reports');
+ const snapshot=collectSnapshot(root);
+ assert.equal(snapshot.branch,'review-test');
+ assert.match(snapshot.head,/^[a-f0-9]{40}$/);assert.equal(snapshot.changedCount,3);
+ assert.equal(snapshot.untrackedCount,1);assert.equal(snapshot.clean,false);
+ assert.equal(snapshot.plan.unmappedCount,1); assert.ok(!JSON.stringify(snapshot).includes('private-example'));
+ assert.equal(safeTestFile(root,'tests/native-recitation.test.mjs'),true);
+ assert.equal(safeTestFile(root,'../outside.test.mjs'),false);
+ assert.throws(()=>collectSnapshot(root,'--help'));
+});
+
+test('CLI reports a failing focused run, then passes after a real fix; missing/deleted test is blocked',t=>{
+ const root=mkdtempSync(join(tmpdir(),'noor-dev-cli-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const git=(...args)=>execFileSync('git',['-C',root,...args],{stdio:['ignore','pipe','pipe']});
+ mkdirSync(join(root,'scripts'));mkdirSync(join(root,'tests'));
+ copyFileSync(new URL('../scripts/noor-dev.mjs',import.meta.url),join(root,'scripts/noor-dev.mjs'));
+ const probe=join(root,'tests/probe.test.mjs');
+ writeFileSync(probe,"import test from 'node:test';test('probe',()=>{});");
+ git('init','-b','review-test');git('config','user.email','test@example.invalid');git('config','user.name','Noor fixture');
+ git('add','.');git('commit','-m','synthetic baseline');
+ const run=(...args)=>spawnSync(process.execPath,['scripts/noor-dev.mjs',...args],{cwd:root,encoding:'utf8'});
+ writeFileSync(probe,"import test from 'node:test';test('probe',()=>{throw Error('fixture failure')});");
+ const red=run('--run');
+ assert.equal(red.status,1,red.stdout+red.stderr);assert.match(red.stdout,/"focusedPassed":false/);
+ writeFileSync(probe,"import test from 'node:test';test('probe corrected',()=>{});");
+ const green=run('--run');
+ assert.equal(green.status,0);assert.match(green.stdout,/"focusedPassed":true/);assert.match(green.stdout,/npm test/);
+ git('add','.');git('commit','-m','synthetic focused test correction');
+ const review=run('--base','HEAD^');
+ assert.equal(review.status,0);const snapshot=JSON.parse(review.stdout);assert.equal(snapshot.clean,true);assert.equal(snapshot.changedCount,1);
+ rmSync(probe);
+ const blocked=run('--run');assert.equal(blocked.status,2);assert.match(blocked.stdout,/missingTests/);
+ assert.doesNotMatch(blocked.stdout,/"focusedPassed":true/);
+});
+test('symlinked tests are not selected for execution',t=>{
+ const root=mkdtempSync(join(tmpdir(),'noor-dev-link-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ mkdirSync(join(root,'tests'));writeFileSync(join(root,'target.mjs'),'');
+ symlinkSync(join(root,'target.mjs'),join(root,'tests/linked.test.mjs'));
+ assert.equal(safeTestFile(root,'tests/linked.test.mjs'),false);
+});
