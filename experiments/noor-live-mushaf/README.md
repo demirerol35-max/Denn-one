@@ -675,3 +675,22 @@ avant cette modification ; son build Android restait en file d'attente.
   Chromium local est absent, donc l'exécution navigateur reste à confirmer
   dans le workflow Coran hors ligne. Aucune recette physique réalisée.
 - A6–A9 restent ouverts.
+
+### A5 — contrôle CI et compatibilité des numéros de version
+
+Sur [9b1cdf6](https://github.com/demirerol35-max/Denn-one/commit/9b1cdf6a3b826ddf485fae19cdb3f6653d57fe93),
+les deux suites Node globales ont échoué sur les mêmes deux assertions
+(973/975) : les tests d'ouverture et de feedback bêta lisaient encore le
+nom du cache avec une expression régulière limitée à `vNNN`. Ils utilisent
+maintenant le parseur partagé `shellStamp`, compatible avec la génération
+de stockage `vNNN-rN`. Les seuils de version et l'égalité avec
+`RECITATION_BUILD` sont conservés. Le plan de tests Noor Dev AI inclut
+désormais ces vérifications lors d'une modification du shell, ainsi qu'un
+test sur les formats valides et invalides.
+
+Reproduction locale : 125/127 avant correction ; 178/178 après, sur les
+neuf fichiers de tests ciblés. Le [workflow Coran hors ligne](https://github.com/demirerol35-max/Denn-one/actions/runs/51986325004)
+a réussi ses 39 scénarios Chromium, dont celui de mise à jour A5 avec
+deux anciens onglets. La recette physique reste ouverte. Relancer les
+workflows après le correctif des tests ; aucune modification du moteur,
+du cache actif, du modèle ou des références.

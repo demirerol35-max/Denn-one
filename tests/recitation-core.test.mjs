@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {shellStamp} from '../scripts/stamp-web-shell.mjs';
 import {RECITATION_BUILD,RecitationAttempt, selectPassage, readHistory, saveResult, teacherReview, progression, HISTORY_KEY} from '../recitation-core.mjs';
 const ref=(word,ayah=1)=>({surah:112,ayah,word});
 const event=(word,options={})=>({type:'position',state:'locked',expected:ref(word),observed:[{word:ref(word)}],...options});
@@ -1075,9 +1076,9 @@ test('Hafiz forecast puts overdue work first and includes six more local calenda
 
 test('beta feedback and trace identify the current app shell',()=>{
  const sw=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
- const version=sw.match(/const CACHE = 'deen-one-shell-v(\d+)'/);
- assert.ok(version&&Number(version[1])>=279);
- assert.equal(RECITATION_BUILD,'V'+version[1]);
+ const {revision}=shellStamp(sw);
+ assert.ok(Number(revision.slice(1))>=279);
+ assert.equal(RECITATION_BUILD,revision);
 });
 
 import {practiceVerse} from '../recitation-core.mjs';

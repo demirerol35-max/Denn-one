@@ -5,6 +5,16 @@ import vm from 'node:vm';
 import {shellStamp,stampHtml} from '../scripts/stamp-web-shell.mjs';
 const worker=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../vision.html',import.meta.url),'utf8');
+test('public revision parsing accepts both legacy and storage-revised cache names without changing the release',()=>{
+ const fixture=name=>`const CACHE = '${name}';\nconst SHELL = ['./recitation-core.mjs'];`;
+ for(const name of ['deen-one-shell-v335','deen-one-shell-v335-r2','deen-one-shell-v335-r103']){
+  const {revision,imports}=shellStamp(fixture(name));
+  assert.equal(revision,'V335');
+  assert.equal(imports['./recitation-core.mjs'],'./recitation-core.mjs?shell=V335');
+ }
+ for(const name of ['deen-one-shell-v335-r','deen-one-shell-v335-extra','deen-one-shell-v335-r2-v336'])
+  assert.throws(()=>shellStamp(fixture(name)),/Missing shell revision/);
+});
 test('all public shell module imports use the same release as their entry scripts',()=>{
  const {revision,imports}=shellStamp(worker);
  const core=readFileSync(new URL('../recitation-core.mjs',import.meta.url),'utf8');

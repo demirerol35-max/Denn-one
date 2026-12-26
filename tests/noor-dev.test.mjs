@@ -25,6 +25,12 @@ test('Mushaf and shell changes deduplicate checks; changed test is included',()=
  assert.ok(plan.focusedTests.includes('tests/noor-live-loading.test.mjs'));
  assert.equal(new Set(plan.focusedTests).size,plan.focusedTests.length);
 });
+test('shell changes also run branding and recitation release compatibility checks',()=>{
+ const plan=planChecks(['service-worker.js','scripts/stamp-web-shell.mjs'],all);
+ assert.ok(plan.focusedTests.includes('tests/branding.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/recitation-core.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('npm test'));
+});
 test('unknown changes require full verification instead of a misleading focused pass',()=>{
  const plan=planChecks(['unknown-module.mjs','tests/../secret.test.mjs'],all);
  assert.equal(plan.unmappedCount,2);
