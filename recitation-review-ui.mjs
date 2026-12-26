@@ -1,5 +1,34 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
+
+// Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
+// exact full utterances route to the existing authored answer, with the
+// existing confirmation step. No audio, new model, network or classifier
+// activation; the frozen core and evaluation fixtures stay untouched.
+const MIC_HELP=Object.freeze({
+ fr:{example:'Mon micro ne détecte plus les mots quand je récite le Coran ?',aliases:['Mon micro ne capte plus ma récitation du Coran'],label:'Exemple de question sur le micro',limit:'Ces conseils ne diagnostiquent pas ton micro et ne certifient pas ta récitation. Aucun micro ne démarre ici.',steps:['Vérifie que Noor Al-Imene est autorisée à utiliser le micro dans les réglages de ton appareil.','Ferme les autres applications audio ; si un accessoire Bluetooth est connecté, essaie aussi sans lui.','Dans un endroit calme, vérifie la sourate, puis démarre toi-même une courte récitation pour réessayer.']},
+ en:{example:'My mic no longer picks up my Quran recitation.',aliases:['My mic cannot hear me when I recite the Quran'],label:'Example microphone question',limit:'These tips do not diagnose your microphone or certify your recitation. No microphone is started here.',steps:['Check that Noor Al-Imene has microphone permission in your device settings.','Close other audio apps; if a Bluetooth accessory is connected, try again without it.','In a quiet place, check the chapter, then manually start a short recitation to try again.']},
+ tr:{example:'Kur’an okurken mikrofon sesimi almıyor.',aliases:['Kur’an okurken mikrofon beni duymuyor'],label:'Örnek mikrofon sorusu',limit:'Bu öneriler mikrofonuna teşhis koymaz ve tilavetini doğrulamaz. Burada mikrofon başlatılmaz.',steps:['Cihaz ayarlarında Noor Al-Imene uygulamasının mikrofon iznini kontrol et.','Diğer ses uygulamalarını kapat; Bluetooth aksesuarı bağlıysa onsuz da dene.','Sessiz bir yerde sureyi kontrol et, ardından kısa bir tilaveti kendin başlatıp tekrar dene.']},
+ de:{example:'Das Mikro erkennt meine Koranrezitation nicht mehr.',aliases:['Das Mikro erfasst meine Koranrezitation nicht'],label:'Beispielfrage zum Mikrofon',limit:'Diese Hinweise diagnostizieren dein Mikrofon nicht und bestätigen deine Rezitation nicht. Hier wird kein Mikrofon gestartet.',steps:['Prüfe in den Geräteeinstellungen, ob Noor Al-Imene auf das Mikrofon zugreifen darf.','Schließe andere Audio-Apps; wenn Bluetooth-Zubehör verbunden ist, versuche es auch ohne dieses.','Prüfe in ruhiger Umgebung die Sure und starte selbst eine kurze Rezitation, um es erneut zu versuchen.']},
+ ar:{example:'الميكروفون لا يلتقط صوتي أثناء تلاوة القرآن.',aliases:['الميكروفون لا يسمعني أثناء تلاوة القرآن'],label:'مثال لسؤال عن الميكروفون',limit:'هذه النصائح لا تشخّص عطل الميكروفون ولا تصادق على صحة تلاوتك. لا يُشغّل الميكروفون هنا.',steps:['تحقق من السماح لتطبيق Noor Al-Imene باستخدام الميكروفون في إعدادات جهازك.','أغلق تطبيقات الصوت الأخرى، وإذا كان ملحق بلوتوث متصلاً فجرّب من دونه أيضًا.','في مكان هادئ، تحقق من السورة، ثم ابدأ بنفسك تلاوة قصيرة لإعادة المحاولة.']}
+});
+function micQuestionKey(value){
+ if(typeof value!=='string'||value.length>NOOR_QUESTION_MAX)return null;
+ const raw=value.trim().replace(/[.?!؟]+$/u,'').trim();
+ if(!raw||!/^[\p{L}\p{M} '’ʼ]+$/u.test(raw))return null;
+ return raw.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/ـ/g,'').replace(/ı/g,'i').replace(/ß/g,'ss').replace(/[’ʼ]/gu,"'").replace(/ +/gu,' ').trim();
+}
+const micQuestionKeys=new Set(Object.values(MIC_HELP).flatMap(({example,aliases})=>[example,...aliases]).map(micQuestionKey));
+export function suggestNoorReviewQuestion(value){
+ const previous=suggestNoorQuestion(value);
+ if(previous)return previous;
+ const key=micQuestionKey(value);
+ return key&&micQuestionKeys.has(key)?{topic:'askSound',match:'phrase'}:null;
+}
+export function noorMicHelp(lang){
+ const {example,label,limit,steps}=MIC_HELP[Object.hasOwn(MIC_HELP,lang)?lang:'fr'];
+ return {example,label,limit,steps:[...steps]};
+}
 // The input lives only as long as the panel's current render. Keep keyboard
 // and tap submission on the same local-only path.
 export function wireNoorQuestionInput(input,search,propose,clear){
@@ -300,11 +329,16 @@ export function mountRecitationReview(doc=globalThis.document){
    const value=typedQuestionInput.value;typedQuestionInput.value='';clearTypedQuestion();
    topic=null;showAnswer();
    if(exerciseBusy()){typedQuestionStatus.textContent=tr('reviewPlanBusy');return;}
-   const suggestion=suggestNoorQuestion(value);
+   const suggestion=suggestNoorReviewQuestion(value);
    typedQuestionTopic=suggestion?.topic??null;
    typedQuestionStatus.textContent=typedQuestionTopic?tr(suggestion.match==='typo'?'noorTypedApproximate':'noorTypedMatch',{topic:tr(typedQuestionTopic)}):tr('noorTypedUnknown');
    typedQuestionConfirm.hidden=!typedQuestionTopic;typedQuestionConfirm.disabled=!typedQuestionTopic;
   }
+  const micHelp=noorMicHelp(language());
+  const micExample=add('button',micHelp.example,questions);micExample.id='noor-mic-example';micExample.type='button';micExample.className='outline';
+  micExample.dataset.reviewFocus='noor-mic-example';micExample.style.cssText='max-width:100%;white-space:normal';
+  micExample.setAttribute('aria-label',micHelp.label+' : '+micHelp.example);micExample.setAttribute('aria-controls',typedQuestionSuggestion.id);
+  micExample.onclick=()=>{typedQuestionInput.value=micHelp.example;proposeTypedQuestion();if(!typedQuestionConfirm.hidden)typedQuestionConfirm.focus({preventScroll:true});};
   wireNoorQuestionInput(typedQuestionInput,typedQuestionSearch,proposeTypedQuestion,clearTypedQuestion);
   typedQuestionConfirm.addEventListener('click',()=>{
    if(!typedQuestionTopic||exerciseBusy()){clearTypedQuestion();say('reviewPlanBusy');return;}
@@ -382,14 +416,18 @@ export function mountRecitationReview(doc=globalThis.document){
     };
     return;
    }
+   if(topic==='askSound'){
+    // Troubleshooting remains available even when history/storage is absent.
+    let latest;try{latest=trackingProgress(readHistory(win.localStorage),{surah:loadedSurah()})?.latest;}catch{}
+    add('p',tr(latest?'trackingLatest':'trackingLatestUnknown',latest||{}),answer);
+    add('p',tr('noorMicTip'),answer);
+    const help=noorMicHelp(language()),steps=add('ol','',answer);steps.id='noor-mic-steps';
+    for(const step of help.steps)add('li',step,steps);
+    const limit=add('p',help.limit,answer);limit.id='noor-mic-limit';return;
+   }
    let recent=[],target;
    try{recent=readHistory(win.localStorage);target=readDailyVerseGoal(win.localStorage);}
    catch{add('p',tr('saveFailed'),answer);return;}
-   if(topic==='askSound'){
-    const latest=trackingProgress(recent,{surah:loadedSurah()})?.latest;
-    add('p',tr(latest?'trackingLatest':'trackingLatestUnknown',latest||{}),answer);
-    add('p',tr('noorMicTip'),answer);return;
-   }
    const advice=getNoor(),task=advice?.task;
    if(topic==='askProgress'||topic==='askDifficulty'){
     if(!advice){add('p',tr('trainingUnavailable'),answer);return;}

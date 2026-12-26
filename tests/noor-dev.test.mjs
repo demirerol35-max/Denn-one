@@ -50,6 +50,12 @@ test('network CSP changes select origin and script policy checks and preserve th
  assert.ok(plan.remainingChecks.includes('Review Android WebView and authenticated connectivity before enforcement'));
  assert.equal(plan.unmappedCount,0);
 });
+test('Noor review UI changes require local mic routing, input and frozen candidate checks',()=>{
+ const plan=planChecks(['recitation-review-ui.mjs'],all);
+ assert.ok(plan.groups.includes('recitation-logic'));
+ for(const test of ['noor-review-microphone.test.mjs','noor-question-input.test.mjs','noor-mic-candidate.test.mjs','noor-successor-independent.test.mjs'])assert.ok(plan.focusedTests.includes('tests/'+test));
+ assert.ok(plan.remainingChecks.includes('npm run test:recitation'));
+});
 test('unknown changes require full verification instead of a misleading focused pass',()=>{
  const plan=planChecks(['unknown-module.mjs','tests/../secret.test.mjs'],all);
  assert.equal(plan.unmappedCount,2);

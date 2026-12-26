@@ -1212,6 +1212,32 @@ test('Noor typed questions require confirmation, reject unknown topics and never
 });
 
 
+test('Noor microphone troubleshooting is local, confirmed and available in all five languages',async({page})=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width:320,height:740});await openPractice(page);await page.locator('#noor-coach-open').click();
+ const input=page.locator('#noor-typed-question'),suggest=page.locator('#noor-typed-suggestion'),confirm=suggest.locator('button'),answer=page.locator('#noor-answer'),example=page.locator('#noor-mic-example');
+ const cases=[
+  ['fr','Mon micro ne détecte plus les mots quand je récite le Coran','Mon micro ne capte plus ma récitation du Coran','active-le'],
+  ['en','My mic no longer picks up my Quran recitation','My mic cannot hear me when I recite the Quran','record my voice'],
+  ['tr','Kur’an okurken mikrofon sesimi almıyor','Kur’an okurken mikrofon beni duymuyor','mikrofonu aç'],
+  ['de','Das Mikro erkennt meine Koranrezitation nicht mehr','Das Mikro erfasst meine Koranrezitation nicht','schalte es ein'],
+  ['ar','الميكروفون لا يلتقط صوتي أثناء تلاوة القرآن','الميكروفون لا يسمعني أثناء تلاوة القرآن','سجل صوتي']
+ ];
+ for(const [lang,first,question,command] of cases){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'},lang);
+  await expect(example).toContainText(first);
+  await input.fill(question);await input.press('Enter');await expect(input).toHaveValue('');
+  await expect(confirm).toBeVisible();await expect(answer).toBeEmpty();await confirm.click();
+  await expect(answer.locator('#noor-mic-steps li')).toHaveCount(3);await expect(answer.locator('#noor-mic-limit')).toBeVisible();await expect(answer.locator('button')).toHaveCount(0);
+  await input.fill(question+' '+command);await input.press('Enter');await expect(confirm).toBeHidden();await expect(answer).toBeEmpty();
+  await example.click();await expect(confirm).toBeVisible();await expect(answer).toBeEmpty();await confirm.click();
+  await expect(answer.locator('#noor-mic-steps li')).toHaveCount(3);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(question);
+ }
+ expect(await page.evaluate(()=>({requested:window.tilawaFixture.requested,created:window.tilawaFixture.created}))).toEqual({requested:0,created:0});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test('Noor typed question survives IME confirmation and duplicate submission without bypassing consent',async({page})=>{
  await openPractice(page);await page.locator('#noor-coach-open').click();
  const input=page.locator('#noor-typed-question'),suggest=page.locator('#noor-typed-suggestion');

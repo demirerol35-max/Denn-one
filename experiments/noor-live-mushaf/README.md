@@ -775,3 +775,40 @@ du cache actif, du modèle ou des références.
   changement du code applicatif, du modèle, des références ou du cache.
   L'exécution du test instrumenté sur API 35/36 reste à confirmer dans la
   nouvelle CI ; aucune recette physique.
+
+
+## Audit indépendant Claude — correctif A8 (26 décembre 2026)
+
+- Les huit workflows du commit [c41a39f](https://github.com/demirerol35-max/Denn-one/commit/c41a39fa0412b638201ab640a54dde21b0d793cf)
+  ont réussi, y compris les émulateurs API 35 et 36 dans le
+  [workflow Android](https://github.com/demirerol35-max/Denn-one/actions/runs/51993242877).
+  Le job d'APK de test signé a été ignoré ; ne pas annoncer un APK livré
+  ni une recette physique.
+- A8 concerne les questions **écrites sur le micro** dans Noor AI.
+  Le panneau propose maintenant un exemple cliquable par langue et
+  reconnaît dix formulations complètes connues de signalement d'un micro
+  qui ne suit pas la récitation (deux par langue). La correspondance est
+  limitée à ces expressions normalisées, après le routeur de base ; la
+  proposition du sujet existant `askSound` nécessite toujours une
+  confirmation explicite. Les demandes supplémentaires de démarrage,
+  d'enregistrement ou de contexte sans rapport ne sont pas reconnues
+  par ce nouveau raccourci. Aucune capture vocale ni connexion supplémentaire.
+- L'aide confirmée propose trois vérifications traduites (permission,
+  autres applications/accessoires audio, essai manuel au calme), même
+  sans historique accessible. Elle ne prétend ni diagnostiquer le matériel
+  ni certifier la récitation. Le texte saisi est effacé comme auparavant.
+  Les modules candidats de laboratoire, références, corpus et manifestes
+  gelés ne sont ni importés dans l'app, ni modifiés, ni activés.
+  Il s'agit de raccourcis explicites sur des formulations déjà connues,
+  pas d'une nouvelle mesure indépendante ou d'une compréhension libre.
+- Quatre tests de prévalidation A8 échouaient avant implémentation ;
+  222 tests Node ciblés et 4 Python réussissent maintenant. Les deux CLI
+  de vérification des candidats gelés confirment les empreintes intactes et
+  `activationAllowed:false`. Syntaxe et hashes CSP/estampilles vérifiés.
+  Un scénario Chromium dans les cinq langues vérifie la confirmation,
+  l'absence de démarrage micro, les refus des commandes ajoutées et le
+  non-enregistrement du texte ; exécution CI à confirmer.
+- Le stockage de la coquille passe à `deen-one-shell-v335-r4`, sans
+  modification de V335, du moteur coranique ni de sa logique de notation.
+  A9 reste ouvert ; A7 attend encore les vérifications authentifiées et
+  physiques avant durcissement de la politique réseau de production.
