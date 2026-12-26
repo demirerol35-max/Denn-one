@@ -80,6 +80,16 @@ const TILAWA_RUNTIME_URLS = new Set(['./vendor/tilawa/tilawa.mjs'].map(x=>x));
         with self.assertRaisesRegex(ValueError, "overwrite"):
             web.package(self.repo, target)
 
+    def test_storage_generation_is_recorded_without_changing_public_build(self):
+        worker = self.repo / "service-worker.js"
+        worker.write_text(worker.read_text().replace("deen-one-shell-v304", "deen-one-shell-v304-r2"))
+        self.commit()
+        manifest = web.package(self.repo, self.root / "web-r2.zip")
+        self.assertEqual(manifest["version"], "V304")
+        self.assertEqual(manifest["cache"], "deen-one-shell-v304-r2")
+        self.build_apk(self.root / "good.apk")
+        self.assertGreater(web.verify_apk(self.repo, self.root / "good.apk"), 0)
+
     def test_apk_exact_common_assets_and_detect_mismatch(self):
         apk = self.root / "good.apk"
         self.build_apk(apk)

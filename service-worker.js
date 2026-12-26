@@ -1,15 +1,17 @@
 // Noor Al-Imene: cache only the static application shell, never user/API data.
-const CACHE = 'deen-one-shell-v335';
+// The storage generation also changes when the worker policy changes
+// without changing the frozen public module revision.
+const CACHE = 'deen-one-shell-v335-r2';
+const SHELL_NETWORK_TIMEOUT_MS=3000;
 const SHELL = ['./duas-audio.mjs', './duas-quran.mjs', './duas-daily.mjs', './duas-preferences.mjs', './duas-view.mjs', './learning-layout.mjs', './back-navigation.mjs', './menu-layout.mjs', './community/feed-client.mjs', './community/feed-view.mjs', './community/contract.mjs', './community/video-link.mjs', './community/video-mount-controller.mjs', './community/video-player.mjs', './community/video-frame.mjs', './community/meta-reader-frame.mjs', './community/video-services.mjs', './community/video-resolution-client.mjs', './community/meta-render-client.mjs', './prophet-stories.mjs', './prophet-book.mjs', './prophet-adam-earth.svg', './prophet-adam-knowledge.svg', './prophet-adam-garden.svg', './prophet-adam-trial.svg', './prophet-adam-repentance.svg', './prophet-adam-guidance.svg', './qudsi-arabic.mjs', './duas.css', './discover-live.mjs', './discover-photos.mjs', './discover-art.mjs', './discover-news.mjs', './discover-content.mjs', './discover-view.mjs', './discover.css', './events-view.mjs', './events-calendar.mjs', './events-content.mjs', './events.css', './private-files.mjs', './privacy/progress-backup.mjs', './privacy/quran-progress.mjs', './privacy/quran-backup-ui.mjs', './quran-player-ui.mjs', './quran-search.mjs', './data/quran-divisions.json', './quran-reader.css', './quran-reader.mjs', './quran-audio.mjs', './quran-reader-i18n.mjs', './home-visual.css', './home-polish.js', './home-reflections.mjs', './home-reflection-view.mjs', './home-prayer.mjs', './home-daily.mjs', './prayer-offline-bridge.mjs', './prayer-journal.mjs', './fasting-times.mjs', './mushaf-focus.mjs','./prayer-response-cache.mjs', './prayer-cache.mjs', './prayer-calendar.mjs', './prayer-offline.mjs', './vendor/supabase/supabase.mjs', './recitation-review-ui.mjs', './recitation-core.mjs', './recitation-capture.mjs', './recitation-live-mushaf.mjs', './recitation-live-panel.mjs', './recitation-live-panel.css', './data/recitation-live-page-index.json', './native-recitation.mjs', './recitation-worklet.js', './recitation-classic-match.mjs', './recitation-model-prep.mjs', './recitation-v251-prep.mjs', './recitation-i18n.mjs', './remote-exams-ui.mjs', './remote-exams-crypto.mjs', './', './index.html', './vision.html', './noor-design.css', './noor-design.mjs', './spiritual-progress.mjs', './noor-rosette.svg', './privacy-policy.html', './terms-of-use.html', './delete-account.html', './account-deletion.mjs', './manifest.webmanifest', './deen-one-icon.svg', './opening-artwork.js', './noor-opening.webp', './mosques.js', './mosque-network.mjs', './android-reminders.js', './android-reminders.js?v=20261129', './quran-offline.mjs', './quran-offline.mjs?v=20261123', './mushaf.mjs', './mushaf.mjs?v=identity-20261122', "./mosques.js?v=20261122-drafts2", "./welcome.js?v=20261122-auth-only9", "./account.js?v=20261122-syntax-fix13", "./home-customization.js?v=3", "./home-background.js?v=1", "./home-density.js?v=1", "./home-shortcuts.js?v=1", "./home-clock-style.js?v=1", "./home-opacity.js?v=1"];
 const TILAWA_RUNTIME_CACHE = 'deen-tilawa-runtime-v251';
 const TILAWA_RUNTIME_URLS = new Set(["./vendor/tilawa/v251/tilawa.mjs", "./vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.mjs", "./vendor/tilawa/v251/runtime/ort-wasm-simd-threaded.jsep.wasm"].map(path=>new URL(path,self.registration.scope).href));
 // Revision-qualified public code bypasses the browser's HTTP cache and an
 // older controlling worker. Preserve independently pinned vendor/model URLs.
-const SHELL_REVISION='V'+CACHE.match(/v(\d+)$/)[1];
+const SHELL_REVISION='V'+CACHE.match(/v(\d+)(?:-r\d+)?$/)[1];
 const STAMPED_SHELL=SHELL.filter(path=>/\.(?:mjs|js|css)(?:\?|$)/.test(path)&&!path.startsWith('./vendor/'))
   .map(path=>path+(path.includes('?')?'&':'?')+'shell='+SHELL_REVISION);
 const shellPath=path=>{const url=new URL(path,self.registration.scope);return url.pathname+url.search;};
-const STAMPED_URLS=new Set(STAMPED_SHELL.map(shellPath));
 const SHELL_URLS = new Set([...SHELL,...STAMPED_SHELL].map(shellPath));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
@@ -26,17 +28,19 @@ self.addEventListener('install', event => {
       await caches.delete(CACHE);
       throw new Error('Noor Al-Imene: incomplete offline shell: ' + missing.join(', '));
     }
-  }).then(() => self.skipWaiting()));
+  }));
+  // Do not skipWaiting: an already-controlled tab must stay on the
+  // previous complete snapshot until it closes. First installs activate normally.
 });
 self.addEventListener('activate', event => {
   event.waitUntil(Promise.all([
-    caches.keys().then(keys => Promise.all(keys.filter(key => /^(?:deen-one-shell-v\d+|deen-one-shell-old)$/.test(key) && key !== CACHE).map(key => caches.delete(key)))),
+    caches.keys().then(keys => Promise.all(keys.filter(key => /^(?:deen-one-shell-v\d+(?:-r\d+)?|deen-one-shell-old)$/.test(key) && key !== CACHE).map(key => caches.delete(key)))),
     self.clients.claim()
   ]));
 });
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   // Only explicitly prepared, version-pinned public runtime assets. Do not
   // automatically store network responses or accept ranges/query parameters.
@@ -54,18 +58,21 @@ self.addEventListener('fetch', event => {
   event.respondWith((async()=>{
     let cache;
     try{cache=await caches.open(CACHE);}catch{}
-    // A stamped asset has a single identity for this shell. Read only the
-    // current cache; never silently mix in assets from an older cache.
-    if(STAMPED_URLS.has(url.pathname+url.search)){
-      try{const saved=await cache?.match(key);if(saved)return saved;}catch{}
-    }
+    // The controlling worker owns a complete installed snapshot, including
+    // its entry HTML. Never keep a cached page waiting on the network, or
+    // overwrite its assets with responses from a newer deployment.
+    try{const saved=await cache?.match(key);if(saved)return saved;}catch{}
+    // An optional missing asset may be fetched, but not written into the
+    // snapshot. Bound the wait for response headers, even if fetch ignores
+    // abort. The main entry and required assets were checked at installation.
+    const controller=new AbortController();
+    let timer;
     try{
-      const response=await fetch(new Request(request,{cache:'reload'}));
-      if(response.ok&&response.type==='basic'){
-        try{await cache?.put(key,response.clone());}catch{}
-      }
-      return response;
-    }catch{try{return (await cache?.match(key))||Response.error();}catch{return Response.error();}}
+      const network=Promise.resolve().then(()=>fetch(new Request(request,{cache:'reload',signal:controller.signal}))).catch(()=>Response.error());
+      return await Promise.race([network,new Promise(resolve=>{
+        timer=setTimeout(()=>{controller.abort();resolve(Response.error());},SHELL_NETWORK_TIMEOUT_MS);
+      })]);
+    }finally{clearTimeout(timer);}
   })());
 });
 

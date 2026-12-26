@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 // the same revision even when an older Pages HTTP cache or worker is active.
 // Pinned vendor/model URLs intentionally retain their independent cache keys.
 export function shellStamp(worker){
- const revision=worker.match(/const CACHE = 'deen-one-shell-v(\d+)';/)?.[1];
+ const revision=worker.match(/const CACHE = 'deen-one-shell-v(\d+)(?:-r\d+)?';/)?.[1];
  const list=worker.match(/const SHELL\s*=\s*\[([\s\S]*?)\];/)?.[1];
  if(!revision||!list)throw Error('Missing shell revision or asset list');
  const entries=[...list.matchAll(/['"](\.\/[^'"]*)['"]/g)].map(m=>m[1]);

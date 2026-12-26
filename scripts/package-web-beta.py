@@ -124,8 +124,8 @@ def source(repo):
     core = run_git(repo, "show", f"{commit}:recitation-core.mjs").decode("utf-8")
     worker = run_git(repo, "show", f"{commit}:service-worker.js").decode("utf-8")
     version = re.search(r"RECITATION_BUILD='(V\d+)'", core)
-    cache = re.search(r"const CACHE = 'deen-one-shell-(v\d+)';", worker)
-    if not version or not cache or version.group(1).lower() != cache.group(1):
+    cache = re.search(r"const CACHE = '(deen-one-shell-(v\d+)(?:-r\d+)?)';", worker)
+    if not version or not cache or version.group(1).lower() != cache.group(2):
         raise ValueError("Recitation build and web cache revision disagree")
     missing = declared_assets(worker) - set(paths)
     if missing:
@@ -135,6 +135,8 @@ def source(repo):
 
 def package(repo, output):
     commit, version, paths = source(repo)
+    worker = run_git(repo, "show", f"{commit}:service-worker.js").decode("utf-8")
+    cache_name = re.search(r"const CACHE = '(deen-one-shell-v\d+(?:-r\d+)?)';", worker).group(1)
     output = Path(output).resolve()
     if output.exists():
         raise ValueError("Refusing to overwrite an existing archive")
@@ -152,7 +154,7 @@ def package(repo, output):
                     hashes[path] = hashlib.file_digest(item, "sha256").hexdigest()
             manifest = {
                 "version": version, "commit": commit, "entry": "index.html",
-                "cache": "deen-one-shell-" + version.lower(),
+                "cache": cache_name,
                 "sharedAndroidFiles": sum(shared_path(path) for path in paths),
                 "files": hashes,
                 "validation": "Static package only; not a hosted or physical-device validation",

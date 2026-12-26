@@ -32,7 +32,7 @@ test('versioned shell reads current cache only and network reload bypasses stale
  const {revision}=shellStamp(worker);
  const stamped=scope+'recitation-core.mjs?shell='+revision;
  const cache={match:async request=>{matches.push(request.url);return request.url===stamped?new Response('current module'):undefined;},put:async()=>{}};
- const context={self:{registration:{scope},location:{origin},addEventListener:(name,fn)=>handlers[name]=fn},URL,Request,Response,Set,Promise,console,
+ const context={self:{registration:{scope},location:{origin},addEventListener:(name,fn)=>handlers[name]=fn},URL,Request,Response,AbortController,setTimeout,clearTimeout,Set,Promise,console,
   caches:{open:async name=>{opened.push(name);return cache},match:async()=>{throw Error('must not use a previous cache');}},
   fetch:async request=>{fetched.push([request.url,request.cache]);return new Response('fresh network');}};
  vm.runInNewContext(worker,context);
@@ -40,8 +40,9 @@ test('versioned shell reads current cache only and network reload bypasses stale
  assert.equal(await (await dispatch(stamped)).text(),'current module');
  assert.equal(await (await dispatch(scope+'recitation-core.mjs')).text(),'fresh network');
  assert.deepEqual(fetched,[[scope+'recitation-core.mjs','reload']]);
- assert.deepEqual(matches,[stamped]);
- assert.ok(opened.every(name=>name==='deen-one-shell-'+revision.toLowerCase()));
+ assert.deepEqual(matches,[stamped,scope+'recitation-core.mjs']);
+ const currentCache=worker.match(/const CACHE = '([^']+)';/)[1];
+ assert.ok(opened.every(name=>name===currentCache));
  assert.equal(dispatch(scope+'recitation-core.mjs?shell=old'),undefined);
  assert.equal(dispatch(scope+'recitation-core.mjs?secret=1'),undefined);
 });

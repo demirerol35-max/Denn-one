@@ -648,3 +648,30 @@ avant cette modification ; son build Android restait en file d'attente.
 - Le texte vérifié est préparé avant le chargement du moteur, sans ouvrir l'écoute immersive. Les indications de chargement, de permission et le bouton Arrêter restent accessibles. Le livre ne passe en recherche qu'après la confirmation du micro ; les événements de démarrage restent bornés et sont rejoués une seule fois après activation. Aucun résultat n'est affiché après une permission refusée ou annulée.
 - Un ancien panneau Web en cache sans la méthode de préparation ne peut pas ouvrir l'écoute avant la confirmation du micro ; le tampon de démarrage et les contrôles d'annulation restent actifs. Révision du moteur et fichiers candidats Noor AI gelés inchangés. Les empreintes CSP ont été recalculées.
 - Deux tests de reproduction échouaient avant modification. 27 tests Node ciblés passent après correction, incluant la permission refusée, les ressources, le défilement, CSP et les versions du shell. Le test Playwright de l'immersion retient désormais le chargement du moteur et la réponse du pont natif, puis vérifie la visibilité de l'état et du bouton Arrêter avant l'ouverture. Exécution navigateur en CI et recette sur téléphone à confirmer. A5–A9 restent ouverts.
+
+
+## Audit indépendant Claude — correctif A5 (26 décembre 2026)
+
+- Reproduction : une navigation sans paramètre de version attendait une
+  réponse réseau malgré la présence de la coquille installée. Les fichiers
+  explicitement autorisés sont désormais servis depuis le cache de la
+  génération active, sans attendre le réseau. En cas d'absence, le délai
+  d'attente des en-têtes réseau est limité à trois secondes, même si
+  l'annulation est ignorée ; les données reçues tardivement ne modifient
+  pas le cache installé. Les téléchargements partiels (Range) ne sont pas
+  interceptés. La première installation exige toujours un réseau valide ;
+  le délai ne borne pas le transfert complet d'une réponse en streaming.
+- Nouvelle génération de stockage `deen-one-shell-v335-r2`, sans changer
+  l'estampille publique V335 ni le moteur gelé. Les outils de préparation
+  et d'archivage Web reconnaissent la révision de stockage. Ne pas réutiliser
+  cette génération pour un autre instantané de fichiers. Le nouveau worker
+  n'active plus de force la mise à jour : les pages encore contrôlées
+  conservent leur instantané et le nouveau cache prend le relais lorsqu'elles
+  sont fermées. Les caches non concernés sont conservés.
+- Cinq tests de reproduction ajoutés ; 49 tests Node ciblés et 4 tests Python
+  de préparation d'archive réussis. Vérification des estampilles et syntaxe
+  réussies. Un scénario Playwright couvre le démarrage hors ligne et
+  l'installation simultanée de deux générations avec deux onglets anciens ;
+  Chromium local est absent, donc l'exécution navigateur reste à confirmer
+  dans le workflow Coran hors ligne. Aucune recette physique réalisée.
+- A6–A9 restent ouverts.
