@@ -119,3 +119,29 @@ test('immersive dialog uses the same root, cleans up and falls back when modal i
  dialog.showModal=()=>{throw Error('not supported');};assert.equal(view.open(),false);assert.equal(root.parentNode,parent);assert.equal(view.isOpen(),false);
  dialog.showModal=undefined;assert.equal(view.open(),false);assert.equal(root.parentNode,parent);
 });
+
+const {liveTextScope}=await import('../recitation-live-panel.mjs');
+test('lightweight following renders only the accepted verse, even across a same-page chapter change',async()=>{
+ const {LiveMushaf}=await import('../recitation-live-mushaf.mjs');
+ const index=await loadLiveHafsIndex({...options,...fake()}),m=new LiveMushaf(index);
+ const scope=(extra={})=>liveTextScope(index,{lightweight:true,active:true,following:m.follow,page:m.page,latestVerse:m.latestVerse,...extra});
+ const event=(surah,ayah,timeMs,state='locked')=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state,observed:[{word:{surah,ayah,word:1},confidence:.9}]});
+ m.browse(604);m.discardSession();assert.deepEqual(scope(),{kind:'waiting',key:'waiting',verses:[]});
+ m.accept(event(1,1,1,'lost'));assert.equal(scope().kind,'waiting');
+ m.accept(event(2,255,2));let view=scope();assert.equal(view.kind,'verse');assert.deepEqual(view.verses,[index.verse(2,255)]);
+ assert.ok(view.verses.flatMap(v=>v.words).length<index.page(42).flatMap(v=>v.words).length);
+ m.accept(event(112,1,3));assert.equal(scope().key,'verse:112:1');assert.equal(m.page,604);
+ m.accept(event(113,1,4));assert.equal(scope().key,'verse:113:1');assert.equal(m.page,604);assert.deepEqual(scope().verses,[index.verse(113,1)]);
+ m.accept(event(1,1,5,'lost'));assert.equal(scope().key,'verse:113:1');assert.equal(m.position,null);
+ m.browseVerse(2,255);assert.equal(scope().kind,'page');assert.deepEqual(scope().verses,index.page(42));
+ m.resumeFollow();assert.equal(scope().key,'verse:113:1');assert.deepEqual(scope({active:false}).verses,index.page(604));
+ assert.deepEqual(scope({lightweight:false}).verses,index.page(604));
+ m.accept(event(1,1,6));assert.equal(scope().key,'verse:1:1');assert.deepEqual(scope().verses,[index.verse(1,1)]);
+ m.discardSession();assert.equal(scope().kind,'waiting');
+});
+test('lightweight scope fails closed if a retained detection is unavailable or inconsistent with the followed page',async()=>{
+ const index=await loadLiveHafsIndex({...options,...fake()});
+ for(const latestVerse of [null,{surah:113,ayah:6},{surah:2,ayah:255}]){
+  assert.deepEqual(liveTextScope(index,{lightweight:true,active:true,following:true,page:604,latestVerse}),{kind:'waiting',key:'waiting',verses:[]});
+ }
+});

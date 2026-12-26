@@ -573,3 +573,35 @@ pont de prière réussis. La suite intégrale `npm test` passe (945/945).
 Le manifeste indépendant Noor AI reste inchangé et l'activation interdite.
 Aucun changement du moteur, du design immersif ou de la distribution.
 Les scénarios navigateur et le build Android restent à valider sur la CI.
+
+### Mode léger pour appareils moins puissants
+
+L'option volontaire « Mode léger — verset seul, sans images ni animations »
+est disponible dans les cinq langues. Pendant le suivi automatique d'une
+séance, le lecteur ne construit que les mots du verset directement détecté,
+au lieu de toute la page ; avant la première détection, aucun texte n'est
+présenté comme celui de la récitation. Si le suivi se perd, le dernier
+verset détecté reste affiché sans curseur actuel. Les transitions entre
+versets ou sourates d'une même page ont leur propre clé de rendu.
+La recherche, la navigation manuelle et la relecture du bilan conservent
+l'accès aux pages entières.
+
+Activer le mode léger annule et libère la page graphique en cours,
+désactive le livre immersif et les animations de navigation, sans modifier
+le moteur, les seuils, la session de capture ni les indicateurs de suivi.
+Désactiver le mode léger rend de nouveau accessibles les options avancées
+sans les réactiver automatiquement. Le choix reste local à la vue ; aucun
+profilage de l'appareil, stockage de données ou appel réseau ajouté.
+Cette optimisation réduit les éléments à rendre et les ressources visuelles,
+mais ne constitue pas une mesure de RAM, de batterie ou de vitesse sur un
+smartphone réel, ni un modèle acoustique plus petit.
+
+Deux tests locaux couvrent le verset unique, les changements de sourate
+sur une même page, l'incertitude, la navigation manuelle et le refus
+d'une position incohérente. La suite intégrale `npm test` passe (947 tests),
+les contrôles CSP et du pont de prière aussi. Le successeur Noor AI reste
+gelé (972 questions connues exclues, activation interdite). Le scénario
+Playwright vérifie les choix exclusifs, la suppression d'image, l'absence
+de nouvelles requêtes graphiques, la reprise manuelle, les changements de
+mode sans redémarrage de capture et la fin de séance sur un microphone
+simulé. Sa syntaxe a été vérifiée ; exécution CI et essai réel à confirmer.

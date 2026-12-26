@@ -429,3 +429,41 @@ test('immersive book opens while searching, reveals the real detected page and d
  await page.locator('#noor-live-immersive-stop').click();await expect(dialog).not.toHaveAttribute('open','');await expect(page.locator('#tilawa-try')).toBeEnabled();
  expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested,stopped:window.tilawaFixture.nativeStopped}))).toEqual({nativeStarts:2,webMic:0,stopped:true});
 });
+
+test('lightweight mode shows only real followed verses, cancels graphic work and never restarts capture',async({page})=>{
+ test.setTimeout(60000);
+ await page.addInitScript(()=>{
+  sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
+  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0};
+  Object.defineProperty(navigator,'mediaDevices',{value:navigator.mediaDevices});Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected browser microphone');}});
+  let stopped=false,frames=0;
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){const q=JSON.parse(raw),state=window.tilawaFixture;const result={id:q.id,session:q.session,ok:true};if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}if(q.type==='read'){result.done=stopped;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));}};
+ });
+ let graphicRequests=0;
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});if(url.pathname.includes('/mushaf-assets/hafs/'))graphicRequests++;return graphicRoute(route,url)||route.continue();});
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await page.locator('#noor-live-toggle').check();const light=page.locator('#noor-live-lightweight-toggle'),immersive=page.locator('#noor-live-immersive-toggle'),graphic=page.locator('#noor-live-graphic-toggle');
+ await expect(light).toBeEnabled({timeout:20000});await expect(light).not.toBeChecked();
+ const search=page.locator('#noor-live-search'),textPage=page.locator('#noor-live-page'),words=textPage.locator('.noor-live-word');
+ await search.fill('2:255');await search.press('Enter');await expect(textPage).toHaveAttribute('data-text-scope','page');
+ const fullCount=await words.count();
+ await immersive.check();await graphic.check();await expect(page.locator('#noor-live-graphic img')).toHaveAttribute('data-page','42');
+ await light.check();await expect(graphic).toBeDisabled();await expect(graphic).not.toBeChecked();await expect(immersive).toBeDisabled();await expect(immersive).not.toBeChecked();await expect(page.locator('#noor-live-graphic img')).toHaveCount(0);
+ const requestsBefore=graphicRequests;
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
+ await expect(page.locator('#noor-live-immersive')).not.toHaveAttribute('open','');await expect(textPage).toHaveAttribute('data-text-scope','waiting');await expect(textPage).toBeHidden();await expect(words).toHaveCount(0);
+ const emit=event=>page.evaluate(e=>window.tilawaFixture.emit(e),event);
+ const position=(surah,ayah,word,timeMs,state='locked')=>({type:'position',v:1,referenceVersion:'ref-v3',timeMs,state,observed:[{word:{surah,ayah,word},confidence:.9}]});
+ await emit(position(2,255,1,100));await expect(textPage).toHaveAttribute('data-text-scope','verse');await expect(textPage).toBeVisible();
+ await expect(words.first()).toHaveAttribute('data-location','2:255:1');await expect(words.first()).toHaveAttribute('aria-current','location');
+ expect(await words.count()).toBeLessThan(fullCount);expect(await words.evaluateAll(nodes=>nodes.every(n=>n.dataset.location.startsWith('2:255:')))).toBe(true);
+ expect(await textPage.evaluate(el=>el.getAnimations().length)).toBe(0);
+ await emit(position(112,1,1,200));await expect(words.first()).toHaveAttribute('data-location','112:1:1');await emit(position(113,1,1,300));await expect(words.first()).toHaveAttribute('data-location','113:1:1');
+ await emit(position(1,1,1,301,'lost'));await expect(words.first()).toHaveAttribute('data-location','113:1:1');await expect(textPage.locator('[aria-current="location"]')).toHaveCount(0);
+ await search.fill('2:255');await search.press('Enter');await expect(textPage).toHaveAttribute('data-text-scope','page');await expect(words).toHaveCount(fullCount);
+ await page.locator('#noor-live-follow').click();await expect(textPage).toHaveAttribute('data-text-scope','verse');await expect(words.first()).toHaveAttribute('data-location','113:1:1');
+ await light.uncheck();await expect(textPage).toHaveAttribute('data-text-scope','page');await expect(graphic).toBeEnabled();await expect(graphic).not.toBeChecked();await expect(immersive).not.toBeChecked();
+ await light.check();await expect(textPage).toHaveAttribute('data-text-scope','verse');await emit(position(1,1,1,400));await expect(words.first()).toHaveAttribute('data-location','1:1:1');
+ expect(graphicRequests).toBe(requestsBefore);expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested}))).toEqual({nativeStarts:1,webMic:0});
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('#noor-live-summary')).toBeVisible();await expect(textPage).toHaveAttribute('data-text-scope','page');
+});

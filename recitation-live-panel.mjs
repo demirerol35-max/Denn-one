@@ -285,6 +285,24 @@ export function handleLiveSearchKeys(event,results,closeSearch){
  }
  else if(first&&event.key==='ArrowDown'){event.preventDefault();first.focus();}
 }
+const lightweightCopy={
+ fr:'Mode léger — verset seul, sans images ni animations',
+ en:'Light mode — verse only, no images or animations',
+ tr:'Hafif mod — yalnızca ayet, görsel ve animasyon yok',
+ de:'Leichter Modus — nur Vers, keine Bilder oder Animationen',
+ ar:'الوضع الخفيف — آية واحدة دون صور أو حركات'
+};
+// During lightweight automatic following, render only the exact accepted
+// verse. No page preview before acquisition, no guessed next verse on loss.
+// Manual browsing and stopped-session review still use the full text page.
+export function liveTextScope(index,{lightweight,active,following,page,latestVerse}){
+ if(lightweight&&active&&following){
+  const verse=latestVerse&&index.verse(latestVerse.surah,latestVerse.ayah);
+  if(!verse||verse.page!==page)return {kind:'waiting',key:'waiting',verses:[]};
+  return {kind:'verse',key:`verse:${verse.surah}:${verse.ayah}`,verses:[verse]};
+ }
+ return {kind:'page',key:`page:${page}`,verses:index.page(page)||[]};
+}
 const immersiveCopy={
  fr:['Ouvrir le livre en plein écran pendant l’écoute','Réduire le livre','Arrêter l’écoute'],
  en:['Open the book full screen while listening','Minimize the book','Stop listening'],
@@ -320,6 +338,8 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const immersiveView=createLiveImmersiveDialog(dialog,root);
  const immersiveLabel=el('label','noor-live-immersive-label',root),immersiveToggle=el('input','noor-live-immersive-toggle',immersiveLabel),immersiveTitle=el('span',null,immersiveLabel);
  immersiveToggle.type='checkbox';immersiveToggle.disabled=true;immersiveLabel.hidden=typeof onStop!=='function'||typeof dialog.showModal!=='function';
+ const lightweightLabel=el('label','noor-live-lightweight-label',root),lightToggle=el('input','noor-live-lightweight-toggle',lightweightLabel),lightTitle=el('span',null,lightweightLabel);
+ lightToggle.type='checkbox';lightToggle.disabled=true;
  const immersiveActions=el('div','noor-live-immersive-actions',root);immersiveActions.hidden=true;
  const minimize=el('button','noor-live-minimize',immersiveActions),immersiveStop=el('button','noor-live-immersive-stop',immersiveActions);minimize.type=immersiveStop.type='button';
  const label=el('label','noor-live-search-label',root);label.htmlFor='noor-live-search';const search=el('input','noor-live-search',root);search.type='search';search.maxLength=160;search.autocomplete='off';search.disabled=true;search.setAttribute('aria-controls','noor-live-results');search.enterKeyHint='search';
@@ -460,11 +480,11 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  function clearSummary(){recoveryPoint=null;bookmark.hidden=true;bookmark.replaceChildren();outcomeReport=null;summaryOutcome.hidden=true;summaryOutcome.replaceChildren();technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
- let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,nodes=[],animation,touch,visible=false;
+ let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,renderedScope='',nodes=[],animation,touch,visible=false;
  let reviewSignature='',reviewPage=1;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
- const motionAllowed=()=>document.documentElement.dataset.motion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const motionAllowed=()=>!lightToggle.checked&&document.documentElement.dataset.motion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function renderImmersion(){
   const stage=liveImmersiveStage(immersiveView.isOpen(),active,live?.latestVerse);
   const acquired=root.dataset.immersiveStage==='searching'&&stage==='reading';
@@ -505,7 +525,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   graphicStatus.textContent=s.state==='loading'?g[1]:s.state==='unavailable'?g[2]:'';
   if(s.state==='ready'){s.image.alt=`${g[4]} ${s.number}`;graphicCaption.textContent=`${g[5]}: ${s.source} · ${s.license}`;}
  }
- function refreshGraphic(){if(visible&&live&&graphicToggle.checked&&root.dataset.immersiveStage!=='searching')void graphicReader.show(live.page);}
+ function refreshGraphic(){if(visible&&live&&!lightToggle.checked&&graphicToggle.checked&&root.dataset.immersiveStage!=='searching')void graphicReader.show(live.page);}
 
  function say(i){status=i;const text=words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
  function renderTrackingAdvice(){
@@ -533,13 +553,16 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  };
  function render(){if(!live)return;
   const firstImmersiveLock=renderImmersion(),immersive=immersiveView.isOpen(),autoScroll=scrollToggle.checked||immersive;
-  discard.hidden=active||lastFinishStatus===null;renderLocator();renderTrackingAdvice();const w=words(),n=live.page;pageLabel.textContent=`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
-  if(n!==rendered){const old=rendered;rendered=n;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
-   for(const verse of index.page(n)){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
+  const w=words(),n=live.page,scope=liveTextScope(index,{lightweight:lightToggle.checked,active,following:live.follow,page:n,latestVerse:live.latestVerse});
+  root.toggleAttribute('data-lightweight',lightToggle.checked);page.dataset.textScope=scope.kind;
+  nav.hidden=page.hidden=scope.kind==='waiting';
+  discard.hidden=active||lastFinishStatus===null;renderLocator();renderTrackingAdvice();pageLabel.textContent=scope.kind==='waiting'?'':`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
+  if(scope.key!==renderedScope){const old=rendered;rendered=n;renderedScope=scope.key;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
+   for(const verse of scope.verses){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
     for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
     const marker=el('small',null,fragment);marker.className='noor-live-marker';marker.textContent=`﴿${verse.ayah.toLocaleString('ar-EG')}﴾ `;}
-   animation?.cancel();page.replaceChildren(fragment);if(autoScroll)page.scrollTop=0;
-   if(old&&visible&&(!scrollToggle.checked||immersive)&&root.dataset.immersiveStage!=='searching'&&motionAllowed()&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:immersive?320:190,easing:'ease-out'});
+   animation?.cancel();page.replaceChildren(fragment);if(autoScroll||lightToggle.checked)page.scrollTop=0;
+   if(old&&old!==n&&visible&&(!scrollToggle.checked||immersive)&&root.dataset.immersiveStage!=='searching'&&motionAllowed()&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:immersive?320:190,easing:'ease-out'});
   }
   if(firstImmersiveLock&&motionAllowed()&&typeof page.animate==='function'){animation?.cancel();animation=page.animate([{transform:'perspective(900px) rotateY(-26deg)',opacity:.3},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:380,easing:'ease-out'});}
   refreshGraphic();
@@ -562,7 +585,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   const exact=word!==null&&ref&&nodes.find(n=>n.s===ref.surah&&n.a===ref.ayah&&n.w===word)?.span;
   const target=exact||page.querySelector('[data-search-target]')||page;
   target.tabIndex=-1;target.focus({preventScroll:true});
-  target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  target.scrollIntoView({block:'nearest',behavior:motionAllowed()?'smooth':'auto'});
  }
  function selectResult(r){
   if(r.kind==='page')live.browse(r.page);else live.browseVerse(r.surah,r.ayah);
@@ -622,13 +645,13 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
    (target||search).focus();
   }
  });
- function translate(){const w=words(),im=immersiveCopy[language()]||immersiveCopy.fr;immersiveTitle.textContent=im[0];minimize.textContent=im[1];immersiveStop.textContent=im[2];title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];discard.textContent=discardCopy[language()]||discardCopy.fr;scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
+ function translate(){const w=words(),im=immersiveCopy[language()]||immersiveCopy.fr;lightTitle.textContent=lightweightCopy[language()]||lightweightCopy.fr;immersiveTitle.textContent=im[0];minimize.textContent=im[1];immersiveStop.textContent=im[2];title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];discard.textContent=discardCopy[language()]||discardCopy.fr;scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
  function ensure(){
   if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   const controller=new AbortController();loadController=controller;
   loading=waitFor(()=>loadIndex({signal:controller.signal}),controller.signal).then(value=>{
    checkActive(controller.signal);
-   index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=false;scrollToggle.disabled=false;immersiveToggle.disabled=false;say(8);render();return value;
+   index=value;live=new LiveMushaf(index);search.disabled=false;graphicToggle.disabled=lightToggle.checked;scrollToggle.disabled=false;immersiveToggle.disabled=lightToggle.checked;lightToggle.disabled=false;say(8);render();return value;
   }).catch(error=>{
    if(loadController===controller&&!controller.signal.aborted){say(12);retry.hidden=false;}
    throw error;
@@ -657,12 +680,20 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   try{await waitFor(ensure,signal);}catch(error){if(signal?.aborted)return false;throw error;}
   if(signal?.aborted||!visible)return false;
   clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;immersiveStop.disabled=false;
-  if(immersiveToggle.checked&&!immersiveLabel.hidden&&immersiveView.open()){graphicReader.clear();wordScroller.reset();renderImmersion();minimize.focus({preventScroll:true});}
+  if(!lightToggle.checked&&immersiveToggle.checked&&!immersiveLabel.hidden&&immersiveView.open()){graphicReader.clear();wordScroller.reset();renderImmersion();minimize.focus({preventScroll:true});}
   say(9);render();return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
  function finish(interrupted=false){if(!live||!active)return;active=false;leaveImmersion();if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
- graphicToggle.onchange=()=>{if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
+ // This opt-in affects presentation only and never restarts capture. Release
+ // a previously requested image and unselect both heavyweight options rather
+ // than re-enabling them unexpectedly when the learner returns to normal.
+ lightToggle.onchange=()=>{
+  const light=lightToggle.checked;
+  if(light){leaveImmersion();animation?.cancel();graphicToggle.checked=false;immersiveToggle.checked=false;graphicReader.clear();}
+  graphicToggle.disabled=light;immersiveToggle.disabled=light;wordScroller.reset();render();
+ };
+ graphicToggle.onchange=()=>{if(lightToggle.checked){graphicToggle.checked=false;graphicReader.clear();return;}if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  scrollToggle.onchange=()=>{
   page.classList.toggle('noor-live-scroll-viewport',scrollToggle.checked);
   if(scrollToggle.checked){animation?.cancel();page.tabIndex=0;}
