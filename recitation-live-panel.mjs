@@ -286,12 +286,26 @@ export function handleLiveSearchKeys(event,results,closeSearch){
  else if(first&&event.key==='ArrowDown'){event.preventDefault();first.focus();}
 }
 const lightweightCopy={
- fr:'Mode léger — verset seul, sans images ni animations',
- en:'Light mode — verse only, no images or animations',
- tr:'Hafif mod — yalnızca ayet, görsel ve animasyon yok',
- de:'Leichter Modus — nur Vers, keine Bilder oder Animationen',
- ar:'الوضع الخفيف — آية واحدة دون صور أو حركات'
+ fr:['Mode léger · affichage','Suivi automatique : un verset, sans images ni animations. Navigation et bilan : page complète. Même moteur de reconnaissance vocale.'],
+ en:['Light mode · display','Automatic following: one verse, no images or animations. Browsing and review: full page. Same speech recognition engine.'],
+ tr:['Hafif mod · görünüm','Otomatik takip: tek ayet, görsel ve animasyon yok. Gezinme ve değerlendirme: tam sayfa. Ses tanıma motoru aynı.'],
+ de:['Leichter Modus · Anzeige','Automatische Verfolgung: ein Vers, keine Bilder oder Animationen. Blättern und Rückblick: ganze Seite. Gleiche Spracherkennung.'],
+ ar:['الوضع الخفيف · العرض','المتابعة التلقائية: آية واحدة دون صور أو حركات. التنقل والمراجعة: الصفحة كاملة. محرك التعرف على الصوت نفسه.']
 };
+// Store a single explicit presentation preference, never session or audio data.
+// Local storage may be blocked (including the property getter itself).
+const LIGHTWEIGHT_KEY='noor-live-mushaf-lightweight-v1';
+export function wireLiveLightweightPreference({toggle,onChange,getStorage=()=>globalThis.localStorage}){
+ let enabled=false;
+ try{enabled=getStorage()?.getItem(LIGHTWEIGHT_KEY)==='1';}catch{}
+ toggle.checked=enabled;
+ onChange(enabled);
+ toggle.addEventListener('change',()=>{
+  const light=toggle.checked===true;
+  try{getStorage()?.setItem(LIGHTWEIGHT_KEY,light?'1':'0');}catch{}
+  onChange(light);
+ });
+}
 // During lightweight automatic following, render only the exact accepted
 // verse. No page preview before acquisition, no guessed next verse on loss.
 // Manual browsing and stopped-session review still use the full text page.
@@ -350,6 +364,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const expand=el('button','noor-live-expand',root);expand.type='button';expand.hidden=true;expand.setAttribute('aria-controls',dialog.id);
  const lightweightLabel=el('label','noor-live-lightweight-label',root),lightToggle=el('input','noor-live-lightweight-toggle',lightweightLabel),lightTitle=el('span',null,lightweightLabel);
  lightToggle.type='checkbox';lightToggle.disabled=true;
+ const lightweightHint=el('p','noor-live-lightweight-hint',root);lightweightHint.className='noor-live-note';lightToggle.setAttribute('aria-describedby',lightweightHint.id);
  const immersiveActions=el('div','noor-live-immersive-actions',root);immersiveActions.hidden=true;
  const minimize=el('button','noor-live-minimize',immersiveActions),immersiveStop=el('button','noor-live-immersive-stop',immersiveActions);minimize.type=immersiveStop.type='button';
  const label=el('label','noor-live-search-label',root);label.htmlFor='noor-live-search';const search=el('input','noor-live-search',root);search.type='search';search.maxLength=160;search.autocomplete='off';search.disabled=true;search.setAttribute('aria-controls','noor-live-results');search.enterKeyHint='search';
@@ -666,7 +681,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
    (target||search).focus();
   }
  });
- function translate(){const w=words(),im=immersiveCopy[language()]||immersiveCopy.fr;lightTitle.textContent=lightweightCopy[language()]||lightweightCopy.fr;immersiveTitle.textContent=im[0];minimize.textContent=im[1];immersiveStop.textContent=im[2];expand.textContent=im[3];title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];discard.textContent=discardCopy[language()]||discardCopy.fr;scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
+ function translate(){const w=words(),im=immersiveCopy[language()]||immersiveCopy.fr;const light=lightweightCopy[language()]||lightweightCopy.fr;lightTitle.textContent=light[0];lightweightHint.textContent=light[1];immersiveTitle.textContent=im[0];minimize.textContent=im[1];immersiveStop.textContent=im[2];expand.textContent=im[3];title.textContent=w[0];description.textContent=w[1];label.textContent=w[2];search.placeholder='2:255, Al-Fatiha';previous.setAttribute('aria-label',w[4]);next.setAttribute('aria-label',w[5]);follow.textContent=w[6];retry.textContent=w[16];discard.textContent=discardCopy[language()]||discardCopy.fr;scrollTitle.textContent=autoScrollCopy[language()]||autoScrollCopy.fr;translateGraphic();say(status);render();updateSearch();renderSummary();}
  function ensure(){
   if(index)return Promise.resolve(index);if(loading)return loading;say(7);retry.hidden=true;
   const controller=new AbortController();loadController=controller;
@@ -714,11 +729,11 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  // This opt-in affects presentation only and never restarts capture. Release
  // a previously requested image and unselect both heavyweight options rather
  // than re-enabling them unexpectedly when the learner returns to normal.
- lightToggle.onchange=()=>{
-  const light=lightToggle.checked;
+ wireLiveLightweightPreference({toggle:lightToggle,onChange:light=>{
   if(light){leaveImmersion();animation?.cancel();graphicToggle.checked=false;immersiveToggle.checked=false;graphicReader.clear();}
-  graphicToggle.disabled=light;immersiveToggle.disabled=light;wordScroller.reset();render();
- };
+  root.toggleAttribute('data-lightweight',light);
+  graphicToggle.disabled=light||!live;immersiveToggle.disabled=light||!live;wordScroller.reset();render();
+ }});
  graphicToggle.onchange=()=>{if(lightToggle.checked){graphicToggle.checked=false;graphicReader.clear();return;}if(graphicToggle.checked)refreshGraphic();else graphicReader.clear();};
  scrollToggle.onchange=()=>{
   page.classList.toggle('noor-live-scroll-viewport',scrollToggle.checked);

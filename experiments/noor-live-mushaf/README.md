@@ -694,3 +694,31 @@ a réussi ses 39 scénarios Chromium, dont celui de mise à jour A5 avec
 deux anciens onglets. La recette physique reste ouverte. Relancer les
 workflows après le correctif des tests ; aucune modification du moteur,
 du cache actif, du modèle ou des références.
+
+
+## Audit indépendant Claude — correctif A6 (26 décembre 2026)
+
+- Le mode léger reste volontaire et ne change que la présentation du Mushaf.
+  Le choix activé/désactivé est conservé dans un unique réglage local
+  `noor-live-mushaf-lightweight-v1`, sans enregistrement de voix, de session
+  ni de données personnelles. Lecture et écriture sont protégées contre un
+  stockage bloqué, avec fonctionnement en mémoire dans la session.
+  Aucune écriture au montage ; valeur absente ou invalide = mode normal.
+- La préférence est appliquée avant le chargement du lecteur, et les
+  options image et immersion restent désactivées en mode léger, y compris
+  après remontage. Les cinq langues distinguent le verset seul pendant
+  le suivi automatique et la page complète pendant la navigation ou le
+  bilan. Le même moteur de reconnaissance, les mêmes ressources et le
+  même microphone sont utilisés ; aucune réduction de mémoire du modèle
+  acoustique n'est revendiquée. Mesures RAM/CPU sur téléphone à prévoir.
+- La révision de stockage passe à `deen-one-shell-v335-r3` pour séparer
+  les instantanés du shell, sans modifier la version publique V335.
+  Les trois workflows du précédent commit [b4b1794](https://github.com/demirerol35-max/Denn-one/commit/b4b17949c7deae4f3212363de5646edbb9cd43ad)
+  sont verts. Les trois tests de préférence échouaient avant implémentation ;
+  205 tests Node ciblés et 4 tests Python réussissent après modification.
+  Le nouveau scénario Playwright vérifie les deux choix après rechargement,
+  l'accessibilité de l'explication, l'absence de requêtes graphiques et
+  la disponibilité des options en mode normal ; syntaxe validée, exécution
+  navigateur en CI à confirmer. Le test complet avec la référence réelle
+  de 8,5 Mo nécessite le dépôt complet ; aucune mesure sur appareil effectuée.
+- A7–A9 restent ouverts.

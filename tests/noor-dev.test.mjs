@@ -23,6 +23,7 @@ test('Mushaf and shell changes deduplicate checks; changed test is included',()=
  assert.ok(plan.focusedTests.includes('tests/noor-live-startup.test.mjs'));
  assert.ok(plan.focusedTests.includes('tests/csp-script-policy.test.mjs'));
  assert.ok(plan.focusedTests.includes('tests/noor-live-loading.test.mjs'));
+ assert.ok(plan.focusedTests.includes('tests/noor-live-preference.test.mjs'));
  assert.equal(new Set(plan.focusedTests).size,plan.focusedTests.length);
 });
 test('shell changes also run branding and recitation release compatibility checks',()=>{

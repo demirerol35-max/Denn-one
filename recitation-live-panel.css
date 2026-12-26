@@ -60,6 +60,7 @@ html[data-motion=reduced] .noor-live-book-leaf{animation:none}
 
 /* Light mode is a voluntary text-only presentation, not a different engine. */
 #noor-live-mushaf #noor-live-lightweight-label{display:flex;align-items:center;gap:10px;font-size:.92rem}
+#noor-live-mushaf #noor-live-lightweight-hint{margin:0 0 8px;font-size:.85rem;line-height:1.45}
 #noor-live-lightweight-toggle{inline-size:20px;block-size:20px;flex:none;accent-color:#287e59}
 #noor-live-mushaf[data-lightweight] #noor-live-page{background:#fff9eb;box-shadow:none;border-radius:8px;line-height:2;font-size:clamp(1.45rem,5.6vw,2.1rem)}
 #noor-live-mushaf[data-lightweight] :is(#noor-live-graphic,#noor-live-graphic-status,#noor-live-book-opening){display:none!important}

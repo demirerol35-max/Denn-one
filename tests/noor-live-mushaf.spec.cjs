@@ -499,3 +499,26 @@ test('lightweight mode shows only real followed verses, cancels graphic work and
  expect(graphicRequests).toBe(requestsBefore);expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested}))).toEqual({nativeStarts:1,webMic:0});
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();await expect(page.locator('#noor-live-summary')).toBeVisible();await expect(textPage).toHaveAttribute('data-text-scope','page');
 });
+
+
+test('lightweight presentation preference survives reload in both directions without requesting an image',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>{sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');});
+ let graphicRequests=0;
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.includes('/mushaf-assets/hafs/'))graphicRequests++;return graphicRoute(route,url)||route.continue();});
+ const light=page.locator('#noor-live-lightweight-toggle'),graphic=page.locator('#noor-live-graphic-toggle'),immersive=page.locator('#noor-live-immersive-toggle');
+ const openPanel=async()=>{
+  await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+  await page.locator('#noor-live-toggle').check();await expect(light).toBeEnabled({timeout:20000});
+ };
+ await page.goto('/vision.html');await openPanel();await expect(light).not.toBeChecked();
+ await expect(light).toHaveAttribute('aria-describedby','noor-live-lightweight-hint');
+ await expect(page.locator('#noor-live-lightweight-hint')).toContainText('Même moteur de reconnaissance vocale');
+ await light.check();await page.reload();await openPanel();await expect(light).toBeChecked();
+ await expect(page.locator('#noor-live-mushaf')).toHaveAttribute('data-lightweight','');
+ await expect(graphic).toBeDisabled();await expect(graphic).not.toBeChecked();await expect(immersive).toBeDisabled();
+ await expect(page.locator('#noor-live-page')).toHaveAttribute('data-text-scope','page');
+ await light.uncheck();await page.reload();await openPanel();await expect(light).not.toBeChecked();
+ await expect(graphic).toBeEnabled();await expect(graphic).not.toBeChecked();await expect(immersive).not.toBeChecked();
+ expect(graphicRequests).toBe(0);
+});
