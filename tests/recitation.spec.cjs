@@ -1992,3 +1992,45 @@ test('idle engine disposal timeout blocks a second model and allows a manual ret
   await page.evaluate(()=>window.show('home',true));
   await expect.poll(async()=>(await engineCounts(page)).disposed).toBe(2);
 });
+
+// R2: hostile timing. Every surah response is late, starts and interruptions
+// overlap them, and no attempt may leave a microphone, engine or listener.
+test('rapid surah changes and interruptions keep one microphone and leave no resources behind',async({page})=>{
+  test.setTimeout(60000);
+  await openPractice(page,verses,statefulTilawa);
+  await page.route(/api\.alquran\.cloud\/v1\/surah\/\d+\/ar\.alafasy$/,async route=>{
+    const surah=Number(new URL(route.request().url()).pathname.split('/')[3]);
+    await new Promise(r=>setTimeout(r,surah===112?90:20)); // the older request may finish last
+    await route.fulfill({json:{code:200,data:{ayahs:verses.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}}).catch(()=>{});
+  });
+  const cdp=await page.context().newCDPSession(page);await cdp.send('Performance.enable');
+  const listeners=async()=>{await cdp.send('HeapProfiler.collectGarbage');return (await cdp.send('Performance.getMetrics')).metrics.find(m=>m.name==='JSEventListeners').value;};
+  const run=rounds=>page.evaluate(async rounds=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),$=id=>document.getElementById(id),state=window.tilawaFixture;
+    let live=0;const pick=n=>{const s=$('practice-surah');if(s.disabled)return;s.value=String(n);s.dispatchEvent(new Event('change',{bubbles:true}));};
+    for(let i=0;i<rounds;i++){
+      for(const n of [112,113,114,113])pick(n);
+      if(i%3)await wait(i%3===1?120:30);
+      $('tilawa-try').click();pick(114);await wait([0,5,60][i%3]);
+      live=Math.max(live,state.requested-state.released);
+      if(i%4===0)$('tilawa-stop').click();
+      else if(i%4===1){window.show('home');await wait(0);window.show('self-training');}
+      else if(i%4===2)window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+      else {$('tilawa-stop').click();window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));}
+      for(let k=0;k<200&&$('tilawa-try').disabled;k++)await wait(10);
+      if($('tilawa-try').disabled)throw Error('stuck at '+i);
+    }
+    window.show('home');await wait(50);window.show('self-training');
+    return {live,created:state.created,disposed:state.disposed,requested:state.requested,released:state.released,listening:state.listening,selector:$('practice-surah').disabled};
+  },rounds);
+  await run(12);const before=await listeners();
+  const result=await run(24);
+  expect(result.live).toBeLessThanOrEqual(1);expect(result.requested).toBeGreaterThan(5);
+  expect(result.released).toBe(result.requested);expect(result.disposed).toBe(result.created);
+  expect(result).toMatchObject({listening:false,selector:false});
+  expect(await listeners()-before).toBeLessThan(24);
+  // A last choice always wins, whatever the order of the late responses.
+  for(const n of ['112','114'])await page.locator('#practice-surah').selectOption(n);
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(()=>[window.deenTilawaWordCount(114,1),window.deenTilawaWordCount(112,1)])).toEqual([4,0]);
+});
