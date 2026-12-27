@@ -104,3 +104,44 @@ test('native bridge prefetches at most one frame while inference is busy',async(
   assert.equal(f.ops.filter(op=>op==='read').length,2);assert.equal(pushes,1);
  }finally{pending.resolve([]);await mic.stop();}
 });
+
+test('cancelled native startup settles even when Android never acknowledges the abandoned start',async()=>{
+ for(const ignoreStop of [false,true]){
+  const f=fixture({holdStart:true,ignoreStop}),ctl=new AbortController();
+  const opening=startNativeRecitation({bridge:f.bridge,session:f.session,signal:ctl.signal,timeoutMs:1000});
+  const outcome=opening.then(()=>({opened:true}),error=>({code:error.nativeCode}));
+  let timer;
+  try{
+   ctl.abort();
+   const result=await Promise.race([outcome,new Promise(resolve=>{timer=setTimeout(()=>resolve({timedOut:true}),120);})]);
+   assert.deepEqual(result,{code:'inactive'},'explicit cancellation must not wait for missing acknowledgements');
+   assert.deepEqual(f.ops,['start','cancel']);
+   assert.equal(f.bridge.onmessage,null);
+   f.releaseStart();await Promise.resolve();
+   assert.equal(f.frames.length,0);
+  }finally{clearTimeout(timer);f.releaseStart();await outcome;}
+ }
+});
+
+test('a late callback from a cancelled native startup cannot affect the next attempt',async()=>{
+ const f=fixture({holdStart:true}),first=new AbortController();
+ const abandoned=startNativeRecitation({bridge:f.bridge,session:f.session,signal:first.signal,timeoutMs:1000});
+ const abandonedResult=abandoned.catch(e=>e.nativeCode);
+ const lateStart=f.releaseStart;
+ first.abort();
+ assert.equal(await abandonedResult,'inactive');
+ const next=fixture();
+ // Reuse the Android message listener while keeping the first stale token.
+ const stale=f.bridge.onmessage;
+ f.bridge.postMessage=next.bridge.postMessage;
+ const second=startNativeRecitation({bridge:f.bridge,session:next.session,timeoutMs:1000});
+ lateStart();
+ const mic=await second;
+ try{
+  await next.received;
+  assert.equal(next.frames.length,1);
+  assert.equal(f.frames.length,0);
+  assert.notEqual(f.bridge.onmessage,stale);
+ }finally{await mic.stop();}
+ assert.equal(f.bridge.onmessage,null);
+});

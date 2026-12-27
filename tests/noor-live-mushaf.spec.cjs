@@ -716,3 +716,49 @@ test('direct recitation entry requires one explicit start and opens free Mushaf 
  await expect(page.locator('#tilawa-mode')).toBeFocused();
  await expect(page.locator('#tilawa-mode option[value="memorization"]')).toHaveCount(1);
 });
+
+test('cancel an unacknowledged Android start and immediately retry with a new capture token',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>{
+  sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
+  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0,nativeCancels:0};
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected web microphone');}});
+  let stopped=false,frames=0,staleStart;
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){
+   const q=JSON.parse(raw),state=window.tilawaFixture,result={id:q.id,session:q.session,ok:true};
+   const send=value=>queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(value)}));
+   if(q.type==='start'){
+    state.nativeStarts++;stopped=false;frames=0;result.rate=16000;
+    if(state.nativeStarts===1){staleStart=result;return;} // Cancelled Android start never replies.
+    if(staleStart){send(staleStart);staleStart=null;} // Old token arrives during the new start.
+   }
+   if(q.type==='read'){result.done=stopped;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}
+   if(q.type==='stop'||q.type==='cancel'){stopped=true;if(q.type==='cancel')state.nativeCancels++;}
+   send(result);
+  }};
+ });
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
+  if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});
+  return graphicRoute(route,url)||route.continue();
+ });
+ await page.goto('/vision.html');
+ await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ const start=page.locator('#noor-quick-start'),stop=page.locator('#noor-quick-stop'),dialog=page.locator('#noor-live-immersive');
+ await expect(start).toBeEnabled();
+ await start.click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
+ await expect(dialog).not.toHaveAttribute('open','');
+ await stop.click();
+ await expect(start).toBeEnabled();
+ await expect.poll(()=>page.evaluate(()=>window.DeenOneNativeMic.onmessage===null),{timeout:1500}).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.nativeCancels)).toBe(1);
+ await start.click();
+ await expect(dialog).toHaveAttribute('open','',{timeout:30000});
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
+ await page.evaluate(()=>window.tilawaFixture.emit({type:'position',v:1,referenceVersion:'ref-v3',timeMs:100,state:'locked',observed:[{word:{surah:112,ayah:1,word:1},confidence:.9}]}));
+ await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
+ await page.locator('#noor-live-immersive-stop').click();
+ await expect(start).toBeEnabled();
+ expect(await page.evaluate(()=>({starts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({starts:2,webMic:0,bridgeReleased:true});
+});

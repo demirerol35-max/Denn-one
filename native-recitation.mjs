@@ -54,11 +54,21 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   if(!stopRequest){stopping=true;stopRequest=rpc(started?'stop':'cancel').catch(error=>{stopFailure=error;});}
   return stopRequest;
  }
- function abort(){void requestStop();}
+ // Android intentionally does not reply to a cancelled start if the
+ // recorder finishes opening after its capture token has been removed.
+ // Cancel locally as well as asking native input to stop; don't hold the
+ // old listener/timeout while waiting for an acknowledgement that may
+ // never arrive. The catch path clears all pending requests.
+ let cancelStartup;
+ const startupCancelled=new Promise(resolve=>{cancelStartup=resolve;});
+ function abort(){
+  void requestStop();
+  if(!started)cancelStartup(null);
+ }
  signal?.addEventListener('abort',abort,{once:true});
  try{
-  const opened=await rpc('start');
-  if(signal?.aborted){await requestStop();throw nativeFailure('inactive');}
+  const opened=await Promise.race([rpc('start'),startupCancelled]);
+  if(signal?.aborted||!opened){void requestStop();throw nativeFailure('inactive');}
   if(opened.rate!==16000)throw nativeFailure('setup');
   started=true;
   // One read may overlap the single ongoing inference. This removes the
