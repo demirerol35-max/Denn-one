@@ -18,3 +18,5 @@ Référence contrôlée avant cet ajout : A34 `048f79886470f34dfa1bc7114d27ee871
 Si Claude propose un patch, demander le SHA, les chemins modifiés et le lien de la branche. Relecture indépendante et CI verte avant toute intégration. Ne pas le laisser pousser sur la branche de référence ni sur `main`.
 
 Claude Pro inclut Claude Code mais pas de crédits API Claude Console : c’est un abonnement utilisateur séparé, avec limites de session et hebdomadaires. Vérifier le prix local et désactiver les crédits d’usage supplémentaires si l'objectif est de respecter un plafond mensuel. Ne pas utiliser les identifiants de Claude Code dans un serveur de l'application.
+
+Installation GitHub Actions conditionnelle : [CLAUDE-GITHUB.md](CLAUDE-GITHUB.md). Ne pas assimiler l'accès à un quota Claude supplémentaire ni publier des constats sensibles sur le dépôt public.

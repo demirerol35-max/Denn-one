@@ -1,0 +1,47 @@
+# INACTIVE DRAFT. Do not copy to .github/workflows/ without owner approval,
+# a trusted review of the pinned action and a successful bounded pilot.
+name: Claude public improvement ideas (manual pilot)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: noor-claude-manual-pilot
+  cancel-in-progress: false
+jobs:
+  public-ideas:
+    # Deliberately disabled until the repository owner sets this variable.
+    if: github.actor == github.repository_owner && vars.NOOR_CLAUDE_PILOT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout approved review branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: review/noor-live-mushaf-v315
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Record reviewed commit
+        run: git rev-parse HEAD
+      - name: Claude Code (subscription authentication only)
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
+        with:
+          # Use the job-scoped read-only token, not a broad GitHub App token.
+          # Confirm compatibility with this permission set in the pilot.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          base_branch: review/noor-live-mushaf-v315
+          show_full_output: "false"
+          prompt: |
+            Review only public source and tests in native-recitation.mjs and
+            recitation-capture.mjs. Suggest at most three non-sensitive ideas
+            for improving responsiveness and maintainability. Stop if evidence
+            is missing. This is a public workflow: never report vulnerabilities,
+            private data, secrets, credentials or sensitive findings here. Do not
+            edit files, run target code, install tools, use external services,
+            push, open a pull request or initiate any other operation.
+          claude_args: |
+            --max-turns 4
+            --tools "Read,Grep,Glob"
+            --permission-mode default
+            --disallowedTools "Bash,Edit,Write,WebFetch,WebSearch,Agent,mcp__*"
