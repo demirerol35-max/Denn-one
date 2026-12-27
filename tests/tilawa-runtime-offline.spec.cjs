@@ -175,3 +175,21 @@ test('the real engine gives identical events when reused after another session',
  expect(result).toMatchObject({created:1,holding:true,after:false,refused:true,same:true,differs:true,sameEngine:true,states:['disposed','disposed','disposed']});
  expect(result.count).toBeGreaterThan(1);
 });
+
+// Compare instance creation vs retained-instance startup without a mic.
+// No performance assertion: CI machine scheduling is not phone evidence.
+test('measure three fresh and retained real engine startup pairs',async({page,context,baseURL})=>{
+ test.setTimeout(180000);
+ const origin=new URL(baseURL).origin;
+ await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+ await page.goto('/privacy-policy.html');
+ const report=await page.evaluate(async()=>{
+  const {createTilawa}=await import('./vendor/tilawa/v251/tilawa.mjs');
+  const {runEngineTimingProbe}=await import('./scripts/recitation-engine-timing.mjs');
+  return runEngineTimingProbe({createEngine:signal=>createTilawa({signal})});
+ });
+ expect(report).toMatchObject({version:1,source:'synthetic_model_session_startup',coldNetworkDownloadMeasured:false,
+  microphoneMeasured:false,physicalDeviceMeasured:false,acousticAccuracyVerified:false});
+ expect(report.trials).toHaveLength(3);
+ console.log('NOOR_ENGINE_TIMING '+JSON.stringify(report));
+});
