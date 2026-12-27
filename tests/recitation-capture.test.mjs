@@ -675,7 +675,11 @@ test('a new engine waits for the previous release, within a bound, and honours c
   await new Promise(r=>setTimeout(r,5));assert.equal(created,0,mode);
   if(mode==='settles')gate.resolve();
   if(mode==='cancelled'){const closing=capture.close();gate.resolve();await closing;}
-  assert.equal(await loading,mode!=='cancelled',mode);assert.equal(created,mode==='cancelled'?0:1,mode);
+  if(mode==='hangs'){
+   await assert.rejects(loading,/engine-release-pending/);assert.equal(created,0,mode);gate.resolve();
+  }else{
+   assert.equal(await loading,mode!=='cancelled',mode);assert.equal(created,mode==='cancelled'?0:1,mode);
+  }
   await capture.close();await f.keeper.release();
  }
 });
@@ -692,4 +696,55 @@ test('native input also returns only an idle engine and never the bridge listene
  assert.equal(await capture.close(),true);
  assert.equal(bridge.stopped,true);assert.equal(bridge.onmessage,null);assert.equal(f.keeper.holding,true);
  await f.keeper.release();assert.equal(f.log.disposed,1);
+});
+
+test('an idle disposal timeout must not allow a second model allocation before actual release',async()=>{
+ const f=reuseFixture({cleanupTimeoutMs:25}),old=f.makeEngine(),gate=Promise.withResolvers();
+ old.dispose=()=>gate.promise;await f.keeper.put(old);
+ const c=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});let allocated=0;
+ try{
+  await f.keeper.release();
+  await assert.rejects(c.load(async()=>{allocated++;return f.makeEngine();}),/engine-release-pending/);
+  assert.equal(allocated,0,'timeout is not proof of disposal');
+  assert.equal(c.failureKey,'engineReleasePending');
+  gate.resolve();await f.keeper.release();
+  const next=await f.load();await next.close();
+ }finally{gate.resolve();await c.close();await f.keeper.release();}
+});
+
+test('an interrupted owner with unresolved disposal cannot create another engine until the release completes',async()=>{
+ const f=reuseFixture({cleanupTimeoutMs:25}),first=await f.listen(),gate=Promise.withResolvers();
+ first.engine.dispose=()=>gate.promise;first.forbidEngineReuse();
+ const second=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});let allocated=0;
+ try{
+  await first.close();
+  assert.equal(f.log.tracks[0].readyState,'ended','microphone must still be released within bound');
+  await assert.rejects(second.load(async()=>{allocated++;return f.makeEngine();}),/engine-release-pending/);
+  assert.equal(allocated,0);
+  gate.resolve();await f.keeper.release();
+  const third=await f.load();await third.close();
+ }finally{gate.resolve();await second.close();await f.keeper.release();}
+});
+
+test('a rejected disposal fails closed for this keeper rather than allocating another model',async()=>{
+ const f=reuseFixture({cleanupTimeoutMs:25}),old=f.makeEngine();
+ old.dispose=async()=>{throw Error('dispose failed');};await f.keeper.put(old);await f.keeper.release();
+ const second=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});let allocated=0;
+ try{
+  await assert.rejects(second.load(async()=>{allocated++;return f.makeEngine();}),/engine-release-pending/);
+  assert.equal(allocated,0);
+ }finally{await second.close();await f.keeper.release();}
+});
+
+test('a cancelled but still loading model blocks a new allocation until its late result is disposed',async()=>{
+ const f=reuseFixture({cleanupTimeoutMs:25}),gate=Promise.withResolvers(),entered=Promise.withResolvers();
+ const first=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});
+ const loading=first.load(()=>{entered.resolve();return gate.promise;});await entered.promise;await first.close();
+ const second=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});let allocated=0;
+ try{
+  await assert.rejects(second.load(async()=>{allocated++;return f.makeEngine();}),/engine-release-pending/);
+  assert.equal(allocated,0);
+  gate.resolve(f.makeEngine());assert.equal(await loading,false);assert.equal(f.log.disposed,1);
+  const third=await f.load();await third.close();
+ }finally{gate.resolve({async dispose(){}});await loading;await second.close();await f.keeper.release();}
 });

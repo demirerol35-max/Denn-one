@@ -9,6 +9,15 @@ const SLOW_INPUT_TEXT=Object.freeze({
  ar:"لا تستطيع معالجة الصوت مواكبة التلاوة. توقفت الجلسة وقد يكون التقرير ناقصًا. أغلق التطبيقات الأخرى ثم أعد المحاولة.",
 });
 export const micTooSlowText=lang=>Object.hasOwn(SLOW_INPUT_TEXT,lang)?SLOW_INPUT_TEXT[lang]:SLOW_INPUT_TEXT.fr;
+const ENGINE_RELEASE_TEXT=Object.freeze({
+ fr:"Le moteur vocal précédent n’est pas encore libéré. Réessaie dans un instant. Si le message persiste, ferme complètement puis rouvre l’application.",
+ en:"The previous speech engine has not been released. Try again shortly. If this continues, fully close and reopen the app.",
+ tr:"Önceki ses motoru henüz serbest bırakılmadı. Biraz sonra tekrar dene. Mesaj devam ederse uygulamayı tamamen kapatıp yeniden aç.",
+ de:"Die vorherige Spracherkennung wurde noch nicht freigegeben. Versuche es gleich erneut. Falls die Meldung bleibt, schließe die App vollständig und öffne sie erneut.",
+ ar:"لم يتم تحرير محرك الصوت السابق بعد. أعد المحاولة بعد قليل. إذا استمرت الرسالة، أغلق التطبيق تمامًا ثم افتحه من جديد.",
+});
+export const engineReleasePendingText=lang=>Object.hasOwn(ENGINE_RELEASE_TEXT,lang)?ENGINE_RELEASE_TEXT[lang]:ENGINE_RELEASE_TEXT.fr;
+const ENGINE_RELEASE_PENDING='engine-release-pending';
 
 // Like native capture, a single asynchronous inference may not remain pending
 // indefinitely, even when total buffered audio is below the four-second cap.
@@ -115,7 +124,9 @@ export const ENGINE_IDLE_MS=120000;
 export class RecitationEngineKeeper {
   #engine=null;
   #timer;
-  #releasing=Promise.resolve();
+  #disposals=new Set();
+  #releaseFailed=false;
+  #creating=null;
   constructor({canKeep=()=>true,idleMs=ENGINE_IDLE_MS,cleanupTimeoutMs=2000}={}){
     this.canKeep=canKeep;
     this.idleMs=Number.isFinite(idleMs)&&idleMs>0?Math.min(idleMs,ENGINE_IDLE_MS):ENGINE_IDLE_MS;
@@ -131,20 +142,53 @@ export class RecitationEngineKeeper {
   // Accept a healthy engine, or dispose it when the page may no longer listen.
   async put(engine){
     let allowed=false;
-    try{allowed=!this.#engine&&this.canKeep()===true;}catch{}
-    if(!allowed){await boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);return false;}
+    try{allowed=!this.#engine&&!this.#releaseFailed&&!this.#disposals.size&&!this.#creating&&this.canKeep()===true;}catch{}
+    if(!allowed){await this.dispose(engine);return false;}
     this.#engine=engine;
     this.#timer=setTimeout(()=>void this.release(),this.idleMs);
     return true;
   }
-  // Idempotent and bounded. Also settles any disposal already in progress.
-  release(){
+  // Track the actual disposal promise, not its bounded waiter. Timeout
+  // releases the UI but is not evidence that WASM memory has been freed.
+  #trackDisposal(engine){
+    let task;
+    task=Promise.resolve().then(()=>engine.dispose()).then(
+      ()=>{this.#disposals.delete(task);},
+      ()=>{this.#disposals.delete(task);this.#releaseFailed=true;}
+    );
+    this.#disposals.add(task);
+    return task;
+  }
+  async dispose(engine,timeoutMs=this.cleanupTimeoutMs){
+    const task=this.#trackDisposal(engine);
+    const settled=await boundedCleanup(()=>task,Math.min(timeoutMs,this.cleanupTimeoutMs));
+    return settled&&!this.#releaseFailed;
+  }
+  // Serialize outstanding creation as well: cancellation can close the UI
+  // before the SDK has returned its engine. A late result must be disposed.
+  async create(factory,signal){
+    if(signal.aborted)return null;
+    if(this.#engine||this.#creating||this.#disposals.size||this.#releaseFailed)throw Error(ENGINE_RELEASE_PENDING);
+    const task=(async()=>{
+      const engine=await factory(signal);
+      if(signal.aborted){await this.dispose(engine);return null;}
+      return engine;
+    })();
+    this.#creating=task;
+    try{return await task;}
+    finally{if(this.#creating===task)this.#creating=null;}
+  }
+  // A bounded release may return false while actual disposal/creation is
+  // pending. A rejected disposal cannot be trusted; only a fresh page
+  // resets that failure. No new model is allocated on an uncertain release.
+  async release(){
     const engine=this.take();
-    if(engine){
-      const disposing=boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);
-      this.#releasing=Promise.all([this.#releasing,disposing]).then(()=>{});
-    }
-    return this.#releasing;
+    if(engine)this.#trackDisposal(engine);
+    if(this.#releaseFailed)return false;
+    const pending=[...this.#disposals,...(this.#creating?[this.#creating]:[])];
+    if(!pending.length)return true;
+    const settled=await boundedCleanup(()=>Promise.allSettled(pending),this.cleanupTimeoutMs);
+    return settled&&!this.#releaseFailed&&!this.#disposals.size&&!this.#creating;
   }
 }
 export class RecitationCapture {
@@ -203,13 +247,22 @@ export class RecitationCapture {
     if(!engine){
       // Never build a second engine while the previous one is being freed.
       if(this.engineKeeper){
-        await this.engineKeeper.release();
+        const ready=await this.engineKeeper.release();
         if(this.signal.aborted)return false;
-      }
-      engine=await create(this.signal);
+        try{
+          if(!ready)throw Error(ENGINE_RELEASE_PENDING);
+          engine=await this.engineKeeper.create(create,this.signal);
+        }catch(error){
+          if(error?.message===ENGINE_RELEASE_PENDING)this.failureKey='engineReleasePending';
+          throw error;
+        }
+      }else engine=await create(this.signal);
     }
     if (this.signal.aborted) {
-      await boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);
+      if(engine){
+        if(this.engineKeeper)await this.engineKeeper.dispose(engine,this.cleanupTimeoutMs);
+        else await boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);
+      }
       return false;
     }
     this.engine = engine;
@@ -444,6 +497,10 @@ export class RecitationCapture {
       const engine=this.engine;
       this.engine=this.session=this.mic=this.unsubscribe=null;
       await this.engineKeeper.put(engine);
+    }else if(this.engineKeeper&&this.engine){
+      const engine=this.engine;
+      this.engine=this.session=this.mic=this.unsubscribe=null;
+      await this.engineKeeper.dispose(engine,this.cleanupTimeoutMs);
     }else await wait(()=>this.engine?.dispose());
     return flushed&&!this.browserInferenceFailed&&this.failureKey!=='micTooSlow';
   }

@@ -317,9 +317,15 @@ test('V187 cancellation during model loading cannot replace the next microphone'
   await page.evaluate(() => window.show('home',true));
   await expect(page.locator('#tilawa-try')).toBeEnabled();
   await page.evaluate(() => {window.tilawaFixture.delayCreate=false; window.show('self-training',true)});
-  await startMemory(page);
+  // Canceling the UI does not cancel an in-flight SDK factory. Until its
+  // late engine has actually been freed, a second model must not be built.
+  await page.locator('#tilawa-try').click();
+  await expect(page.locator('#tilawa-status')).toContainText('Le moteur vocal précédent n’est pas encore libéré');
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await page.evaluate(() => ({created:window.tilawaFixture.created,requested:window.tilawaFixture.requested}))).toEqual({created:1,requested:0});
   await page.evaluate(() => window.tilawaFixture.releaseCreate());
   await expect.poll(() => page.evaluate(() => window.tilawaFixture.disposed)).toBe(1);
+  await startMemory(page);
   await emit(page,position(1,2));
   await page.locator('#tilawa-stop').click();
   await expect(page.locator('#tilawa-try')).toBeEnabled();
@@ -1956,4 +1962,33 @@ test('pagehide and a quick foreground return cannot retain an engine from a clos
     await expect(page.locator('#tilawa-try')).toBeEnabled();
     expect(await engineCounts(page)).toEqual({created:index+1,disposed:index+1,requested:index+1,released:index+1,listening:false});
   }
+});
+
+
+test('idle engine disposal timeout blocks a second model and allows a manual retry after actual release',async({page})=>{
+  const delayedDispose=statefulTilawa.replace('async dispose() { state.disposed++; }','async dispose() { if(state.delayDispose) await new Promise(resolve=>{state.releaseDispose=resolve;}); state.disposed++; }');
+  expect(delayedDispose).not.toBe(statefulTilawa);
+  await openPractice(page,verses,delayedDispose);
+  await startMemory(page);
+  await emit(page,position(1,1));
+  await page.evaluate(()=>{window.tilawaFixture.delayDispose=true;});
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  await page.evaluate(()=>window.show('home',true));
+  await expect.poll(()=>page.evaluate(()=>typeof window.tilawaFixture.releaseDispose)).toBe('function');
+  await page.evaluate(()=>window.show('self-training',true));
+  await page.locator('#tilawa-try').click();
+  await expect(page.locator('#tilawa-status')).toContainText('Le moteur vocal précédent n’est pas encore libéré');
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await engineCounts(page)).toEqual({created:1,disposed:0,requested:1,released:1,listening:false});
+  expect((await historyOf(page)).map(r=>r.recognized)).toEqual([1]);
+  await page.evaluate(()=>{window.tilawaFixture.delayDispose=false;window.tilawaFixture.releaseDispose();});
+  await expect.poll(async()=>(await engineCounts(page)).disposed).toBe(1);
+  await startMemory(page);
+  await emit(page,position(1,2));
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await engineCounts(page)).toEqual({created:2,disposed:1,requested:2,released:2,listening:false});
+  await page.evaluate(()=>window.show('home',true));
+  await expect.poll(async()=>(await engineCounts(page)).disposed).toBe(2);
 });
