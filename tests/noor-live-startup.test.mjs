@@ -98,8 +98,10 @@ test('quick entry selects free reading only on explicit start, and does not crea
  const to=html.indexOf("quickStop.addEventListener",from);
  assert.ok(from>=0&&to>from);
  let handler,starts=0,modeChanges=0;
+ const focused=[];
  const ctx={
-  capture:null,canListen:()=>true,
+  capture:null,canListen:()=>true,quickMode:'reading',
+  document:{getElementById(){return null;}},studyPanel:{open:false},studyHeading:{id:'study'},selector:{id:'surah'},focusQuickTarget(target){focused.push(target.id);},
   quickStart:{addEventListener(_,fn){handler=fn;}},
   start:{disabled:false,dataset:{},click(){
    starts++;assert.equal(this.dataset.quickRecite,'true');
@@ -115,4 +117,7 @@ test('quick entry selects free reading only on explicit start, and does not crea
  ctx.start.disabled=false;handler();
  assert.equal(starts,1);assert.equal(modeChanges,1);
  assert.equal(ctx.start.dataset.quickRecite,undefined);
+ ctx.quickMode='memorization';handler();assert.equal(starts,1);assert.equal(ctx.freeToggle.checked,false);assert.equal(ctx.tilawaMode.value,'memorization');assert.deepEqual(focused,['surah']);
+ ctx.quickMode='review';handler();assert.equal(starts,1);assert.equal(ctx.studyPanel.open,true);assert.deepEqual(focused,['surah','study']);
+ const plan={open:false,querySelector(){return {id:'plan'};}};ctx.document.getElementById=()=>plan;handler();assert.equal(plan.open,true);assert.equal(starts,1);assert.deepEqual(focused,['surah','study','plan']);
 });

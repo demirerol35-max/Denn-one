@@ -493,6 +493,7 @@ test('immersive book opens while searching, reveals the real detected page and d
   await expect.poll(async()=>{const r=await readingGeometry();return r.fit&&r.tracked&&r.touch&&r.visibleHeight>=r.viewportHeight*minimum;},{timeout:10000}).toBe(true);
  };
  await assertReadingArea(.60);
+ expect(await dialog.evaluate(el=>el.querySelector('#noor-live-immersive-stop').getBoundingClientRect().top>=el.querySelector('#noor-live-page').getBoundingClientRect().bottom-2)).toBe(true);
  await expect(page.locator('#noor-live-locate')).toHaveCSS('background-color','rgb(239, 229, 207)');
  await expect(page.locator('#noor-live-locate bdi')).toHaveCSS('color','rgb(81, 59, 22)');
  await dialog.screenshot({path:testInfo.outputPath('noor-visual-03-lecture-simulee-portrait.png'),animations:'disabled'});
@@ -634,7 +635,7 @@ test('lightweight presentation preference survives reload in both directions wit
  expect(graphicRequests).toBe(0);
 });
 
-test('direct recitation entry requires one explicit start and opens free Mushaf after native input',async({page})=>{
+test('direct recitation entry requires one explicit start and opens free Mushaf after native input',async({page},testInfo)=>{
  test.setTimeout(90000);
  await page.addInitScript(()=>{
   sessionStorage.setItem('deen-opening-shown','1');
@@ -661,10 +662,26 @@ test('direct recitation entry requires one explicit start and opens free Mushaf 
  await expect(quick).toBeEnabled();
  await expect(quick).toBeInViewport();
  await expect(quick).toContainText('Commencer à réciter');
+ await page.screenshot({path:testInfo.outputPath('noor-visual-07-nouvel-accueil.png'),animations:'disabled'});
  await expect(page.locator('#noor-quick-status')).toContainText('Prêt à réciter');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(0);
  await expect(page.locator('#noor-quick-stop')).toBeHidden();
  await expect(page.locator('#noor-quick-summary')).toBeHidden();
+ const modes=page.locator('#noor-quick-modes [data-mode]');
+ await expect(modes).toHaveCount(3);
+ await expect(modes.filter({hasText:'Réciter'})).toHaveAttribute('aria-pressed','true');
+ await modes.filter({hasText:'Mémoriser'}).click();
+ await expect(quick).toContainText('Choisir mes versets');
+ await quick.click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-surah')).toBeFocused();
+ await modes.filter({hasText:'Réviser'}).click();
+ await expect(quick).toContainText('Voir mes révisions');
+ await quick.click();
+ await expect(page.locator('#deen-review-plan')).toHaveAttribute('open','');
+ expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(0);
+ await modes.filter({hasText:'Réciter'}).click();
+ await expect(quick).toContainText('Commencer à réciter');
  await quick.click();
  await expect(page.locator('#noor-live-toggle')).toBeChecked();
  await expect(page.locator('#tilawa-mode')).toHaveValue('reading');

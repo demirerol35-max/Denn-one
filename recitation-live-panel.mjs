@@ -420,6 +420,8 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('section','noor-live-issues',root);issues.hidden=true;issues.setAttribute('aria-labelledby','noor-live-issues-title');const issueTitle=el('h4','noor-live-issues-title',issues),issueList=el('ul','noor-live-issue-list',issues),issueRange=el('p','noor-live-issue-range',issues),issueNav=el('div','noor-live-issue-nav',issues),issuePrevious=el('button','noor-live-issue-prev',issueNav),issueNext=el('button','noor-live-issue-next',issueNav);issuePrevious.type=issueNext.type='button';issueRange.setAttribute('role','status');
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
  const discard=el('button','noor-live-discard',root);discard.type='button';discard.hidden=true;
+ // Keep the explicit stop action at the end of the portrait reading flow.
+ root.append(immersiveActions);
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
  const summaryOutcome=el('div','noor-live-review-outcome',summary);summaryOutcome.hidden=true;summary.insertBefore(summaryOutcome,summaryNote);
@@ -611,7 +613,12 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   const p=active?live.position:null,ref=active&&(p||live.latestVerse);
   locate.hidden=!ref;
   const labels=locateCopy[language()]||locateCopy.fr;
-  const parts=ref?[labels[p?0:1],ref.surah+':'+ref.ayah,p?labels[2]+' '+p.word:'']:['','',''];
+  const chapter=ref&&index.surahs[ref.surah-1];
+  const name=chapter&&(language()==='ar'?chapter.arabic:chapter.name);
+  const immersiveLocked=Boolean(p&&root.dataset.immersiveStage==='reading'&&name);
+  const parts=ref?[immersiveLocked?name:labels[p?0:1],ref.surah+':'+ref.ayah,p?labels[2]+' '+p.word:'']:['','',''];
+  if(ref)locate.setAttribute('aria-label',[labels[p?0:1],name,parts[1],parts[2]].filter(Boolean).join(' · '));
+  else locate.removeAttribute('aria-label');
   for(const [i,node] of [locateLabel,locateRef,locateWord].entries()){
    if(node.textContent!==parts[i])node.textContent=parts[i];
   }
