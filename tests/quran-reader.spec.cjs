@@ -315,14 +315,20 @@ test('cancelling search during model load releases the reader and protects the n
 });
 
 
-test('the reader and Smart Recitation never allocate overlapping SDK models even after disposal times out',async({page})=>{
+test.describe('cross-feature voice engine isolation with simulated SDKs',()=>{
+ // A service worker can return the real module before Playwright's page route.
+ // Real SDK and offline-shell scenarios retain the suite's normal SW setting.
+ test.use({serviceWorkers:'block'});
+ test('the reader and Smart Recitation never allocate overlapping SDK models even after disposal times out',async({page})=>{
  test.setTimeout(45000);
  await page.addInitScript(()=>{window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[]};});
  await setupReciteSearch(page);
+ expect(page.context().serviceWorkers()).toHaveLength(0);
  const tilawa=require('./fixtures/tilawa.cjs');
  const pinned=tilawa.replace('async dispose() { state.disposed++; }','async dispose() { if(state.delayDispose) await new Promise(resolve=>{state.releaseDispose=resolve;}); state.disposed++; }');
  expect(pinned).not.toBe(tilawa);
- await page.route('**/vendor/tilawa/v251/tilawa.mjs',r=>r.fulfill({body:pinned,contentType:'application/javascript'}));
+ let pinnedRequests=0;
+ await page.route('**/vendor/tilawa/v251/tilawa.mjs',r=>{pinnedRequests++;return r.fulfill({body:pinned,contentType:'application/javascript'});});
  const verses=['قُلْ هُوَ اللَّهُ أَحَدٌ','اللَّهُ الصَّمَدُ','لَمْ يَلِدْ وَلَمْ يُولَدْ','وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ'];
  await page.route('**/v1/surah/112/ar.alafasy',r=>r.fulfill({json:{code:200,data:{ayahs:verses.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}}));
  const search=page.locator('#quran-recitation-search'),practice=page.locator('#tilawa-try');
@@ -330,6 +336,7 @@ test('the reader and Smart Recitation never allocate overlapping SDK models even
  await search.click();await expect.poll(()=>page.evaluate(()=>typeof window.releaseSearchDispose)).toBe('function');await expect(search).toHaveAttribute('aria-pressed','false');
  await page.evaluate(()=>window.show('self-training',true));await page.locator('#practice-surah').selectOption('112');await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);await expect(practice).toBeEnabled();
  await practice.click();await expect(page.locator('#tilawa-status')).toContainText('Le moteur vocal précédent n’est pas encore libéré');await expect(practice).toBeEnabled();
+ expect(pinnedRequests,'the pinned SDK import must use the test fixture, not the offline cache').toBe(1);
  expect(await page.evaluate(()=>window.tilawaFixture.created)).toBe(0);expect(await liveTracks(page)).toBe(0);
  await page.evaluate(()=>{window.delaySearchDispose=false;window.releaseSearchDispose();});await expect.poll(async()=>(await searchState(page)).disposed).toBe(1);
  await practice.click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
@@ -344,4 +351,5 @@ test('the reader and Smart Recitation never allocate overlapping SDK models even
  await page.evaluate(()=>{window.tilawaFixture.delayDispose=false;window.tilawaFixture.releaseDispose();});await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.disposed)).toBe(1);
  await listenForSearch(page);expect((await searchState(page)).created).toBe(2);expect(await liveTracks(page)).toBe(1);
  await search.click();await expect(search).toHaveAttribute('aria-pressed','false');await expect.poll(async()=>(await searchState(page)).disposed).toBe(2);expect(await liveTracks(page)).toBe(0);
+});
 });
