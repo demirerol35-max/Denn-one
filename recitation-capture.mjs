@@ -203,7 +203,7 @@ export class RecitationCapture {
       try{
         const monitor=inputLevelMonitor(key=>{if(!this.signal.aborted)this.onInputLevel?.(key);},100);
         const mic=await startNativeRecitation({bridge:this.nativeBridge,session:this.session,signal:this.signal,
-          onError:error=>{if(!this.signal.aborted){const key=['overrun','drain-timeout'].includes(error?.nativeCode)?'micTooSlow':undefined;if(key)this.failureKey=key;onInterrupted(key);}},onLevel:monitor});
+          onError:error=>{if(!this.signal.aborted){const key=['overrun','drain-timeout','inference-timeout'].includes(error?.nativeCode)?'micTooSlow':undefined;if(key)this.failureKey=key;onInterrupted(key);}},onLevel:monitor});
         if(this.signal.aborted){await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);return false;}
         this.mic=mic;return true;
       }catch(error){
@@ -321,7 +321,7 @@ export class RecitationCapture {
       this.cleanupTimeoutMs===2000?Math.max(2000,Math.min(6000,(this.pendingBrowserMs||0)*1.5+500)):this.cleanupTimeoutMs;
     if(this.mic)flushed=await boundedCleanup(async()=>{
       try{await this.mic.stop();}catch(error){
-        if(['overrun','drain-timeout'].includes(error?.nativeCode))this.failureKey='micTooSlow';
+        if(['overrun','drain-timeout','inference-timeout'].includes(error?.nativeCode))this.failureKey='micTooSlow';
         throw error;
       }
     },drainMs);

@@ -764,3 +764,39 @@ test('cancel an unacknowledged Android start, then retry only the previous-recor
  await expect(start).toBeEnabled();
  expect(await page.evaluate(()=>({starts:window.tilawaFixture.nativeStarts,opened:window.tilawaFixture.nativeOpened,sameToken:window.tilawaFixture.retriedSameToken,webMic:window.tilawaFixture.requested,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({starts:3,opened:1,sameToken:true,webMic:0,bridgeReleased:true});
 });
+
+test('hung native inference stops quick recitation without another microphone or a completed result',async({page})=>{
+ test.setTimeout(90000);
+ // Simulate an SDK promise that never resolves, without changing production SDK.
+ const hungTilawa=tilawa.replace('state.nativeFirst=samples[0];','state.nativeFirst=samples[0]; await new Promise(()=>{});');
+ expect(hungTilawa).not.toBe(tilawa);
+ await page.addInitScript(()=>{
+  sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
+  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0};
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected web microphone');}});
+  let stopped=false,frames=0;
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){
+   const q=JSON.parse(raw),state=window.tilawaFixture,result={id:q.id,session:q.session,ok:true};
+   if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}
+   if(q.type==='read'){result.done=stopped;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}
+   if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}
+   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));
+  }};
+ });
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
+  if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:hungTilawa,contentType:'application/javascript'});
+  return graphicRoute(route,url)||route.continue();
+ });
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ const start=page.locator('#noor-quick-start'),dialog=page.locator('#noor-live-immersive');
+ await start.click();
+ await expect(dialog).toHaveAttribute('open','',{timeout:30000});
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
+ await expect(start).toBeEnabled({timeout:20000});
+ await expect(dialog).not.toHaveAttribute('open','');
+ await expect(page.locator('#noor-quick-status')).toContainText('L’analyse audio ne suit plus le rythme');
+ await expect(page.locator('#noor-quick-stop')).toBeHidden();
+ await expect(page.locator('#noor-live-review-outcome')).toBeHidden();
+ expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested,stopped:window.tilawaFixture.nativeStopped,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({nativeStarts:1,webMic:0,stopped:true,bridgeReleased:true});
+});

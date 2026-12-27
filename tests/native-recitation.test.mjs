@@ -213,3 +213,47 @@ test('a genuine busy input or permission refusal after releasing is never retrie
   assert.equal(f.bridge.onmessage,null);
  }
 });
+
+test('a hung native inference interrupts on its own without waiting for the user to stop',async()=>{
+ const f=fixture(),pending=Promise.withResolvers(),noticed=Promise.withResolvers();let notices=0;
+ f.session.pushAudio=()=>pending.promise;
+ const mic=await startNativeRecitation({bridge:f.bridge,session:f.session,timeoutMs:1000,inferenceTimeoutMs:30,onError:error=>{notices++;noticed.resolve(error);}});
+ let timer;
+ try{
+  const result=await Promise.race([noticed.promise,new Promise(resolve=>{timer=setTimeout(()=>resolve({nativeCode:'missing'}),200);})]);
+  assert.equal(result.nativeCode,'inference-timeout','hung inference must not leave the UI listening indefinitely');
+  assert.ok(f.ops.includes('stop'),'the native recorder must receive stop immediately after failure');
+  await assert.rejects(mic.stop(),e=>e.nativeCode==='inference-timeout');
+  assert.equal(f.bridge.onmessage,null);
+  pending.reject(Error('late inference failure'));
+  await Promise.resolve();
+  assert.equal(notices,1);
+ }finally{clearTimeout(timer);pending.resolve([]);if(f.bridge.onmessage)await mic.stop().catch(()=>{});}
+});
+
+test('a successfully analysed frame does not cause a delayed interruption',async()=>{
+ const f=fixture();let notices=0;
+ const mic=await startNativeRecitation({bridge:f.bridge,session:f.session,inferenceTimeoutMs:30,onError:()=>notices++});
+ try{
+  await f.received;
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal(notices,0);
+  assert.equal(f.ops.includes('stop'),false);
+ }finally{await mic.stop();}
+});
+
+test('native inference deadline is reported as a partial mic-too-slow session, never a permission error',async()=>{
+ const f=fixture(),noticed=Promise.withResolvers();
+ const send=f.bridge.postMessage.bind(f.bridge);let reads=0;
+ f.bridge.postMessage=raw=>{
+  const req=JSON.parse(raw);
+  if(req.type==='read'&&++reads===2)queueMicrotask(()=>f.bridge.onmessage?.({data:JSON.stringify({id:req.id,session:req.session,ok:false,error:'inference-timeout'})}));
+  else send(raw);
+ };
+ const capture=new RecitationCapture({nativeBridge:f.bridge});capture.session=f.session;
+ await capture.listen(key=>noticed.resolve(key),{getUserMedia:assert.fail},class{});
+ assert.equal(await noticed.promise,'micTooSlow');
+ assert.equal(await capture.close(),false);
+ assert.equal(f.bridge.onmessage,null);
+ assert.ok(f.ops.includes('stop'));
+});

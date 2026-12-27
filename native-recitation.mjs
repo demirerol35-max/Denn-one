@@ -22,11 +22,15 @@ export function decodeNativePcm(encoded){
 // stops, allow a little longer to finish that bounded backlog; a hung
 // processor still fails explicitly and never starts another microphone.
 export const NATIVE_DRAIN_TIMEOUT_MS=6000;
-export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20,drainTimeoutMs=NATIVE_DRAIN_TIMEOUT_MS}={}){
+// One inference that never settles prevents further reads. The native
+// queue holds four seconds; bound that stalled job as well as stop().
+export const NATIVE_INFERENCE_TIMEOUT_MS=4500;
+export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20,drainTimeoutMs=NATIVE_DRAIN_TIMEOUT_MS,inferenceTimeoutMs=NATIVE_INFERENCE_TIMEOUT_MS}={}){
+ const inferenceDeadline=Number.isFinite(inferenceTimeoutMs)&&inferenceTimeoutMs>0?Math.min(NATIVE_INFERENCE_TIMEOUT_MS,inferenceTimeoutMs):NATIVE_INFERENCE_TIMEOUT_MS;
  if(!nativeRecitationAvailable(bridge)||typeof session?.pushAudio!=='function')throw nativeFailure('setup');
  if(signal?.aborted)throw nativeFailure('inactive');
  const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
- let sequence=0,closed=false,started=false,stopping=false,stopRequest=null,stopFailure=null,pump=null;
+ let sequence=0,closed=false,started=false,stopping=false,stopRequest=null,stopFailure=null,pump=null,cancelInference=null;
  const pending=new Map();
  const receive=event=>{
   let value;try{value=JSON.parse(event.data);}catch{return;}
@@ -47,6 +51,7 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
  }
  function cleanup(){
   if(closed)return;closed=true;signal?.removeEventListener('abort',abort);
+  cancelInference?.();cancelInference=null;
   if(bridge.onmessage===receive)bridge.onmessage=null;
   for(const job of pending.values()){clearTimeout(job.timer);job.reject(nativeFailure('inactive'));}pending.clear();
  }
@@ -100,8 +105,24 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   let pumpFailure,nextRead,notified=false;
   const reportFailure=error=>{
    pumpFailure??=error;
-   if(!stopping&&!signal?.aborted&&!notified&&!closed){notified=true;queueMicrotask(()=>{if(!closed)onError(error);});}
+   if(!stopping&&!signal?.aborted&&!notified&&!closed){
+    notified=true;
+    // Do not wait for an unresponsive UI or inference to stop the recorder.
+    void requestStop();
+    queueMicrotask(()=>{if(!closed)onError(error);});
+   }
   };
+  async function pushWithDeadline(samples){
+   let timer;
+   try{
+    const cancelled=new Promise((_,reject)=>{cancelInference=()=>reject(nativeFailure('inactive'));});
+    await Promise.race([
+     Promise.resolve().then(()=>{if(closed)throw nativeFailure('inactive');return session.pushAudio(samples,opened.rate);}),
+     new Promise((_,reject)=>{timer=setTimeout(()=>reject(nativeFailure('inference-timeout')),inferenceDeadline);}),
+     cancelled
+    ]);
+   }finally{clearTimeout(timer);cancelInference=null;}
+  }
   const prefetch=()=>{
    nextRead=rpc('read');
    // Inference may time out before this read is consumed.
@@ -124,7 +145,7 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
       let sum=0;for(const sample of samples)sum+=sample*sample;
       onLevel(10*Math.log10(sum/samples.length+1e-12));
       prefetch();
-      await session.pushAudio(samples,opened.rate);
+      await pushWithDeadline(samples);
      }else await new Promise(resolve=>setTimeout(resolve,pollMs));
     }
    }catch(error){reportFailure(error);}
