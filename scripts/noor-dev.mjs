@@ -7,9 +7,11 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const TEST_PATH=/^(?:tests|privacy|push)\/[a-zA-Z0-9._-]+\.test\.(?:mjs|cjs)$/;
 const DOC_PATH=/\.md$/i;
+const SECURITY_AUDIT_PATH=/^(?:\.agents\/skills\/security-audit\/[^\\]+|\.agents\/security-audit\.lock\.json|scripts\/verify-security-audit-skill\.mjs|tests\/noor-security-audit\.test\.mjs|\.github\/workflows\/noor-security-audit\.yml)$/;
 const testPaths=(...names)=>names.map(name=>'tests/'+name);
 const recitationCI=['npm run test:recitation','Android build and tests (CI)'];
 const rules=[
+ {id:'security-audit',matches:SECURITY_AUDIT_PATH,tests:testPaths('noor-security-audit.test.mjs','noor-dev.test.mjs'),remaining:['Noor security guard (CI)','Review audit tool provenance and scope before executing it']},
  {id:'audio-capture',matches:/^(?:recitation-capture\.mjs|native-recitation\.mjs|recitation-worklet\.js|android\/app\/src\/.*(?:NativeRecitation|MainActivity)\.kt)$/,tests:testPaths('native-recitation.test.mjs','recitation-capture.test.mjs'),remaining:recitationCI},
  {id:'live-mushaf',matches:/^(?:recitation-live-(?:panel|mushaf)\.(?:mjs|css)|data\/recitation-live-page-index\.json|tests\/noor-live-[a-z-]+\.(?:test\.mjs|spec\.cjs)|tests\/recitation-visual-preview\.test\.mjs|scripts\/verify-recitation-visual-preview\.mjs)$/,tests:testPaths('noor-live-loading.test.mjs','noor-live-scroll.test.mjs','noor-live-startup.test.mjs','noor-live-preference.test.mjs','noor-live-panel.test.mjs','noor-live-mushaf.test.mjs','recitation-visual-preview.test.mjs'),remaining:recitationCI},
  {id:'web-shell',matches:/^(?:vision\.html|index\.html|service-worker\.js|manifest\.webmanifest|scripts\/(?:csp-apply-hashes|csp-inline-hashes|stamp-web-shell)\.mjs|tests\/web-shell-(?:version|resilience)\.(?:test\.mjs|spec\.cjs)|playwright\.quran\.config\.cjs)$/,tests:testPaths('csp-inline-hashes.test.mjs','csp-script-policy.test.mjs','csp-network-policy.test.cjs','web-shell-version.test.mjs','web-shell-resilience.test.mjs','android-shell-version.test.mjs','branding.test.mjs','recitation-core.test.mjs','service-worker-push.test.cjs','recitation-cache-check.test.mjs','noor-live-startup.test.mjs'),remaining:['npm run test:recitation','npm run test:home','Quran offline reading (CI)','Android build and tests (CI)']},
@@ -36,7 +38,7 @@ export function planChecks(paths,exists){
  const changed=sorted(paths),groups=[],selected=new Set(),remaining=new Set();
  let unmappedCount=0,docs=0;
  for(const path of changed){
-  if(DOC_PATH.test(path)&&!path.includes('..')){docs++;continue;}
+  if(DOC_PATH.test(path)&&!SECURITY_AUDIT_PATH.test(path)&&!path.includes('..')){docs++;continue;}
   let mapped=false;
   for(const rule of rules){
    if(!rule.matches.test(path))continue;

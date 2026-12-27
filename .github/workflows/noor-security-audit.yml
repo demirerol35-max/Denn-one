@@ -1,0 +1,44 @@
+name: Noor security guard
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout candidate (no persisted credentials)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      # No model/API credentials, package installs or upstream scripts.
+      # This job is not a full AI audit or proof that production is secure.
+      - name: Verify the pinned Cloudflare skill before use
+        run: node scripts/verify-security-audit-skill.mjs
+      - name: Run deterministic trust-boundary regression tests
+        run: >-
+          node --test
+          tests/noor-security-audit.test.mjs
+          tests/noor-dev.test.mjs
+          tests/account-cloud-epoch.test.mjs
+          tests/account-progress-save.test.mjs
+          tests/account-session-regression.test.mjs
+          tests/account-sdk-policy.test.mjs
+          tests/android-oauth-callback-policy.test.mjs
+          tests/csp-inline-hashes.test.mjs
+          tests/csp-script-policy.test.mjs
+          tests/csp-auth-backend.test.cjs
+          tests/csp-auth-sdk.test.mjs
+          tests/community-contract.test.mjs
+          tests/community-openai-moderation.test.mjs
+          privacy/progress-backup.test.mjs
+          privacy/recitation-backup.test.mjs
+          tests/native-recitation.test.mjs
+          tests/recitation-capture.test.mjs

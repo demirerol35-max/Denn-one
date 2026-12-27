@@ -1,6 +1,6 @@
 # Noor Dev AI — assistance de développement locale
 
-Ensemble de routines de développement, non un agent autonome hébergé. Ne fait pas partie des fonctions utilisateur de l'application ; aucun modèle, appel API, abonnement, dépendance ou script externe ajouté.
+Ensemble de routines de développement, non un agent autonome hébergé. Ne fait pas partie des fonctions utilisateur de l'application ; aucun modèle, appel API ni abonnement ajouté. Le skill de sécurité Cloudflare, épinglé et vérifié, est un outil de travail séparé de l’application.
 
 ## Boucle de travail
 
@@ -19,5 +19,7 @@ Le script utilise Git local et Node uniquement. Il ne consulte pas le réseau, n
 Règles initiales : capture audio, Mushaf libre, coquille Web/CSP, logique et langue de récitation, ressources offline, outil de développement. Les autres changements restent à examiner, avec vérification globale explicite. Par exemple, modifier uniquement `recitation-capture.mjs` sélectionne deux fichiers de tests en première passe, plutôt que de lancer d'emblée les 116 fichiers de tests Node existants à la date du snapshot ; les tests complets restent requis ensuite.
 
 Mesurer les temps, nombres de fichiers et vérifications effectuées à partir des sorties réelles. Le nombre de fichiers n'est pas le nombre de tokens économisés. Aucune réduction quantitative de tokens n'est prouvée à ce stade.
+
+Audit de sécurité : voir [SECURITY-AUDIT.md](SECURITY-AUDIT.md). Le workflow Noor security guard vérifie l’intégrité du skill et des tests de sécurité déterministes ; les audits IA restent des tâches explicites dans nos sessions, avec un budget adapté.
 
 Prochaines extensions : diagnostic compact de CI (lecture seule), extension prudente de la carte de tests aux autres rubriques et vérification des traductions. Pas de nouvel agent, automatisation externe ou service payant par défaut.

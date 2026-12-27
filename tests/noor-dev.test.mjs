@@ -190,3 +190,12 @@ test('signed APK verifier changes require its Python checks and actual signed wo
  assert.ok(plan.remainingChecks.includes('Verify successful signed Android workflow and independently expected APK provenance'));
  assert.equal(plan.unmappedCount,0);
 });
+
+test('security audit inventory and upstream instructions select integrity checks, not mere documentation',()=>{
+ const plan=planChecks(['.agents/skills/security-audit/SKILL.md','.agents/security-audit.lock.json','.github/workflows/noor-security-audit.yml'],all);
+ assert.deepEqual(plan.groups,['security-audit']);
+ assert.ok(plan.focusedTests.includes('tests/noor-security-audit.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('Noor security guard (CI)'));
+ assert.equal(plan.unmappedCount,0);
+ assert.equal(plan.docsOnly,false);
+});
