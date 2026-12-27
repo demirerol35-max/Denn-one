@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RecitationCapture,micTooSlowText} from '../recitation-capture.mjs';
+import {RecitationCapture,RecitationEngineKeeper,ENGINE_IDLE_MS,micTooSlowText} from '../recitation-capture.mjs';
 
 function fixture() {
   const calls = [];
@@ -536,4 +536,160 @@ test('queued PCM memory is bounded independently of the declared sample rate',as
  await assert.rejects(capture.session.pushAudio(new Float32Array(1),192000),/backlog/);
  assert.equal(calls,1);assert.deepEqual(notices,['micTooSlow']);assert.equal(track.readyState,'ended');
  pending.resolve([]);await first;assert.equal(await capture.close(),false);
+});
+
+// Engine reuse. One attempt = its own session, input and buffers; only the
+// idle engine may move to the page keeper, and only after a complete end.
+function reuseFixture(options={}){
+ const keeper=new RecitationEngineKeeper(options),log={created:0,disposed:0,sessions:[],tracks:[],contexts:[]};
+ const makeEngine=()=>({
+  id:++log.created,
+  start(){
+   const session={state:'active',received:0,async pushAudio(samples){this.received+=samples.length;return [];},
+    async end(){this.state='ended';},dispose(){this.state='disposed';}};
+   log.sessions.push(session);return session;
+  },
+  async listen(session){return {async stop(){await session.end();}};},
+  async dispose(){log.disposed++;}
+ });
+ class Context{constructor(){this.state='running';log.contexts.push(this);}async close(){this.state='closed';}}
+ const devices={async getUserMedia(){
+  const track=Object.assign(new EventTarget(),{readyState:'live',stop(){this.readyState='ended';}});
+  log.tracks.push(track);return {getAudioTracks:()=>[track],getTracks:()=>[track]};
+ }};
+ const load=async()=>{
+  const capture=new RecitationCapture({engineKeeper:keeper,cleanupTimeoutMs:30,nativeBridge:null});
+  assert.equal(await capture.load(async()=>makeEngine()),true);
+  capture.session=capture.engine.start();
+  return capture;
+ };
+ const listen=async(onInterrupted=()=>{})=>{const capture=await load();await capture.listen(onInterrupted,devices,Context);return capture;};
+ return {keeper,log,devices,Context,makeEngine,load,listen};
+}
+
+test('a completed attempt hands over only the idle engine; the next one gets a new session and microphone',async()=>{
+ const f=reuseFixture();
+ try{
+  const first=await f.listen(),engine=first.engine,session=first.session;
+  assert.equal(f.keeper.holding,false,'an engine in use belongs to its capture only');
+  await session.pushAudio(new Float32Array(320),16000);
+  assert.equal(await first.close(),true);
+  assert.equal(f.keeper.holding,true);
+  assert.equal(session.state,'disposed');
+  assert.equal(f.log.tracks[0].readyState,'ended');assert.equal(f.log.contexts[0].state,'closed');
+  // The closed attempt keeps no route to the engine, the session or the input.
+  for(const key of ['engine','session','mic','stream','context','unsubscribe'])assert.equal(first[key]??null,null,key);
+  await assert.rejects(session.pushAudio(new Float32Array(320),16000),/closed/);
+  const second=await f.listen();
+  assert.equal(second.engine,engine);assert.notEqual(second.session,session);
+  assert.equal(f.keeper.holding,false);
+  assert.equal(second.session.received,0);assert.equal(session.received,320);
+  assert.equal(f.log.tracks.length,2,'every attempt opens its own microphone');
+  assert.equal(f.log.created,1);assert.equal(f.log.disposed,0);
+  await second.close();
+ }finally{await f.keeper.release();}
+ assert.equal(f.log.disposed,1);assert.equal(f.keeper.holding,false);
+ await f.keeper.release();assert.equal(f.log.disposed,1,'release is idempotent');
+});
+
+test('without a keeper an attempt still disposes its engine',async()=>{
+ const f=reuseFixture(),capture=new RecitationCapture({nativeBridge:null});
+ await capture.load(async()=>f.makeEngine());capture.session=capture.engine.start();
+ await capture.close();assert.equal(f.log.disposed,1);
+});
+
+test('failed, overloaded, hung or half-started attempts never return their engine',async()=>{
+ const cases={
+  inference:async(c,f)=>{c.session.pushAudio=async()=>{throw Error('inference');};
+   await c.listen(()=>{},f.devices,f.Context);await c.session.pushAudio(new Float32Array(320),16000).catch(()=>{});},
+  overload:async(c,f)=>{c.session.pushAudio=()=>new Promise(()=>{});await c.listen(()=>{},f.devices,f.Context);
+   c.session.pushAudio(new Float32Array(64000),16000);await c.session.pushAudio(new Float32Array(16000),16000).catch(()=>{});},
+  hungStop:async(c,f)=>{c.engine.listen=async()=>({stop:()=>new Promise(()=>{})});await c.listen(()=>{},f.devices,f.Context);},
+  failedEnd:async c=>{c.session.end=async()=>{throw Error('end');};},
+  silentEnd:async c=>{c.session.end=async()=>{};},
+  failedSessionDispose:async c=>{c.session.dispose=()=>{throw Error('dispose');};},
+  denied:async(c,f)=>{await c.listen(()=>{},{async getUserMedia(){throw new DOMException('no','NotAllowedError');}},f.Context).catch(()=>{});},
+  startupOverflow:async c=>{c.startupOverflow=true;},
+  setupPending:async(c,f)=>{c.engine.listen=()=>new Promise(()=>{});void c.listen(()=>{},f.devices,f.Context);await new Promise(r=>setTimeout(r,0));assert.equal(c.inputStarting,true);}
+ };
+ for(const [name,arrange] of Object.entries(cases)){
+  const f=reuseFixture(),capture=await f.load();
+  await arrange(capture,f);await capture.close();
+  assert.equal(f.keeper.holding,false,name);assert.equal(f.log.disposed,1,name);
+  for(const track of f.log.tracks)assert.equal(track.readyState,'ended',name);
+ }
+});
+
+test('cancelling at the permission prompt keeps a clean engine but releases the late microphone',async()=>{
+ const f=reuseFixture(),permission=Promise.withResolvers(),capture=await f.load(),engine=capture.engine;
+ const listening=capture.listen(assert.fail,{getUserMedia:()=>permission.promise},f.Context);
+ await capture.close();assert.equal(f.keeper.holding,true);
+ const next=await f.listen();assert.equal(next.engine,engine);
+ permission.resolve(await f.devices.getUserMedia());
+ assert.equal(await listening,false);
+ assert.equal(f.log.tracks.at(-1).readyState,'ended','late permission belongs to the cancelled attempt');
+ assert.equal(f.log.tracks[0].readyState,'live','the current attempt is untouched');
+ await next.close();await f.keeper.release();
+});
+
+test('cancellation while loading never stores the late engine, and a closed owner cannot take a kept one',async()=>{
+ const f=reuseFixture(),pending=Promise.withResolvers(),entered=Promise.withResolvers();
+ const capture=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});
+ const loading=capture.load(()=>{entered.resolve();return pending.promise;});await entered.promise;
+ await capture.close();pending.resolve(f.makeEngine());
+ assert.equal(await loading,false);assert.equal(f.log.disposed,1);assert.equal(f.keeper.holding,false);
+ await (await f.listen()).close();assert.equal(f.keeper.holding,true);
+ const closed=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});await closed.close();
+ assert.equal(await closed.load(assert.fail),false);assert.equal(f.keeper.holding,true);
+ await f.keeper.release();
+});
+
+test('an idle engine is freed after a bounded delay, and taking it cancels that deadline',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const f=reuseFixture({idleMs:Infinity}),engine=f.makeEngine();
+ assert.equal(f.keeper.idleMs,ENGINE_IDLE_MS);assert.ok(ENGINE_IDLE_MS<=120000);
+ assert.equal(await f.keeper.put(engine),true);
+ t.mock.timers.tick(ENGINE_IDLE_MS-1);assert.equal(f.keeper.holding,true);
+ assert.equal(f.keeper.take(),engine);
+ t.mock.timers.tick(ENGINE_IDLE_MS);await f.keeper.release();assert.equal(f.log.disposed,0,'an engine in use is never freed by an old timer');
+ await f.keeper.put(engine);t.mock.timers.tick(ENGINE_IDLE_MS);
+ assert.equal(f.keeper.holding,false);await f.keeper.release();assert.equal(f.log.disposed,1);
+});
+
+test('a page that may no longer listen, a failing check or an occupied keeper frees the engine',async()=>{
+ for(const canKeep of [()=>false,()=>{throw Error('page');},()=>undefined]){
+  const f=reuseFixture({canKeep});await (await f.listen()).close();
+  assert.equal(f.keeper.holding,false);assert.equal(f.log.disposed,1);
+ }
+ const f=reuseFixture(),kept=f.makeEngine();await f.keeper.put(kept);
+ assert.equal(await f.keeper.put(f.makeEngine()),false);assert.equal(f.log.disposed,1);
+ assert.equal(f.keeper.take(),kept);
+});
+
+test('a new engine waits for the previous release, within a bound, and honours cancellation',async()=>{
+ for(const mode of ['settles','hangs','cancelled']){
+  const f=reuseFixture({cleanupTimeoutMs:40}),old=f.makeEngine(),gate=Promise.withResolvers();
+  old.dispose=()=>gate.promise;await f.keeper.put(old);void f.keeper.release();
+  const capture=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});let created=0;
+  const loading=capture.load(async()=>{created++;return f.makeEngine();});
+  await new Promise(r=>setTimeout(r,5));assert.equal(created,0,mode);
+  if(mode==='settles')gate.resolve();
+  if(mode==='cancelled'){const closing=capture.close();gate.resolve();await closing;}
+  assert.equal(await loading,mode!=='cancelled',mode);assert.equal(created,mode==='cancelled'?0:1,mode);
+  await capture.close();await f.keeper.release();
+ }
+});
+
+test('native input also returns only an idle engine and never the bridge listener',async()=>{
+ const f=reuseFixture();
+ const bridge={onmessage:null,postMessage(raw){const {type,id,session}=JSON.parse(raw);
+  if(type==='stop')this.stopped=true;
+  const body=type==='start'?{rate:16000}:type==='read'?{pcm:'',done:this.stopped===true}:{};
+  queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id,session,ok:true,...body})}));}};
+ const capture=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:bridge});
+ await capture.load(async()=>f.makeEngine());capture.session=capture.engine.start();
+ assert.equal(await capture.listen(assert.fail),true);
+ assert.equal(await capture.close(),true);
+ assert.equal(bridge.stopped,true);assert.equal(bridge.onmessage,null);assert.equal(f.keeper.holding,true);
+ await f.keeper.release();assert.equal(f.log.disposed,1);
 });

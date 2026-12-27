@@ -140,3 +140,38 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  // SDK/WASM imports above are served by the active worker, not a live route.
  expect(blocked.some(url=>url.includes('/tilawa-offline-network-probe.json?fresh='))).toBe(true);
 });
+
+// Real pinned WASM and models; synthetic sound, so no recognition claim. A
+// reused engine must behave exactly like a fresh one: no carried-over state.
+test('the real engine gives identical events when reused after another session',async({page})=>{
+ test.setTimeout(120000);
+ await page.addInitScript(()=>sessionStorage.setItem('deen-opening-shown','1'));
+ await page.goto('/vision.html');
+ const result=await page.evaluate(async()=>{
+  const {createTilawa}=await import('./vendor/tilawa/v251/tilawa.mjs');
+  const {RecitationCapture,RecitationEngineKeeper}=await import('./recitation-capture.mjs');
+  const keeper=new RecitationEngineKeeper();let created=0,noise=1;
+  const sound=(f0,seconds)=>Float32Array.from({length:16000*seconds},(_,i)=>{
+   const t=i/16000;noise=noise*16807%2147483647;let v=0;
+   for(let h=1;h<24;h++){const f=h*f0,formant=500+300*Math.sin(2*Math.PI*1.5*t);v+=Math.sin(2*Math.PI*f*t)*Math.exp(-(((f-formant)/400)**2))+.4*Math.sin(2*Math.PI*f*t)*Math.exp(-(((f-1500)/300)**2));}
+   return .15*v*(Math.sin(2*Math.PI*3*t)>-.6?1:0)+.01*(noise/2147483647-.5);
+  });
+  const probe=sound(130,6),other=sound(210,4);
+  const attempt=async(own,samples)=>{
+   const capture=new RecitationCapture({engineKeeper:own,nativeBridge:null}),events=[];
+   await capture.load(signal=>{created++;return createTilawa({signal});});
+   const engine=capture.engine,session=capture.session=engine.startFreeRecitation({pronunciation:true});
+   capture.unsubscribe=session.subscribe(e=>events.push(e));
+   for(let i=0;i<samples.length;i+=1600)await session.pushAudio(samples.slice(i,i+1600),16000);
+   await capture.close();
+   return {events:JSON.stringify(events),count:events.length,engine,state:session.state};
+  };
+  const fresh=await attempt(keeper,probe),between=await attempt(keeper,other),reused=await attempt(keeper,probe);
+  const holding=keeper.holding;await keeper.release();
+  let refused=false;try{reused.engine.startFreeRecitation();}catch{refused=true;}
+  return {created,holding,after:keeper.holding,refused,same:fresh.events===reused.events,differs:between.events!==fresh.events,count:fresh.count,
+   sameEngine:fresh.engine===reused.engine,states:[fresh.state,between.state,reused.state]};
+ });
+ expect(result).toMatchObject({created:1,holding:true,after:false,refused:true,same:true,differs:true,sameEngine:true,states:['disposed','disposed','disposed']});
+ expect(result.count).toBeGreaterThan(1);
+});

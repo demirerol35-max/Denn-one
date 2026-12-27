@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {RecitationCapture,RecitationEngineKeeper} from '../recitation-capture.mjs';
 
 // Exercise the actual inline start controller with only its model and device
 // boundaries mocked. Full DOM/modal behavior is covered in the browser suite.
@@ -37,8 +38,9 @@ function fixture(){
   fixtureImport:async()=>({createTilawa:async()=>{calls.push('model');modelEntered.resolve();await model.promise;return engine;}}),
   URL,refreshRecovery(){},acceptEvent(){calls.push('event');},
   async end(reason){calls.push('end:'+reason);owner?.controller.abort();},
+  engineKeeper:{},
   RecitationCapture:class{
-   constructor(){owner=this;this.controller=new AbortController();this.signal=this.controller.signal;}
+   constructor(options){assert.equal(options.engineKeeper,ctx.engineKeeper,'the page keeper must reach each attempt');owner=this;this.controller=new AbortController();this.signal=this.controller.signal;}
    usesNativeInput(){return true;}
    async load(create){this.engine=await create(this.signal);return !this.signal.aborted;}
    async listen(){calls.push('permission');permissionEntered.resolve();const allowed=await permission.promise;if(allowed&&!this.signal.aborted){this.mic={sampleRate:16000};return true;}return false;}
@@ -120,4 +122,36 @@ test('quick entry selects free reading only on explicit start, and does not crea
  ctx.quickMode='memorization';handler();assert.equal(starts,1);assert.equal(ctx.freeToggle.checked,false);assert.equal(ctx.tilawaMode.value,'memorization');assert.deepEqual(focused,['surah']);
  ctx.quickMode='review';handler();assert.equal(starts,1);assert.equal(ctx.studyPanel.open,true);assert.deepEqual(focused,['surah','study']);
  const plan={open:false,querySelector(){return {id:'plan'};}};ctx.document.getElementById=()=>plan;handler();assert.equal(plan.open,true);assert.equal(starts,1);assert.deepEqual(focused,['surah','study','plan']);
+});
+
+test('interruption during an asynchronous drain cannot return the engine after the page becomes visible again',async()=>{
+ const endAt=html.indexOf("async function end(reason='stopped',failure=null){");
+ const endTo=html.indexOf('function acceptEvent(owner,e)',endAt);
+ const interruptAt=html.indexOf('const interrupt=()=>',endTo);
+ const interruptTo=html.indexOf('new MutationObserver(',interruptAt);
+ assert.ok(endAt>=0&&endTo>endAt&&interruptAt>endTo&&interruptTo>interruptAt);
+ for(const mode of ['pagehide-active','pagehide-draining','failed']){
+  const gate=Promise.withResolvers();let disposed=0;
+  // A pagehide event can precede visibilitychange, or the document can
+  // become visible again before the asynchronous microphone drain finishes.
+  const engineKeeper=new RecitationEngineKeeper({canKeep:()=>true});
+  const capture=new RecitationCapture({engineKeeper,nativeBridge:null});
+  await capture.load(async()=>({async dispose(){disposed++;}}));
+  capture.session={state:'active',async end(){this.state='ended';},dispose(){}};
+  capture.mic={async stop(){await gate.promise;}};
+  const ctx={capture,engineKeeper,loading:false,running:true,freeActive:false,studyAttempt:null,examActive:false,memoryMode:false,
+    showInputAdvice(){},refreshRecovery(){},stop:{},say(){},clear(){},unlockExamControls(){},start:{},
+    lockResourceButtons(){},classicStart:{},classicAvailable:()=>true};
+  runInNewContext(html.slice(endAt,endTo)+html.slice(interruptAt,interruptTo),ctx);
+  try{
+   let ending;
+   if(mode==='pagehide-draining'){ending=runInNewContext('end()',ctx);runInNewContext('interrupt()',ctx);}
+   else if(mode==='pagehide-active')runInNewContext('interrupt()',ctx);
+   else ending=runInNewContext("end('interrupted','micUnavailable')",ctx);
+   gate.resolve();
+   await (ending??capture.closing);
+   assert.equal(engineKeeper.holding,false,mode);
+   assert.equal(disposed,1,mode);
+  }finally{gate.resolve();await capture.close();await engineKeeper.release();}
+ }
 });

@@ -1891,3 +1891,69 @@ test('V314 Android direct PCM input reaches the Quran session; browser permissio
  await expect(page.locator('#tilawa-try')).toBeEnabled();
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStopped)).toBe(true);
 });
+
+// Same public contract, plus the session states that the pinned SDK reports.
+const statefulTilawa=tilawa.replace('async end() {',"state:'active',async end() { this.state='ended';");
+const engineCounts=page=>page.evaluate(()=>{const {created,disposed,requested,released,listening}=window.tilawaFixture;return {created,disposed,requested,released,listening};});
+test('a second attempt reuses the idle engine with a new microphone, and leaving the page frees it',async({page})=>{
+  expect(statefulTilawa).not.toBe(tilawa);
+  await openPractice(page,verses,statefulTilawa);
+  await startMemory(page);
+  await emit(page,position(1,1));
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await engineCounts(page)).toEqual({created:1,disposed:0,requested:1,released:1,listening:false});
+  await startMemory(page);
+  await emit(page,position(1,1));await emit(page,position(1,2));
+  await page.locator('#tilawa-stop').click();
+  await expect(page.locator('#tilawa-try')).toBeEnabled();
+  expect(await engineCounts(page)).toEqual({created:1,disposed:0,requested:2,released:2,listening:false});
+  // Results stay independent: nothing from the first attempt is replayed.
+  expect((await historyOf(page)).map(r=>r.recognized)).toEqual([1,2]);
+  await page.evaluate(()=>window.show('home',true));
+  await expect.poll(()=>engineCounts(page)).toEqual({created:1,disposed:1,requested:2,released:2,listening:false});
+});
+test('interrupting by leaving, hiding the document or checking resources never leaves an engine behind',async({page})=>{
+  await openPractice(page,verses,statefulTilawa);
+  await startMemory(page);
+  await page.evaluate(()=>window.show('home',true));
+  await expect.poll(async()=>(await engineCounts(page)).disposed).toBe(1);
+  await page.evaluate(()=>window.show('self-training',true));
+  for(const [created,leave] of [
+    [2,()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;}],
+    [3,()=>document.getElementById('tilawa-check-cache').click()]
+  ]){
+    await startMemory(page);
+    await page.locator('#tilawa-stop').click();
+    await expect(page.locator('#tilawa-try')).toBeEnabled();
+    expect(await engineCounts(page)).toMatchObject({created,disposed:created-1});
+    await page.evaluate(leave);
+    await expect.poll(async()=>(await engineCounts(page)).disposed).toBe(created);
+    await expect(page.locator('#tilawa-try')).toBeEnabled();
+  }
+  expect(await engineCounts(page)).toMatchObject({requested:3,released:3,listening:false});
+});
+
+test('pagehide and a quick foreground return cannot retain an engine from a closing attempt',async({page})=>{
+  const delayedStop=statefulTilawa.replace('async stop() {', 'async stop() { if(state.delayStop) await new Promise(resolve=>{state.releaseStop=resolve;});');
+  expect(delayedStop).not.toBe(statefulTilawa);
+  await openPractice(page,verses,delayedStop);
+  for(const [index,interrupt] of ['pagehide','visibilitychange'].entries()){
+    await startMemory(page);
+    await page.evaluate(()=>{window.tilawaFixture.delayStop=true;document.getElementById('tilawa-stop').click();});
+    await expect.poll(()=>page.evaluate(()=>typeof window.tilawaFixture.releaseStop)).toBe('function');
+    await page.evaluate(event=>{
+      if(event==='pagehide')window.dispatchEvent(new Event('pagehide'));
+      else {
+        Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.hidden;
+      }
+      window.tilawaFixture.releaseStop();
+      window.tilawaFixture.releaseStop=null;
+      window.tilawaFixture.delayStop=false;
+    },interrupt);
+    await expect(page.locator('#tilawa-try')).toBeEnabled();
+    expect(await engineCounts(page)).toEqual({created:index+1,disposed:index+1,requested:index+1,released:index+1,listening:false});
+  }
+});

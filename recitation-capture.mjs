@@ -106,8 +106,50 @@ export function inputLevelMonitor(notify,intervalMs=20){
   current=next;count=0;pending=null;notify(current);
  };
 }
+// Keep one loaded engine between attempts so that a new session does not
+// rebuild the WASM model. Ownership is exclusive: an engine belongs either
+// to a single capture or to this keeper, never to both. Only an idle engine
+// without a session is held here: no microphone, AudioContext, PCM, session,
+// subscriber or result. The hold is short, and every release disposes it.
+export const ENGINE_IDLE_MS=120000;
+export class RecitationEngineKeeper {
+  #engine=null;
+  #timer;
+  #releasing=Promise.resolve();
+  constructor({canKeep=()=>true,idleMs=ENGINE_IDLE_MS,cleanupTimeoutMs=2000}={}){
+    this.canKeep=canKeep;
+    this.idleMs=Number.isFinite(idleMs)&&idleMs>0?Math.min(idleMs,ENGINE_IDLE_MS):ENGINE_IDLE_MS;
+    this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
+  }
+  get holding(){return this.#engine!==null;}
+  // Transfer the engine to a new capture. The keeper forgets it at once.
+  take(){
+    clearTimeout(this.#timer);
+    const engine=this.#engine;this.#engine=null;
+    return engine;
+  }
+  // Accept a healthy engine, or dispose it when the page may no longer listen.
+  async put(engine){
+    let allowed=false;
+    try{allowed=!this.#engine&&this.canKeep()===true;}catch{}
+    if(!allowed){await boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);return false;}
+    this.#engine=engine;
+    this.#timer=setTimeout(()=>void this.release(),this.idleMs);
+    return true;
+  }
+  // Idempotent and bounded. Also settles any disposal already in progress.
+  release(){
+    const engine=this.take();
+    if(engine){
+      const disposing=boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);
+      this.#releasing=Promise.all([this.#releasing,disposing]).then(()=>{});
+    }
+    return this.#releasing;
+  }
+}
 export class RecitationCapture {
-  constructor({cleanupTimeoutMs=2000,browserInferenceTimeoutMs=BROWSER_INFERENCE_TIMEOUT_MS,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic,wakeLock=globalThis.navigator?.wakeLock}={}) {
+  constructor({engineKeeper=null,cleanupTimeoutMs=2000,browserInferenceTimeoutMs=BROWSER_INFERENCE_TIMEOUT_MS,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic,wakeLock=globalThis.navigator?.wakeLock}={}) {
+    this.engineKeeper=engineKeeper;
     this.nativeBridge=nativeBridge;
     this.wakeLock=wakeLock;
     this.onInputLevel=onInputLevel;
@@ -157,7 +199,15 @@ export class RecitationCapture {
 
   async load(create) {
     if (this.signal.aborted) return false;
-    const engine = await create(this.signal);
+    let engine=this.engineKeeper?.take()??null;
+    if(!engine){
+      // Never build a second engine while the previous one is being freed.
+      if(this.engineKeeper){
+        await this.engineKeeper.release();
+        if(this.signal.aborted)return false;
+      }
+      engine=await create(this.signal);
+    }
     if (this.signal.aborted) {
       await boundedCleanup(()=>engine.dispose(),this.cleanupTimeoutMs);
       return false;
@@ -355,6 +405,16 @@ export class RecitationCapture {
     return this.closing;
   }
 
+  // An interruption may arrive during a manual stop, even if visibility
+  // returns before the asynchronous drain finishes. Discard monotonically.
+  forbidEngineReuse(){this.engineReuseForbidden=true;}
+
+  // Reuse only an engine whose session ended completely. After a failure, a
+  // timeout or an unfinished setup, a late job may still be using it.
+  engineReusable(flushed){
+    return Boolean(this.engineKeeper&&this.engine&&flushed&&!this.engineReuseForbidden&&!this.browserInferenceFailed&&
+      !this.failureKey&&!this.startupOverflow&&!this.inputStarting&&(!this.session||this.session.state==='ended'));
+  }
   async drain() {
     // Tilawa's stop flushes pending audio and ends the session. Keep the
     // subscriber attached until the last confirmed events have been delivered.
@@ -374,9 +434,17 @@ export class RecitationCapture {
     if(!['ended','disposed'].includes(this.session?.state)) {
       if(!await wait(()=>this.session?.end()))flushed=false;
     }
+    // Decide before disposal hides the final session state.
+    let reusable=this.engineReusable(flushed);
     try { this.unsubscribe?.(); } catch {}
-    try { this.session?.dispose(); } catch {}
-    await wait(()=>this.engine?.dispose());
+    try { this.session?.dispose(); } catch {reusable=false;}
+    if(reusable){
+      // This closed attempt gives up every reference to the engine, its
+      // session (which owns the acoustic state and buffers) and its input.
+      const engine=this.engine;
+      this.engine=this.session=this.mic=this.unsubscribe=null;
+      await this.engineKeeper.put(engine);
+    }else await wait(()=>this.engine?.dispose());
     return flushed&&!this.browserInferenceFailed&&this.failureKey!=='micTooSlow';
   }
 }

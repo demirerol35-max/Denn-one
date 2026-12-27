@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Revue isolée du moteur vocal (27 décembre)
+
+- Branche autorisée `review/claude-moteur-vocal`, base [b988aee](https://github.com/demirerol35-max/Denn-one/commit/b988aee503dc6dfb4f5c6e81d17144485da84b36). C1 importé et vérifié : [59b056b](https://github.com/demirerol35-max/Denn-one/commit/59b056b02546ca660a2886317eff9e6fc1058d00), limite de quatre secondes selon la fréquence matérielle, avec plafonds de mémoire et de jobs.
+- C2 : patch original Claude d750ae3 récupéré puis appliqué au-dessus de C1. Une seule instance au repos, deux minutes maximum, nouvelle session et nouvelle entrée micro à chaque essai. La fermeture forcée, une erreur ou une interruption pendant le drain empêchent désormais la rétention même si la visibilité revient avant la fin. Défaut reproduit dans le contrôleur réel (test Node rouge puis vert) et scénario navigateur ajouté. 74/74 tests capture/démarrage/natif, 14/14 tests CSP/version/cache supplémentaires ; empreintes et stamp vérifiés. Suite complète sur copie partielle : 1071/1074, trois ENOENT dus aux fichiers WASM/ONNX volontairement non matérialisés ; aucun de ces trois tests n’est déclaré réussi. Cache r19, V335, référence, modèles, seuils et design inchangés.
+- Vérifier les workflows de C2 (notamment le scénario WASM réel sur signal synthétique, la reprise, l'arrêt et Android). Le Chromium local n'est pas installé ; aucune recette physique ni mesure RAM/latence à chaud/froid. Ne pas fusionner ni signer/publier : comparer C1/C2 à la base et obtenir la validation de la revue. Mesurer sur S25 Ultra et matériel lent avant toute affirmation sur le gain ou la précision.
+
 ## État connu
 
 - Base : [c41a39f](https://github.com/demirerol35-max/Denn-one/commit/c41a39fa0412b638201ab640a54dde21b0d793cf) : 8/8 workflows verts, Android API 35/36 inclus. Le job APK de test signé a été ignoré ; aucune recette physique.
