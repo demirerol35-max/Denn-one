@@ -212,7 +212,11 @@ html[data-motion=reduced] .noor-live-book-leaf{animation:none}
 
 /* A28 — three intentional modes, one primary action. The existing advanced
    tools stay reachable below the welcome and via the settings link. */
-#self-training .practice-head{margin-block:0 6px}
+/* The shared inside-page toolbar already names this rubric. The legacy
+   banner now has no visible copy: collapse the empty card, retaining its
+   heading for assistive technology. */
+#self-training .practice-head{position:absolute;inline-size:1px;block-size:1px;min-block-size:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;border:0}
+
 #self-training .practice-head .practice-eyebrow,#self-training .practice-head p{display:none}
 #self-training .practice-head h2{color:inherit;margin-block:0 8px;line-height:1.2}
 #noor-quick-recite{gap:9px;padding:clamp(12px,3vw,20px);margin-block:4px 24px;text-align:start}

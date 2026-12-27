@@ -662,7 +662,23 @@ test('direct recitation entry requires one explicit start and opens free Mushaf 
  await expect(quick).toBeEnabled();
  await expect(quick).toBeInViewport();
  await expect(quick).toContainText('Commencer à réciter');
+ // The first viewport must contain the choices and whole start button,
+ // without the legacy blank header or duplicate shortcuts ahead of them.
+ const landingGeometry=()=>page.evaluate(()=>{
+  const welcome=document.querySelector('#noor-quick-recite');
+  const box=welcome.getBoundingClientRect(),legacy=document.querySelector('#self-training .practice-head').getBoundingClientRect();
+  const toolbar=document.querySelector('#deen-page-toolbar').getBoundingClientRect(),nav=document.querySelector('#deen-bottom-nav').getBoundingClientRect();
+  const start=document.querySelector('#noor-quick-start').getBoundingClientRect();
+  const settings=document.querySelector('#noor-quick-options').getBoundingClientRect();
+  const shortcuts=document.querySelector('#self-training .noor-jumps');
+  const visible=(r)=>r.top>=Math.max(0,toolbar.bottom)-1&&r.bottom<=Math.min(nav.top,innerHeight)+1&&r.left>=0&&r.right<=innerWidth+1;
+  return {collapsed:legacy.height<=2,ordered:Boolean(welcome.compareDocumentPosition(shortcuts)&Node.DOCUMENT_POSITION_FOLLOWING),choices:[...welcome.querySelectorAll('.noor-quick-mode')].every(b=>visible(b.getBoundingClientRect())),start:visible(start),settings:visible(settings)};
+ });
+ await expect.poll(landingGeometry).toEqual({collapsed:true,ordered:true,choices:true,start:true,settings:true});
  await page.screenshot({path:testInfo.outputPath('noor-visual-07-nouvel-accueil.png'),animations:'disabled'});
+ await page.setViewportSize({width:360,height:780});
+ await expect.poll(landingGeometry).toEqual({collapsed:true,ordered:true,choices:true,start:true,settings:true});
+ await page.setViewportSize({width:390,height:844});
  await expect(page.locator('#noor-quick-status')).toContainText('Prêt à réciter');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(0);
  await expect(page.locator('#noor-quick-stop')).toBeHidden();

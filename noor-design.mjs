@@ -109,7 +109,9 @@ coachLink.onclick=()=>{
   else{panel.addEventListener('toggle',show,{once:true});panel.open=true;}
 };
 practice.append(coachLink);
-$('.practice-head').after(practice);
+// The three-mode welcome is the first interaction; keep the tool shortcuts
+// (including Noor AI) directly below it, with their original handlers intact.
+($('#noor-quick-recite')||$('.practice-head')).after(practice);
 const family=make('nav','noor-jumps');
 family.append(action(9,null,null,'#deen-prayer-learning'),action(2,'kids',null,'#deen-prayer-kids-quiz'));
 $('#deen-prayer-learning').before(family);
