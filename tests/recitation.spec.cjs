@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const tilawa = require('./fixtures/tilawa.cjs');
 const verses = ['قُلْ هُوَ اللَّهُ أَحَدٌ', 'اللَّهُ الصَّمَدُ', 'لَمْ يَلِدْ وَلَمْ يُولَدْ', 'وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ'];
-async function openPractice(page,source=verses) {
+async function openPractice(page,source=verses,sdk=tilawa) {
   await page.addInitScript(() => {
     sessionStorage.setItem('deen-opening-shown', '1');
     localStorage.setItem('deen-app-language', localStorage.getItem('deen-app-language') || 'fr');
@@ -24,7 +24,7 @@ async function openPractice(page,source=verses) {
   });
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.hostname === '127.0.0.1' && url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs')) return route.fulfill({ body: tilawa, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
+    if (url.hostname === '127.0.0.1' && url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs')) return route.fulfill({ body: sdk, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
     if (url.hostname === 'api.alquran.cloud' && /\/surah\/112\/ar.alafasy$/.test(url.pathname)) return route.fulfill({ json: { code: 200, data: { ayahs: source.map((text, i) => ({ text, page: 604, numberInSurah: i + 1 })) } } });
     if (url.hostname !== '127.0.0.1') return route.abort();
     return route.continue();
@@ -275,6 +275,23 @@ test('encrypting a previously clear assignment creates a distinct exam without c
 
 const historyOf = page => page.evaluate(() =>
   JSON.parse(localStorage.getItem('deen-recitation-history-v1') || '{"sessions":[]}').sessions);
+
+test('one stalled browser inference cuts the microphone and saves only the interrupted assessment', async ({page}) => {
+  // Synthetic PCM and SDK events only; never open a real microphone.
+  const hungTilawa=tilawa.replace('state.listening = true;', 'state.listening = true; state.pushTestAudio=()=>session.pushAudio(new Float32Array(320),16000).catch(()=>{});')
+   .replace('state.nativeFirst=samples[0];','state.nativeFirst=samples[0]; await new Promise(()=>{});');
+  expect(hungTilawa).toContain('state.pushTestAudio=');
+  expect(hungTilawa).toContain('await new Promise(()=>{});');
+  await openPractice(page,verses,hungTilawa);
+  await startMemory(page);
+  await emit(page,position(1,1));
+  await page.evaluate(()=>{void window.tilawaFixture.pushTestAudio();});
+  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
+  await expect(page.locator('#tilawa-try')).toBeEnabled({timeout:15000});
+  await expect(page.locator('#tilawa-status')).toContainText('L’analyse audio ne suit plus le rythme');
+  expect(await historyOf(page)).toMatchObject([{reason:'interrupted',recognized:1}]);
+  expect(await page.evaluate(()=>({requested:window.tilawaFixture.requested,released:window.tilawaFixture.released,listening:window.tilawaFixture.listening,stopped:window.tilawaFixture.stopped}))).toEqual({requested:1,released:1,listening:false,stopped:1});
+});
 
 test('V187 Back stops Tilawa, saves once and never resumes on return', async ({page}) => {
   await openPractice(page);

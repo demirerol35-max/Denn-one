@@ -10,6 +10,10 @@ const SLOW_INPUT_TEXT=Object.freeze({
 });
 export const micTooSlowText=lang=>Object.hasOwn(SLOW_INPUT_TEXT,lang)?SLOW_INPUT_TEXT[lang]:SLOW_INPUT_TEXT.fr;
 
+// Like native capture, a single asynchronous inference may not remain pending
+// indefinitely, even when total buffered audio is below the four-second cap.
+export const BROWSER_INFERENCE_TIMEOUT_MS=4500;
+
 // One owner per attempt, including while a permission dialog or model load is pending.
 // The pinned Tilawa runtime accepts a prepared stream, so we can stop a track even
 // before listen() resolves and observe permission revocation without a second probe.
@@ -93,13 +97,14 @@ export function inputLevelMonitor(notify,intervalMs=20){
  };
 }
 export class RecitationCapture {
-  constructor({cleanupTimeoutMs=2000,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic,wakeLock=globalThis.navigator?.wakeLock}={}) {
+  constructor({cleanupTimeoutMs=2000,browserInferenceTimeoutMs=BROWSER_INFERENCE_TIMEOUT_MS,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic,wakeLock=globalThis.navigator?.wakeLock}={}) {
     this.nativeBridge=nativeBridge;
     this.wakeLock=wakeLock;
     this.onInputLevel=onInputLevel;
     this.retryBusyInput=retryBusyInput===true;
     this.busyRetryDelayMs=Number.isFinite(busyRetryDelayMs)&&busyRetryDelayMs>=0?Math.min(busyRetryDelayMs,1500):650;
     this.preferStaticWorklet=preferStaticWorklet;
+    this.browserInferenceTimeoutMs=Number.isFinite(browserInferenceTimeoutMs)&&browserInferenceTimeoutMs>0?Math.min(browserInferenceTimeoutMs,BROWSER_INFERENCE_TIMEOUT_MS):BROWSER_INFERENCE_TIMEOUT_MS;
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
   }
   controller = new AbortController();
@@ -174,24 +179,48 @@ export class RecitationCapture {
     const session=this.session;
     if(typeof session?.pushAudio!=='function')return;
     const push=session.pushAudio.bind(session);
-    let pendingMs=0,pendingJobs=0,overloaded=false;
-    const settled=duration=>{pendingMs-=duration;pendingJobs--;this.pendingBrowserMs=pendingMs;};
+    let pendingMs=0,overloaded=false,watchdog;
+    // Keep only timestamps for the bounded set of accepted jobs. A single
+    // timer follows the oldest unresolved job, not the most recent push.
+    const pending=new Map();
+    const clearWatchdog=()=>{clearTimeout(watchdog);watchdog=undefined;};
+    const failInput=()=>{
+      if(overloaded||this.signal.aborted)return;
+      overloaded=true;this.failureKey='micTooSlow';clearWatchdog();
+      stopTracks(this.stream);interrupted('micTooSlow');
+    };
+    const armWatchdog=()=>{
+      if(watchdog!==undefined||overloaded||this.signal.aborted||!pending.size)return;
+      const remaining=pending.values().next().value+this.browserInferenceTimeoutMs-performance.now();
+      watchdog=setTimeout(()=>{
+        watchdog=undefined;
+        if(!pending.size||overloaded||this.signal.aborted)return;
+        if(performance.now()-pending.values().next().value>=this.browserInferenceTimeoutMs)failInput();
+        else armWatchdog(); // The previous oldest job finished before the timer.
+      },Math.max(1,remaining));
+    };
+    this.signal.addEventListener('abort',clearWatchdog,{once:true});
+    const settled=(duration,job)=>{
+      pending.delete(job);pendingMs-=duration;this.pendingBrowserMs=pendingMs;
+      if(!pending.size)clearWatchdog();
+    };
     session.pushAudio=(samples,rate)=>{
       if(overloaded||this.signal.aborted)return Promise.reject(new Error('capture closed'));
       const duration=1000*samples.length/rate;
-      if(!Number.isFinite(duration)||duration<0||pendingMs+duration>4000||pendingJobs>=1024){
-        overloaded=true;this.failureKey='micTooSlow';
-        stopTracks(this.stream);interrupted('micTooSlow');
+      if(!Number.isFinite(duration)||duration<0||pendingMs+duration>4000||pending.size>=1024){
+        failInput();
         return Promise.reject(new Error('audio backlog'));
       }
-      pendingMs+=duration;pendingJobs++;this.pendingBrowserMs=pendingMs;
+      const job={};
+      pending.set(job,performance.now());pendingMs+=duration;this.pendingBrowserMs=pendingMs;
+      armWatchdog();
       // The SDK handles push errors through onError and may still resolve
       // stop(). During close that callback is intentionally suppressed.
       // Remember failed accepted audio independently of UI notifications.
       try{return Promise.resolve(push(samples,rate)).catch(error=>{
         this.browserInferenceFailed=true;throw error;
-      }).finally(()=>settled(duration));}
-      catch(error){this.browserInferenceFailed=true;settled(duration);return Promise.reject(error);}
+      }).finally(()=>settled(duration,job));}
+      catch(error){this.browserInferenceFailed=true;settled(duration,job);return Promise.reject(error);}
     };
   }
 

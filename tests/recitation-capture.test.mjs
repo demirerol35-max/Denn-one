@@ -451,3 +451,47 @@ test('browser stop cannot claim a complete report when accepted audio fails duri
  assert.equal(await closing,false,'failed accepted audio must invalidate the final report');
  assert.equal(notices,0,'closing must not trigger a second interruption');
 });
+
+test('one stalled browser inference interrupts even when the audio backlog stays below its cap',async()=>{
+ const {capture,devices,Context,track}=fixture(),pending=Promise.withResolvers(),noticed=Promise.withResolvers();
+ capture.browserInferenceTimeoutMs=30;let calls=0,notices=0;
+ capture.session.pushAudio=()=>++calls===1?pending.promise:Promise.resolve([]);
+ await capture.listen(key=>{notices++;noticed.resolve(key);},devices,Context);
+ const first=capture.session.pushAudio(new Float32Array(320),16000);
+ let timer;
+ try{
+  // More recent jobs can settle, but must not reset the oldest job's deadline.
+  await capture.session.pushAudio(new Float32Array(320),16000);
+  const key=await Promise.race([noticed.promise,new Promise(resolve=>{timer=setTimeout(()=>resolve('missing'),250);})]);
+  assert.equal(key,'micTooSlow','a single stalled inference must not leave the UI listening indefinitely');
+  assert.equal(track.readyState,'ended');
+  await assert.rejects(capture.session.pushAudio(new Float32Array(320),16000),/closed/);
+  assert.equal(calls,2);
+  assert.equal(await capture.close(),false);
+  pending.resolve([]);await first;
+  assert.equal(notices,1);
+ }finally{clearTimeout(timer);pending.resolve([]);await first;await capture.close();}
+});
+
+test('settled browser inference cancels the watchdog and an aborted owner cannot notify later',async()=>{
+ for(const closing of [false,true]){
+  const {capture,devices,Context,track}=fixture(),pending=Promise.withResolvers();
+  capture.browserInferenceTimeoutMs=30;let notices=0;
+  capture.session.pushAudio=()=>pending.promise;
+  capture.engine.listen=async()=>({async stop(){await pending.promise;}});
+  await capture.listen(()=>notices++,devices,Context);
+  const audio=capture.session.pushAudio(new Float32Array(320),16000);
+  const stopped=closing?capture.close():null;
+  if(closing){
+   // A deliberate stop may drain healthy queued work; no second notification.
+   await new Promise(resolve=>setTimeout(resolve,80));
+   assert.equal(notices,0);
+  }
+  pending.resolve([]);await audio;
+  if(stopped)assert.equal(await stopped,true);
+  else await new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal(notices,0);
+  assert.equal(track.readyState,closing?'ended':'live');
+  await capture.close();
+ }
+});
