@@ -748,3 +748,24 @@ test('a cancelled but still loading model blocks a new allocation until its late
   const third=await f.load();await third.close();
  }finally{gate.resolve({async dispose(){}});await loading;await second.close();await f.keeper.release();}
 });
+
+test('a keeper refuses another allocation while its first capture still owns an active engine',async()=>{
+ const f=reuseFixture({cleanupTimeoutMs:25}),first=await f.listen(),second=new RecitationCapture({engineKeeper:f.keeper,nativeBridge:null});
+ let allocated=0;try{
+  await assert.rejects(second.load(async()=>{allocated++;return f.makeEngine()}),/engine-release-pending/);
+  assert.equal(allocated,0);assert.equal(f.log.tracks[0].readyState,'live');assert.equal(f.log.disposed,0);
+ }finally{await second.close();await first.close();await f.keeper.release();}
+ assert.equal(f.log.disposed,1);
+});
+
+test('an idle engine is not shared with a capture that explicitly requires its own model',async()=>{
+ const f=reuseFixture({cleanupTimeoutMs:25}),first=await f.load(),original=first.engine;
+ await first.close();assert.equal(f.keeper.holding,true);
+ const other=new RecitationCapture({engineKeeper:f.keeper,reuseEngine:false,nativeBridge:null});
+ try{
+  let allocated=0;
+  assert.equal(await other.load(async()=>{allocated++;return f.makeEngine()}),true);
+  assert.equal(allocated,1);assert.notEqual(other.engine,original);assert.equal(f.log.disposed,1);
+  await other.close();assert.equal(f.keeper.holding,false);assert.equal(f.log.disposed,2);
+ }finally{await other.close();await f.keeper.release();}
+});

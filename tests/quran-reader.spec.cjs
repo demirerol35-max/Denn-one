@@ -267,7 +267,7 @@ test('Khatm refuses to replace unreadable confirmations or count a failed write'
 // R2: one microphone owner at a time, and none once the reader is left.
 async function setupReciteSearch(page){
  const sdk=`export async function createTilawa(){const s=window.searchFixture;s.created++;if(window.delaySearchCreate)await new Promise(resolve=>{window.releaseSearchCreate=resolve;});return {startFreeRecitation:()=>({subscribe(){},async pushAudio(){},dispose(){}}),
-  async listen(){s.listening=true;return {async stop(){s.listening=false;}}},async dispose(){s.disposed++;}}}`;
+  async listen(){s.listening=true;return {async stop(){s.listening=false;}}},async dispose(){if(window.delaySearchDispose)await new Promise(resolve=>{window.releaseSearchDispose=resolve;});s.disposed++;}}}`;
  await page.addInitScript(()=>{window.searchFixture={created:0,disposed:0,listening:false};const tracks=window.searchTracks=[];
   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{const track=Object.assign(new EventTarget(),{readyState:'live',stop(){this.readyState='ended'}});tracks.push(track);return {getAudioTracks:()=>[track],getTracks:()=>[track]}}});window.voiceStops=0;window.SpeechRecognition=class{start(){}abort(){window.voiceStops++;}};});
  await setup(page);
@@ -312,4 +312,36 @@ test('cancelling search during model load releases the reader and protects the n
  await expect.poll(()=>searchState(page)).toEqual({created:1,disposed:1,listening:false});
  await listenForSearch(page);await button.click();await expect(button).toHaveAttribute('aria-pressed','false');
  await expect.poll(()=>searchState(page)).toEqual({created:2,disposed:2,listening:false});expect(await liveTracks(page)).toBe(0);
+});
+
+
+test('the reader and Smart Recitation never allocate overlapping SDK models even after disposal times out',async({page})=>{
+ test.setTimeout(45000);
+ await page.addInitScript(()=>{window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[]};});
+ await setupReciteSearch(page);
+ const tilawa=require('./fixtures/tilawa.cjs');
+ const pinned=tilawa.replace('async dispose() { state.disposed++; }','async dispose() { if(state.delayDispose) await new Promise(resolve=>{state.releaseDispose=resolve;}); state.disposed++; }');
+ expect(pinned).not.toBe(tilawa);
+ await page.route('**/vendor/tilawa/v251/tilawa.mjs',r=>r.fulfill({body:pinned,contentType:'application/javascript'}));
+ const verses=['قُلْ هُوَ اللَّهُ أَحَدٌ','اللَّهُ الصَّمَدُ','لَمْ يَلِدْ وَلَمْ يُولَدْ','وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ'];
+ await page.route('**/v1/surah/112/ar.alafasy',r=>r.fulfill({json:{code:200,data:{ayahs:verses.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}}));
+ const search=page.locator('#quran-recitation-search'),practice=page.locator('#tilawa-try');
+ await listenForSearch(page);await page.evaluate(()=>{window.delaySearchDispose=true;});
+ await search.click();await expect.poll(()=>page.evaluate(()=>typeof window.releaseSearchDispose)).toBe('function');await expect(search).toHaveAttribute('aria-pressed','false');
+ await page.evaluate(()=>window.show('self-training',true));await page.locator('#practice-surah').selectOption('112');await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);await expect(practice).toBeEnabled();
+ await practice.click();await expect(page.locator('#tilawa-status')).toContainText('Le moteur vocal précédent n’est pas encore libéré');await expect(practice).toBeEnabled();
+ expect(await page.evaluate(()=>window.tilawaFixture.created)).toBe(0);expect(await liveTracks(page)).toBe(0);
+ await page.evaluate(()=>{window.delaySearchDispose=false;window.releaseSearchDispose();});await expect.poll(async()=>(await searchState(page)).disposed).toBe(1);
+ await practice.click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.created)).toBe(1);expect(await liveTracks(page)).toBe(1);
+ // The reverse direction: release the pinned engine late, then manually retry search.
+ await page.evaluate(()=>{window.tilawaFixture.delayDispose=true;window.show('quran',true);});
+ await expect.poll(()=>page.evaluate(()=>typeof window.tilawaFixture.releaseDispose)).toBe('function');await expect(practice).toBeEnabled();
+ if(await page.locator('#quran-tools').getAttribute('open')===null)await page.locator('#quran-tools > summary').click();
+ if(await page.locator('#quran-global-search').getAttribute('open')===null)await page.locator('#quran-global-search > summary').click();
+ await search.click();await expect(page.locator('#quran-global-search')).toContainText('Le moteur vocal précédent n’est pas encore libéré');await expect(search).toHaveAttribute('aria-pressed','false');
+ expect((await searchState(page)).created).toBe(1);expect(await liveTracks(page)).toBe(0);
+ await page.evaluate(()=>{window.tilawaFixture.delayDispose=false;window.tilawaFixture.releaseDispose();});await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.disposed)).toBe(1);
+ await listenForSearch(page);expect((await searchState(page)).created).toBe(2);expect(await liveTracks(page)).toBe(1);
+ await search.click();await expect(search).toHaveAttribute('aria-pressed','false');await expect.poll(async()=>(await searchState(page)).disposed).toBe(2);expect(await liveTracks(page)).toBe(0);
 });

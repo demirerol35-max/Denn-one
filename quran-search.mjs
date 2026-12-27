@@ -1,4 +1,4 @@
-import {RecitationCapture,RecitationEngineKeeper} from './recitation-capture.mjs';
+import {RecitationCapture,pageRecitationEngineKeeper} from './recitation-capture.mjs';
 // Search normalization only; never modify the displayed Quran text.
 export function normalizeQuranSearch(value){
  return String(value??'').normalize('NFKD').toLowerCase().replace(/ı/g,'i').replace(/\p{M}/gu,'').replace(/[ـ]/g,'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x6f0)).replace(/\s+/g,' ').trim();
@@ -60,15 +60,14 @@ export function recitationSearchPosition(event,verseCounts){
  return {surah,verse,word};
 }
 
-// Search never keeps its engine, but it must know when the previous one is
-// really gone before it loads another model.
-const searchEngines=new RecitationEngineKeeper({canKeep:()=>false});
+// Search uses the page's allocation lease, but never takes or returns an
+// idle Smart Recitation engine: the two SDK model versions are distinct.
 // Same capture owner as Smart Recitation: bounded audio backlog, tracks
 // released at once on abort, bounded cleanup and late results discarded.
 // The Android app keeps using its WebView microphone here (nativeBridge null).
 export async function startRecitationSearch({signal,onPosition,onProgress,onError,load=()=>import('./vendor/tilawa/tilawa.mjs'),fetcher=globalThis.fetch,baseURI=globalThis.document?.baseURI||import.meta.url,
- devices=globalThis.navigator?.mediaDevices,Context=globalThis.AudioContext,cleanupTimeoutMs}={}){
- const capture=new RecitationCapture({engineKeeper:searchEngines,nativeBridge:null,cleanupTimeoutMs});
+ devices=globalThis.navigator?.mediaDevices,Context=globalThis.AudioContext,cleanupTimeoutMs,engineKeeper=pageRecitationEngineKeeper}={}){
+ const capture=new RecitationCapture({engineKeeper,reuseEngine:false,nativeBridge:null,cleanupTimeoutMs});
  const stop=()=>{signal?.removeEventListener('abort',abort);return capture.close()};
  const abort=()=>{void stop()};
  const check=()=>{if(capture.signal.aborted||signal?.aborted)throw new DOMException('Aborted','AbortError')};

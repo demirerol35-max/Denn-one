@@ -133,3 +133,42 @@ test('cancelling during a stalled index response releases the UI and never impor
  }finally{gate.resolve({ok:true,json:async()=>({verseCounts:counts})});await pending.catch(()=>{});}
  await new Promise(r=>setTimeout(r,0));assert.equal(imports,0);assert.equal(f.tracks.length,0);
 });
+
+import {RecitationCapture,RecitationEngineKeeper,pageRecitationEngineKeeper} from '../recitation-capture.mjs';
+test('search to smart recitation waits for actual disposal of the search model',async()=>{
+ const shared=new RecitationEngineKeeper({cleanupTimeoutMs:25}),search=fakeRecitation(),practice=fakeRecitation(),gate=Promise.withResolvers();
+ search.engine.dispose=()=>gate.promise;
+ const handle=await startRecitationSearch({...search.options,engineKeeper:shared,cleanupTimeoutMs:25});
+ const first=new RecitationCapture({engineKeeper:shared,nativeBridge:null,cleanupTimeoutMs:25});let allocated=0;
+ try{
+  await handle.stop();assert.ok(search.tracks.every(t=>t.readyState==='ended'));
+  await assert.rejects(first.load(async()=>{allocated++;return practice.engine}),/engine-release-pending/);assert.equal(allocated,0);
+ }finally{gate.resolve();await first.close();await handle.stop();await shared.release();}
+ const next=new RecitationCapture({engineKeeper:shared,nativeBridge:null});await next.load(async()=>{allocated++;return practice.engine});assert.equal(allocated,1);await next.close();await shared.release();
+});
+
+test('smart recitation to search disposes the retained model before creating the different search model',async()=>{
+ const shared=new RecitationEngineKeeper({cleanupTimeoutMs:25}),practice=fakeRecitation(),search=fakeRecitation(),gate=Promise.withResolvers();
+ practice.engine.dispose=()=>gate.promise;
+ const capture=new RecitationCapture({engineKeeper:shared,nativeBridge:null,cleanupTimeoutMs:25});await capture.load(async()=>practice.engine);await capture.close();assert.equal(shared.holding,true);
+ let allocated=0;const options={...search.options,engineKeeper:shared,cleanupTimeoutMs:25,load:async()=>({createTilawa:async()=>{allocated++;return search.engine}})};
+ let unexpected;try{
+  await assert.rejects(async()=>{unexpected=await startRecitationSearch(options)},/engine-release-pending/);assert.equal(allocated,0);assert.equal(search.tracks.length,0);
+ }finally{gate.resolve();await unexpected?.stop();await shared.release();}
+ const handle=await startRecitationSearch(options);assert.equal(allocated,1);await handle.stop();assert.equal(shared.holding,false);assert.deepEqual(search.calls,['mic','session','engine']);
+});
+
+
+test('the actual default search and page keeper exclude each other while a capture is active',async()=>{
+ const search=fakeRecitation(),practice=fakeRecitation();
+ const handle=await startRecitationSearch(search.options);
+ const first=new RecitationCapture({engineKeeper:pageRecitationEngineKeeper,nativeBridge:null});
+ let allocated=0;try{
+  await assert.rejects(first.load(async()=>{allocated++;return practice.engine}),/engine-release-pending/);assert.equal(allocated,0);assert.equal(search.tracks[0].readyState,'live');
+ }finally{await first.close();await handle.stop();}
+ const next=new RecitationCapture({engineKeeper:pageRecitationEngineKeeper,nativeBridge:null});await next.load(async()=>practice.engine);
+ let unexpected;try{
+  await assert.rejects(async()=>{unexpected=await startRecitationSearch({...search.options,load:async()=>({createTilawa:async()=>{allocated++;return search.engine}})})},/engine-release-pending/);
+  assert.equal(allocated,0);
+ }finally{await unexpected?.stop();await next.close();await pageRecitationEngineKeeper.release();}
+});

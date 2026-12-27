@@ -116,13 +116,14 @@ export function inputLevelMonitor(notify,intervalMs=20){
  };
 }
 // Keep one loaded engine between attempts so that a new session does not
-// rebuild the WASM model. Ownership is exclusive: an engine belongs either
-// to a single capture or to this keeper, never to both. Only an idle engine
-// without a session is held here: no microphone, AudioContext, PCM, session,
-// subscriber or result. The hold is short, and every release disposes it.
+// rebuild the WASM model. Only an idle engine without a session is available
+// for reuse. The active engine's reference tracks its allocation lease, not
+// permission to use or dispose it. No microphone, AudioContext, PCM, session,
+// subscriber or result is retained after a capture returns its idle engine.
 export const ENGINE_IDLE_MS=120000;
 export class RecitationEngineKeeper {
   #engine=null;
+  #active=null;
   #timer;
   #disposals=new Set();
   #releaseFailed=false;
@@ -133,16 +134,24 @@ export class RecitationEngineKeeper {
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
   }
   get holding(){return this.#engine!==null;}
-  // Transfer the engine to a new capture. The keeper forgets it at once.
-  take(){
+  // Ownership moves to a capture, but the keeper retains its allocation
+  // lease until that capture returns or disposes the engine.
+  #takeIdle(){
     clearTimeout(this.#timer);
     const engine=this.#engine;this.#engine=null;
     return engine;
   }
+  take(){
+    if(this.#active||this.#creating||this.#disposals.size||this.#releaseFailed)return null;
+    const engine=this.#takeIdle();
+    if(engine)this.#active=engine;
+    return engine;
+  }
   // Accept a healthy engine, or dispose it when the page may no longer listen.
   async put(engine){
+    if(this.#active===engine)this.#active=null;
     let allowed=false;
-    try{allowed=!this.#engine&&!this.#releaseFailed&&!this.#disposals.size&&!this.#creating&&this.canKeep()===true;}catch{}
+    try{allowed=!this.#active&&!this.#engine&&!this.#releaseFailed&&!this.#disposals.size&&!this.#creating&&this.canKeep()===true;}catch{}
     if(!allowed){await this.dispose(engine);return false;}
     this.#engine=engine;
     this.#timer=setTimeout(()=>void this.release(),this.idleMs);
@@ -151,6 +160,7 @@ export class RecitationEngineKeeper {
   // Track the actual disposal promise, not its bounded waiter. Timeout
   // releases the UI but is not evidence that WASM memory has been freed.
   #trackDisposal(engine){
+    if(this.#active===engine)this.#active=null;
     let task;
     task=Promise.resolve().then(()=>engine.dispose()).then(
       ()=>{this.#disposals.delete(task);},
@@ -168,12 +178,15 @@ export class RecitationEngineKeeper {
   // before the SDK has returned its engine. A late result must be disposed.
   async create(factory,signal){
     if(signal.aborted)return null;
-    if(this.#engine||this.#creating||this.#disposals.size||this.#releaseFailed)throw Error(ENGINE_RELEASE_PENDING);
-    const task=(async()=>{
+    if(this.#engine||this.#active||this.#creating||this.#disposals.size||this.#releaseFailed)throw Error(ENGINE_RELEASE_PENDING);
+    // Register the pending allocation before invoking even a synchronous factory.
+    const task=Promise.resolve().then(async()=>{
+      if(signal.aborted)return null;
       const engine=await factory(signal);
       if(signal.aborted){await this.dispose(engine);return null;}
+      this.#active=engine;
       return engine;
-    })();
+    });
     this.#creating=task;
     try{return await task;}
     finally{if(this.#creating===task)this.#creating=null;}
@@ -182,18 +195,26 @@ export class RecitationEngineKeeper {
   // pending. A rejected disposal cannot be trusted; only a fresh page
   // resets that failure. No new model is allocated on an uncertain release.
   async release(){
-    const engine=this.take();
+    const engine=this.#takeIdle();
     if(engine)this.#trackDisposal(engine);
-    if(this.#releaseFailed)return false;
+    // Never force-dispose a live capture from another feature's release.
+    if(this.#releaseFailed||this.#active)return false;
     const pending=[...this.#disposals,...(this.#creating?[this.#creating]:[])];
     if(!pending.length)return true;
     const settled=await boundedCleanup(()=>Promise.allSettled(pending),this.cleanupTimeoutMs);
-    return settled&&!this.#releaseFailed&&!this.#disposals.size&&!this.#creating;
+    return settled&&!this.#releaseFailed&&!this.#disposals.size&&!this.#creating&&!this.#active;
   }
 }
+// Both Quran voice search and Smart Recitation use this page-wide lease.
+// The only retained model is the Smart Recitation model on its visible page.
+// Search explicitly opts out of both taking and returning an idle engine.
+export const pageRecitationEngineKeeper=new RecitationEngineKeeper({
+  canKeep:()=>globalThis.document?.getElementById('self-training')?.hidden===false&&!globalThis.document.hidden
+});
 export class RecitationCapture {
-  constructor({engineKeeper=null,cleanupTimeoutMs=2000,browserInferenceTimeoutMs=BROWSER_INFERENCE_TIMEOUT_MS,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic,wakeLock=globalThis.navigator?.wakeLock}={}) {
+  constructor({engineKeeper=null,reuseEngine=true,cleanupTimeoutMs=2000,browserInferenceTimeoutMs=BROWSER_INFERENCE_TIMEOUT_MS,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic,wakeLock=globalThis.navigator?.wakeLock}={}) {
     this.engineKeeper=engineKeeper;
+    this.reuseEngine=reuseEngine!==false;
     this.nativeBridge=nativeBridge;
     this.wakeLock=wakeLock;
     this.onInputLevel=onInputLevel;
@@ -243,7 +264,7 @@ export class RecitationCapture {
 
   async load(create) {
     if (this.signal.aborted) return false;
-    let engine=this.engineKeeper?.take()??null;
+    let engine=this.reuseEngine?this.engineKeeper?.take()??null:null;
     if(!engine){
       // Never build a second engine while the previous one is being freed.
       if(this.engineKeeper){
@@ -465,7 +486,7 @@ export class RecitationCapture {
   // Reuse only an engine whose session ended completely. After a failure, a
   // timeout or an unfinished setup, a late job may still be using it.
   engineReusable(flushed){
-    return Boolean(this.engineKeeper&&this.engine&&flushed&&!this.engineReuseForbidden&&!this.browserInferenceFailed&&
+    return Boolean(this.reuseEngine&&this.engineKeeper&&this.engine&&flushed&&!this.engineReuseForbidden&&!this.browserInferenceFailed&&
       !this.failureKey&&!this.startupOverflow&&!this.inputStarting&&(!this.session||this.session.state==='ended'));
   }
   async drain() {
