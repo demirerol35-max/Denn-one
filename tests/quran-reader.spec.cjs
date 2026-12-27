@@ -266,7 +266,7 @@ test('Khatm refuses to replace unreadable confirmations or count a failed write'
 
 // R2: one microphone owner at a time, and none once the reader is left.
 async function setupReciteSearch(page){
- const sdk=`export async function createTilawa(){const s=window.searchFixture;s.created++;return {startFreeRecitation:()=>({subscribe(){},async pushAudio(){},dispose(){}}),
+ const sdk=`export async function createTilawa(){const s=window.searchFixture;s.created++;if(window.delaySearchCreate)await new Promise(resolve=>{window.releaseSearchCreate=resolve;});return {startFreeRecitation:()=>({subscribe(){},async pushAudio(){},dispose(){}}),
   async listen(){s.listening=true;return {async stop(){s.listening=false;}}},async dispose(){s.disposed++;}}}`;
  await page.addInitScript(()=>{window.searchFixture={created:0,disposed:0,listening:false};const tracks=window.searchTracks=[];
   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{const track=Object.assign(new EventTarget(),{readyState:'live',stop(){this.readyState='ended'}});tracks.push(track);return {getAudioTracks:()=>[track],getTracks:()=>[track]}}});window.voiceStops=0;window.SpeechRecognition=class{start(){}abort(){window.voiceStops++;}};});
@@ -296,4 +296,20 @@ test('starting Quran playback releases the search microphone',async({page})=>{
  await page.locator('#quran-play-toggle').click();
  await expect.poll(()=>searchState(page)).toEqual({created:1,disposed:1,listening:false});
  await expect(page.locator('#recite-state')).toContainText('Lecture');
+});
+
+
+test('cancelling search during model load releases the reader and protects the next search from late allocation',async({page})=>{
+ await setupReciteSearch(page);
+ const button=page.locator('#quran-recitation-search');
+ await page.evaluate(()=>{window.delaySearchCreate=true;});
+ await button.click();await expect.poll(()=>page.evaluate(()=>typeof window.releaseSearchCreate)).toBe('function');
+ await button.click();await expect(button).toHaveAttribute('aria-pressed','false');
+ expect(await searchState(page)).toEqual({created:1,disposed:0,listening:false});expect(await liveTracks(page)).toBe(0);
+ await button.click();await expect(button).toHaveAttribute('aria-pressed','false');
+ expect(await searchState(page)).toEqual({created:1,disposed:0,listening:false});expect(await liveTracks(page)).toBe(0);
+ await page.evaluate(()=>{window.delaySearchCreate=false;window.releaseSearchCreate();});
+ await expect.poll(()=>searchState(page)).toEqual({created:1,disposed:1,listening:false});
+ await listenForSearch(page);await button.click();await expect(button).toHaveAttribute('aria-pressed','false');
+ await expect.poll(()=>searchState(page)).toEqual({created:2,disposed:2,listening:false});expect(await liveTracks(page)).toBe(0);
 });

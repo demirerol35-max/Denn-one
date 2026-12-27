@@ -107,3 +107,29 @@ test('cancelling while audio start-up never settles frees the live microphone an
  assert.equal(await settles(pending,1000),'settled');assert.ok(f.calls.includes('engine'));
  assert.ok(f.tracks.every(t=>t.readyState==='ended'));
 });
+
+test('cancelling while the search model is still loading releases the UI but guards late disposal',async()=>{
+ const f=fakeRecitation(),controller=new AbortController(),entered=Promise.withResolvers(),gate=Promise.withResolvers();let progress,progressEvents=0;
+ const pending=startRecitationSearch({...f.options,signal:controller.signal,cleanupTimeoutMs:20,onProgress:()=>{progressEvents++},load:async()=>({createTilawa:options=>{progress=options.onProgress;entered.resolve();return gate.promise}})});
+ await entered.promise;controller.abort();
+ try{
+  assert.equal(await settles(pending,150),'settled','model loading must not hold the search UI open');
+  await assert.rejects(pending,{name:'AbortError'});assert.equal(f.tracks.length,0);assert.ok(f.contexts.every(c=>c.state==='closed'));
+  progress?.({fraction:1});assert.equal(progressEvents,0,'cancelled progress must not update the page');
+  let created=0;
+  await assert.rejects(startRecitationSearch({...f.options,cleanupTimeoutMs:20,load:async()=>({createTilawa:async()=>{created++;return f.engine}})}),/engine-release-pending/);
+  assert.equal(created,0);
+ }finally{gate.resolve(f.engine);await pending.catch(()=>{});}
+ await new Promise(r=>setTimeout(r,0));assert.deepEqual(f.calls,['engine']);
+ const next=await startRecitationSearch({...f.options,cleanupTimeoutMs:20});await next.stop();
+});
+
+test('cancelling during a stalled index response releases the UI and never imports the model later',async()=>{
+ const f=fakeRecitation(),controller=new AbortController(),requested=Promise.withResolvers(),gate=Promise.withResolvers();let imports=0;
+ const pending=startRecitationSearch({...f.options,signal:controller.signal,cleanupTimeoutMs:20,fetcher:()=>{requested.resolve();return gate.promise},load:async()=>{imports++;return {createTilawa:async()=>f.engine}}});
+ await requested.promise;controller.abort();
+ try{
+  assert.equal(await settles(pending,150),'settled');await assert.rejects(pending,{name:'AbortError'});assert.ok(f.contexts.every(c=>c.state==='closed'));
+ }finally{gate.resolve({ok:true,json:async()=>({verseCounts:counts})});await pending.catch(()=>{});}
+ await new Promise(r=>setTimeout(r,0));assert.equal(imports,0);assert.equal(f.tracks.length,0);
+});

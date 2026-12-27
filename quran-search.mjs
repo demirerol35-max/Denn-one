@@ -72,17 +72,21 @@ export async function startRecitationSearch({signal,onPosition,onProgress,onErro
  const stop=()=>{signal?.removeEventListener('abort',abort);return capture.close()};
  const abort=()=>{void stop()};
  const check=()=>{if(capture.signal.aborted||signal?.aborted)throw new DOMException('Aborted','AbortError')};
- try{
-  check();signal?.addEventListener('abort',abort,{once:true});capture.primeAudio(Context);
-  const response=await fetcher('./data/quran-divisions.json',{signal});if(!response.ok)throw Error('Index unavailable');const {verseCounts}=await response.json();if(!Array.isArray(verseCounts)||verseCounts.length!==114||verseCounts.some(n=>!Number.isInteger(n)||n<1||n>286)||verseCounts.reduce((a,b)=>a+b,0)!==6236)throw Error('Invalid index');
+ const initialize=async()=>{
+  const response=await fetcher('./data/quran-divisions.json',{signal:capture.signal});check();if(!response.ok)throw Error('Index unavailable');const {verseCounts}=await response.json();check();if(!Array.isArray(verseCounts)||verseCounts.length!==114||verseCounts.some(n=>!Number.isInteger(n)||n<1||n>286)||verseCounts.reduce((a,b)=>a+b,0)!==6236)throw Error('Invalid index');
   const lib=await load();check();
-  await capture.load(engineSignal=>lib.createTilawa({tier:'lite',providers:['wasm'],threads:1,wasmPaths:new URL('./vendor/tilawa/runtime/',baseURI).href,signal:engineSignal,onProgress}));check();
+  await capture.load(engineSignal=>lib.createTilawa({tier:'lite',providers:['wasm'],threads:1,wasmPaths:new URL('./vendor/tilawa/runtime/',baseURI).href,signal:engineSignal,onProgress:progress=>{if(!engineSignal.aborted)onProgress?.(progress)}}));check();
   const session=capture.session=capture.engine.startFreeRecitation();let last='';
   capture.unsubscribe=session.subscribe(event=>{if(capture.signal.aborted)return;const p=recitationSearchPosition(event,verseCounts);if(!p)return;const key=p.surah+':'+p.verse;if(key!==last){last=key;onPosition?.(p)}});
-  // Permission or AudioContext start-up may never settle. The capture itself
-  // releases an input that arrives after this attempt was cancelled.
+  await capture.listen(()=>onError?.(),devices,Context);check();
+ };
+ try{
+  check();signal?.addEventListener('abort',abort,{once:true});capture.primeAudio(Context);check();
+  // Index fetch, import, SDK factory, permission or audio start-up may stall.
+  // Cancel the UI wait at every stage; the capture/keeper still tracks and
+  // releases any late engine or input. Never treat a timeout as disposal.
   let cancelled;const aborted=new Promise(resolve=>{cancelled=resolve;capture.signal.addEventListener('abort',resolve,{once:true})});
-  try{await Promise.race([capture.listen(()=>onError?.(),devices,Context),aborted])}finally{capture.signal.removeEventListener('abort',cancelled)}
+  try{await Promise.race([initialize(),aborted])}finally{capture.signal.removeEventListener('abort',cancelled)}
   check();return {stop};
  }catch(error){await stop();throw error}
 }
