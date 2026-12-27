@@ -20,9 +20,9 @@ function fixture(){
  let click,owner;
  const panel={
   async prepare(signal){calls.push('prepare');return !signal.aborted;},
-  async begin(signal){calls.push('begin');return !signal.aborted;}
+  async begin(signal,options){calls.push('begin');ctx.immersiveRequested=options?.preferImmersion;return !signal.aborted;}
  };
- const start={disabled:false,addEventListener(_,fn){click=fn;}};
+ const start={disabled:false,dataset:{},addEventListener(_,fn){click=fn;}};
  const engine={
   startFreeRecitation(){calls.push('session');return {subscribe(){return ()=>{};}};}
  };
@@ -49,7 +49,7 @@ function fixture(){
  return {calls,progress,ctx,click,model,modelEntered,permission,permissionEntered,abort:()=>owner.controller.abort()};
 }
 test('full-screen free Mushaf waits for microphone readiness and keeps setup status visible',async()=>{
- const f=fixture(),start=f.click();
+ const f=fixture();f.ctx.start.dataset.quickRecite='true';const start=f.click();
  try{
   await f.modelEntered.promise;
   assert.ok(f.progress.includes('loading'));
@@ -63,6 +63,7 @@ test('full-screen free Mushaf waits for microphone readiness and keeps setup sta
   await start;
   assert.deepEqual(f.calls,['prepare','model','session','permission','begin','event']);
   assert.equal(f.progress.at(-1),'active');
+  assert.equal(f.ctx.immersiveRequested,true);
  }finally{f.model.resolve();f.permission.resolve(false);await start;}
 });
 test('cancelled permission request never opens the listening view or replays startup events',async()=>{
@@ -90,4 +91,28 @@ test('permission refusal leaves the listening view closed and reports interrupti
   assert.equal(f.calls.includes('end:interrupted'),true);
   assert.equal(f.progress.includes('active'),false);
  }finally{f.model.resolve();f.permission.resolve(false);await start;}
+});
+
+test('quick entry selects free reading only on explicit start, and does not create its own capture',()=>{
+ const from=html.indexOf("quickStart.addEventListener('click',()=>{");
+ const to=html.indexOf("quickStop.addEventListener",from);
+ assert.ok(from>=0&&to>from);
+ let handler,starts=0,modeChanges=0;
+ const ctx={
+  capture:null,canListen:()=>true,
+  quickStart:{addEventListener(_,fn){handler=fn;}},
+  start:{disabled:false,dataset:{},click(){
+   starts++;assert.equal(this.dataset.quickRecite,'true');
+   assert.equal(ctx.tilawaMode.value,'reading');assert.equal(ctx.freeToggle.checked,true);
+  }},
+  freeToggle:{checked:false},tilawaMode:{value:'memorization',dispatchEvent(e){assert.equal(e.type,'change');modeChanges++;}},
+  Event:class{constructor(type){this.type=type;}}
+ };
+ runInNewContext(html.slice(from,to),ctx);
+ assert.equal(starts,0);assert.equal(ctx.freeToggle.checked,false);
+ ctx.capture={};handler();assert.equal(starts,0);
+ ctx.capture=null;ctx.start.disabled=true;handler();assert.equal(starts,0);
+ ctx.start.disabled=false;handler();
+ assert.equal(starts,1);assert.equal(modeChanges,1);
+ assert.equal(ctx.start.dataset.quickRecite,undefined);
 });

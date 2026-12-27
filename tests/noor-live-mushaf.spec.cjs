@@ -594,3 +594,53 @@ test('lightweight presentation preference survives reload in both directions wit
  await expect(graphic).toBeEnabled();await expect(graphic).not.toBeChecked();await expect(immersive).not.toBeChecked();
  expect(graphicRequests).toBe(0);
 });
+
+test('direct recitation entry requires one explicit start and opens free Mushaf after native input',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>{
+  sessionStorage.setItem('deen-opening-shown','1');
+  localStorage.setItem('deen-app-language','fr');
+  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0};
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected web microphone');}});
+  let stopped=false,frames=0;
+  window.DeenOneNativeMic={onmessage:null,postMessage(raw){
+   const q=JSON.parse(raw),state=window.tilawaFixture,result={id:q.id,session:q.session,ok:true};
+   if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}
+   if(q.type==='read'){result.done=stopped;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}
+   if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}
+   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));
+  }};
+ });
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
+  if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});
+  return graphicRoute(route,url)||route.continue();
+ });
+ await page.goto('/vision.html');
+ await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ const quick=page.locator('#noor-quick-start'),dialog=page.locator('#noor-live-immersive');
+ await expect(quick).toBeEnabled();
+ await expect(quick).toBeInViewport();
+ await expect(quick).toContainText('Commencer à réciter');
+ await expect(page.locator('#noor-quick-status')).toContainText('Prêt à réciter');
+ expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(0);
+ await expect(page.locator('#noor-quick-stop')).toBeHidden();
+ await expect(page.locator('#noor-quick-summary')).toBeHidden();
+ await quick.click();
+ await expect(page.locator('#noor-live-toggle')).toBeChecked();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('reading');
+ await expect(dialog).toHaveAttribute('open','',{timeout:30000});
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
+ await page.evaluate(()=>window.tilawaFixture.emit({type:'position',v:1,referenceVersion:'ref-v3',timeMs:100,state:'locked',observed:[{word:{surah:2,ayah:255,word:10},confidence:.9}]}));
+ await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
+ await page.locator('#noor-live-immersive-stop').click();
+ await expect(quick).toBeEnabled();
+ await expect(dialog).not.toHaveAttribute('open','');
+ await expect(page.locator('#noor-quick-stop')).toBeHidden();
+ await expect(page.locator('#noor-quick-summary')).toBeVisible();
+ await expect(page.locator('#noor-live-immersive-toggle')).not.toBeChecked();
+ expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested}))).toEqual({nativeStarts:1,webMic:0});
+ await page.locator('#noor-quick-options').click();
+ await expect(page.locator('#tilawa-mode')).toBeFocused();
+ await expect(page.locator('#tilawa-mode option[value="memorization"]')).toHaveCount(1);
+});

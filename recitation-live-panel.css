@@ -171,3 +171,23 @@ html[data-motion=reduced] .noor-live-book-leaf{animation:none}
  margin-block:auto;inline-size:min(78vw,360px,max(130px,calc(155dvh - 279px)));
  border-color:#c5a45f;box-shadow:0 20px 50px #03171199,0 0 42px #d5bd8522;
 }
+
+/* A26 — one clear entry into free recitation, advanced tools remain below. */
+#noor-quick-recite{
+ display:grid;gap:12px;padding:clamp(18px,4vw,25px);margin:8px 0 24px;
+ background:linear-gradient(145deg,#184937,#0b2f24);color:#fff7e2;
+ border:1px solid #c5ab6a;border-radius:22px;box-shadow:0 12px 26px #071c1526;
+ text-align:center;min-inline-size:0;
+}
+#noor-quick-recite [hidden]{display:none!important}
+#noor-quick-title{margin:0;color:#f5dc9a;font-size:clamp(1.35rem,5vw,1.8rem);line-height:1.28}
+#noor-quick-hint{margin:0;color:#e3eadd;line-height:1.5;font-size:.98rem}
+#noor-quick-recite button{white-space:normal;overflow-wrap:anywhere;min-block-size:44px}
+#noor-quick-start,#noor-quick-stop{width:100%;min-block-size:64px!important;border-radius:16px;border:1px solid #efd486;font-size:1.08rem;font-weight:750;padding:12px;color:#143827;background:#e8c974}
+#noor-quick-stop{color:#f5dc9a;background:#10392c}
+#noor-quick-stop:disabled{opacity:.65}
+#noor-quick-status{margin:0;color:#dfeadf;line-height:1.45;font-size:.91rem;overflow-wrap:anywhere}
+#noor-quick-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+#noor-quick-links button{color:#f4e3bd;background:transparent;border:1px solid #648575;border-radius:12px;padding:8px 12px;font-size:.9rem}
+#noor-quick-recite button:focus-visible{outline:2px solid #fff4c4;outline-offset:3px}
+#self-training .practice-controls,#noor-live-summary{scroll-margin-block-start:90px}

@@ -528,7 +528,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,renderedScope='',nodes=[],animation,touch,visible=false;
- let reviewSignature='',reviewPage=1;
+ let reviewSignature='',reviewPage=1,temporaryImmersion=false;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
  const motionAllowed=()=>!lightToggle.checked&&document.documentElement.dataset.motion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -752,14 +752,18 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   try{await waitFor(ensure,signal);}catch(error){if(signal?.aborted)return false;throw error;}
   return !signal?.aborted&&visible;
  }
- async function begin(signal){
+ async function begin(signal,{preferImmersion=false}={}){
   if(!index&&!await prepare(signal))return false;
   if(signal?.aborted||!visible)return false;
   clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;immersiveStop.disabled=false;
+  // The direct recitation action requests immersion for this session only.
+  // Never override the explicit lightweight setting or unsupported dialogs.
+  temporaryImmersion=preferImmersion&&!lightToggle.checked&&!immersiveLabel.hidden&&!immersiveToggle.checked;
+  if(temporaryImmersion)immersiveToggle.checked=true;
   if(!enterImmersion()){say(9);render();}return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;leaveImmersion();if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
+ function finish(interrupted=false){if(!live||!active)return;active=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;renderImmersion();}if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  // This opt-in affects presentation only and never restarts capture. Release
  // a previously requested image and unselect both heavyweight options rather
  // than re-enabling them unexpectedly when the learner returns to normal.
