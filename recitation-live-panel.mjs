@@ -380,6 +380,9 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const title=el('h3','noor-live-title',root),description=el('p',null,root);description.className='noor-live-note';
  const dialog=el('dialog','noor-live-immersive');root.after(dialog);dialog.setAttribute('aria-labelledby',title.id);
  const immersiveView=createLiveImmersiveDialog(dialog,root);
+ // Search is the first interaction in the reader, before display preferences.
+ const label=el('label','noor-live-search-label',root);label.htmlFor='noor-live-search';const search=el('input','noor-live-search',root);search.type='search';search.maxLength=160;search.autocomplete='off';search.disabled=true;search.setAttribute('aria-controls','noor-live-results');search.enterKeyHint='search';
+ const results=el('div','noor-live-results',root);results.hidden=true;
  const immersiveLabel=el('label','noor-live-immersive-label',root),immersiveToggle=el('input','noor-live-immersive-toggle',immersiveLabel),immersiveTitle=el('span',null,immersiveLabel);
  immersiveToggle.type='checkbox';immersiveToggle.disabled=true;immersiveLabel.hidden=typeof onStop!=='function'||typeof dialog.showModal!=='function';
  const expand=el('button','noor-live-expand',root);expand.type='button';expand.hidden=true;expand.setAttribute('aria-controls',dialog.id);
@@ -388,8 +391,6 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const lightweightHint=el('p','noor-live-lightweight-hint',root);lightweightHint.className='noor-live-note';lightToggle.setAttribute('aria-describedby',lightweightHint.id);
  const immersiveActions=el('div','noor-live-immersive-actions',root);immersiveActions.hidden=true;
  const minimize=el('button','noor-live-minimize',immersiveActions),immersiveStop=el('button','noor-live-immersive-stop',immersiveActions);minimize.type=immersiveStop.type='button';
- const label=el('label','noor-live-search-label',root);label.htmlFor='noor-live-search';const search=el('input','noor-live-search',root);search.type='search';search.maxLength=160;search.autocomplete='off';search.disabled=true;search.setAttribute('aria-controls','noor-live-results');search.enterKeyHint='search';
- const results=el('div','noor-live-results',root);results.hidden=true;
  const announcement=el('p','noor-live-state',root);announcement.setAttribute('role','status');
  const recoveryHint=el('p','noor-live-recovery',root);recoveryHint.hidden=true;recoveryHint.setAttribute('role','status');recoveryHint.setAttribute('aria-atomic','true');
  const openingBook=el('div','noor-live-book-opening',root);openingBook.hidden=true;openingBook.setAttribute('aria-hidden','true');el('span',null,openingBook).className='noor-live-book-leaf';

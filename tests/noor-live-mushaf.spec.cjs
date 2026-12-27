@@ -416,9 +416,25 @@ test('immersive book opens while searching, reveals the real detected page and d
  await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
  await page.locator('#noor-live-toggle').check();const immersive=page.locator('#noor-live-immersive-toggle');
  await expect(immersive).toBeEnabled({timeout:20000});await expect(immersive).not.toBeChecked();await immersive.check();
+ // Idle presentation: no inactive stop, search comes before display
+ // preferences in DOM and visual order, resource actions remain accessible.
+ const startControl=page.locator('#tilawa-try'),stopControl=page.locator('#tilawa-stop');
+ await expect(stopControl).toBeDisabled();await expect(stopControl).toBeHidden();
+ const idleGeometry=()=>page.locator('#noor-live-mushaf').evaluate(el=>{
+  const search=el.querySelector('#noor-live-search'),preference=el.querySelector('#noor-live-immersive-label');
+  const box=el.getBoundingClientRect(),field=search.getBoundingClientRect(),option=preference.getBoundingClientRect();
+  const prepare=document.getElementById('tilawa-prepare-model').getBoundingClientRect(),check=document.getElementById('tilawa-check-cache').getBoundingClientRect();
+  return {ordered:!!(search.compareDocumentPosition(preference)&Node.DOCUMENT_POSITION_FOLLOWING)&&field.bottom<=option.top+2,
+   field:field.height>=49&&field.left>=box.left-2&&field.right<=box.right+2,
+   resources:prepare.height>=43&&check.height>=43&&prepare.left>=0&&check.left>=0&&prepare.right<=innerWidth+2&&check.right<=innerWidth+2};
+ });
+ for(const lang of ['en','tr','de','ar','fr']){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';},lang);
+  await expect.poll(idleGeometry).toEqual({ordered:true,field:true,resources:true});
+ }
  // Export the actual UI from the existing deterministic browser scenario.
- // This is a visual review only, not a physical microphone or accuracy test.
- await page.locator('#noor-live-title').evaluate(el=>el.scrollIntoView({block:'center',behavior:'auto'}));
+ // Place the main action below the sticky toolbar instead of cropping it.
+ await startControl.evaluate(el=>el.scrollIntoView({block:'start',behavior:'auto'}));
  await page.screenshot({path:testInfo.outputPath('noor-visual-01-rubrique-portrait.png'),animations:'disabled'});
  writeFileSync(testInfo.outputPath('noor-visual-LISEZ-MOI.txt'),[
   'Noor Al-Imene — captures du vrai design Récite intelligente',
@@ -437,17 +453,26 @@ test('immersive book opens while searching, reveals the real detected page and d
   await expect.poll(()=>modelRequested).toBe(true);
   await expect(dialog).not.toHaveAttribute('open','');
   await expect(page.locator('#tilawa-status')).toBeVisible();
-  await expect(page.locator('#tilawa-stop')).toBeEnabled();
+  await expect(page.locator('#tilawa-stop')).toBeEnabled();await expect(stopControl).toBeVisible();
  }finally{unblockModel();}
  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
  await expect(dialog).not.toHaveAttribute('open','');
  await expect(page.locator('#tilawa-status')).toBeVisible();
- await expect(page.locator('#tilawa-stop')).toBeEnabled();
+ await expect(page.locator('#tilawa-stop')).toBeEnabled();await expect(stopControl).toBeVisible();
  await page.evaluate(()=>window.tilawaFixture.allowNativeStart());
  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
  await expect(dialog).toHaveAttribute('open','');await expect(root).toHaveAttribute('data-immersive-stage','searching');
  await expect(book).toBeVisible();await expect(textPage).toBeHidden();await expect(page.locator('#noor-live-page-number')).toBeHidden();
  await page.emulateMedia({reducedMotion:'reduce'});await expect(book.locator('.noor-live-book-leaf')).toHaveCSS('animation-name','none');
+ const searchGeometry=()=>dialog.evaluate(el=>{
+  const frame=el.getBoundingClientRect(),book=el.querySelector('#noor-live-book-opening').getBoundingClientRect();
+  const state=el.querySelector('#noor-live-state').getBoundingClientRect(),stop=el.querySelector('#noor-live-immersive-stop').getBoundingClientRect();
+  return {visible:book.top>=state.bottom-2&&book.bottom<=frame.bottom+2&&book.width>100,
+   controls:stop.top>=frame.top-2&&stop.bottom<=frame.bottom+2&&stop.height>=43};
+ });
+ await expect.poll(searchGeometry).toEqual({visible:true,controls:true});
+ await page.setViewportSize({width:844,height:390});await expect.poll(searchGeometry).toEqual({visible:true,controls:true});
+ await page.setViewportSize({width:390,height:844});await expect.poll(searchGeometry).toEqual({visible:true,controls:true});
  await dialog.screenshot({path:testInfo.outputPath('noor-visual-02-recherche-simulee-portrait.png'),animations:'disabled'});
  await emit(position(1,1,1,10,'lost'));await expect(book).toBeVisible();await expect(textPage).toBeHidden();
  await emit(position(2,255,1,20));await expect(root).toHaveAttribute('data-immersive-stage','reading');await expect(book).toBeHidden();await expect(textPage).toBeVisible();

@@ -129,3 +129,45 @@ html[data-motion=reduced] .noor-live-book-leaf{animation:none}
  }
  #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-follow{grid-row:9;margin-top:4px}
 }
+
+
+/* A14 — the idle page has one primary action, not an inactive stop button.
+   Keep resource tools accessible and use only a visual hierarchy; the capture
+   controller still owns every disabled state, including preparation/cancel. */
+#self-training.noor-live-reading #deen-recite-engine #tilawa-stop:disabled{display:none!important}
+#self-training.noor-live-reading #deen-recite-engine #tilawa-try{
+ min-block-size:56px;border-radius:16px;margin-block:8px;scroll-margin-block-start:76px;
+}
+#self-training.noor-live-reading #deen-recite-engine :is(#tilawa-prepare-model,#tilawa-check-cache){
+ box-sizing:border-box;min-block-size:44px;max-inline-size:100%;margin-block:2px;
+ padding:8px 10px;font-size:.81rem;line-height:1.35;white-space:normal;
+ overflow-wrap:anywhere;vertical-align:top;border-radius:10px;
+}
+@media(min-width:360px){
+ #self-training.noor-live-reading #deen-recite-engine :is(#tilawa-prepare-model,#tilawa-check-cache){
+  display:inline-flex;inline-size:calc(50% - 4px);min-block-size:64px;align-items:center;justify-content:center;
+ }
+ #self-training.noor-live-reading #deen-recite-engine #tilawa-prepare-model{margin-inline-end:8px}
+}
+#noor-live-mushaf:not([data-immersive-stage]) #noor-live-title{font-size:clamp(1.2rem,4.7vw,1.55rem);line-height:1.3}
+#noor-live-mushaf:not([data-immersive-stage]) #noor-live-search-label{
+ margin-block:14px 6px;font-size:.9rem;font-weight:650;line-height:1.4;
+}
+#noor-live-mushaf:not([data-immersive-stage]) #noor-live-search{
+ min-block-size:50px;border-radius:12px;border-color:#d0b77d;padding-inline:12px;font-size:1rem;
+}
+#noor-live-search::placeholder{color:#c3d6c9;opacity:1}
+#noor-live-results:not([hidden]){border-block-end:1px solid #47705b;padding-block-end:6px}
+#noor-live-mushaf:not([data-immersive-stage]) :is(#noor-live-immersive-label,#noor-live-lightweight-label){
+ margin-block:6px;padding-block:8px;
+}
+/* Center the book indicator in the usable space, without inventing Quran
+   text or hiding stop/recovery. The short viewport can still scroll. */
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="searching"]{
+ display:flex;flex-direction:column;min-block-size:100%;
+}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="searching"]>*{flex:0 0 auto;min-inline-size:0}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="searching"] #noor-live-book-opening{
+ margin-block:auto;inline-size:min(78vw,360px,max(130px,calc(155dvh - 279px)));
+ border-color:#c5a45f;box-shadow:0 20px 50px #03171199,0 0 42px #d5bd8522;
+}
