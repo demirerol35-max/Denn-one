@@ -145,3 +145,71 @@ test('a late callback from a cancelled native startup cannot affect the next att
  }finally{await mic.stop();}
  assert.equal(f.bridge.onmessage,null);
 });
+
+function releasingFixture(releases,{finalError}={}){
+ const f=fixture({startError:finalError}),send=f.bridge.postMessage.bind(f.bridge),firstRelease=Promise.withResolvers();
+ const requests=[];
+ f.bridge.postMessage=raw=>{
+  const req=JSON.parse(raw);
+  if(req.type==='start'){
+   requests.push(req);
+   if(requests.length<=releases){
+    f.ops.push('start');
+    queueMicrotask(()=>{
+     f.bridge.onmessage?.({data:JSON.stringify({id:req.id,session:req.session,ok:false,error:'releasing'})});
+     firstRelease.resolve();
+    });
+    return;
+   }
+  }
+  send(raw);
+ };
+ return {...f,requests,firstRelease:firstRelease.promise};
+}
+
+test('a previous Android recorder finishing release is retried on the same explicit start',async()=>{
+ const f=releasingFixture(2);
+ const mic=await startNativeRecitation({bridge:f.bridge,session:f.session,timeoutMs:1000});
+ try{
+  await f.received;
+  assert.equal(f.requests.length,3);
+  assert.equal(new Set(f.requests.map(r=>r.session)).size,1,'same capture owner');
+  assert.equal(new Set(f.requests.map(r=>r.id)).size,3,'each RPC has its own id');
+  assert.equal(f.frames.length,1);
+ }finally{await mic.stop();}
+ assert.equal(f.bridge.onmessage,null);
+});
+
+test('a recorder that never releases stops retrying and reports a native busy input',async()=>{
+ const f=releasingFixture(10),capture=new RecitationCapture({nativeBridge:f.bridge});capture.session=f.session;
+ await assert.rejects(capture.listen(assert.fail,{getUserMedia:assert.fail},class{}),e=>e.nativeCode==='busy');
+ assert.equal(capture.failureKey,'nativeMicBusy');
+ assert.equal(f.requests.length,3);
+ assert.equal(f.frames.length,0);
+ assert.equal(f.bridge.onmessage,null);
+ await capture.close();
+});
+
+test('cancellation during the release retry delay never reopens the microphone',async()=>{
+ const f=releasingFixture(2),ctl=new AbortController();
+ const opening=startNativeRecitation({bridge:f.bridge,session:f.session,signal:ctl.signal,timeoutMs:1000});
+ const outcome=opening.catch(e=>e.nativeCode);
+ await f.firstRelease;
+ await new Promise(setImmediate); // release reply has reached the retry delay
+ ctl.abort();
+ assert.equal(await outcome,'inactive');
+ await new Promise(resolve=>setTimeout(resolve,250));
+ assert.equal(f.requests.length,1);
+ assert.equal(f.frames.length,0);
+ assert.equal(f.bridge.onmessage,null);
+});
+
+test('a genuine busy input or permission refusal after releasing is never retried again',async()=>{
+ for(const error of ['busy','permission','denied']){
+  const f=releasingFixture(1,{finalError:error});
+  await assert.rejects(startNativeRecitation({bridge:f.bridge,session:f.session,timeoutMs:1000}),e=>e.nativeCode===error);
+  assert.equal(f.requests.length,2);
+  assert.equal(f.frames.length,0);
+  assert.equal(f.bridge.onmessage,null);
+ }
+});

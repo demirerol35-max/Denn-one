@@ -66,8 +66,30 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   if(!started)cancelStartup(null);
  }
  signal?.addEventListener('abort',abort,{once:true});
+ // Only the native bridge's explicit previous-recorder release condition
+ // may be retried. Never retry a real busy mic, a refused permission,
+ // a timeout, or a suspended activity. Two waits cap the extra delay.
+ async function waitForRelease(){
+  let timer;
+  try{
+   const ready=await Promise.race([new Promise(resolve=>{timer=setTimeout(()=>resolve(true),200);}),startupCancelled]);
+   if(!ready||signal?.aborted)throw nativeFailure('inactive');
+  }finally{clearTimeout(timer);}
+ }
  try{
-  const opened=await Promise.race([rpc('start'),startupCancelled]);
+  let opened;
+  for(let retry=0;;retry++){
+   if(signal?.aborted)throw nativeFailure('inactive');
+   try{
+    opened=await Promise.race([rpc('start'),startupCancelled]);
+    break;
+   }catch(error){
+    if(signal?.aborted)throw nativeFailure('inactive');
+    if(error.nativeCode!=='releasing')throw error;
+    if(retry>=2)throw nativeFailure('busy');
+    await waitForRelease();
+   }
+  }
   if(signal?.aborted||!opened){void requestStop();throw nativeFailure('inactive');}
   if(opened.rate!==16000)throw nativeFailure('setup');
   started=true;

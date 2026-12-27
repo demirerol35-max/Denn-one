@@ -717,13 +717,13 @@ test('direct recitation entry requires one explicit start and opens free Mushaf 
  await expect(page.locator('#tilawa-mode option[value="memorization"]')).toHaveCount(1);
 });
 
-test('cancel an unacknowledged Android start and immediately retry with a new capture token',async({page})=>{
+test('cancel an unacknowledged Android start, then retry only the previous-recorder release condition',async({page})=>{
  test.setTimeout(90000);
  await page.addInitScript(()=>{
   sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
-  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0,nativeCancels:0};
+  window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0,nativeCancels:0,nativeOpened:0,retriedSameToken:false};
   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.tilawaFixture.requested++;throw Error('unexpected web microphone');}});
-  let stopped=false,frames=0,staleStart;
+  let stopped=false,frames=0,staleStart,releasingToken;
   window.DeenOneNativeMic={onmessage:null,postMessage(raw){
    const q=JSON.parse(raw),state=window.tilawaFixture,result={id:q.id,session:q.session,ok:true};
    const send=value=>queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(value)}));
@@ -731,6 +731,8 @@ test('cancel an unacknowledged Android start and immediately retry with a new ca
     state.nativeStarts++;stopped=false;frames=0;result.rate=16000;
     if(state.nativeStarts===1){staleStart=result;return;} // Cancelled Android start never replies.
     if(staleStart){send(staleStart);staleStart=null;} // Old token arrives during the new start.
+    if(state.nativeStarts===2){releasingToken=q.session;send({...result,ok:false,error:'releasing'});return;}
+    state.retriedSameToken=q.session===releasingToken;state.nativeOpened++;
    }
    if(q.type==='read'){result.done=stopped;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}
    if(q.type==='stop'||q.type==='cancel'){stopped=true;if(q.type==='cancel')state.nativeCancels++;}
@@ -760,5 +762,5 @@ test('cancel an unacknowledged Android start and immediately retry with a new ca
  await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
  await page.locator('#noor-live-immersive-stop').click();
  await expect(start).toBeEnabled();
- expect(await page.evaluate(()=>({starts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({starts:2,webMic:0,bridgeReleased:true});
+ expect(await page.evaluate(()=>({starts:window.tilawaFixture.nativeStarts,opened:window.tilawaFixture.nativeOpened,sameToken:window.tilawaFixture.retriedSameToken,webMic:window.tilawaFixture.requested,bridgeReleased:window.DeenOneNativeMic.onmessage===null}))).toEqual({starts:3,opened:1,sameToken:true,webMic:0,bridgeReleased:true});
 });

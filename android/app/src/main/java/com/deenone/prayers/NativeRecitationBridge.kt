@@ -67,7 +67,13 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
                 if (!foreground || activity.isFinishing || !canPrompt() || permissionInFlight) {
                     reply(proxy, req, false) { put("error", "inactive") }; return@addWebMessageListener
                 }
-                if (recording) { reply(proxy, req, false) { put("error", "busy") }; return@addWebMessageListener }
+                // A recorder that is closing must still exclude every new
+                // AudioRecord, but the explicit Start action can wait briefly
+                // for this known transition. Active input remains "busy".
+                val block = nativeRecitationStartBlock(
+                    current?.finished == false, current?.isActive == true, releasing?.finished == false
+                )
+                if (block != null) { reply(proxy, req, false) { put("error", block) }; return@addWebMessageListener }
                 cancel()
                 releasing = null
                 if (!permitted()) {
@@ -186,6 +192,15 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
         }
     }
 }
+
+/** Do not open a second recorder until the previous AudioRecord is released.
+ * Only the known release transition is eligible for a bounded JavaScript retry. */
+internal fun nativeRecitationStartBlock(currentPending: Boolean, currentActive: Boolean, previousPending: Boolean): String? =
+    when {
+        currentPending && currentActive -> "busy"
+        currentPending || previousPending -> "releasing"
+        else -> null
+    }
 
 /** Explicit little-endian PCM16 encoding, independent of CPU byte order. */
 internal fun pcmBytes(samples: ShortArray, length: Int): ByteArray {
