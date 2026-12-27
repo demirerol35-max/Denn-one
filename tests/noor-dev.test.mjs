@@ -181,3 +181,12 @@ test('visual preview exporter runs its local contract and preserves recitation b
  assert.ok(plan.remainingChecks.includes('npm run test:recitation'));
  assert.equal(plan.unmappedCount,0);
 });
+
+test('signed APK verifier changes require its Python checks and actual signed workflow evidence',()=>{
+ const plan=planChecks(['scripts/verify-android-test-artifact.py','tests/test_android_test_artifact.py'],all);
+ assert.deepEqual(plan.groups,['android-test-artifact']);
+ assert.deepEqual(plan.focusedTests,['tests/noor-dev.test.mjs']);
+ assert.ok(plan.remainingChecks.includes('python3 -m unittest discover -s tests -p test_android_test_artifact.py'));
+ assert.ok(plan.remainingChecks.includes('Verify successful signed Android workflow and independently expected APK provenance'));
+ assert.equal(plan.unmappedCount,0);
+});

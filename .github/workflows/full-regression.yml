@@ -26,6 +26,8 @@ jobs:
       - run: npm test
       - name: Test offline Noor encoder contract (no model or ML dependency)
         run: python3 -m unittest discover -s tests -p noor_semantic_encoder_test.py
+      - name: Test signed Android artifact provenance gate (synthetic archive)
+        run: python3 -m unittest discover -s tests -p test_android_test_artifact.py
   recitation-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
