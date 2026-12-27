@@ -37,19 +37,73 @@ function fakeRecitation(){
  const calls=[];let emit;
  const session={subscribe(fn){emit=fn},dispose(){calls.push('session')}};
  const engine={startFreeRecitation:()=>session,listen:async()=>({stop:async()=>{calls.push('mic')}}),dispose:async()=>{calls.push('engine')}};
- return {calls,engine,emit:e=>emit(e),options:{load:async()=>({createTilawa:async()=>engine}),fetcher:async()=>({ok:true,json:async()=>({verseCounts:counts})})}};
+ // Page input boundary: the search owns this stream, not the SDK.
+ const tracks=[],contexts=[];
+ const devices={async getUserMedia(){const track=Object.assign(new EventTarget(),{readyState:'live',stop(){this.readyState='ended'}});tracks.push(track);return {getAudioTracks:()=>[track],getTracks:()=>[track]}}};
+ class Context{constructor(){this.state='running';contexts.push(this)}async close(){this.state='closed'}}
+ return {calls,engine,tracks,contexts,emit:e=>emit(e),options:{devices,Context,load:async()=>({createTilawa:async()=>engine}),fetcher:async()=>({ok:true,json:async()=>({verseCounts:counts})})}};
 }
 test('recitation search stops microphone and disposes resources exactly once',async()=>{
  const f=fakeRecitation(),positions=[];const handle=await startRecitationSearch({...f.options,onPosition:p=>positions.push(p)});
  f.emit(position(112,1));f.emit(position(112,1,2));f.emit(position(112,2));assert.equal(positions.length,2);
- await Promise.all([handle.stop(),handle.stop()]);f.emit(position(112,3));assert.equal(positions.length,2);assert.deepEqual(f.calls,['mic','session','engine']);
+ await Promise.all([handle.stop(),handle.stop()]);f.emit(position(112,3));assert.equal(positions.length,2);assert.ok(f.tracks.length===1&&f.tracks[0].readyState==='ended'&&f.contexts.every(c=>c.state==='closed'));assert.deepEqual(f.calls,['mic','session','engine']);
 });
 test('abort while microphone permission is pending releases late microphone',async()=>{
  const f=fakeRecitation(),controller=new AbortController();let release,entered;const ready=new Promise(r=>entered=r);
  f.engine.listen=()=>new Promise(r=>{release=r;entered()});
  const pending=startRecitationSearch({...f.options,signal:controller.signal});await ready;controller.abort();release({stop:async()=>{f.calls.push('mic')}});
- await assert.rejects(pending,{name:'AbortError'});assert.deepEqual(f.calls,['mic','session','engine']);
+ await assert.rejects(pending,{name:'AbortError'});
+ // Cancellation no longer waits for the prompt: only the order may differ.
+ assert.deepEqual([...f.calls].sort(),['engine','mic','session']);assert.ok(f.tracks.every(t=>t.readyState==='ended'));
 });
 test('already aborted search never loads engine',async()=>{
  const controller=new AbortController();controller.abort();await assert.rejects(startRecitationSearch({signal:controller.signal,load:()=>{throw Error('unexpected load')}}),{name:'AbortError'});
+});
+
+// R2: the real SDK stops the tracks first, then waits for every queued
+// inference. A processor that never settles must not hold the search open,
+// because the page keeps Smart Recitation blocked until stop() returns.
+const settles=(promise,ms)=>Promise.race([promise.then(()=>'settled',()=>'settled'),new Promise(r=>setTimeout(()=>r('blocked'),ms))]);
+test('a hung inference drain is bounded and still disposes the session and engine once',async()=>{
+ const f=fakeRecitation();f.engine.listen=async()=>({stop:()=>{f.calls.push('mic');return new Promise(()=>{});}});
+ const handle=await startRecitationSearch({...f.options,cleanupTimeoutMs:20});
+ assert.equal(await settles(handle.stop(),1000),'settled');
+ assert.deepEqual(f.calls,['mic','session','engine']);
+});
+test('a failed microphone stop or session disposal cannot prevent engine disposal',async()=>{
+ const f=fakeRecitation();f.engine.listen=async()=>({stop:async()=>{f.calls.push('mic');throw Error('stop');}});
+ const session=f.engine.startFreeRecitation();session.dispose=()=>{f.calls.push('session');throw Error('dispose');};
+ const handle=await startRecitationSearch({...f.options,cleanupTimeoutMs:20});
+ assert.equal(await settles(handle.stop(),1000),'settled');assert.deepEqual(f.calls,['mic','session','engine']);
+});
+test('a second search never allocates an engine before the previous disposal is confirmed',async()=>{
+ const f=fakeRecitation(),gate=Promise.withResolvers();let created=0;
+ f.engine.dispose=()=>gate.promise;f.options.load=async()=>({createTilawa:async()=>{created++;return f.engine;}});
+ const first=await startRecitationSearch({...f.options,cleanupTimeoutMs:20});
+ try{
+  assert.equal(await settles(first.stop(),1000),'settled');
+  await assert.rejects(startRecitationSearch({...f.options,cleanupTimeoutMs:20}),/engine-release-pending/);
+  assert.equal(created,1);
+ }finally{gate.resolve();}
+ await new Promise(r=>setTimeout(r,0));
+ const third=await startRecitationSearch({...f.options,cleanupTimeoutMs:20});assert.equal(created,2);await third.stop();
+});
+test('search audio waiting for a slow processor is bounded and reported instead of growing',async()=>{
+ const f=fakeRecitation(),session=f.engine.startFreeRecitation();let accepted=0,errors=0,push;
+ session.pushAudio=()=>{accepted++;return new Promise(()=>{});};
+ f.engine.listen=async s=>{push=samples=>s.pushAudio(samples,16000);return {stop:async()=>{f.calls.push('mic');}};};
+ const handle=await startRecitationSearch({...f.options,cleanupTimeoutMs:20,onError:()=>{errors++;}});
+ for(let i=0;i<900;i++)push(new Float32Array(1600)).catch(()=>{}); // 90 s
+ await new Promise(r=>setTimeout(r,0));
+ assert.ok(accepted<=40,'accepted '+accepted/10+' s of unprocessed audio');assert.equal(errors,1);
+ await handle.stop();
+});
+
+test('cancelling while audio start-up never settles frees the live microphone and the engine',async()=>{
+ // Mobile browsers may leave AudioContext.resume() pending after a long load.
+ const f=fakeRecitation(),controller=new AbortController(),entered=Promise.withResolvers();
+ f.engine.listen=()=>{entered.resolve();return new Promise(()=>{});};
+ const pending=startRecitationSearch({...f.options,signal:controller.signal,cleanupTimeoutMs:20});await entered.promise;controller.abort();
+ assert.equal(await settles(pending,1000),'settled');assert.ok(f.calls.includes('engine'));
+ assert.ok(f.tracks.every(t=>t.readyState==='ended'));
 });

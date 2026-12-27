@@ -1,3 +1,4 @@
+import {RecitationCapture,RecitationEngineKeeper} from './recitation-capture.mjs';
 // Search normalization only; never modify the displayed Quran text.
 export function normalizeQuranSearch(value){
  return String(value??'').normalize('NFKD').toLowerCase().replace(/ı/g,'i').replace(/\p{M}/gu,'').replace(/[ـ]/g,'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x6f0)).replace(/\s+/g,' ').trim();
@@ -59,17 +60,31 @@ export function recitationSearchPosition(event,verseCounts){
  return {surah,verse,word};
 }
 
-export async function startRecitationSearch({signal,onPosition,onProgress,onError,load=()=>import('./vendor/tilawa/tilawa.mjs'),fetcher=globalThis.fetch,baseURI=globalThis.document?.baseURI||import.meta.url}={}){
- let engine,session,mic,closed=false,closing;
- const stop=()=>closing??=(async()=>{closed=true;signal?.removeEventListener('abort',abort);try{await mic?.stop()}finally{try{session?.dispose?.()}finally{await engine?.dispose?.()}}})();
- const abort=()=>{stop().catch(()=>{})};
- const check=()=>{if(closed||signal?.aborted)throw new DOMException('Aborted','AbortError')};
+// Search never keeps its engine, but it must know when the previous one is
+// really gone before it loads another model.
+const searchEngines=new RecitationEngineKeeper({canKeep:()=>false});
+// Same capture owner as Smart Recitation: bounded audio backlog, tracks
+// released at once on abort, bounded cleanup and late results discarded.
+// The Android app keeps using its WebView microphone here (nativeBridge null).
+export async function startRecitationSearch({signal,onPosition,onProgress,onError,load=()=>import('./vendor/tilawa/tilawa.mjs'),fetcher=globalThis.fetch,baseURI=globalThis.document?.baseURI||import.meta.url,
+ devices=globalThis.navigator?.mediaDevices,Context=globalThis.AudioContext,cleanupTimeoutMs}={}){
+ const capture=new RecitationCapture({engineKeeper:searchEngines,nativeBridge:null,cleanupTimeoutMs});
+ const stop=()=>{signal?.removeEventListener('abort',abort);return capture.close()};
+ const abort=()=>{void stop()};
+ const check=()=>{if(capture.signal.aborted||signal?.aborted)throw new DOMException('Aborted','AbortError')};
  try{
-  check();const response=await fetcher('./data/quran-divisions.json',{signal});if(!response.ok)throw Error('Index unavailable');const {verseCounts}=await response.json();if(!Array.isArray(verseCounts)||verseCounts.length!==114||verseCounts.some(n=>!Number.isInteger(n)||n<1||n>286)||verseCounts.reduce((a,b)=>a+b,0)!==6236)throw Error('Invalid index');
-  const lib=await load();check();engine=await lib.createTilawa({tier:'lite',providers:['wasm'],threads:1,wasmPaths:new URL('./vendor/tilawa/runtime/',baseURI).href,signal,onProgress});check();
-  session=engine.startFreeRecitation();let last='';session.subscribe(event=>{if(closed||signal?.aborted)return;const p=recitationSearchPosition(event,verseCounts);if(!p)return;const key=p.surah+':'+p.verse;if(key!==last){last=key;onPosition?.(p)}});
-  mic=await engine.listen(session,{onError});check();signal?.addEventListener('abort',abort,{once:true});return {stop};
- }catch(error){await stop().catch(()=>{});throw error}
+  check();signal?.addEventListener('abort',abort,{once:true});capture.primeAudio(Context);
+  const response=await fetcher('./data/quran-divisions.json',{signal});if(!response.ok)throw Error('Index unavailable');const {verseCounts}=await response.json();if(!Array.isArray(verseCounts)||verseCounts.length!==114||verseCounts.some(n=>!Number.isInteger(n)||n<1||n>286)||verseCounts.reduce((a,b)=>a+b,0)!==6236)throw Error('Invalid index');
+  const lib=await load();check();
+  await capture.load(engineSignal=>lib.createTilawa({tier:'lite',providers:['wasm'],threads:1,wasmPaths:new URL('./vendor/tilawa/runtime/',baseURI).href,signal:engineSignal,onProgress}));check();
+  const session=capture.session=capture.engine.startFreeRecitation();let last='';
+  capture.unsubscribe=session.subscribe(event=>{if(capture.signal.aborted)return;const p=recitationSearchPosition(event,verseCounts);if(!p)return;const key=p.surah+':'+p.verse;if(key!==last){last=key;onPosition?.(p)}});
+  // Permission or AudioContext start-up may never settle. The capture itself
+  // releases an input that arrives after this attempt was cancelled.
+  let cancelled;const aborted=new Promise(resolve=>{cancelled=resolve;capture.signal.addEventListener('abort',resolve,{once:true})});
+  try{await Promise.race([capture.listen(()=>onError?.(),devices,Context),aborted])}finally{capture.signal.removeEventListener('abort',cancelled)}
+  check();return {stop};
+ }catch(error){await stop();throw error}
 }
 
 export async function recitationResultDetails(surah,verse,language,{signal,fetcher=globalThis.fetch,cacheStorage=globalThis.caches}={}){
