@@ -462,6 +462,7 @@ test('immersive book opens while searching, reveals the real detected page and d
  await page.evaluate(()=>window.tilawaFixture.allowNativeStart());
  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeFrames)).toBe(1);
  await expect(dialog).toHaveAttribute('open','');await expect(root).toHaveAttribute('data-immersive-stage','searching');
+ await expect(page.locator('#noor-live-state')).toContainText('Récitez maintenant');
  await expect(book).toBeVisible();await expect(textPage).toBeHidden();await expect(page.locator('#noor-live-page-number')).toBeHidden();
  await page.emulateMedia({reducedMotion:'reduce'});await expect(book.locator('.noor-live-book-leaf')).toHaveCSS('animation-name','none');
  const searchGeometry=()=>dialog.evaluate(el=>{
@@ -492,7 +493,8 @@ test('immersive book opens while searching, reveals the real detected page and d
   await expect.poll(async()=>{const r=await readingGeometry();return r.fit&&r.tracked&&r.touch&&r.visibleHeight>=r.viewportHeight*minimum;},{timeout:10000}).toBe(true);
  };
  await assertReadingArea(.60);
- await expect(page.locator('#noor-live-locate')).toHaveCSS('background-color','rgb(24, 63, 52)');
+ await expect(page.locator('#noor-live-locate')).toHaveCSS('background-color','rgb(239, 229, 207)');
+ await expect(page.locator('#noor-live-locate bdi')).toHaveCSS('color','rgb(81, 59, 22)');
  await dialog.screenshot({path:testInfo.outputPath('noor-visual-03-lecture-simulee-portrait.png'),animations:'disabled'});
  await page.setViewportSize({width:844,height:390});
  // Still the SAME detected word: no fabricated recognition callback to refit it.
@@ -502,6 +504,43 @@ test('immersive book opens while searching, reveals the real detected page and d
   await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';},lang);
   await assertReadingArea(.45);
  }
+ await page.setViewportSize({width:390,height:844});
+ await assertReadingArea(.60);
+ // A27: reproduce a compact Android screen across the *whole* long verse.
+ // A DOM element may be 'visible' while clipped by its dialog or display.
+ await page.setViewportSize({width:360,height:780});
+ await assertReadingArea(.55);
+ const smallScreenGeometry=()=>dialog.evaluate(el=>{
+  const frame=el.getBoundingClientRect(),text=el.querySelector('#noor-live-page');
+  const box=text.getBoundingClientRect(),word=text.querySelector('[aria-current="location"]')?.getBoundingClientRect();
+  const view=window.visualViewport;
+  const screenTop=view?.offsetTop??0,screenBottom=screenTop+(view?.height??innerHeight);
+  const left=Math.max(frame.left,box.left+text.clientLeft,0),right=Math.min(frame.right,box.left+text.clientLeft+text.clientWidth,innerWidth);
+  const top=Math.max(frame.top,box.top+text.clientTop,screenTop),bottom=Math.min(frame.bottom,box.top+text.clientTop+text.clientHeight,screenBottom);
+  return {fit:box.bottom<=screenBottom+1&&box.bottom<=frame.bottom+1,
+   fullyVisible:!!word&&word.top>=top-.5&&word.bottom<=bottom+.5&&word.left>=left-.5&&word.right<=right+.5,
+   outerStable:el.scrollTop===0,
+   scroll:text.scrollTop, band:!!word&&(word.bottom<=top+(bottom-top)*.65+1||text.scrollTop>=text.scrollHeight-text.clientHeight-1)};
+ });
+ const words=await textPage.locator('[data-location^="2:255:"]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.location.split(':')[2])));
+ expect(words.length).toBeGreaterThan(40);
+ const samples=[10,16,23,34,39,words.at(-1)];
+ let time=21;
+ for(const word of samples){
+  await emit(position(2,255,word,time++));
+  await expect(textPage.locator('[aria-current="location"]')).toHaveAttribute('data-location','2:255:'+word);
+  await expect.poll(async()=>{const r=await smallScreenGeometry();return r.fit&&r.fullyVisible&&r.outerStable&&r.band;}).toBe(true);
+ }
+ expect((await smallScreenGeometry()).scroll).toBeGreaterThan(0);
+ // The actual theme colors, not just a hardcoded palette assumption, must
+ // maintain WCAG AA contrast even for the pale-reference regression.
+ const measuredContrast=()=>page.locator('#noor-live-locate bdi').evaluate(ref=>{
+  const channels=color=>(color.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
+  const lum=color=>channels(color).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+  const a=lum(getComputedStyle(ref).color),b=lum(getComputedStyle(ref.closest('button')).backgroundColor);
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ });
+ expect(await measuredContrast()).toBeGreaterThanOrEqual(4.5);
  await page.setViewportSize({width:390,height:844});
  await assertReadingArea(.60);
  await emit(position(112,1,1,30,'ambiguous'));await expect(book).toBeHidden();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');

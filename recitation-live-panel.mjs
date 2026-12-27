@@ -160,22 +160,34 @@ export function createLiveGraphicReader({
 // Scroll only the text viewport: never focus a word or scroll the outer app.
 // Repeated locks on the same DOM word do not override the reader's scroll.
 export function createLiveWordScroller(){
- let lastWord=null,lastWidth=null,lastHeight=null;
- const reset=()=>{lastWord=null;lastWidth=lastHeight=null;};
- function update({enabled,active,visible,following,locked,viewport,word}){
+ let lastWord=null,lastWidth=null,lastHeight=null,lastTop=null,lastBottom=null;
+ const reset=()=>{lastWord=null;lastWidth=lastHeight=lastTop=lastBottom=null;};
+ function update({enabled,active,visible,following,locked,viewport,word,clip=null,readingBand=false}){
   if(!enabled||!active||!visible||!following||!locked||!word||!viewport?.contains(word)){
    reset();return false;
   }
   const width=viewport.clientWidth,height=viewport.clientHeight;
-  if(height<=0||(lastWord===word&&lastWidth===width&&lastHeight===height))return false;
+  if(height<=0)return false;
   const bounds=viewport.getBoundingClientRect(),rect=word.getBoundingClientRect();
-  const top=bounds.top+viewport.clientTop,bottom=top+viewport.clientHeight;
-  if(![top,bottom,rect.top,rect.bottom].every(Number.isFinite)||rect.bottom<=rect.top)return false;
-  lastWord=word;lastWidth=width;lastHeight=height;
-  const margin=Math.min(12,Math.max(0,(viewport.clientHeight-(rect.bottom-rect.top))/2));
-  // Once visible, leave the user's reading position alone.
-  const delta=rect.top<top?rect.top-top-margin:rect.bottom>bottom?rect.bottom-bottom+margin:0;
-  const next=Math.max(0,Math.min(viewport.scrollHeight-viewport.clientHeight,viewport.scrollTop+delta));
+  const viewportTop=bounds.top+viewport.clientTop;
+  const top=Math.max(viewportTop,clip?.top??-Infinity),bottom=Math.min(viewportTop+height,clip?.bottom??Infinity);
+  if(![top,bottom,rect.top,rect.bottom].every(Number.isFinite)||bottom<=top||rect.bottom<=rect.top)return false;
+  if(lastWord===word&&lastWidth===width&&lastHeight===height&&lastTop===top&&lastBottom===bottom)return false;
+  lastWord=word;lastWidth=width;lastHeight=height;lastTop=top;lastBottom=bottom;
+  const available=bottom-top,wordHeight=rect.bottom-rect.top;
+  const margin=Math.min(12,Math.max(0,(available-wordHeight)/2));
+  let delta=0;
+  if(readingBand){
+   // Advance a line before it reaches the edge, without fighting repeated
+   // events or manual browsing.
+   const target=top+Math.min(Math.max(margin,available*.24),Math.max(0,available-wordHeight-margin));
+   if(rect.top<top+margin||rect.bottom>Math.min(bottom-margin,top+available*.64))
+    delta=rect.top-target;
+  }else{
+   // In ordinary scroll mode only reveal an actually clipped word.
+   delta=rect.top<top?rect.top-top-margin:rect.bottom>bottom?rect.bottom-bottom+margin:0;
+  }
+  const next=Math.max(0,Math.min(viewport.scrollHeight-height,viewport.scrollTop+delta));
   if(Math.abs(next-viewport.scrollTop)<1)return false;
   viewport.scrollTop=next;
   return true;
@@ -531,6 +543,8 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  let reviewSignature='',reviewPage=1,temporaryImmersion=false;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
+ const readyNow={fr:'Récitez maintenant · Recherche du passage…',en:'Recite now · finding the passage…',tr:'Şimdi okuyun · bölüm aranıyor…',de:'Jetzt rezitieren · Abschnitt wird gesucht…',ar:'اتلُ الآن · جارٍ تحديد الموضع…'};
+
  const motionAllowed=()=>!lightToggle.checked&&document.documentElement.dataset.motion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function renderImmersion(){
   const stage=liveImmersiveStage(immersiveView.isOpen(),active,live?.latestVerse);
@@ -585,7 +599,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  }
  function refreshGraphic(){if(visible&&live&&!lightToggle.checked&&graphicToggle.checked&&root.dataset.immersiveStage!=='searching')void graphicReader.show(live.page);}
 
- function say(i){status=i;const text=words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
+ function say(i){status=i;const text=i===9&&active&&!live?.latestVerse?(readyNow[language()]||readyNow.fr):words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
  function renderTrackingAdvice(){
   const kind=active&&visible?live?.trackingAdvice()?.kind:null;
   const message=kind?(recoveryCopy[language()]||recoveryCopy.fr)[kind]:'';
@@ -620,9 +634,9 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
     for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
     const marker=el('small',null,fragment);marker.className='noor-live-marker';marker.textContent=`﴿${verse.ayah.toLocaleString('ar-EG')}﴾ `;}
    animation?.cancel();page.replaceChildren(fragment);if(autoScroll||lightToggle.checked)page.scrollTop=0;
-   if(old&&old!==n&&visible&&(!scrollToggle.checked||immersive)&&root.dataset.immersiveStage!=='searching'&&motionAllowed()&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:immersive?320:190,easing:'ease-out'});
+   if(old&&old!==n&&visible&&(!scrollToggle.checked||immersive)&&root.dataset.immersiveStage!=='searching'&&motionAllowed()&&typeof page.animate==='function')animation=page.animate(autoScroll&&live.follow?[{opacity:.7},{opacity:1}]:[{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:immersive?200:190,easing:'ease-out'});
   }
-  if(firstImmersiveLock&&motionAllowed()&&typeof page.animate==='function'){animation?.cancel();animation=page.animate([{transform:'perspective(900px) rotateY(-26deg)',opacity:.3},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:380,easing:'ease-out'});}
+  if(firstImmersiveLock&&motionAllowed()&&typeof page.animate==='function'){animation?.cancel();animation=page.animate([{opacity:.65},{opacity:1}],{duration:220,easing:'ease-out'});}
   refreshGraphic();
   let currentWord=null;
   for(const {span,s,a,w} of nodes){
@@ -638,7 +652,14 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   updateWordScroll(currentWord);
  }
  function updateWordScroll(word){
-  wordScroller.update({enabled:scrollToggle.checked||immersiveView.isOpen(),active,visible,following:live?.follow,locked:live?.state==='locked',viewport:page,word});
+  const immersive=immersiveView.isOpen();
+  let clip=null;
+  if(immersive){
+   const dialogBox=dialog.getBoundingClientRect(),view=globalThis.visualViewport;
+   const visualTop=view?.offsetTop??0,visualBottom=visualTop+(view?.height??globalThis.innerHeight);
+   clip={top:Math.max(dialogBox.top,visualTop),bottom:Math.min(dialogBox.bottom,visualBottom)};
+  }
+  wordScroller.update({enabled:scrollToggle.checked||immersive,active,visible,following:live?.follow,locked:live?.state==='locked',viewport:page,word,clip,readingBand:immersive});
  }
  // Rotation and font reflow can shrink the visible reading area even when
  // the engine has not emitted a new word. Refit that word once, without
@@ -649,6 +670,9 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   });
   resizeObserver.observe(page);
  }
+ // System bars/rotation can change the actual visual clipping rectangle.
+ globalThis.visualViewport?.addEventListener('resize',()=>{if(immersiveView.isOpen())updateWordScroll(page.querySelector('[aria-current="location"]'));});
+
  function closeSearch(){search.value='';results.replaceChildren();results.hidden=true;}
  function focusManualTarget(word=null,ref=live.browseTarget){
   // Only an explicit navigation action can move focus or scroll.

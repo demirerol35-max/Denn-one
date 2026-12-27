@@ -71,3 +71,34 @@ test('a viewport resize refits the same tracked word without repeated scrolling 
  assert.equal(scroller.update(state),false);
  assert.equal(viewport.scrollTop,180);
 });
+
+test('immersive scroll uses the actual clipped display, not an oversized text region',()=>{
+ const {scroller,state,viewport,word}=fixture();
+ viewport.clientHeight=600;word.top=550;word.bottom=580;
+ const clipped={...state,clip:{top:0,bottom:400},readingBand:true};
+ assert.equal(scroller.update(clipped),true);
+ const rect=word.getBoundingClientRect();
+ assert.ok(rect.top>=102&&rect.bottom<=400);
+ assert.ok(rect.bottom<=102+(400-102)*.64);
+ const after=viewport.scrollTop;
+ assert.equal(scroller.update(clipped),false);
+ assert.equal(viewport.scrollTop,after);
+});
+
+test('immersive scroll starts before a word reaches the bottom and respects manual navigation',()=>{
+ const {scroller,state,viewport,word}=fixture();
+ viewport.clientHeight=500;word.top=440;word.bottom=470;
+ assert.equal(scroller.update({...state,readingBand:true}),true);
+ assert.ok(word.getBoundingClientRect().top<250);
+ const after=viewport.scrollTop;
+ assert.equal(scroller.update({...state,readingBand:true,following:false}),false);
+ assert.equal(viewport.scrollTop,after);
+});
+
+test('changing visual clipping refits the same word even if the CSS viewport did not resize',()=>{
+ const {scroller,state,viewport,word}=fixture();
+ viewport.clientHeight=500;word.top=340;word.bottom=370;
+ assert.equal(scroller.update({...state,clip:{top:0,bottom:600}}),false);
+ assert.equal(scroller.update({...state,clip:{top:0,bottom:300},readingBand:true}),true);
+ assert.ok(word.getBoundingClientRect().bottom<=300);
+});
