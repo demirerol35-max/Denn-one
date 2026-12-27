@@ -263,3 +263,37 @@ test('Khatm refuses to replace unreadable confirmations or count a failed write'
  await expect(goals.getByRole('progressbar',{name:'Pages confirmées',exact:true})).toHaveJSProperty('value',1);
  expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-pages'))).toBe('[1]');
 });
+
+// R2: one microphone owner at a time, and none once the reader is left.
+async function setupReciteSearch(page){
+ const sdk=`export async function createTilawa(){const s=window.searchFixture;s.created++;return {startFreeRecitation:()=>({subscribe(){},async pushAudio(){},dispose(){}}),
+  async listen(){s.listening=true;return {async stop(){s.listening=false;}}},async dispose(){s.disposed++;}}}`;
+ await page.addInitScript(()=>{window.searchFixture={created:0,disposed:0,listening:false};const tracks=window.searchTracks=[];
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{const track=Object.assign(new EventTarget(),{readyState:'live',stop(){this.readyState='ended'}});tracks.push(track);return {getAudioTracks:()=>[track],getTracks:()=>[track]}}});window.voiceStops=0;window.SpeechRecognition=class{start(){}abort(){window.voiceStops++;}};});
+ await setup(page);
+ await page.route('**/vendor/tilawa/tilawa.mjs',r=>r.fulfill({body:sdk,contentType:'application/javascript'}));
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-global-search > summary').click();
+}
+const searchState=page=>page.evaluate(()=>({...window.searchFixture}));
+const liveTracks=page=>page.evaluate(()=>window.searchTracks.filter(t=>t.readyState==='live').length);
+const listenForSearch=async page=>{await page.locator('#quran-recitation-search').click();await expect.poll(async()=>(await searchState(page)).listening).toBe(true);};
+test('leaving the Quran reader or the document stops recitation search and frees its engine',async({page})=>{
+ await setupReciteSearch(page);await listenForSearch(page);
+ await page.evaluate(()=>window.show('home',true));
+ await expect.poll(()=>searchState(page)).toEqual({created:1,disposed:1,listening:false});
+ await page.evaluate(()=>window.show('quran',true));await expect(page.locator('#quran-recitation-search')).toHaveAttribute('aria-pressed','false');
+ await listenForSearch(page);await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+ await expect.poll(()=>searchState(page)).toEqual({created:2,disposed:2,listening:false});
+ expect(await liveTracks(page)).toBe(0);
+});
+test('leaving the Quran reader stops voice dictation',async({page})=>{
+ await setupReciteSearch(page);const voice=page.locator('#quran-voice-search');await voice.click();await expect(voice).toHaveAttribute('aria-pressed','true');
+ await page.evaluate(()=>window.show('home',true));
+ await expect(voice).toHaveAttribute('aria-pressed','false');expect(await page.evaluate(()=>window.voiceStops)).toBe(1);
+});
+test('starting Quran playback releases the search microphone',async({page})=>{
+ await setupReciteSearch(page);await listenForSearch(page);
+ await page.locator('#quran-play-toggle').click();
+ await expect.poll(()=>searchState(page)).toEqual({created:1,disposed:1,listening:false});
+ await expect(page.locator('#recite-state')).toContainText('Lecture');
+});
