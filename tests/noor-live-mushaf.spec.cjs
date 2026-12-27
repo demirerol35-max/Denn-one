@@ -178,7 +178,8 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  }
  await expect(outcome.locator('[data-outcome="resolved"]')).toHaveText('14');
  await expect(page.locator('#noor-live-coach')).toHaveAttribute('data-kind','review');
- await page.locator('#noor-live-summary').screenshot({path:testInfo.outputPath('noor-visual-05-bilan-coach-simule.png'),animations:'disabled'});
+ await page.locator('#noor-live-coach').evaluate(el=>el.scrollIntoView({block:'center',behavior:'auto'}));
+ await page.screenshot({path:testInfo.outputPath('noor-visual-05-bilan-coach-simule.png'),animations:'disabled'});
  const diagnostic=page.locator('#noor-live-technical');
  await expect(diagnostic).toBeVisible();await expect(diagnostic).toHaveJSProperty('open',false);
  await diagnostic.locator('summary').click();
@@ -397,7 +398,7 @@ test('hiding the panel cancels stale loading and a canceled start cannot activat
 });
 
 test('immersive book opens while searching, reveals the real detected page and delegates stop to the single capture',async({page},testInfo)=>{
- test.setTimeout(60000);
+ test.setTimeout(90000);
  await page.addInitScript(()=>{
   sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');
   window.tilawaFixture={created:0,disposed:0,stopped:0,ended:0,listening:false,finalEvents:[],requested:0,nativeStarts:0,holdNativeStart:true};
@@ -417,7 +418,7 @@ test('immersive book opens while searching, reveals the real detected page and d
  await expect(immersive).toBeEnabled({timeout:20000});await expect(immersive).not.toBeChecked();await immersive.check();
  // Export the actual UI from the existing deterministic browser scenario.
  // This is a visual review only, not a physical microphone or accuracy test.
- await page.locator('#noor-live-search').scrollIntoViewIfNeeded();
+ await page.locator('#noor-live-title').evaluate(el=>el.scrollIntoView({block:'center',behavior:'auto'}));
  await page.screenshot({path:testInfo.outputPath('noor-visual-01-rubrique-portrait.png'),animations:'disabled'});
  writeFileSync(testInfo.outputPath('noor-visual-LISEZ-MOI.txt'),[
   'Noor Al-Imene — captures du vrai design Récite intelligente',
@@ -451,12 +452,38 @@ test('immersive book opens while searching, reveals the real detected page and d
  await emit(position(1,1,1,10,'lost'));await expect(book).toBeVisible();await expect(textPage).toBeHidden();
  await emit(position(2,255,1,20));await expect(root).toHaveAttribute('data-immersive-stage','reading');await expect(book).toBeHidden();await expect(textPage).toBeVisible();
  await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');await expect(textPage.locator('[data-location="2:255:1"]')).toHaveAttribute('aria-current','location');
+ // Test real geometry (not merely display/visibility): the tracked word
+ // must fit inside the visible text region, with touch controls reachable.
+ const readingGeometry=()=>dialog.evaluate(el=>{
+  const frame=el.getBoundingClientRect(),text=el.querySelector('#noor-live-page');
+  const box=text.getBoundingClientRect(),word=text.querySelector('[aria-current="location"]')?.getBoundingClientRect();
+  const top=Math.max(frame.top,box.top+text.clientTop),bottom=Math.min(frame.bottom,box.top+text.clientTop+text.clientHeight);
+  const controls=['#noor-live-immersive-stop','#noor-live-minimize','#noor-live-prev','#noor-live-next'].map(id=>el.querySelector(id).getBoundingClientRect());
+  return {fit:box.bottom<=frame.bottom+2,tracked:!!word&&word.top>=top-2&&word.bottom<=bottom+2,
+   touch:controls.every(r=>r.height>=43&&r.width>=43&&r.left>=frame.left-2&&r.right<=frame.right+2&&r.top>=frame.top-2&&r.bottom<=frame.bottom+2),
+   visibleHeight:Math.max(0,bottom-top),viewportHeight:frame.height};
+ });
+ const assertReadingArea=async minimum=>{
+  await expect.poll(async()=>{const r=await readingGeometry();return r.fit&&r.tracked&&r.touch&&r.visibleHeight>=r.viewportHeight*minimum;},{timeout:10000}).toBe(true);
+ };
+ await assertReadingArea(.60);
+ await expect(page.locator('#noor-live-locate')).toHaveCSS('background-color','rgb(24, 63, 52)');
  await dialog.screenshot({path:testInfo.outputPath('noor-visual-03-lecture-simulee-portrait.png'),animations:'disabled'});
+ await page.setViewportSize({width:844,height:390});
+ // Still the SAME detected word: no fabricated recognition callback to refit it.
+ await assertReadingArea(.50);
+ await dialog.screenshot({path:testInfo.outputPath('noor-visual-04-lecture-simulee-paysage.png'),animations:'disabled'});
+ for(const lang of ['en','tr','de','ar','fr']){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';},lang);
+  await assertReadingArea(.45);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await assertReadingArea(.60);
  await emit(position(112,1,1,30,'ambiguous'));await expect(book).toBeHidden();await expect(page.locator('#noor-live-page-number')).toContainText('42 / 604');
  await emit(position(112,1,1,40));await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
  await page.setViewportSize({width:844,height:390});await expect(page.locator('#noor-live-immersive-stop')).toBeVisible();
  expect(await dialog.evaluate(el=>({width:el.getBoundingClientRect().width,viewport:innerWidth}))).toEqual({width:844,viewport:844});
- await dialog.screenshot({path:testInfo.outputPath('noor-visual-04-lecture-simulee-paysage.png'),animations:'disabled'});
+ await assertReadingArea(.50);
  await page.locator('#noor-live-minimize').click();await expect(dialog).not.toHaveAttribute('open','');await expect(root).toBeVisible();
  const expand=page.locator('#noor-live-expand');await expect(expand).toBeVisible();
  // Reopen from a manual page, not from stale navigation: return to the
@@ -536,7 +563,7 @@ test('lightweight presentation preference survives reload in both directions wit
  await expect(page.locator('#noor-live-mushaf')).toHaveAttribute('data-lightweight','');
  await expect(graphic).toBeDisabled();await expect(graphic).not.toBeChecked();await expect(immersive).toBeDisabled();
  await expect(page.locator('#noor-live-page')).toHaveAttribute('data-text-scope','page');
- await light.scrollIntoViewIfNeeded();
+ await light.evaluate(el=>el.scrollIntoView({block:'center',behavior:'auto'}));
  await page.screenshot({path:testInfo.outputPath('noor-visual-06-mode-leger.png'),animations:'disabled'});
  await light.uncheck();await page.reload();await openPanel();await expect(light).not.toBeChecked();
  await expect(graphic).toBeEnabled();await expect(graphic).not.toBeChecked();await expect(immersive).not.toBeChecked();

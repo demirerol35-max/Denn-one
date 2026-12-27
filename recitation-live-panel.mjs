@@ -160,17 +160,18 @@ export function createLiveGraphicReader({
 // Scroll only the text viewport: never focus a word or scroll the outer app.
 // Repeated locks on the same DOM word do not override the reader's scroll.
 export function createLiveWordScroller(){
- let lastWord=null;
- const reset=()=>{lastWord=null;};
+ let lastWord=null,lastWidth=null,lastHeight=null;
+ const reset=()=>{lastWord=null;lastWidth=lastHeight=null;};
  function update({enabled,active,visible,following,locked,viewport,word}){
   if(!enabled||!active||!visible||!following||!locked||!word||!viewport?.contains(word)){
    reset();return false;
   }
-  if(lastWord===word||viewport.clientHeight<=0)return false;
+  const width=viewport.clientWidth,height=viewport.clientHeight;
+  if(height<=0||(lastWord===word&&lastWidth===width&&lastHeight===height))return false;
   const bounds=viewport.getBoundingClientRect(),rect=word.getBoundingClientRect();
   const top=bounds.top+viewport.clientTop,bottom=top+viewport.clientHeight;
   if(![top,bottom,rect.top,rect.bottom].every(Number.isFinite)||rect.bottom<=rect.top)return false;
-  lastWord=word;
+  lastWord=word;lastWidth=width;lastHeight=height;
   const margin=Math.min(12,Math.max(0,(viewport.clientHeight-(rect.bottom-rect.top))/2));
   // Once visible, leave the user's reading position alone.
   const delta=rect.top<top?rect.top-top-margin:rect.bottom>bottom?rect.bottom-bottom+margin:0;
@@ -633,7 +634,19 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
    span.toggleAttribute('data-search-target',live.browseTarget?.surah===s&&live.browseTarget.ayah===a);
   }
   renderReviews();
-  wordScroller.update({enabled:autoScroll,active,visible,following:live.follow,locked:live.state==='locked',viewport:page,word:currentWord});
+  updateWordScroll(currentWord);
+ }
+ function updateWordScroll(word){
+  wordScroller.update({enabled:scrollToggle.checked||immersiveView.isOpen(),active,visible,following:live?.follow,locked:live?.state==='locked',viewport:page,word});
+ }
+ // Rotation and font reflow can shrink the visible reading area even when
+ // the engine has not emitted a new word. Refit that word once, without
+ // taking focus, restarting the capture or overriding an ordinary scroll.
+ if(typeof ResizeObserver==='function'){
+  const resizeObserver=new ResizeObserver(()=>{
+   if(immersiveView.isOpen())updateWordScroll(page.querySelector('[aria-current="location"]'));
+  });
+  resizeObserver.observe(page);
  }
  function closeSearch(){search.value='';results.replaceChildren();results.hidden=true;}
  function focusManualTarget(word=null,ref=live.browseTarget){

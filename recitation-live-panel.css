@@ -66,3 +66,66 @@ html[data-motion=reduced] .noor-live-book-leaf{animation:none}
 #noor-live-mushaf[data-lightweight] :is(#noor-live-graphic,#noor-live-graphic-status,#noor-live-book-opening){display:none!important}
 #noor-live-immersive #noor-live-lightweight-label{display:none!important}
 #noor-live-mushaf #noor-live-expand{width:100%;margin:4px 0 8px;background:#183f34;color:#fff9eb;border:1px solid #b79956}
+
+/* Review V335: keep the actual Quran text comfortably inside the viewport.
+   The surrounding application, five languages and model are unchanged. */
+#self-training #noor-live-toggle-wrap{display:flex;flex-wrap:nowrap;align-items:flex-start;inline-size:100%}
+#noor-live-toggle-wrap>span{flex:1;min-inline-size:0}
+#noor-live-mushaf :is(#noor-live-immersive-label,#noor-live-lightweight-label,#noor-live-graphic-label,#noor-live-scroll-label){
+ display:flex;flex-wrap:nowrap;align-items:flex-start;gap:10px;box-sizing:border-box;min-block-size:44px;
+ margin:7px 0;padding:9px 10px;border:1px solid #47705b;border-radius:10px;background:#183f34;
+}
+#noor-live-mushaf :is(#noor-live-immersive-label,#noor-live-lightweight-label,#noor-live-graphic-label,#noor-live-scroll-label)>span{
+ flex:1;min-inline-size:0;overflow-wrap:anywhere;line-height:1.45;
+}
+#noor-live-mushaf #noor-live-nav button{min-inline-size:44px;min-block-size:44px}
+#noor-live-mushaf #noor-live-locate{background:#183f34;color:#fff9eb;border:1px solid #b79956}
+#noor-live-mushaf #noor-live-locate bdi{color:#f3d48f;font-weight:700}
+.noor-live-word[data-state="current"]{background:#c9e6bb;color:#143c2d;outline:2px solid #347451;outline-offset:1px}
+
+/* Portrait: controls take their intrinsic height, and the text takes ALL
+   remaining height instead of exceeding the outer dialog. Very short
+   viewports/large text still scroll the dialog rather than clip controls. */
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"]{
+ display:flex;flex-direction:column;block-size:100%;min-block-size:100%;
+}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"]>*{flex:0 0 auto;min-inline-size:0}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-title{margin:0 0 6px}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-immersive-actions{padding:4px 0}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-state{margin:6px 0}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-nav{box-sizing:border-box;inline-size:100%;padding:4px 0}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-locate{margin:4px auto 6px}
+#noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-page{
+ flex:1 1 0;inline-size:100%;min-block-size:120px;max-block-size:none;min-inline-size:0;
+ padding:clamp(12px,3vw,24px);scroll-padding-block:12px;
+}
+#noor-live-immersive #noor-live-follow:disabled{display:none}
+
+/* Landscape: title + essential actions, then live status + page navigation.
+   The dedicated text viewport fills the last flexible row. Empty optional
+   rows collapse; no title/control is removed and touch targets stay 44px. */
+@media (orientation:landscape) and (max-height:520px){
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"]{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);
+  grid-template-rows:auto auto auto auto auto auto auto minmax(120px,1fr) auto;
+  column-gap:12px;align-items:center;
+  padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ }
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"]>*{grid-column:1/-1}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-title{
+  grid-column:1;grid-row:1;text-align:start;font-size:clamp(1rem,2.4vw,1.35rem);margin:0;overflow-wrap:anywhere
+ }
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-immersive-actions{grid-column:2;grid-row:1;padding:0 0 4px;gap:6px}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-immersive-actions button{padding:5px 8px;font-size:.95rem}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-state{grid-column:1;grid-row:2;text-align:start;margin:0}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-nav{grid-column:2;grid-row:2;padding:2px 0}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-recovery{grid-row:3;margin:4px 0}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-locate{grid-row:4;margin:3px auto 6px}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-graphic-status{grid-row:5;margin:0}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-graphic{grid-row:6}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-text-title{grid-row:7}
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-page{
+  grid-row:8;align-self:stretch;font-size:clamp(1.45rem,3.8vw,2.1rem);line-height:1.9;padding:8px 14px;
+ }
+ #noor-live-immersive #noor-live-mushaf[data-immersive-stage="reading"] #noor-live-follow{grid-row:9;margin-top:4px}
+}

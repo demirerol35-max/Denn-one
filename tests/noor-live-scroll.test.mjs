@@ -58,3 +58,16 @@ test('scroll is clamped, ignores detached targets and retries after a hidden lay
  assert.equal(scroller.update(state),true);
  assert.equal(viewport.scrollTop,800);
 });
+test('a viewport resize refits the same tracked word without repeated scrolling at the original size',()=>{
+ const {scroller,state,viewport}=fixture();
+ viewport.clientWidth=390;
+ assert.equal(scroller.update(state),true);
+ assert.equal(viewport.scrollTop,85);
+ // Rotation shrinks the visible text region while the engine is still on the same word.
+ viewport.clientHeight=55;viewport.clientWidth=844;
+ assert.equal(scroller.update(state),true);
+ assert.equal(viewport.scrollTop,130);
+ viewport.scrollTop=180;
+ assert.equal(scroller.update(state),false);
+ assert.equal(viewport.scrollTop,180);
+});
