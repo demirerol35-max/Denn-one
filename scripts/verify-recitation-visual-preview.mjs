@@ -9,6 +9,7 @@ export const expected=Object.freeze({
  'noor-visual-04-lecture-simulee-paysage.png':'landscape',
  'noor-visual-05-bilan-coach-simule.png':'panel',
  'noor-visual-06-mode-leger.png':'portrait',
+ 'noor-visual-07-nouvel-accueil.png':'portrait',
  'noor-visual-LISEZ-MOI.txt':'notice'
 });
 export function verifyPreview(root){

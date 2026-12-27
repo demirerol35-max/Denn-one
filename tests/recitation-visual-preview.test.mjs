@@ -18,8 +18,8 @@ function fixture(t){
 }
 test('all designated screenshots and explicit simulated-session notice are required',t=>{
  const {root,nested}=fixture(t);
- assert.equal(verifyPreview(root).files,7);
- rmSync(join(nested,'noor-visual-06-mode-leger.png'));
+ assert.equal(verifyPreview(root).files,8);
+ rmSync(join(nested,'noor-visual-07-nouvel-accueil.png'));
  assert.throws(()=>verifyPreview(root),/Missing visual preview/);
 });
 test('wrong orientation, invalid PNG, missing notice and unexpected file are rejected',t=>{
@@ -33,7 +33,11 @@ test('wrong orientation, invalid PNG, missing notice and unexpected file are rej
 test('every allowlisted preview is produced by the isolated real UI scenario and gated before upload',()=>{
  const spec=readFileSync(new URL('./noor-live-mushaf.spec.cjs',import.meta.url),'utf8');
  const workflow=readFileSync(new URL('../.github/workflows/full-regression.yml',import.meta.url),'utf8');
- for(const name of Object.keys(expected))assert.ok(spec.includes("testInfo.outputPath('"+name+"')"),name);
+ // Check both directions: the next screenshot cannot silently pass unit
+ // tests and first fail five minutes later at the artifact gate.
+ const emitted=[...spec.matchAll(/testInfo\.outputPath\('([^']*noor-visual-[^']+)'\)/g)].map(match=>match[1]);
+ assert.equal(new Set(emitted).size,emitted.length,'Duplicate visual preview producer');
+ assert.deepEqual(emitted.sort(),Object.keys(expected).sort(),'Every emitted preview must have an explicit allowlist entry and vice versa');
  const guard=workflow.indexOf('node scripts/verify-recitation-visual-preview.mjs');
  assert.ok(guard>=0&&guard<workflow.indexOf('name: noor-recitation-visual-preview'));
  assert.match(workflow,/name: noor-recitation-visual-preview/);

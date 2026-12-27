@@ -443,7 +443,7 @@ test('immersive book opens while searching, reveals the real detected page and d
   'Les captures 02 à 04 illustrent des états visuels, pas une reconnaissance vocale réelle.',
   'La capture 05 montre uniquement le bilan et le coach après une séance simulée.',
   'Aucun compte réel, microphone réel, enregistrement audio ou trafic externe.',
-  '01 : rubrique; 02 : recherche du passage; 03 : lecture détectée; 04 : paysage; 05 : bilan/coach; 06 : mode léger.'
+  '01 : rubrique; 02 : recherche du passage; 03 : lecture détectée; 04 : paysage; 05 : bilan/coach; 06 : mode léger; 07 : nouvel accueil.'
  ].join('\n')+'\n');
  const dialog=page.locator('#noor-live-immersive'),root=page.locator('#noor-live-mushaf'),book=page.locator('#noor-live-book-opening'),textPage=page.locator('#noor-live-page');
  const emit=event=>page.evaluate(e=>window.tilawaFixture.emit(e),event);
