@@ -11,6 +11,7 @@ const SECURITY_AUDIT_PATH=/^(?:\.agents\/skills\/security-audit\/[^\\]+|\.agents
 const testPaths=(...names)=>names.map(name=>'tests/'+name);
 const recitationCI=['npm run test:recitation','Android build and tests (CI)'];
 const rules=[
+ {id:'provider-pilot',matches:/^(?:scripts\/noor-provider-plan\.mjs|tests\/noor-provider-plan\.test\.mjs)$/,tests:testPaths('noor-provider-plan.test.mjs','noor-dev.test.mjs'),remaining:['Noor security guard (CI)','Verify consent, actual free quota and data policies before any external model trial']},
  {id:'security-audit',matches:SECURITY_AUDIT_PATH,tests:testPaths('noor-security-audit.test.mjs','noor-dev.test.mjs'),remaining:['Noor security guard (CI)','Review audit tool provenance and scope before executing it']},
  {id:'audio-capture',matches:/^(?:recitation-capture\.mjs|native-recitation\.mjs|recitation-worklet\.js|android\/app\/src\/.*(?:NativeRecitation|MainActivity)\.kt)$/,tests:testPaths('native-recitation.test.mjs','recitation-capture.test.mjs'),remaining:recitationCI},
  {id:'live-mushaf',matches:/^(?:recitation-live-(?:panel|mushaf)\.(?:mjs|css)|data\/recitation-live-page-index\.json|tests\/noor-live-[a-z-]+\.(?:test\.mjs|spec\.cjs)|tests\/recitation-visual-preview\.test\.mjs|scripts\/verify-recitation-visual-preview\.mjs)$/,tests:testPaths('noor-live-loading.test.mjs','noor-live-scroll.test.mjs','noor-live-startup.test.mjs','noor-live-preference.test.mjs','noor-live-panel.test.mjs','noor-live-mushaf.test.mjs','recitation-visual-preview.test.mjs'),remaining:recitationCI},

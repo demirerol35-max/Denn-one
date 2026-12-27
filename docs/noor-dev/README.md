@@ -22,4 +22,6 @@ Mesurer les temps, nombres de fichiers et vérifications effectuées à partir d
 
 Audit de sécurité : voir [SECURITY-AUDIT.md](SECURITY-AUDIT.md). Le workflow Noor security guard vérifie l’intégrité du skill et des tests de sécurité déterministes ; les audits IA restent des tâches explicites dans nos sessions, avec un budget adapté.
 
+Plan IA économique : [PROVIDER-PILOT.md](PROVIDER-PILOT.md), commande `node scripts/noor-provider-plan.mjs` (simulation locale uniquement). Revue indépendante Claude : [CLAUDE-REVIEW.md](CLAUDE-REVIEW.md), sans connexion ou abonnement souscrit par l’agent.
+
 Prochaines extensions : diagnostic compact de CI (lecture seule), extension prudente de la carte de tests aux autres rubriques et vérification des traductions. Pas de nouvel agent, automatisation externe ou service payant par défaut.

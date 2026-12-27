@@ -199,3 +199,11 @@ test('security audit inventory and upstream instructions select integrity checks
  assert.equal(plan.unmappedCount,0);
  assert.equal(plan.docsOnly,false);
 });
+
+test('provider pilot planning selects offline policy tests and never proves paid or live activation',()=>{
+ const plan=planChecks(['scripts/noor-provider-plan.mjs','tests/noor-provider-plan.test.mjs'],all);
+ assert.deepEqual(plan.groups,['provider-pilot']);
+ assert.ok(plan.focusedTests.includes('tests/noor-provider-plan.test.mjs'));
+ assert.ok(plan.remainingChecks.includes('Verify consent, actual free quota and data policies before any external model trial'));
+ assert.equal(plan.unmappedCount,0);
+});

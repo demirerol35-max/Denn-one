@@ -27,6 +27,7 @@ jobs:
           node --test
           tests/noor-security-audit.test.mjs
           tests/noor-dev.test.mjs
+          tests/noor-provider-plan.test.mjs
           tests/account-cloud-epoch.test.mjs
           tests/account-progress-save.test.mjs
           tests/account-session-regression.test.mjs
