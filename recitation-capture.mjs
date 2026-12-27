@@ -13,6 +13,16 @@ export const micTooSlowText=lang=>Object.hasOwn(SLOW_INPUT_TEXT,lang)?SLOW_INPUT
 // Like native capture, a single asynchronous inference may not remain pending
 // indefinitely, even when total buffered audio is below the four-second cap.
 export const BROWSER_INFERENCE_TIMEOUT_MS=4500;
+// Web backlog limits. Duration is the intended limit. The SDK posts one
+// 128-sample quantum per job, so a fixed job count would cut in earlier on
+// faster hardware clocks (1,024 jobs are only 2.73 s at 48 kHz). Derive the
+// count from the context rate, under an absolute ceiling, and bound the PCM
+// bytes separately (four seconds of 48 kHz float samples).
+const MAX_BACKLOG_MS=4000,MAX_BACKLOG_BYTES=4*48000*4,MAX_BACKLOG_JOBS=8192;
+function backlogJobs(sampleRate){
+  const rate=Number.isFinite(sampleRate)&&sampleRate>0?sampleRate:48000;
+  return Math.min(MAX_BACKLOG_JOBS,Math.ceil(MAX_BACKLOG_MS/1000*rate/128)+64);
+}
 
 // One owner per attempt, including while a permission dialog or model load is pending.
 // The pinned Tilawa runtime accepts a prepared stream, so we can stop a track even
@@ -179,7 +189,8 @@ export class RecitationCapture {
     const session=this.session;
     if(typeof session?.pushAudio!=='function')return;
     const push=session.pushAudio.bind(session);
-    let pendingMs=0,overloaded=false,watchdog;
+    const maxJobs=backlogJobs(this.context?.sampleRate);
+    let pendingMs=0,pendingBytes=0,overloaded=false,watchdog;
     // Keep only timestamps for the bounded set of accepted jobs. A single
     // timer follows the oldest unresolved job, not the most recent push.
     const pending=new Map();
@@ -200,27 +211,30 @@ export class RecitationCapture {
       },Math.max(1,remaining));
     };
     this.signal.addEventListener('abort',clearWatchdog,{once:true});
-    const settled=(duration,job)=>{
-      pending.delete(job);pendingMs-=duration;this.pendingBrowserMs=pendingMs;
-      if(!pending.size)clearWatchdog();
+    const settled=(duration,bytes,job)=>{
+      pending.delete(job);pendingMs-=duration;pendingBytes-=bytes;
+      // Fractional quanta must not leave a rounding residue in an idle queue.
+      if(!pending.size){pendingMs=0;clearWatchdog();}
+      this.pendingBrowserMs=pendingMs;
     };
     session.pushAudio=(samples,rate)=>{
       if(overloaded||this.signal.aborted)return Promise.reject(new Error('capture closed'));
-      const duration=1000*samples.length/rate;
-      if(!Number.isFinite(duration)||duration<0||pendingMs+duration>4000||pending.size>=1024){
+      const duration=1000*samples.length/rate,bytes=samples.length*4;
+      if(!Number.isFinite(duration)||duration<0||pendingMs+duration>MAX_BACKLOG_MS||
+         pendingBytes+bytes>MAX_BACKLOG_BYTES||pending.size>=maxJobs){
         failInput();
         return Promise.reject(new Error('audio backlog'));
       }
       const job={};
-      pending.set(job,performance.now());pendingMs+=duration;this.pendingBrowserMs=pendingMs;
+      pending.set(job,performance.now());pendingMs+=duration;pendingBytes+=bytes;this.pendingBrowserMs=pendingMs;
       armWatchdog();
       // The SDK handles push errors through onError and may still resolve
       // stop(). During close that callback is intentionally suppressed.
       // Remember failed accepted audio independently of UI notifications.
       try{return Promise.resolve(push(samples,rate)).catch(error=>{
         this.browserInferenceFailed=true;throw error;
-      }).finally(()=>settled(duration,job));}
-      catch(error){this.browserInferenceFailed=true;settled(duration,job);return Promise.reject(error);}
+      }).finally(()=>settled(duration,bytes,job));}
+      catch(error){this.browserInferenceFailed=true;settled(duration,bytes,job);return Promise.reject(error);}
     };
   }
 

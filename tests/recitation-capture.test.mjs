@@ -495,3 +495,45 @@ test('settled browser inference cancels the watchdog and an aborted owner cannot
   await capture.close();
  }
 });
+
+// The SDK tap posts one 128-sample render quantum at a time, resampled to 16 kHz.
+async function stalledQuanta(hardwareRate,{mute=false}={}){
+ const {capture,devices,Context,track}=fixture(),pending=Promise.withResolvers(),notices=[];
+ class RateContext extends Context{sampleRate=hardwareRate;}
+ let accepted=0;
+ capture.session.pushAudio=samples=>{accepted+=samples.length;return pending.promise;};
+ await capture.listen(key=>notices.push(key),devices,RateContext);
+ const work=[],perQuantum=128*16000/hardwareRate;let carry=0,pushes=0;
+ while(!notices.length&&pushes<30000){
+  carry+=perQuantum;const length=mute?0:Math.floor(carry);if(!mute)carry-=length;
+  work.push(capture.session.pushAudio(new Float32Array(length),16000).catch(()=>{}));pushes++;
+ }
+ const queued=capture.pendingBrowserMs;
+ pending.resolve([]);await Promise.all(work);const drained=capture.pendingBrowserMs;await capture.close();
+ return {seconds:accepted/16000,pushes,notices,queued,drained,state:track.readyState};
+}
+test('real worklet quanta may use the whole four-second allowance at every hardware rate, never more',async()=>{
+ for(const rate of [16000,44100,48000,96000,192000]){
+  const r=await stalledQuanta(rate);
+  assert.ok(r.seconds>3.98&&r.seconds<=4,rate+' Hz accepted '+r.seconds+' s');
+  assert.ok(r.queued<=4000);assert.equal(r.drained,0,'settled jobs return all capacity');
+  assert.deepEqual(r.notices,['micTooSlow']);assert.equal(r.state,'ended');
+ }
+});
+test('the number of queued browser jobs stays bounded even when they carry no audio duration',async()=>{
+ for(const [rate,limit] of [[48000,1564],[192000,6064],[10_000_000,8192],[undefined,1564],[NaN,1564]]){
+  const r=await stalledQuanta(rate??undefined,{mute:true});
+  assert.equal(r.pushes,limit+1,String(rate));
+  assert.deepEqual(r.notices,['micTooSlow']);assert.equal(r.state,'ended');
+ }
+});
+test('queued PCM memory is bounded independently of the declared sample rate',async()=>{
+ const {capture,devices,Context,track}=fixture(),pending=Promise.withResolvers(),notices=[];let calls=0;
+ capture.session.pushAudio=()=>{calls++;return pending.promise;};
+ await capture.listen(key=>notices.push(key),devices,Context);
+ // One second of 192 kHz float PCM is exactly the byte allowance.
+ const first=capture.session.pushAudio(new Float32Array(192000),192000);
+ await assert.rejects(capture.session.pushAudio(new Float32Array(1),192000),/backlog/);
+ assert.equal(calls,1);assert.deepEqual(notices,['micTooSlow']);assert.equal(track.readyState,'ended');
+ pending.resolve([]);await first;assert.equal(await capture.close(),false);
+});
