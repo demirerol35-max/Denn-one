@@ -78,3 +78,55 @@ test('long-term chapter history copy is localized and civil dates are not shifte
   assert.ok(label.length>0&&!label.includes('{'),lang+': '+key);
  }
 });
+
+test('Hafiz period passages separate exact range, mode and cue and include single-day recorded practice',()=>{
+ const rows=[attempt('old',{endedAt:at(-29)}),attempt('memory',{endedAt:at(-19)}),attempt('second',{endedAt:at(-20),hint:true}),
+  attempt('exam',{mode:'exam',endedAt:at(-18)}),attempt('cue',{mode:'exam',cueAyah:1,endedAt:at(-17)}),
+  attempt('range',{from:2,to:3,mode:'exam',cueAyah:1,endedAt:at(-16)}),attempt('latest',{from:3,endedAt:at(-1)})];
+ const c=journey(rows).chapter,p=c.weeks[1].passages;
+ assert.equal(p.length,4);assert.deepEqual(p.map(r=>[r.from,r.to,r.mode,r.cueAyah]),[[2,3,'exam',1],[2,2,'exam',1],[2,2,'exam',null],[2,2,'memorization',null]]);
+ assert.equal(p.at(-1).days,2);assert.equal(p.at(-1).activity.attempts,2);assert.equal(p.at(-1).activity.successes,1);
+ assert.deepEqual(p.at(-1).attemptIds,['memory','second']);
+ assert.equal(c.weeks[0].passages.length,0);assert.equal(c.weeks[3].passages.length,1);
+});
+function periodArgs(rows,index=1){
+ const chapter=journey(rows).chapter,period=chapter.weeks[index];
+ return {current,chapter,period,passage:period.passages[0],now};
+}
+test('revision of an older Hafiz period prepares its exact exercise, not the current week, without writes',()=>{
+ const opts={from:2,to:3,mode:'exam',cueAyah:1};
+ const rows=[attempt('period',{...opts,endedAt:at(-19)}),attempt('outside',{...opts,endedAt:at(-2)})];
+ const prepared=review.beginHafizPeriodReplay(device(rows),periodArgs(rows));
+ assert.deepEqual(prepared.exercise,{kind:'passage',surah,ayah:2,endAyah:3,mode:'exam',cueAyah:1});
+ assert.deepEqual(prepared.period,{fromDay:'2026-01-08',toDay:'2026-01-14'});
+ assert.deepEqual(prepared.baselineIds,['period']);
+ assert.equal(review.readTargetedPracticeFollowup(device(rows),prepared,{current,now}).baseline.attempts,1);
+});
+test('period replay rejects changed dates, reference, replaced attempts, stale passage or unavailable history',()=>{
+ const rows=[attempt('old',{endedAt:at(-19)})],args=periodArgs(rows);
+ assert.equal(review.beginHafizPeriodReplay(device(rows),{...args,now:at(1)}),null);
+ assert.equal(review.beginHafizPeriodReplay(device(rows),{...args,current:{surah,counts:[5,2,4,5]}}),null);
+ assert.equal(review.beginHafizPeriodReplay(device([attempt('other',{endedAt:at(-19)})]),args),null);
+ assert.equal(review.beginHafizPeriodReplay(device(rows),{...args,passage:{...args.passage,to:3}}),null);
+ assert.equal(review.beginHafizPeriodReplay(device([]),args),null);
+ assert.deepEqual(review.beginHafizPeriodReplay({getItem(){throw Error('blocked');}},args),{unavailable:true});
+});
+test('older-period baseline stays restricted to retained preparation ids and dates while new matching attempts stay separate',()=>{
+ const opts={from:2,to:3,mode:'exam',cueAyah:1};
+ const old=attempt('old',{...opts,endedAt:at(-19),error:'wrong_word'}),outside=attempt('other-week',{...opts,endedAt:at(-1)});
+ const prepared=review.beginHafizPeriodReplay(device([old,outside]),periodArgs([old,outside]));
+ const fresh=attempt('new',{...opts,endedAt:now+2000});
+ const updated={...old,errors:old.errors.map(e=>({...e,disputed:true}))};
+ const report=(rows)=>review.readTargetedPracticeFollowup(device(rows),prepared,{current,now:now+3000});
+ const added=report([updated,outside,fresh,attempt('late-import',{...opts,endedAt:at(-18)}),attempt('wrong-cue',{...opts,cueAyah:null,endedAt:now+2000})]);
+ assert.equal(added.baseline.attempts,1);assert.equal(added.baseline.flaggedAttempts,0);
+ assert.equal(added.activity.attempts,1);assert.equal(added.sameSignal,0);
+ assert.equal(report([{...old,endedAt:at(-1),startedAt:at(-1)-1000},outside,fresh]).baseline.attempts,0);
+ assert.equal(report([outside,fresh]).baseline.attempts,0);
+});
+test('period selection and literal historical baseline date copy exist in all five locales',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['showPassages','hidePassages','periodReplayTitle','periodReplayBefore']){
+  const label=planner.hafizChapterHistoryText(lang,key,{fromDay:'2026-01-08',toDay:'2026-01-14',attempts:2,successes:1});
+  assert.ok(label.length>0&&!label.includes('{'),lang+': '+key);
+ }
+});

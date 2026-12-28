@@ -1,6 +1,6 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,migrateHafizHistory,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,readTargetedPracticeFollowup,readHafizJourney} from './hafiz-review-availability.mjs';
+import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText,hafizChapterHistoryText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
@@ -97,7 +97,7 @@ export function mountRecitationReview(doc=globalThis.document){
   reminderOpen.textContent=tr('reminderOpen');reminderDismiss.textContent=tr('reminderDismiss');
  }
 
- let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizFilter='all';
+ let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizPeriodOpen=null,hafizFilter='all';
  let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true,targetedPractice=null;
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
  function loadedReference(){
@@ -182,6 +182,13 @@ export function mountRecitationReview(doc=globalThis.document){
   if(!prepared?.exercise){render();say('coachChanged');return;}
   prepare(prepared.exercise,prepared.exercise.mode==='exam',prepared);
  }
+ function prepareHafizPeriod(chapter,period,passage){
+  if(exerciseBusy()){say('reviewPlanBusy');return;}
+  let prepared;
+  try{prepared=beginHafizPeriodReplay(win.localStorage,{current:loadedReference(),chapter,period,passage});}catch{}
+  if(!prepared?.exercise){render();say('coachChanged');return;}
+  prepare(prepared.exercise,prepared.exercise.mode==='exam',prepared);
+ }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
   // Refreshes can follow a local save, language change or midnight. Retain the
@@ -223,8 +230,28 @@ export function mountRecitationReview(doc=globalThis.document){
     const row=add('li','',weeks);row.dataset.hafizHistoryWeek=week.fromDay;
     row.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
     add('strong',historyCopy('week',week),row);
-    if(week.activity.attempts)activity(row,week);
-    else add('p',historyCopy('empty'),row);
+    if(week.activity.attempts){
+     activity(row,week);
+     const key=chapter.reference.surah+'-'+week.fromDay,expanded=hafizPeriodOpen===key;
+     const view=add('button',historyCopy(expanded?'hidePassages':'showPassages',{count:week.passages.length}),row);
+     view.type='button';view.className='outline';view.dataset.reviewFocus='hafiz-period-'+key;
+     const passages=add('ul','',row);passages.id='deen-hafiz-period-'+key;passages.hidden=!expanded;
+     passages.style.cssText='list-style:none;padding:0;margin:0';
+     view.setAttribute('aria-expanded',String(expanded));view.setAttribute('aria-controls',passages.id);
+     view.onclick=()=>{hafizPeriodOpen=expanded?null:key;render();};
+     if(expanded)for(const passage of week.passages){
+      const item=add('li','',passages);item.dataset.hafizPeriodPassage='';
+      item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+      add('strong',journalCopy(passage.cueAyah!=null?'continuation':passage.mode==='exam'?'exam':'memory',passage),item);
+      add('p',journalCopy('passageSummary',{...passage,...passage.activity}),item);
+      const a=passage.activity;
+      if(a.covered>a.successes||a.partial||a.unassessed||a.interrupted)
+       add('small',journalCopy('outcomes',{...a,coveredOnly:a.covered-a.successes}),item);
+      const retry=add('button',journalCopy('replayAction'),item);retry.type='button';retry.className='outline';
+      retry.disabled=exerciseBusy();retry.dataset.reviewFocus=['hafiz-period-replay',key,passage.from,passage.to,passage.mode,passage.cueAyah??'start'].join('-');
+      retry.onclick=()=>prepareHafizPeriod(chapter,week,passage);
+     }
+    }else add('p',historyCopy('empty'),row);
    }
    add('small',historyCopy('limit'),content);
   }
@@ -741,12 +768,12 @@ export function mountRecitationReview(doc=globalThis.document){
     const journalReplay=prepared.source==='journal';
     if(journalReplay){
      box.dataset.journalReplay='';
-     add('h4',journalCopy('replayTitle'),box);
+     add('h4',prepared.period?historyCopy('periodReplayTitle'):journalCopy('replayTitle'),box);
      add('p',journalCopy(exercise.cueAyah!=null?'continuation':exercise.mode==='exam'?'exam':'memory',
       {...exercise,from:exercise.ayah,to:exercise.endAyah}),box);
      if(followup.baseline){
       const prior=followup.baseline,baseline=add('div','',box);baseline.dataset.journalBaseline='';
-      add('p',journalCopy('replayBefore',prior),baseline);
+      add('p',prepared.period?historyCopy('periodReplayBefore',{...prepared.period,...prior}):journalCopy('replayBefore',prior),baseline);
       if(prior.covered>prior.successes||prior.partial||prior.unassessed||prior.interrupted)
        add('small',journalCopy('outcomes',{...prior,coveredOnly:prior.covered-prior.successes}),baseline);
       if(prior.flaggedAttempts)add('p',journalCopy('signals',prior),baseline);

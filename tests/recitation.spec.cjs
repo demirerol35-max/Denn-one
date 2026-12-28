@@ -2583,3 +2583,52 @@ test('Hafiz chapter history separates retained practice and four civil weeks fro
  await expect(hafiz.getByRole('button',{name:'Préparer mon étape Hafiz'})).toHaveCount(0);
  await expect(hafiz).toContainText('données de révision ne peuvent pas être lues');
 });
+
+test('Hafiz opens an older period and revalidates the chosen continuation before preparing it without audio',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const getTime=day=>{const d=new Date();d.setDate(d.getDate()+day);d.setHours(12,0,0,0);return d.getTime();};
+  const save=(id,day,cue=1)=>{
+   const time=getTime(day);
+   const a=new RecitationAttempt({id,now:time-1000,surah:112,counts:[4,2,4,5],from:2,to:3,mode:'exam',cueAyah:cue});
+   for(const [ayah,count] of [[2,2],[3,4]])for(let word=1;word<=count;word++){
+    const ref={surah:112,ayah,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+   }
+   saveResult(localStorage,a.finish('stopped',time));
+  };
+  save('period-cue',-19);save('period-exam',-18,null);save('recent-cue',-2);
+  window.saveOldHafizCue=()=>save('period-cue-2',-17);
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const history=panel.locator('#deen-hafiz-chapter-history');
+ await history.getByRole('button',{name:'Historique Hafiz · sourate 112',exact:true}).click();
+ const weeks=history.locator('[data-hafiz-history-week]'),older=weeks.nth(1);
+ const toggle=older.getByRole('button',{name:'Voir les passages travaillés (2)',exact:true});
+ await toggle.click();
+ const passages=older.locator('[data-hafiz-period-passage]');
+ await expect(passages).toHaveCount(2);
+ const cue=passages.filter({hasText:'Enchaînement · verset(s) 2–3, amorce 1'});
+ const action=cue.getByRole('button',{name:'Préparer ce passage',exact:true});
+ const follow=page.locator('#noor-targeted-followup[data-journal-replay]');
+ const initialMode=await page.locator('#tilawa-mode').inputValue();
+ await expect(cue).toContainText('1 tentative(s)');
+ await page.evaluate(()=>window.saveOldHafizCue());
+ await action.click();
+ await expect(follow).toHaveCount(0);
+ await expect(page.locator('#tilawa-mode')).toHaveValue(initialMode);
+ await expect(cue).toContainText('2 tentative(s)');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await action.click();
+ await expect(follow).toBeVisible();
+ await expect(follow).toContainText('Suivi de la révision Hafiz');
+ await expect(follow.locator('[data-journal-baseline]')).toContainText('2 tentative(s)');
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('continue');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('3');
+ expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+});

@@ -126,14 +126,11 @@ function compatiblePracticeRows(sessions,{surah,counts,now},startAt){
   r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
   r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
 }
-function practiceJournal(sessions,{surah,counts,now}){
- const calendar=weeklyVerseProgress([],{now}).days;
- const start=new Date(calendar[0].date).setHours(0,0,0,0),buckets=new Map(calendar.map(d=>[localDay(d.date),[]]));
- const rows=compatiblePracticeRows(sessions,{surah,counts,now},start);
+// Keep comparison groups exact: the same scored range, mode and cue.
+function passageGroups(rows){
  const groups=new Map();
  for(const row of rows){
   const r=row.result,day=localDay(r.endedAt);
-  buckets.get(day)?.push(row);
   const passage={from:r.from,to:r.to,mode:r.mode,cueAyah:r.cueAyah??null},key=JSON.stringify(passage);
   if(!groups.has(key))groups.set(key,{passage,rows:[],days:new Set(),flagDays:new Set(),latest:-Infinity});
   const group=groups.get(key);
@@ -141,12 +138,16 @@ function practiceJournal(sessions,{surah,counts,now}){
   if(flaggedPractice(row))group.flagDays.add(day);
   group.latest=Math.max(group.latest,r.endedAt);
  }
- // Recency, not a ranking of difficulty. Never pool memory mode, ordinary
- // exams, different ranges or continuation cues into one comparison.
- const repeated=[...groups.entries()].filter(([,g])=>g.days.size>=2)
-  .sort(([a,x],[b,y])=>y.latest-x.latest||a.localeCompare(b)).slice(0,3).map(([,g])=>({
-   ...g.passage,days:g.days.size,flagDays:g.flagDays.size,activity:journalActivity(g.rows)
-  }));
+ // Recency, not a ranking of difficulty.
+ return [...groups.entries()].sort(([a,x],[b,y])=>y.latest-x.latest||a.localeCompare(b)).map(([,g])=>g);
+}
+const passageSummary=g=>({...g.passage,days:g.days.size,flagDays:g.flagDays.size,activity:journalActivity(g.rows)});
+function practiceJournal(sessions,{surah,counts,now}){
+ const calendar=weeklyVerseProgress([],{now}).days;
+ const start=new Date(calendar[0].date).setHours(0,0,0,0),buckets=new Map(calendar.map(d=>[localDay(d.date),[]]));
+ const rows=compatiblePracticeRows(sessions,{surah,counts,now},start);
+ for(const row of rows)buckets.get(localDay(row.result.endedAt))?.push(row);
+ const repeated=passageGroups(rows).filter(g=>g.days.size>=2).slice(0,3).map(passageSummary);
  const days=calendar.map(d=>({day:d.day,today:d.today,activity:journalActivity(buckets.get(localDay(d.date)))}));
  return {surah,counts:[...counts],startAt:start,days,activity:journalActivity(rows),activeDays:days.filter(d=>d.activity.attempts>0).length,
   repeated,possiblyIncomplete:sessions.length===200};
@@ -182,12 +183,16 @@ function chapterHistory(snapshot,sessions,current,now){
   const calendar=weeklyVerseProgress([],{now:end.getTime()}).days;
   const keys=new Set(calendar.map(d=>localDay(d.date)));
   const sample=rows.filter(({result})=>keys.has(localDay(result.endedAt)));
-  return {fromDay:calendar[0].day,toDay:calendar[6].day,activeDays:activeDays(sample),activity:journalActivity(sample)};
+  const startAt=new Date(calendar[0].date).setHours(0,0,0,0);
+  const nextDay=new Date(calendar[6].date);nextDay.setDate(nextDay.getDate()+1);
+  const endAt=nextDay.setHours(0,0,0,0)-1;
+  return {fromDay:calendar[0].day,toDay:calendar[6].day,startAt,endAt,activeDays:activeDays(sample),activity:journalActivity(sample),
+   passages:passageGroups(sample).map(g=>({...passageSummary(g),attemptIds:g.rows.map(({result})=>result.id).sort()}))};
  });
  const saved=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null')?.hafiz?.find(row=>row.surah===current.surah);
  const checkpoint=!saved?'absent':saved.last.endedAt>now?'future':
   saved.counts.length!==current.counts.length||saved.counts.some((n,i)=>n!==current.counts[i])?'incompatible':'compatible';
- return {path:readHafizChapterPlan(snapshot,{...current,now}),checkpoint,weeks,
+ return {reference:{surah:current.surah,counts:[...current.counts]},path:readHafizChapterPlan(snapshot,{...current,now}),checkpoint,weeks,
   retained:{activity:journalActivity(rows),activeDays:activeDays(rows),
    firstDay:dates.length?civilKey(Math.min(...dates)):null,lastDay:dates.length?civilKey(Math.max(...dates)):null},
   possiblyIncomplete:sessions.length===200};
@@ -237,6 +242,25 @@ export function beginJournalReplay(storage,{current,journal,passage,now=Date.now
    baselineIds,previousIds:sessions.map(r=>r.id)};
  },storage);
 }
+// A period replay uses exactly the selected older civil week. Its baseline
+// cannot absorb an attempt from another week, even with the same passage.
+export function beginHafizPeriodReplay(storage,{current,chapter,period,passage,now=Date.now()}={}){
+ if(!validPracticeReference(current)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
+    chapter?.reference?.surah!==current.surah||!Array.isArray(chapter.reference.counts)||
+    chapter.reference.counts.length!==current.counts.length||chapter.reference.counts.some((n,i)=>n!==current.counts[i])||
+    !period||!passage)return null;
+ return readGuidance(snapshot=>{
+  const sessions=readHistory(snapshot),fresh=chapterHistory(snapshot,sessions,current,now);
+  const matching=fresh.weeks.find(w=>w.fromDay===period.fromDay&&w.toDay===period.toDay&&w.startAt===period.startAt&&w.endAt===period.endAt);
+  const selected=matching?.passages.find(row=>JSON.stringify(row)===JSON.stringify(passage));
+  if(!selected)return null;
+  const {from,to,mode,cueAyah}=selected;
+  return {source:'journal',period:{fromDay:matching.fromDay,toDay:matching.toDay},
+   exercise:{kind:'passage',surah:current.surah,ayah:from,endAyah:to,mode,cueAyah},
+   counts:[...current.counts],preparedAt:now,baselineStart:matching.startAt,baselineEnd:Math.min(now,matching.endAt),
+   baselineIds:[...selected.attemptIds],previousIds:sessions.map(r=>r.id)};
+ },storage);
+}
 export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.now()}={}){
  if(!prepared?.exercise||!validPracticeReference(current)||!Number.isFinite(now)||now<prepared.preparedAt||
     current.surah!==prepared.exercise.surah||prepared.counts.length!==current.counts.length||
@@ -245,14 +269,16 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
   // Deduplicate before filtering. The newest revision of an existing
   // record cannot become evidence of a new attempt.
   const sessions=readHistory(snapshot),journalReplay=prepared.source==='journal';
-  const rows=practiceRows(sessions,now,prepared.preparedAt).filter(({result})=>
+  const rows=(journalReplay?compatiblePracticeRows(sessions,{...current,now},prepared.preparedAt):
+   practiceRows(sessions,now,prepared.preparedAt)).filter(({result})=>
    result.startedAt>=prepared.preparedAt&&!prepared.previousIds.includes(result.id));
   // Rebuild the earlier window from the current retained history and the
   // matching ids present at preparation. A historical import cannot
   // join the baseline, and an existing id cannot become a new attempt;
   // removed records and disputes are reflected on refresh.
   const baseline=journalReplay?{baseline:journalActivity(matchingTaskAttempts(
-   practiceRows(sessions,prepared.preparedAt,prepared.baselineStart).filter(({result})=>prepared.baselineIds.includes(result.id)),
+   compatiblePracticeRows(sessions,{...current,now:prepared.baselineEnd??prepared.preparedAt},prepared.baselineStart)
+    .filter(({result})=>prepared.baselineIds.includes(result.id)),
    prepared.exercise,current.counts))}:{};
   const matches=matchingTaskAttempts(rows,prepared.exercise,current.counts),latest=matches.at(-1),previous=matches.at(-2);
   if(!latest)return {outcome:'waiting',...baseline};
