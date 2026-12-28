@@ -2632,3 +2632,42 @@ test('Hafiz opens an older period and revalidates the chosen continuation before
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
 });
+
+test('Hafiz dashboard filters due, recent, saved milestones and unresolved references at mobile width',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,HISTORY_KEY}=await import('/recitation-core.mjs');
+  const time=new Date();time.setDate(time.getDate()-2);time.setHours(12,0,0,0);
+  const old=new Date(time);old.setDate(old.getDate()-10);
+  const date=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const last={id:'saved',startedAt:old.getTime()-1000,endedAt:old.getTime()};
+  const a=new RecitationAttempt({id:'recent',now:time.getTime()-1000,surah:112,counts:[4,2,4,5],from:1,to:1,mode:'exam'});
+  for(let word=1;word<=4;word++){
+   const ref={surah:112,ayah:1,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+  }
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[a.finish('stopped',time.getTime())],
+   hafiz:[{surah:113,counts:[4,4,4,4,4],learned:[1,2],passed:[],chapterPassed:false,last},
+    {surah:114,counts:[5,4,4,4,4,4],learned:[1],passed:[],chapterPassed:false,last}],
+   spaced:[{surah:113,counts:[4,4,4,4,4],entries:[[1,1,date(old)],[2,1,date(time)]],last},
+    {surah:114,counts:[4,4,4,4,4,4],entries:[[1,1,date(old)]],last}]}));
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const overview=panel.locator('#deen-hafiz-overview');await overview.getByRole('button',{name:'Mon parcours du Coran — 114 sourates'}).click();
+ const filter=overview.getByRole('combobox',{name:'Filtrer les sourates'}),list=overview.locator('#deen-hafiz-chapter-list');
+ await expect(list.getByRole('listitem')).toHaveCount(114);
+ await expect(overview.locator('[data-hafiz-dashboard-summary]')).toContainText('1 sourate(s) à réviser · 2 verset(s) dû(s)');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await filter.selectOption('due');await expect(list.getByRole('listitem')).toHaveCount(1);
+ await expect(list.locator('[data-hafiz-dashboard-surah="113"]')).toContainText('2 verset(s) à réviser');
+ await filter.selectOption('recent');await expect(list.getByRole('listitem')).toHaveCount(1);
+ await expect(list.locator('[data-hafiz-dashboard-surah="112"]')).toContainText('28 jours : 1 tentative(s)');
+ await filter.selectOption('milestone');await expect(list.getByRole('listitem')).toHaveCount(1);
+ await expect(list.locator('[data-hafiz-dashboard-surah="113"]')).toContainText('Jalon conservé : 2 verset(s)');
+ await filter.selectOption('verify');await expect(list.getByRole('listitem')).toHaveCount(1);
+ await expect(list.locator('[data-hafiz-dashboard-surah="114"]')).toContainText('Référence complète absente ou contradictoire');
+ await expect(list.locator('[data-hafiz-dashboard-surah="114"]')).not.toContainText('verset(s) à réviser');
+ await filter.selectOption('recent');await list.locator('[data-review-focus="hafiz-surah-112"]').click();
+ expect(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+});

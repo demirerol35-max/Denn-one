@@ -197,6 +197,56 @@ function chapterHistory(snapshot,sessions,current,now){
    firstDay:dates.length?civilKey(Math.min(...dates)):null,lastDay:dates.length?civilKey(Math.max(...dates)):null},
   possiblyIncomplete:sessions.length===200};
 }
+// The cross-chapter dashboard describes only available, compatible evidence.
+// Keep the canonical overview as-is; a stored checkpoint is not a new
+// assessment, and an unresolved reference is not zero recent activity/due.
+function hafizDashboard(snapshot,sessions,current,now,overview){
+ const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=explanationReferences(snapshot,current,now);
+ const checkpoints=[...(data?.hafiz??[]),...(data?.spaced??[]),...(data?.transitions??[])];
+ const known=new Set(checkpoints.map(r=>r.surah)),sessionsBySurah=new Map();
+ // Deduplicate globally before partitioning: a replaced id can never be
+ // counted on both chapters. Pass the canonical reader only the validated
+ // chapter slice to avoid parsing every saved chapter 114 times.
+ for(const r of distinctPractice(sessions)){
+  if(!sessionsBySurah.has(r.surah))sessionsBySurah.set(r.surah,[]);
+  sessionsBySurah.get(r.surah).push(r);
+  if(['memorization','exam'].includes(r.mode)&&r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime()))known.add(r.surah);
+ }
+ const saved=new Map((data?.hafiz??[]).map(r=>[r.surah,r])),schedules=new Map((data?.spaced??[]).map(r=>[r.surah,r]));
+ const start=new Date(now);start.setDate(start.getDate()-27);start.setHours(0,0,0,0);
+ const rows=overview.rows.map(row=>{
+  const {surah}=row,counts=refs.get(surah);
+  if(!counts)return {...row,reference:known.has(surah)?'verify':'none',recent:null,milestone:null,review:null};
+  const reference=current?.surah===surah?'loaded':'saved';
+  const chapterSessions=sessionsBySurah.get(surah)??[];
+  const recentRows=compatiblePracticeRows(chapterSessions,{surah,counts,now},start.getTime());
+  const recent={attempts:recentRows.length,activeDays:new Set(recentRows.map(({result:r})=>localDay(r.endedAt))).size,
+   lastDay:recentRows.length?civilKey(Math.max(...recentRows.map(({result:r})=>r.endedAt))):null};
+  const cp=saved.get(surah);
+  const milestone=cp&&cp.last.endedAt<=now&&Number.isFinite(new Date(cp.last.endedAt).getTime())&&
+   cp.counts.length===counts.length&&cp.counts.every((n,i)=>n===counts[i])&&(cp.learned.length||cp.passed.length||cp.chapterPassed)?
+   {learned:cp.learned.length,passed:cp.passed.length,chapterPassed:cp.chapterPassed}:null;
+  // Same scheduler and reference policy as the canonical global plan, but
+  // count all due verses rather than just the daily task budget.
+  const schedule=schedules.get(surah),raw=JSON.stringify({version:1,sessions:chapterSessions,...(schedule?{spaced:[schedule]}:{})});
+  const chapterSnapshot={getItem:key=>key===HISTORY_KEY?raw:null};
+  const due=verse(chapterSnapshot,{surah,counts,now}).filter(r=>r.due);
+  return {...row,reference,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null}};
+ });
+ return {rows,summary:{dueChapters:rows.filter(r=>r.review?.due>0).length,
+  dueVerses:rows.reduce((n,r)=>n+(r.review?.due??0),0),recentChapters:rows.filter(r=>r.recent?.attempts>0).length,
+  milestoneChapters:rows.filter(r=>r.milestone).length,verifyChapters:rows.filter(r=>r.reference==='verify').length},
+  possiblyIncomplete:sessions.length===200};
+}
+export function selectHafizDashboardRows(dashboard,filter='all'){
+ const rows=dashboard?.rows??[];
+ if(filter==='due')return rows.filter(r=>r.review?.due>0).sort((a,b)=>a.review.firstDueDay.localeCompare(b.review.firstDueDay)||a.surah-b.surah);
+ if(filter==='recent')return rows.filter(r=>r.recent?.attempts>0).sort((a,b)=>b.recent.lastDay.localeCompare(a.recent.lastDay)||a.surah-b.surah);
+ if(filter==='milestone')return rows.filter(r=>r.milestone);
+ if(filter==='verify')return rows.filter(r=>r.reference==='verify');
+ if(filter==='all')return [...rows];
+ return ['complete','active','pending','new'].includes(filter)?rows.filter(r=>r.state===filter):[];
+}
 // One validated read for the 114-sourah overview, the selected chapter's
 // milestone path and its descriptive history. Do not invent references or
 // report a zero plan when the underlying storage cannot be read.
@@ -204,7 +254,8 @@ export function readHafizJourney(storage,{current=null,now=Date.now()}={}){
  if(!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
  return readGuidance(snapshot=>{
   const reference=validPracticeReference(current)?current:null,sessions=readHistory(snapshot);
-  return {overview:readHafizOverview(snapshot,{current:reference,now}),
+  const overview=readHafizOverview(snapshot,{current:reference,now});
+  return {overview,dashboard:hafizDashboard(snapshot,sessions,reference,now,overview),
    chapter:reference?chapterHistory(snapshot,sessions,reference,now):null};
  },storage);
 }
