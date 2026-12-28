@@ -2264,3 +2264,69 @@ test('Hafiz and Noor show the same conservative weekly pace from completed days 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  expect(errors).toEqual([]);
 });
+
+test('daily pace choice adapts Hafiz and Noor together and restores the original exercise list without changing the saved goal',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,HISTORY_KEY,DAILY_VERSE_GOAL_KEY}=await import('/recitation-core.mjs');
+  const current={surah:112,counts:[4,2,4,5]},sessions=[];
+  const now=Date.now(),date=offset=>{const d=new Date();d.setDate(d.getDate()+offset);d.setHours(8,0,0,0);return d;};
+  for(const day of [-7,-5,-3]){
+   const end=date(day).getTime(),a=new RecitationAttempt({...current,id:'pace-daily'+day,now:end-1000,from:1,to:1,mode:'memorization'});
+   for(let word=1;word<=4;word++){
+    const ref={surah:112,ayah:1,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+   }
+   sessions.push(a.finish('stopped',end));
+  }
+  const last={id:'pace-checkpoint',startedAt:now-2000,endedAt:now-1000};
+  const due=date(4),dueDay=[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-');
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions,
+   hafiz:[{...current,learned:[1],passed:[],chapterPassed:false,last}],
+   spaced:[{...current,entries:[[1,1,dueDay]],last}]}));
+  localStorage.setItem(DAILY_VERSE_GOAL_KEY,'3');
+ });
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),daily=panel.locator('#deen-daily-training'),global=panel.locator('#deen-global-training');
+ const pace=daily.locator('#deen-hafiz-pace'),answer=panel.locator('#noor-answer');
+ const dailyLearn=daily.locator('[data-review-focus^="training-learn-"]');
+ const globalLearn=global.locator('[data-review-focus*="-learn-"]');
+ await daily.locator('#deen-hafiz-duration').selectOption('30');
+ await expect(pace).toHaveValue('adaptive');
+ await expect(dailyLearn).toHaveCount(1);await expect(globalLearn).toHaveCount(1);
+ await expect(daily.locator('[data-review-focus^="training-exam-"]')).toHaveCount(1);
+ await expect(daily.locator('[data-daily-pace]')).toContainText('2 exercice(s) de nouveau verset non proposés');
+ await expect(daily).toContainText('0 / 3');
+ const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await panel.locator('[data-topic="askPlan"]').click();
+ await expect(answer.locator('[data-daily-pace]')).toContainText('jusqu’à 1 nouveau(x) verset(s)');
+ await pace.selectOption('full');
+ await expect(dailyLearn).toHaveCount(3);await expect(globalLearn).toHaveCount(3);
+ await expect(answer.locator('[data-daily-pace]')).toContainText('Programme initial choisi');
+ await expect(panel.locator('#noor-hafiz-week')).toContainText('1 verset(s)/jour au maximum');
+ await pace.selectOption('adaptive');
+ await expect(dailyLearn).toHaveCount(1);await expect(globalLearn).toHaveCount(1);
+ await expect(answer.locator('[data-daily-pace]')).toContainText('jusqu’à 1 nouveau(x) verset(s)');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(history);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-daily-verse-goal-v1'))).toBe('3');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ // The old learn button must not prepare anything after today's allowance
+ // is consumed by a newly recorded result, even without an intervening render.
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,HISTORY_KEY}=await import('/recitation-core.mjs');
+  const end=Date.now(),a=new RecitationAttempt({surah:112,counts:[4,2,4,5],id:'pace-today',now:end-1000,from:1,to:1,mode:'memorization'});
+  for(let word=1;word<=4;word++){
+   const ref={surah:112,ayah:1,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+  }
+  const raw=JSON.parse(localStorage.getItem(HISTORY_KEY));raw.sessions.push(a.finish('stopped',end));
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(raw));
+  document.querySelector('[data-review-focus="training-learn-2"]').click();
+ });
+ await expect(dailyLearn).toHaveCount(0);await expect(globalLearn).toHaveCount(0);
+ await expect(daily).toContainText('1 / 3');
+ await expect(answer.locator('[data-daily-pace]')).toContainText('jusqu’à 0 nouveau(x) verset(s)');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ expect(errors).toEqual([]);
+});

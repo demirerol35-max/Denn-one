@@ -1,7 +1,7 @@
 // Local, indicative workload planning. The existing pedagogical order,
 // daily goal, evidence and explicit microphone controls are unchanged.
 import {HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
-import {readDailyTrainingPlan,readWeeklyPlanningSnapshot} from './hafiz-review-availability.mjs';
+import {readDailyTrainingPlan,readWeeklyPlanningSnapshot,readPracticePlanningSnapshot} from './hafiz-review-availability.mjs';
 
 export const HAFIZ_SESSION_MINUTES=Object.freeze([5,10,15,30]);
 export const DEFAULT_HAFIZ_SESSION_MINUTES=10;
@@ -62,9 +62,16 @@ const copy={
  de:{duration:'Verfügbare Zeit',minutes:'{minutes} Min.',intro:'Ungefähre Dauer. Deine Prioritäten und dein Tagesziel bleiben gleich.',summary:'Schätzung: {used} / {budget} Min.',task:'Etwa {minutes} Min.',deferred:'{count} Übung(en) bleiben im Tagesplan. Die nächste dauert schätzungsweise {minutes} Min.',blocked:'Die erste vorrangige Übung dauert schätzungsweise {minutes} Min. Wähle genügend Zeit oder übe frei.'},
  ar:{duration:'الوقت المتاح',minutes:'{minutes} د',intro:'المدد تقديرية. تظل أولوياتك وهدفك اليومي كما هي.',summary:'التقدير: {used} / {budget} د',task:'حوالي {minutes} د',deferred:'تبقى {count} من التمارين في برنامج اليوم. مدة التمرين التالي نحو {minutes} د.',blocked:'المدة التقديرية لأول تمرين ذي أولوية هي {minutes} د. اختر وقتًا كافيًا أو تدرّب بحرية.'}
 };
+const paceCopy={
+ fr:{choice:'Programme du jour',adaptive:'Selon mon rythme observé',full:'Selon mon objectif initial',active:'Rythme conseillé : jusqu’à {newSlots} nouveau(x) verset(s) aujourd’hui après les priorités, toutes sourates. La pratique libre reste possible.',override:'Programme initial choisi. Le calendrier hebdomadaire conserve le repère conseillé.',paceDeferred:'{count} exercice(s) de nouveau verset non proposés dans cette marge.'},
+ en:{choice:'Today’s plan',adaptive:'Based on my observed pace',full:'Based on my original goal',active:'Suggested pace: up to {newSlots} new verse(s) today after priorities, across all chapters. Free practice remains available.',override:'Original plan selected. The weekly calendar keeps the suggested pace.',paceDeferred:'{count} new-verse exercise(s) not included within this allowance.'},
+ tr:{choice:'Bugünkü program',adaptive:'Gözlemlenen ritmime göre',full:'İlk hedefime göre',active:'Önerilen ritim: önceliklerden sonra bugün tüm surelerde en fazla {newSlots} yeni ayet. Serbest çalışabilirsin.',override:'İlk program seçildi. Haftalık takvim önerilen ritmi göstermeye devam eder.',paceDeferred:'Bu kapasiteye {count} yeni ayet alıştırması dahil edilmedi.'},
+ de:{choice:'Tagesplan',adaptive:'Nach meinem beobachteten Tempo',full:'Nach meinem ursprünglichen Ziel',active:'Empfohlenes Tempo: heute nach den Prioritäten höchstens {newSlots} neue Verse über alle Suren. Freies Üben bleibt möglich.',override:'Ursprünglicher Plan gewählt. Der Wochenkalender zeigt weiterhin das empfohlene Tempo.',paceDeferred:'{count} Übung(en) zu neuen Versen sind in diesem Spielraum nicht enthalten.'},
+ ar:{choice:'برنامج اليوم',adaptive:'حسب وتيرتي المرصودة',full:'حسب هدفي الأصلي',active:'الوتيرة المقترحة: حتى {newSlots} من الآيات الجديدة اليوم بعد الأولويات، في جميع السور. يبقى التدريب الحر متاحًا.',override:'تم اختيار البرنامج الأصلي. يبقى التقويم الأسبوعي عارضًا للوتيرة المقترحة.',paceDeferred:'عدد تمارين الآيات الجديدة غير المدرجة ضمن هذه المساحة: {count}.'}
+};
 export function hafizSessionText(lang,key,params={}){
  const locale=Object.hasOwn(copy,lang)?lang:'fr';
- return (copy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?new Intl.NumberFormat(locale).format(params[name]):'');
+ return (copy[locale][key]??paceCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?new Intl.NumberFormat(locale).format(params[name]):'');
 }
 
 // A weekly allocation, not a prediction of learning outcomes. Never move a
@@ -105,6 +112,39 @@ export function balanceHafizWeek(snapshot){
 }
 export function readHafizWeeklyProgram(storage,options){
  return balanceHafizWeek(readWeeklyPlanningSnapshot(storage,options));
+}
+
+// Apply the *same* global learning allowance shown in the weekly estimate.
+// All non-learning exercises retain their position and identity; no candidate
+// is added or assigned another chapter. This is a suggestion, not a gate.
+function adaptDailyPlan(plan,pace){
+ if(!plan)return null;
+ let kept=0;
+ const tasks=plan.tasks.filter(task=>task.kind!=='learn'||!pace?.enabled||kept++<pace.newSlots);
+ return {...plan,tasks,pace,paceDeferred:plan.tasks.length-tasks.length};
+}
+export function readHafizPracticePlans(storage,{current=null,now=Date.now(),minutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptive=true}={}){
+ if(!HAFIZ_SESSION_MINUTES.includes(minutes)||typeof adaptive!=='boolean')return null;
+ const snapshot=readPracticePlanningSnapshot(storage,{current,now});
+ if(!snapshot||snapshot.unavailable)return snapshot;
+ const weekly=balanceHafizWeek(snapshot.weekly);
+ if(!weekly||weekly.unavailable)return weekly;
+ const pace=weekly.practiceLimit===null?null:{enabled:adaptive,limit:weekly.practiceLimit,newSlots:weekly.days[0].newSlots};
+ const daily=adaptDailyPlan(snapshot.daily,pace),global=adaptDailyPlan(weekly.trainingPlan,pace);
+ let noor=snapshot.noor;
+ if(noor){
+  let task=noor.task;
+  // Noor's distinct due, repair, continuation and confidence recommendations
+  // are not workload-limited. If a learn suggestion is removed, an existing
+  // autonomous exam may be offered, but never invent a replacement.
+  if(task?.kind==='learn'&&pace?.enabled&&pace.newSlots===0){
+   const exam=daily?.tasks.find(t=>t.kind==='exam');
+   if(exam){const {lastAttempt,...candidate}=exam;task=candidate;}
+   else task=null;
+  }
+  noor={...noor,task,pace};
+ }
+ return {weekly,pace,daily:fitHafizSessionPlan(daily,{counts:current?.counts,minutes}),global,noor};
 }
 
 const weekCopy={

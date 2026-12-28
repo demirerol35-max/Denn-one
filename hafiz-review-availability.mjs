@@ -81,37 +81,49 @@ function latestTaskAttempt(rows,task,counts){
   a.result.id.localeCompare(b.result.id)).at(-1);
  return latest?{outcome:latest.outcome,endedAt:latest.result.endedAt}:null;
 }
+function dailyFromSnapshot(snapshot,cfg,sessions){
+ const plan=daily(snapshot,cfg);
+ if(!plan)return null;
+ const rows=practiceRows(sessions,cfg.now);
+ return {...plan,activity:practiceActivity(rows),tasks:plan.tasks.map(task=>({...task,lastAttempt:latestTaskAttempt(rows,task,cfg.counts)}))};
+}
 export function readDailyTrainingPlan(storage,options={}){
  const now=options.now===undefined?Date.now():options.now;
- return readGuidance((snapshot,cfg)=>{
-  const plan=daily(snapshot,cfg);
-  if(!plan)return null;
-  const rows=practiceRows(readHistory(snapshot),now);
-  return {...plan,activity:practiceActivity(rows),tasks:plan.tasks.map(task=>({...task,lastAttempt:latestTaskAttempt(rows,task,cfg.counts)}))};
- },storage,{...options,now});
+ return readGuidance((snapshot,cfg)=>dailyFromSnapshot(snapshot,cfg,readHistory(snapshot)),storage,{...options,now});
 }
 export const readGlobalTrainingPlan=(storage,options)=>readGuidance(globalPlan,storage,options);
 // The calendar and the daily goal/priority budget must describe the same
 // validated device history and local day, including if storage changes mid-read.
+function weekFromSnapshot(snapshot,options,sessions){
+ const days=week(snapshot,options),plan=globalPlan(snapshot,options);
+ if(!days||!plan)return null;
+ if(plan.unavailable)return unknown;
+ return {days,plan,recent:priorPracticeWeek(sessions,options.now,plan.target)};
+}
 export function readWeeklyPlanningSnapshot(storage,{current=null,now=Date.now()}={}){
- return readGuidance((snapshot,options)=>{
-  const days=week(snapshot,options),plan=globalPlan(snapshot,options);
-  if(!days||!plan)return null;
-  if(plan.unavailable)return unknown;
-  return {days,plan,recent:priorPracticeWeek(readHistory(snapshot),options.now,plan.target)};
- },storage,{current,now});
+ return readGuidance((snapshot,options)=>weekFromSnapshot(snapshot,options,readHistory(snapshot)),storage,{current,now});
 }
 export const readPersonalCoach=(storage,options)=>readGuidance(
  (snapshot,options)=>recitationCoach(readHistory(snapshot),options),storage,options);
+function noorFromSnapshot(snapshot,cfg,sessions){
+ const advice=noor(snapshot,cfg);
+ if(!advice)return null;
+ return {...advice,goal:dailyVerseProgress(sessions,{target:readDailyVerseGoal(snapshot),now:cfg.now}),
+  activity:practiceActivity(practiceRows(sessions,cfg.now))};
+}
 export function readNoorCoach(storage,options={}){
  const now=options.now===undefined?Date.now():options.now;
- return readGuidance((snapshot,cfg)=>{
-  const advice=noor(snapshot,cfg);
-  if(!advice)return null;
-  const sessions=readHistory(snapshot);
-  return {...advice,goal:dailyVerseProgress(sessions,{target:readDailyVerseGoal(snapshot),now}),
-   activity:practiceActivity(practiceRows(sessions,now))};
- },storage,{...options,now});
+ return readGuidance((snapshot,cfg)=>noorFromSnapshot(snapshot,cfg,readHistory(snapshot)),storage,{...options,now});
+}
+// The app's daily, global, weekly and Noor recommendations share one local
+// snapshot and civil day. Independent legacy readers remain available.
+export function readPracticePlanningSnapshot(storage,{current=null,now=Date.now()}={}){
+ return readGuidance(snapshot=>{
+  const sessions=readHistory(snapshot),cfg={surah:current?.surah,counts:current?.counts,now};
+  const weekly=weekFromSnapshot(snapshot,{current,now},sessions);
+  if(!weekly||weekly.unavailable)return weekly;
+  return {weekly,daily:dailyFromSnapshot(snapshot,cfg,sessions),noor:noorFromSnapshot(snapshot,cfg,sessions)};
+ },storage,{current,now});
 }
 // An in-app reminder is never a substitute for missing practice data.
 export function readTrainingReminderState(storage,options){
