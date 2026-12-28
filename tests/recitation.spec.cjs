@@ -2094,3 +2094,47 @@ test('Noor disables stale recommendations and reminders when a plan checkpoint b
  await expect(banner).toBeVisible();
  expect(errors).toEqual([]);
 });
+
+test('Hafiz time choice limits daily exercises without changing the daily goal or opening the microphone',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openPractice(page);const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const daily=panel.locator('#deen-daily-training'),duration=daily.locator('#deen-hafiz-duration');
+ const tasks=daily.locator('[data-review-focus^="training-"]');
+ const summary=daily.locator('#deen-hafiz-duration-summary');
+ const before=await page.evaluate(()=>({
+  goal:localStorage.getItem('deen-recitation-daily-verse-goal-v1'),
+  history:localStorage.getItem('deen-recitation-history-v1'),
+  requested:window.tilawaFixture.requested
+ }));
+ await expect(duration).toHaveValue('10');
+ for(const [minutes,count,estimated] of [[5,1,4],[10,2,8],[15,3,12],[30,3,12]]){
+  await duration.selectOption(String(minutes));await expect(tasks).toHaveCount(count);
+  await expect(summary).toHaveText('Estimation : '+estimated+' / '+minutes+' min');
+  await expect(daily).toContainText('0 / 3');
+ }
+ await duration.selectOption('5');
+ await expect(daily).toContainText('2 exercice(s) restent');
+ await expect(tasks).toHaveCount(1);
+ await tasks.first().click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ const after=await page.evaluate(()=>({
+  goal:localStorage.getItem('deen-recitation-daily-verse-goal-v1'),
+  history:localStorage.getItem('deen-recitation-history-v1'),
+  requested:window.tilawaFixture.requested
+ }));
+ expect(after).toEqual(before);
+ // A saved goal update before a click invalidates the stale exercise.
+ await duration.selectOption('15');await expect(tasks).toHaveCount(3);
+ await page.evaluate(()=>{
+  localStorage.setItem('deen-recitation-daily-verse-goal-v1','1');
+  document.querySelector('[data-review-focus="training-learn-3"]').click();
+ });
+ await expect(tasks).toHaveCount(1);
+ await expect(daily).toContainText('0 / 1');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before.requested);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ expect(errors).toEqual([]);
+});

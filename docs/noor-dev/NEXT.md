@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Séances Hafiz selon le temps disponible (28 décembre)
+
+- Base [468f2e2](https://github.com/demirerol35-max/Denn-one/commit/468f2e226ad037eda7006d9ea69ef60f2de2c32a) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52266159118) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52266159085). Branche isolée `review/hafiz-session-duration`, pas de promotion ni signature.
+- Le programme quotidien de la sourate chargée propose 5, 10 (défaut), 15 ou 30 minutes. Estimation indicative par type d'exercice et nombre de mots de la référence déjà chargée, cue compris ; aucune mesure de vitesse réelle, pas de minuterie ni arrêt automatique. Seul le préfixe prioritaire du programme existant qui tient dans ce budget est proposé ; une priorité trop longue n'est jamais contournée. Les exercices différés restent indiqués, l'objectif quotidien et les plans globaux restent inchangés. Choix de durée en mémoire durant la page, sans nouvelle clé ni écriture. Clics périmés revérifiés sur programme frais ; aucun démarrage micro. Interface FR/EN/TR/DE/AR.
+- Un nouveau test rouge (durée ignorée), puis cinq tests dédiés verts ; 131/131 ciblés, 1117/1117 suite Node (dont candidats gelés), CSP/stamp et contrôle garde vérifiés. Scénario navigateur 320 px ajouté, tentative locale bloquée avant exécution par Chromium absent. Cache r27, importmap et empreintes CSP synchronisés ; V335, référence, modèle, seuils et fichiers gelés inchangés.
+- Vérifier les workflows Chromium, offline et Android du commit exact. Ensuite concevoir une personnalisation du parcours sur la semaine et l'équilibre entre révisions et nouveaux versets, sans déclarer un gain d'apprentissage sans mesure.
+
 ## Fiabilité du programme personnalisé Noor AI (28 décembre)
 
 - Base [328be195](https://github.com/demirerol35-max/Denn-one/commit/328be195d9b6f1ddc09f02672c268940d3119672) : les neuf workflows sont verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52259664503) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52259664451). Branche isolée `review/noor-revision-guidance`, aucune promotion ni signature.
