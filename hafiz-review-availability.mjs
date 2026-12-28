@@ -72,13 +72,16 @@ function priorPracticeWeek(sessions,now,target){
   successDays:positive.length,verseTotal:progress.total,median:positive[Math.floor((positive.length-1)/2)]??null,
   possiblyIncomplete};
 }
-function latestTaskAttempt(rows,task,counts){
+function matchingTaskAttempts(rows,task,counts){
  const total=counts.slice(task.ayah-1,task.endAyah).reduce((sum,n)=>sum+n,0);
  const matches=rows.filter(({result:r})=>r.surah===task.surah&&r.from===task.ayah&&r.to===task.endAyah&&
   r.mode===task.mode&&(r.cueAyah??null)===(task.cueAyah??null)&&r.total===total&&
   r.errors.every(e=>e.location.word<=counts[e.location.ayah-1]));
- const latest=matches.sort((a,b)=>a.result.endedAt-b.result.endedAt||a.result.startedAt-b.result.startedAt||
-  a.result.id.localeCompare(b.result.id)).at(-1);
+ return matches.sort((a,b)=>a.result.endedAt-b.result.endedAt||a.result.startedAt-b.result.startedAt||
+  a.result.id.localeCompare(b.result.id));
+}
+function latestTaskAttempt(rows,task,counts){
+ const latest=matchingTaskAttempts(rows,task,counts).at(-1);
  return latest?{outcome:latest.outcome,endedAt:latest.result.endedAt}:null;
 }
 function dailyFromSnapshot(snapshot,cfg,sessions){
@@ -133,7 +136,7 @@ export function beginTargetedPractice(storage,{current,entry,kind='verse',now=Da
   const exercise=kind==='transition'?noorContinuationExercise(fresh,counts):
    {kind:wordLevel?'word':'verse',surah,ayah,endAyah:ayah,mode:'memorization',...(wordLevel?{word:fresh.word}:{})};
   if(!exercise)return null;
-  return {exercise:kind==='transition'?{kind,...exercise}:exercise,counts:[...counts],preparedAt:now,
+  return {exercise:kind==='transition'?{kind,...exercise}:exercise,errorClass,counts:[...counts],preparedAt:now,
    previousIds:readHistory(snapshot).map(r=>r.id)};
  },storage);
 }
@@ -146,8 +149,24 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
   // record cannot become evidence of a new attempt.
   const rows=practiceRows(readHistory(snapshot),now,prepared.preparedAt).filter(({result})=>
    result.startedAt>=prepared.preparedAt&&!prepared.previousIds.includes(result.id));
-  const latest=latestTaskAttempt(rows,prepared.exercise,current.counts);
-  return latest??{outcome:'waiting'};
+  const matches=matchingTaskAttempts(rows,prepared.exercise,current.counts),latest=matches.at(-1),previous=matches.at(-2);
+  if(!latest)return {outcome:'waiting'};
+  const {exercise,errorClass}=prepared;
+  const assessed=({result:r})=>['stopped','completed'].includes(r.reason)&&r.score!==null;
+  // A signal is not a verified fault. Preserve the canonical definition
+  // of an active flag and verse grouping for additions and passage skips.
+  const samePoint=row=>assessed(row)&&row.result.errors.some(e=>e.state==='confirmed'&&e.disputed!==true&&
+   e.errorClass===errorClass&&e.location.ayah===exercise.ayah&&
+   (exercise.kind!=='word'||e.location.word===exercise.word));
+  const completeUnassisted=row=>row.result.complete===true&&row.result.recognized===row.result.total&&row.result.hints===0;
+  // Two overlapping records cannot establish a second independent attempt.
+  const consecutive=previous&&previous.result.endedAt<latest.result.startedAt;
+  let advice='repeat';
+  if(['interrupted','unassessed'].includes(latest.outcome))advice='retryWhenReady';
+  else if(consecutive&&previous.outcome==='success'&&latest.outcome==='success')advice='continuePlan';
+  else if(consecutive&&[previous,latest].every(row=>samePoint(row)&&completeUnassisted(row)))advice='focus';
+  return {outcome:latest.outcome,endedAt:latest.result.endedAt,activity:practiceActivity(matches),
+   sameSignal:matches.filter(samePoint).length,advice};
  },storage);
 }
 // Only use a word-count reference compatible with the global planner's

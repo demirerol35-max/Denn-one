@@ -147,7 +147,7 @@ export function mountRecitationReview(doc=globalThis.document){
   if(!parts||parts.length!==expected||parts.some(part=>!part.trim()||part.length>200))return null;
   return {verse:parts.join('')};
  }
- function prepare(row,exam=false){
+ function prepare(row,exam=false,nextTarget=null){
   const get=id=>doc.getElementById(id);
   const selector=get('practice-surah'),start=get('tilawa-try'),mode=get('tilawa-mode'),first=get('practice-jump-verse'),last=get('tilawa-last-verse');
   const prompt=get('deen-exam-prompt'),classicStop=get('practice-stop');
@@ -163,9 +163,9 @@ export function mountRecitationReview(doc=globalThis.document){
   mode.value=exam?'exam':'memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
   if(exam)prompt.value=continuation?'continue':'start';
   first.value=String(beginning);last.value=String(end);
-  const hadTarget=Boolean(targetedPractice);targetedPractice=null;
+  const hadTarget=Boolean(targetedPractice);targetedPractice=nextTarget;
   say(continuation?'continuationReady':row.adaptive?'adaptiveExamReady':row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
-  if(hadTarget)render();
+  if(hadTarget||nextTarget)render();
   return true;
  }
  function prepareTarget(entry,kind){
@@ -173,9 +173,7 @@ export function mountRecitationReview(doc=globalThis.document){
   let prepared;
   try{prepared=beginTargetedPractice(win.localStorage,{current:loadedReference(),entry,kind});}catch{}
   if(!prepared?.exercise){render();say('coachChanged');return;}
-  if(prepare(prepared.exercise,prepared.exercise.mode==='exam')){
-   targetedPractice=prepared;render();
-  }
+  prepare(prepared.exercise,prepared.exercise.mode==='exam',prepared);
  }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
@@ -656,15 +654,37 @@ export function mountRecitationReview(doc=globalThis.document){
   }
   showAnswer(weekly);
   if(targetedPractice){
+   const prepared=targetedPractice;
    let followup;
-   try{followup=readTargetedPracticeFollowup(win.localStorage,targetedPractice,{current:loadedReference()});}catch{followup={unavailable:true};}
+   try{followup=readTargetedPracticeFollowup(win.localStorage,prepared,{current:loadedReference()});}catch{followup={unavailable:true};}
    if(followup){
-    const exercise=targetedPractice.exercise,box=add('div','',noor);box.id='noor-targeted-followup';
+    const exercise=prepared.exercise,box=add('div','',noor);box.id='noor-targeted-followup';
     box.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
     add('h4',targetCopy('title'),box);
     add('p',targetCopy(exercise.kind==='transition'?'join':'passage',exercise),box);
     const result=add('p',followup.unavailable?guidanceUnavailable(language()):targetCopy(followup.outcome),box);
     result.dataset.targetedOutcome=followup.outcome??'unavailable';
+    if(exercise.kind==='word')add('p',targetCopy('targetWord',exercise),box);
+    if(followup.activity){
+     const activity=followup.activity;
+     const comparison=add('div','',box);comparison.dataset.targetedComparison='';
+     add('p',targetCopy('comparison',activity),comparison);
+     add('p',targetCopy('breakdown',{...activity,coveredOnly:activity.covered-activity.successes}),comparison);
+     if(followup.sameSignal)add('p',targetCopy('sameSignal',followup),comparison);
+     const advice=add('p',targetCopy(followup.advice),comparison);advice.dataset.targetedAdvice=followup.advice;
+     const retry=add('button',targetCopy('repeatAction'),box);
+     retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-targeted-repeat';retry.disabled=exerciseBusy();
+     retry.onclick=()=>{
+      if(exerciseBusy()){say('reviewPlanBusy');return;}
+      // Repeat the user's explicit preparation, not a stale recommendation.
+      // Re-read the same reference and history; preserve the comparison
+      // window only if the existing exercise is still available.
+      let fresh;
+      try{if(targetedPractice===prepared)fresh=readTargetedPracticeFollowup(win.localStorage,prepared,{current:loadedReference()});}catch{}
+      if(!fresh?.activity){render();say('coachChanged');return;}
+      prepare(exercise,exercise.mode==='exam',prepared);
+     };
+    }
     add('small',targetCopy('limit'),box);
    }
   }

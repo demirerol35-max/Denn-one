@@ -66,3 +66,69 @@ test('each of the five locales explains the scope and all observed outcomes',()=
   assert.equal(new Set(['waiting','success','covered','partial','unassessed','interrupted'].map(key=>planner.hafizTargetedText(lang,key))).size,6);
  }
 });
+
+test('targeted history compares only distinct compatible attempts after preparation, separating each outcome',()=>{
+ const rows=flagged(),prepared=begin(rows);
+ const newRows=[
+  attempt('old1',{endedAt:now+150}),
+  attempt('replaced',{endedAt:now+200}),attempt('replaced',{mode:'reading',endedAt:now+300}),
+  attempt('overlap-old',{endedAt:now+50}),attempt('future',{endedAt:now+2000}),
+  attempt('exam',{mode:'exam',endedAt:now+300}),attempt('wrong-range',{to:3,endedAt:now+300}),
+  attempt('clean',{endedAt:now+200}),attempt('helped',{hint:true,endedAt:now+350}),
+  attempt('partial',{words:1,endedAt:now+500}),attempt('silent',{words:0,endedAt:now+650}),
+  attempt('interrupted',{reason:'interrupted',endedAt:now+800})
+ ];
+ const report=follow(prepared,[...rows,...newRows]);
+ assert.deepEqual(report.activity,{attempts:5,covered:2,successes:1,partial:1,unassessed:1,interrupted:1});
+ assert.equal(report.outcome,'interrupted');assert.equal(report.advice,'retryWhenReady');
+ assert.equal(report.sameSignal,0);
+});
+test('two nonoverlapping clean attempts support returning to the program, not certification or automatic completion',()=>{
+ const rows=flagged(),prepared=begin(rows);
+ const first=attempt('first',{endedAt:now+200}),second=attempt('second',{endedAt:now+500});
+ assert.equal(follow(prepared,[...rows,first]).advice,'repeat');
+ assert.equal(follow(prepared,[...rows,second,first]).advice,'continuePlan');
+ assert.equal(follow(prepared,[...rows,first,attempt('overlap',{endedAt:now+250})]).advice,'repeat');
+ assert.equal(follow(prepared,[...rows,first,second,attempt('interrupted',{reason:'interrupted',endedAt:now+900})]).advice,'retryWhenReady');
+ assert.equal(follow(prepared,[...rows,first,second,attempt('partial',{words:1,endedAt:now+900})]).advice,'repeat');
+});
+test('repeated signal requires the same type and target in the two latest complete unassisted compatible attempts',()=>{
+ const rows=flagged(),prepared=begin(rows);
+ const first=attempt('first',{error:'wrong_word',endedAt:now+200});
+ const second=attempt('second',{error:'wrong_word',endedAt:now+500});
+ const report=follow(prepared,[...rows,first,second]);
+ assert.equal(report.sameSignal,2);assert.equal(report.advice,'focus');
+ for(const change of [{error:'omitted_word'},{error:'wrong_word',word:1},{error:'wrong_word',words:1},{error:'wrong_word',hint:true}]){
+  const report=follow(prepared,[...rows,first,attempt('second',{...change,endedAt:now+500})]);
+  assert.equal(report.advice,'repeat');
+ }
+ const disputed={...second,errors:second.errors.map(e=>({...e,disputed:true}))};
+ assert.equal(follow(prepared,[...rows,first,second,disputed]).sameSignal,1);
+ assert.equal(follow(prepared,[...rows,first,second,disputed]).advice,'repeat');
+ const resolved={...second,errors:second.errors.map(e=>({...e,state:'resolved'}))};
+ assert.equal(follow(prepared,[...rows,first,resolved]).sameSignal,1);
+ assert.equal(follow(prepared,[...rows,first,attempt('second',{error:'wrong_word',endedAt:now+250})]).advice,'repeat');
+});
+test('verse-level addition and continuation signatures group anchors without equating a missing cue to a transition',()=>{
+ for(const error of ['added_word','skipped_passage']){
+  const rows=flagged(error),mode=error==='skipped_passage'?'exam':'memorization',cueAyah=mode==='exam'?1:null;
+  const prepared=begin(rows,mode==='exam'?'transition':'verse');
+  const first=attempt('first',{mode,cueAyah,error,word:1,endedAt:now+200});
+  const second=attempt('second',{mode,cueAyah,error,word:2,endedAt:now+500});
+  const report=follow(prepared,[...rows,first,second]);
+  assert.equal(report.sameSignal,2);assert.equal(report.advice,'focus');
+  if(mode==='exam'){
+   const noCue=attempt('wrong-cue',{mode,error,endedAt:now+900});
+   assert.equal(follow(prepared,[...rows,first,noCue]).sameSignal,1);
+  }
+ }
+});
+test('comparison rendering has a distinct explanation for each decision and a manual repeat action in all locales',()=>{
+ for(const lang of ['fr','en','tr','de','ar']){
+  for(const key of ['comparison','breakdown','sameSignal','continuePlan','focus','repeat','retryWhenReady','repeatAction','targetWord']){
+   const label=planner.hafizTargetedText(lang,key,{attempts:4,successes:1,coveredOnly:1,partial:0,unassessed:1,interrupted:1,sameSignal:2,word:2});
+   assert.ok(label.length>0&&!label.includes('{'),lang+': '+key);
+  }
+  assert.equal(new Set(['continuePlan','focus','repeat','retryWhenReady'].map(k=>planner.hafizTargetedText(lang,k))).size,4);
+ }
+});

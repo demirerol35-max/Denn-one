@@ -2419,4 +2419,27 @@ test('Noor targeted practice tracks a new matching attempt without requesting au
  await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','success');
  await expect(page.locator('#noor-answer [data-noor-verse="2"]')).toHaveCount(0);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+ await expect(follow.locator('[data-targeted-advice]')).toHaveAttribute('data-targeted-advice','repeat');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await follow.getByRole('button',{name:'Préparer à nouveau cet exercice'}).click();
+ await expect(follow.locator('[data-targeted-comparison]')).toContainText('1 tentative(s) correspondante(s)');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await expect(follow.getByRole('button',{name:'Préparer à nouveau cet exercice'})).toBeDisabled();
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(follow.locator('[data-targeted-comparison]')).toContainText('2 tentative(s) correspondante(s)');
+ await expect(follow.locator('[data-targeted-advice]')).toHaveAttribute('data-targeted-advice','continuePlan');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
+ // A stale repeat action cannot prepare from corrupt history.
+ await page.evaluate(()=>localStorage.setItem('deen-recitation-history-v1','{invalid'));
+ await follow.getByRole('button',{name:'Préparer à nouveau cet exercice'}).click();
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','unavailable');
+ await expect(follow.getByRole('button',{name:'Préparer à nouveau cet exercice'})).toHaveCount(0);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
 });
