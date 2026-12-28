@@ -2485,13 +2485,24 @@ test('Noor journal compares compatible practices across local days at mobile wid
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
  await page.locator('#tilawa-try').click();
  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
- await expect(journal.locator('[data-noor-journal-passage]').getByRole('button',{name:'Préparer ce passage',exact:true})).toBeDisabled();
+ // Noor's existing busy guard removes the entire answer during capture.
+ // Assert that no journal action is present (rather than expecting a
+ // disabled button inside a hidden answer), and that capture is unchanged.
+ await expect(page.locator('#noor-answer')).toHaveText('Termine d’abord la séance en cours.');
+ await expect(journal).toHaveCount(0);
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
  await emit(page,position(2,1));await emit(page,position(2,2));
  await page.locator('#tilawa-stop').click();
  await expect(page.locator('#tilawa-try')).toBeEnabled();
  await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','success');
  await expect(follow.locator('[data-journal-baseline]')).toContainText('2 tentative(s), 1 réussite(s)');
  await expect(follow.locator('[data-targeted-comparison]')).toContainText('1 tentative(s) correspondante(s)');
+ // Ending the session restores the journal and its explicit action.
+ await expect(journal).toBeVisible();
+ await expect(journal.locator('[data-noor-journal-passage]').getByRole('button',{name:'Préparer ce passage',exact:true})).toBeEnabled();
+ await expect(journal.locator('[data-noor-journal-passage]')).toContainText('3 tentative(s)');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
  await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new StorageEvent('storage',{key:'deen-recitation-history-v1'}));});
  await expect(journal).toHaveCount(0);

@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Correction de la régression navigateur du journal (28 décembre)
+
+- Base [b91cd4d](https://github.com/demirerol35-max/Denn-one/commit/b91cd4d04677eb89f732dccff704f4225125ab2c). [Régression complète](https://github.com/demirerol35-max/Denn-one/actions/runs/52382182977) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52382183128) rouges : chacune 113/114 scénarios verts, même assertion en échec au démarrage de la capture. L'examen multi-versets avec amorce a réussi. Le journal de CI indique que le bouton attendu désactivé n'existe plus ; la garde préexistante de `showAnswer` retire toute réponse Noor et affiche « Termine d’abord la séance en cours. » tant que la capture est active. Ce comportement est intentionnel et plus restrictif que le test.
+- Branche isolée `review/noor-journal-replay-fix` : correction du scénario uniquement. Vérifier le message de garde, l'absence du journal (donc de son action), le suivi en attente, l'unique ouverture du micro et l'absence d'enregistrement de résultat pendant la capture. Après arrêt, vérifier la réussite observée, la séparation du bilan antérieur et du nouvel essai, la réapparition du journal et du bouton actif avec trois tentatives. Aucun code applicatif, seuil, workflow, fichier gelé, cache (r36) ni version modifié.
+- 464/464 tests ciblés et 1171/1171 suite Node ; CSP/stamp, garde épinglée, pont prières et diff conformes. 114 scénarios Playwright découverts. Le scénario corrigé a été lancé localement mais bloqué avant son exécution (binaire Chromium absent); la validation navigateur doit venir de la CI du nouveau commit. Ne pas traiter la correction comme verte tant que les deux régressions ne sont pas vertes. Aucun essai physique, promotion, signature ni publication.
+- Ensuite : vérifier la CI exacte puis reprendre le suivi long terme Hafiz.
+
 ## Reprendre un passage depuis le journal Noor (28 décembre)
 
 - Base [65d3c15](https://github.com/demirerol35-max/Denn-one/commit/65d3c15482c07b123e013fa798580d819073a315) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52377351748), [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52377351781) et [hors connexion](https://github.com/demirerol35-max/Denn-one/actions/runs/52377351791). Branche isolée `review/noor-journal-replay`.
