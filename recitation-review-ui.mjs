@@ -177,6 +177,18 @@ export function mountRecitationReview(doc=globalThis.document){
    add('p',practiceCopy('remaining',activity),box);
    add('small',practiceCopy('limit'),box);
   }
+  function addRecentPractice(parent,week){
+   if(!week.recent)return;
+   const box=add('div','',parent);box.dataset.weekPractice='';
+   box.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+   add('strong',weekCopy('recentTitle'),box);
+   add('p',weekCopy('recentSummary',week.recent),box);
+   add('p',practiceCopy('remaining',week.recent),box);
+   const note=week.practiceLimit!==null?'pace':week.recent.possiblyIncomplete?'sampleIncomplete':
+    week.recent.successDays<3?'sampleShort':null;
+   if(note)add('p',weekCopy(note,{...week.recent,limit:week.practiceLimit}),box);
+   add('small',practiceCopy('limit'),box);
+  }
   add('p',tr('reviewPlanHelp'));
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   const rows=reviewPlan(sessions,scope==='current'?{surah:loadedSurah()}:{}),exams=examProgress(sessions);
@@ -428,6 +440,7 @@ export function mountRecitationReview(doc=globalThis.document){
     if(!week||week.unavailable){add('p',spacedUnavailable(language()),answer);return;}
     add('p',tr('noorWeekSummary',week),answer);add('p',tr('noorWeekScope'),answer);
     add('p',weekCopy('goal',week),answer);
+    addRecentPractice(answer,week);
     if(week.canEstimate){
      const slots=week.days[0].newSlots;
      add('p',weekCopy(slots?'today':'todayZero',{count:slots}),answer);
@@ -731,6 +744,7 @@ export function mountRecitationReview(doc=globalThis.document){
   if(!weekly||weekly.unavailable)add('p',spacedUnavailable(language()),hafizCalendar);
   else{
    add('p',weekCopy('goal',weekly),hafizCalendar);
+   addRecentPractice(hafizCalendar,weekly);
    add('p',tr('noorWeekScope'),hafizCalendar);
    if(weekly.canEstimate)add('p',weekCopy('intro'),hafizCalendar);
    else add('p',weekCopy('incomplete'),hafizCalendar);

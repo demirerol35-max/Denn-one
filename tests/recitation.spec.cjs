@@ -2221,3 +2221,46 @@ test('Hafiz and Noor distinguish partial attempts from observed success without 
  await expect(answer.locator('[data-practice-activity]')).toHaveText(await activity.innerText(),{useInnerText:true});
  await expect(answer).toContainText('1 / 3');
 });
+
+test('Hafiz and Noor show the same conservative weekly pace from completed days without changing the saved goal',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,HISTORY_KEY,DAILY_VERSE_GOAL_KEY}=await import('/recitation-core.mjs');
+  const counts=[4,2,4,5],sessions=[];
+  for(const offset of [-7,-5,-3,-1]){
+   const date=new Date();date.setDate(date.getDate()+offset);date.setHours(12,0,0,0);
+   const end=date.getTime();
+   const a=new RecitationAttempt({id:'adaptive-week'+offset,now:end-1000,surah:112,counts,from:1,to:1,mode:'memorization'});
+   for(let word=1;word<=4;word++){
+    const ref={surah:112,ayah:1,word};
+    a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+   }
+   sessions.push(a.finish(offset===-1?'interrupted':'stopped',end));
+  }
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions}));
+  localStorage.setItem(DAILY_VERSE_GOAL_KEY,'3');
+ });
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),week=panel.locator('#noor-hafiz-week'),answer=panel.locator('#noor-answer');
+ const recent=week.locator('[data-week-practice]');
+ await expect(recent).toContainText('4 tentative(s) sur 4 jour(s) de pratique');
+ await expect(recent).toContainText('3 verset(s) réussi(s) sans aide');
+ await expect(recent).toContainText('1 interrompue(s)');
+ await expect(recent).toContainText('1 verset(s)/jour au maximum');
+ await expect(recent).toContainText('Ton objectif reste inchangé');
+ await expect(week).toContainText('Objectif quotidien : 3 verset(s)');
+ await expect(week.locator('[data-program-day]')).toHaveCount(7);
+ const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await panel.locator('[data-topic="askWeek"]').click();
+ await expect(answer.locator('[data-week-practice]')).toHaveText(await recent.innerText(),{useInnerText:true});
+ await panel.locator('#deen-daily-verse-target').selectOption('5');
+ await expect(answer).toContainText('Objectif quotidien : 5 verset(s)');
+ await expect(answer.locator('[data-week-practice]')).toContainText('1 verset(s)/jour au maximum');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(history);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-daily-verse-goal-v1'))).toBe('5');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ expect(errors).toEqual([]);
+});

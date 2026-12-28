@@ -1,6 +1,6 @@
 // Treat unavailable history as unknown, not as an empty schedule.
 // Keep the frozen Noor evaluation modules and their algorithms unchanged.
-import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,recitationCoach,classifyAttempt} from './recitation-core.mjs';
+import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt} from './recitation-core.mjs';
 
 // Cache only reads already requested by the existing local planner. The
 // daily target and history are consistent even if storage changes mid-read.
@@ -38,10 +38,10 @@ function readGuidance(reader,storage,options){
 // Derived from the retained, validated local history. Neither planned tasks
 // nor starting the microphone provide evidence of completion.
 const localDay=time=>new Date(time).toDateString();
-function practiceRows(sessions,now){
- const distinct=new Map(sessions.map(r=>[r.id,r]));
- return [...distinct.values()].filter(r=>['memorization','exam'].includes(r.mode)&&
-  r.endedAt<=now&&localDay(r.endedAt)===localDay(now)).map(r=>({
+const distinctPractice=sessions=>[...new Map(sessions.map(r=>[r.id,r])).values()];
+function practiceRows(sessions,now,startAt=null){
+ return distinctPractice(sessions).filter(r=>['memorization','exam'].includes(r.mode)&&
+  r.endedAt<=now&&(startAt===null?localDay(r.endedAt)===localDay(now):r.endedAt>=startAt)).map(r=>({
   result:r,outcome:r.reason==='interrupted'?'interrupted':
    !['stopped','completed'].includes(r.reason)||r.score===null?'unassessed':
    classifyAttempt(r).grade==='good'?'success':r.complete===true?'covered':'partial'
@@ -54,6 +54,23 @@ function practiceActivity(rows){
   else activity[outcome]++;
  }
  return activity;
+}
+// Use the last seven *finished civil days*. Today's unfinished practice
+// cannot lower the estimate, nor can a day without a recorded success.
+// The existing distinct-verse goal is the only source of success counts.
+function priorPracticeWeek(sessions,now,target){
+ const end=new Date(now).setHours(0,0,0,0)-1;
+ const progress=weeklyVerseProgress(sessions,{now:end,target});
+ const start=new Date(progress.days[0].date).setHours(0,0,0,0);
+ const rows=practiceRows(sessions,end,start);
+ const positive=progress.days.map(d=>d.done).filter(n=>n>0).sort((a,b)=>a-b);
+ // At the retention limit the start of the sample may have been lost. An
+ // older retained record is a necessary, not sufficient, completeness signal.
+ const possiblyIncomplete=sessions.length===200&&!distinctPractice(sessions).some(r=>
+  Number.isFinite(new Date(r.endedAt).getTime())&&r.endedAt<start);
+ return {...practiceActivity(rows),activeDays:new Set(rows.map(({result})=>localDay(result.endedAt))).size,
+  successDays:positive.length,verseTotal:progress.total,median:positive[Math.floor((positive.length-1)/2)]??null,
+  possiblyIncomplete};
 }
 function latestTaskAttempt(rows,task,counts){
  const total=counts.slice(task.ayah-1,task.endAyah).reduce((sum,n)=>sum+n,0);
@@ -81,7 +98,7 @@ export function readWeeklyPlanningSnapshot(storage,{current=null,now=Date.now()}
   const days=week(snapshot,options),plan=globalPlan(snapshot,options);
   if(!days||!plan)return null;
   if(plan.unavailable)return unknown;
-  return {days,plan};
+  return {days,plan,recent:priorPracticeWeek(readHistory(snapshot),options.now,plan.target)};
  },storage,{current,now});
 }
 export const readPersonalCoach=(storage,options)=>readGuidance(

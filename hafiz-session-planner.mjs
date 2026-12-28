@@ -71,7 +71,7 @@ export function hafizSessionText(lang,key,params={}){
 // review date or assume that a planned practice session will be successful.
 export function balanceHafizWeek(snapshot){
  if(snapshot?.unavailable||snapshot?.plan?.unavailable)return {unavailable:true};
- const {days,plan}=snapshot??{};
+ const {days,plan,recent=null}=snapshot??{};
  if(!Array.isArray(days)||days.length!==7||!plan||plan.day!==days[0]?.day||
     !Number.isInteger(plan.target)||plan.target<1||plan.target>10||
     !Number.isInteger(plan.done)||plan.done<0||plan.remaining!==Math.max(0,plan.target-plan.done)||
@@ -79,10 +79,17 @@ export function balanceHafizWeek(snapshot){
     plan.referenceChapters<0||plan.referenceChapters>114||
     days.some(d=>!d||!Number.isInteger(d.count)||d.count<0||d.count>6236))return null;
  const canEstimate=plan.referenceChapters>0&&plan.pending.length===0;
+ // A lower-median observed pace is only a conservative planning allowance,
+ // not a revised daily goal, a mastery estimate or a change to the review queue.
+ const practiceLimit=canEstimate&&recent?.possiblyIncomplete===false&&
+  Number.isInteger(recent.successDays)&&recent.successDays>=3&&recent.successDays<=7&&
+  Number.isInteger(recent.median)&&recent.median>=1&&recent.median<=6236?
+  Math.min(plan.target,recent.median):null;
+ const allowance=practiceLimit??plan.target;
  const repairs=plan.tasks.filter(t=>t.kind==='repair'||t.kind==='transition').length;
  const learns=plan.tasks.filter(t=>t.kind==='learn').length;
  const program=days.map((day,index)=>{
-  const capacity=Math.max(0,(index===0?plan.remaining:plan.target)-day.count-(index===0?repairs:0));
+  const capacity=Math.max(0,(index===0?Math.max(0,allowance-plan.done):allowance)-day.count-(index===0?repairs:0));
   // Today is additionally bounded by actual known learning candidates. Later
   // dates are only capacity estimates; no future verse or success is assigned.
   const newSlots=canEstimate?(index===0?Math.min(capacity,learns):capacity):null;
@@ -92,7 +99,7 @@ export function balanceHafizWeek(snapshot){
  const ref=row=>row?{surah:row.surah,ayah:row.ayah}:null;
  return {day:today.day,target:plan.target,done:plan.done,remaining:plan.remaining,
   days:program,referenceChapters:plan.referenceChapters,pending:plan.pending.length,
-  canEstimate,trainingPlan:plan,due:today.count,upcoming:later.reduce((total,row)=>total+row.count,0),
+  canEstimate,recent,practiceLimit,trainingPlan:plan,due:today.count,upcoming:later.reduce((total,row)=>total+row.count,0),
   firstDue:today.first?.due?ref(today.first):null,
   next:next?{day:next.day,date:next.date,count:next.count,...ref(next.first)}:null};
 }
@@ -107,9 +114,16 @@ const weekCopy={
  de:{title:'Mein Hafiz-Plan für sieben Tage',goal:'Tagesziel: {target} Vers(e) ohne Hilfe abgeschlossen · Heute: {done}.',intro:'Geschätzter Spielraum für neue Verse nach Wiederholungen und anderen Prioritäten. Er wird nach dem Üben neu berechnet.',incomplete:'Spielraum nicht geschätzt: Die lokalen Referenzen sind unzureichend oder unvollständig.',day:'{date} · {reviews} bekannte Wiederholung(en)',slots:'Bis zu {count} neue Verse nach den Prioritäten.',zero:'Innerhalb dieses Spielraums sind keine neuen Verse vorgesehen.',today:'Heute bis zu {count} neue Verse nach den Prioritäten.',todayZero:'Heute sind innerhalb dieses Spielraums keine neuen Verse vorgesehen.'},
  ar:{title:'برنامج الحفظ لسبعة أيام',goal:'الهدف اليومي: {target} من الآيات دون مساعدة · اليوم: {done}.',intro:'مساحة تقديرية لحفظ آيات جديدة بعد المراجعات والأولويات الأخرى. تُحدّث بعد التدريب.',incomplete:'لم تُقدّر المساحة المتاحة: المراجع المحلية غير كافية أو غير مكتملة.',day:'{date} · عدد المراجعات المعروفة: {reviews}',slots:'حتى {count} من الآيات الجديدة بعد الأولويات.',zero:'لا توجد آيات جديدة مقرّرة ضمن هذه المساحة.',today:'اليوم، حتى {count} من الآيات الجديدة بعد الأولويات.',todayZero:'اليوم، لا توجد آيات جديدة مقرّرة ضمن هذه المساحة.'}
 };
+const weeklyEvidenceCopy={
+ fr:{recentTitle:'Les 7 derniers jours terminés · toutes sourates',recentSummary:'{attempts} tentative(s) sur {activeDays} jour(s) de pratique. {verseTotal} verset(s) réussi(s) sans aide selon le suivi, comptés une fois par jour.',pace:'Repère avant les priorités : {limit} verset(s)/jour au maximum (médiane basse de {median} sur {successDays} jours avec réussite). Ton objectif reste inchangé.',sampleShort:'Au moins 3 jours avec une réussite en mémorisation sont nécessaires pour adapter la marge. Un jour sans résultat n’est pas un échec.',sampleIncomplete:'L’historique conservé peut être incomplet : aucune adaptation de la marge.'},
+ en:{recentTitle:'Last 7 completed days · all chapters',recentSummary:'{attempts} attempt(s) over {activeDays} practice day(s). {verseTotal} verse(s) completed without help according to tracking, counted once per day.',pace:'Guide before priorities: up to {limit} verse(s)/day (lower median of {median} over {successDays} days with success). Your goal stays unchanged.',sampleShort:'At least 3 days with a memorization success are needed to adjust capacity. A day without a result is not a failure.',sampleIncomplete:'Retained history may be incomplete: capacity is not adjusted.'},
+ tr:{recentTitle:'Tamamlanan son 7 gün · tüm sureler',recentSummary:'{activeDays} çalışma gününde {attempts} deneme. Takibe göre yardımsız başarılan {verseTotal} ayet, günde bir kez sayılır.',pace:'Önceliklerden önce günde en fazla {limit} ayet (başarı görülen {successDays} günün alt medyanı: {median}). Hedefin değişmez.',sampleShort:'Kapasiteyi uyarlamak için ezberde başarı görülen en az 3 gün gerekir. Sonuç olmayan bir gün başarısızlık değildir.',sampleIncomplete:'Saklanan geçmiş eksik olabilir; kapasite uyarlanmıyor.'},
+ de:{recentTitle:'Letzte 7 abgeschlossene Tage · alle Suren',recentSummary:'{attempts} Versuch(e) an {activeDays} Übungstag(en). {verseTotal} Vers(e) laut Spracherfassung ohne Hilfe abgeschlossen, pro Tag einmal gezählt.',pace:'Richtwert vor den Prioritäten: höchstens {limit} Vers(e)/Tag (unterer Median {median} an {successDays} Tagen mit Erfolg). Dein Ziel bleibt unverändert.',sampleShort:'Für die Anpassung sind mindestens 3 Tage mit einem Erfolg beim Auswendiglernen nötig. Ein Tag ohne Ergebnis ist kein Misserfolg.',sampleIncomplete:'Der gespeicherte Verlauf kann unvollständig sein; keine Anpassung des Spielraums.'},
+ ar:{recentTitle:'آخر 7 أيام مكتملة · جميع السور',recentSummary:'عدد المحاولات: {attempts} خلال {activeDays} من أيام التدريب. عدد الآيات التي رُصد نجاح فيها دون مساعدة: {verseTotal}، وتُحسب الآية مرة واحدة في اليوم.',pace:'المقترح قبل الأولويات: حتى {limit} من الآيات يوميًا (الوسيط الأدنى: {median} خلال {successDays} من أيام النجاح). هدفك لا يتغير.',sampleShort:'يلزم 3 أيام على الأقل رُصد فيها نجاح في الحفظ لتعديل المساحة المتاحة. اليوم دون نتيجة لا يعني الإخفاق.',sampleIncomplete:'قد يكون السجل المحفوظ غير مكتمل، لذا لن تُعدّل المساحة المتاحة.'}
+};
 export function hafizWeekText(lang,key,params={}){
  const locale=Object.hasOwn(weekCopy,lang)?lang:'fr';
- return (weekCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
+ return (weekCopy[locale][key]??weeklyEvidenceCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
   new Intl.NumberFormat(locale).format(params[name]):typeof params[name]==='string'?params[name]:'');
 }
 
