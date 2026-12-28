@@ -108,11 +108,50 @@ export function readWeeklyPlanningSnapshot(storage,{current=null,now=Date.now()}
 }
 export const readPersonalCoach=(storage,options)=>readGuidance(
  (snapshot,options)=>recitationCoach(readHistory(snapshot),options),storage,options);
+// A journal of retained, compatible recordings, not a new proficiency
+// metric. Calendar dates follow the existing civil-day planner, including DST.
+const assessedPractice=({result:r})=>['stopped','completed'].includes(r.reason)&&r.score!==null;
+const activeSignal=e=>e.state==='confirmed'&&e.disputed!==true;
+const flaggedPractice=row=>assessedPractice(row)&&row.result.errors.some(activeSignal);
+function journalActivity(rows){
+ return {...practiceActivity(rows),flaggedAttempts:rows.filter(flaggedPractice).length};
+}
+function practiceJournal(sessions,{surah,counts,now}){
+ const calendar=weeklyVerseProgress([],{now}).days;
+ const start=new Date(calendar[0].date).setHours(0,0,0,0),buckets=new Map(calendar.map(d=>[localDay(d.date),[]]));
+ // As in the canonical Noor reader, check the exact loaded chapter, scored
+ // interval, cue, reference total and every error location. Keep even
+ // unassessed/interrupted attempts for descriptive practice activity.
+ const rows=practiceRows(sessions,now,start).filter(({result:r})=>r.surah===surah&&r.to<=counts.length&&
+  (r.cueAyah==null||(r.mode==='exam'&&Number.isInteger(r.cueAyah)&&r.cueAyah>=1&&r.cueAyah===r.from-1))&&
+  r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+  r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
+ const groups=new Map();
+ for(const row of rows){
+  const r=row.result,day=localDay(r.endedAt);
+  buckets.get(day)?.push(row);
+  const passage={from:r.from,to:r.to,mode:r.mode,cueAyah:r.cueAyah??null},key=JSON.stringify(passage);
+  if(!groups.has(key))groups.set(key,{passage,rows:[],days:new Set(),flagDays:new Set(),latest:-Infinity});
+  const group=groups.get(key);
+  group.rows.push(row);group.days.add(day);
+  if(flaggedPractice(row))group.flagDays.add(day);
+  group.latest=Math.max(group.latest,r.endedAt);
+ }
+ // Recency, not a ranking of difficulty. Never pool memory mode, ordinary
+ // exams, different ranges or continuation cues into one comparison.
+ const repeated=[...groups.entries()].filter(([,g])=>g.days.size>=2)
+  .sort(([a,x],[b,y])=>y.latest-x.latest||a.localeCompare(b)).slice(0,3).map(([,g])=>({
+   ...g.passage,days:g.days.size,flagDays:g.flagDays.size,activity:journalActivity(g.rows)
+  }));
+ const days=calendar.map(d=>({day:d.day,today:d.today,activity:journalActivity(buckets.get(localDay(d.date)))}));
+ return {surah,days,activity:journalActivity(rows),activeDays:days.filter(d=>d.activity.attempts>0).length,
+  repeated,possiblyIncomplete:sessions.length===200};
+}
 function noorFromSnapshot(snapshot,cfg,sessions){
  const advice=noor(snapshot,cfg);
  if(!advice)return null;
  return {...advice,goal:dailyVerseProgress(sessions,{target:readDailyVerseGoal(snapshot),now:cfg.now}),
-  activity:practiceActivity(practiceRows(sessions,cfg.now))};
+  activity:practiceActivity(practiceRows(sessions,cfg.now)),journal:practiceJournal(sessions,cfg)};
 }
 export function readNoorCoach(storage,options={}){
  const now=options.now===undefined?Date.now():options.now;
@@ -152,10 +191,9 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
   const matches=matchingTaskAttempts(rows,prepared.exercise,current.counts),latest=matches.at(-1),previous=matches.at(-2);
   if(!latest)return {outcome:'waiting'};
   const {exercise,errorClass}=prepared;
-  const assessed=({result:r})=>['stopped','completed'].includes(r.reason)&&r.score!==null;
   // A signal is not a verified fault. Preserve the canonical definition
   // of an active flag and verse grouping for additions and passage skips.
-  const samePoint=row=>assessed(row)&&row.result.errors.some(e=>e.state==='confirmed'&&e.disputed!==true&&
+  const samePoint=row=>assessedPractice(row)&&row.result.errors.some(e=>activeSignal(e)&&
    e.errorClass===errorClass&&e.location.ayah===exercise.ayah&&
    (exercise.kind!=='word'||e.location.word===exercise.word));
   const completeUnassisted=row=>row.result.complete===true&&row.result.recognized===row.result.total&&row.result.hints===0;

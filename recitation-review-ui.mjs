@@ -1,7 +1,7 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,readTargetedPracticeFollowup} from './hafiz-review-availability.mjs';
-import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText} from './hafiz-session-planner.mjs';
+import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
 // exact full utterances route to the existing authored answer, with the
@@ -187,6 +187,38 @@ export function mountRecitationReview(doc=globalThis.document){
   const weekCopy=(key,params={})=>hafizWeekText(language(),key,params);
   const practiceCopy=(key,params={})=>hafizPracticeText(language(),key,params);
   const targetCopy=(key,params={})=>hafizTargetedText(language(),key,params);
+  const journalCopy=(key,params={})=>hafizJournalText(language(),key,params);
+  function addJournal(parent,journal){
+   if(!journal)return;
+   const box=add('section','',parent);box.id='noor-practice-journal';
+   box.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+   add('h4',journalCopy('title',journal),box);
+   add('p',journalCopy('summary',{...journal.activity,activeDays:journal.activeDays}),box);
+   if(journal.possiblyIncomplete)add('p',journalCopy('incomplete'),box);
+   const days=add('ul','',box);days.style.cssText='list-style:none;padding:0;margin:0';
+   for(const day of journal.days){
+    const row=add('li','',days),a=day.activity;
+    row.dataset.noorJournalDay=day.day;row.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+    add('strong',journalCopy('day',day),row);
+    add('p',journalCopy(a.attempts?'dailySummary':'emptyDay',a),row);
+    if(a.covered>a.successes||a.partial||a.unassessed||a.interrupted)
+     add('small',journalCopy('outcomes',{...a,coveredOnly:a.covered-a.successes}),row);
+    if(a.flaggedAttempts)add('p',journalCopy('signals',a),row);
+   }
+   add('h4',journalCopy('repeatedTitle'),box);
+   if(!journal.repeated.length)add('p',journalCopy('noRepeated'),box);
+   else{
+    const list=add('ul','',box);list.style.cssText='list-style:none;padding:0;margin:0';
+    for(const passage of journal.repeated){
+     const item=add('li','',list);item.dataset.noorJournalPassage='';
+     item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+     add('strong',journalCopy(passage.cueAyah!=null?'continuation':passage.mode==='exam'?'exam':'memory',passage),item);
+     add('p',journalCopy('passageSummary',{...passage,...passage.activity}),item);
+    }
+   }
+   add('small',journalCopy('limit'),box);
+  }
+
   function addActivity(parent,activity){
    if(!activity)return;
    const box=add('div','',parent);box.dataset.practiceActivity='';
@@ -567,6 +599,7 @@ export function mountRecitationReview(doc=globalThis.document){
        prepare(fresh,fresh.mode==='exam');
       });
      }else if(advice.assessed)add('p',tr('noorRetakeUnavailable'),answer);
+     addJournal(answer,advice.journal);
      return;
     }
     const difficulty=advice.difficulty;

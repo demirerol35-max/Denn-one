@@ -2443,3 +2443,38 @@ test('Noor targeted practice tracks a new matching attempt without requesting au
  await expect(follow.getByRole('button',{name:'Préparer à nouveau cet exercice'})).toHaveCount(0);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
 });
+
+test('Noor journal compares compatible practices across local days at mobile width without writing history or starting audio',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ const [today,yesterday]=await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const now=new Date(),date=new Date(now);date.setDate(date.getDate()-1);date.setHours(12,0,0,0);
+  const localKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  // Today starts at local midnight even if the CI runs just after midnight.
+  const midnight=new Date(now);midnight.setHours(0,0,0,0);
+  const todayTime=Math.max(midnight.getTime(),now.getTime()-2000);
+  for(const [id,time,flag] of [['journal-previous',date.getTime(),true],['journal-today',todayTime,false]]){
+   const a=new RecitationAttempt({id,now:time-1000,surah:112,counts:[4,2,4,5],from:2,to:2,mode:'memorization'});
+   for(const word of [1,2]){const ref={surah:112,ayah:2,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});}
+   if(flag)a.checker({type:'checker',id:'flag',errorClass:'wrong_word',state:'confirmed',location:{surah:112,ayah:2,word:2},timeMs:1});
+   saveResult(localStorage,a.finish('stopped',time));
+  }
+  return [localKey(now),localKey(date)];
+ });
+ await page.locator('#noor-coach-open').click();
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await page.locator('[data-topic="askProgress"]').click();
+ const journal=page.locator('#noor-practice-journal');
+ await expect(journal).toContainText('2 jour(s) de pratique enregistrée');
+ await expect(journal.locator('[data-noor-journal-day]')).toHaveCount(7);
+ await expect(journal.locator('[data-noor-journal-day="'+yesterday+'"]')).toContainText('Signalement(s) à vérifier dans 1 tentative');
+ await expect(journal.locator('[data-noor-journal-day="'+today+'"]')).toContainText('1 réussite(s) sans aide observée');
+ await expect(journal.locator('[data-noor-journal-passage]')).toHaveCount(1);
+ await expect(journal.locator('[data-noor-journal-passage]')).toContainText('2 jour(s) · 2 tentative(s) · 1 réussite(s)');
+ expect(await journal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new StorageEvent('storage',{key:'deen-recitation-history-v1'}));});
+ await expect(journal).toHaveCount(0);
+ await expect(page.locator('#noor-answer')).toContainText('données de révision ne peuvent pas être lues');
+});
