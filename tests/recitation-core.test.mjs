@@ -1810,3 +1810,31 @@ test('V311: no guessed start, invalid metrics, later jump, unrelated span or exa
   const exam=make(mode);exam.position(v3Acquisition());assert.deepEqual([...exam.recognized],['1:4']);
  }
 });
+
+test('Hafiz schedule readers distinguish absent and valid empty history from unreadable history',async()=>{
+ const {readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek}=await import('../hafiz-review-availability.mjs');
+ const now=new Date(2026,2,27,12).getTime(),current={surah:112,counts:[4,2,4,5]};
+ let raw=null,blocked=false,reads=0,writes=0;
+ const device={getItem(key){assert.equal(key,HISTORY_KEY);reads++;if(blocked)throw Error('disabled');return raw;},setItem(){writes++;throw Error('read only');}};
+ const readers=[()=>readSpacedVerseReview(device,{...current,now}),()=>readSpacedOverview(device,{current,now}),()=>readHafizWeek(device,{current,now}),()=>readNoorHafizWeek(device,{current,now})];
+ const empty=()=>{
+  assert.deepEqual(readers[0](),[]);
+  assert.deepEqual(readers[1](),{total:0,due:0,chapters:0});
+  assert.deepEqual(readers[2]().map(d=>d.count),[0,0,0,0,0,0,0]);
+  assert.equal(readers[3]().due,0);
+ };
+ empty();raw=JSON.stringify({version:1,sessions:[]});empty();
+ for(const bad of ['{','null','',JSON.stringify({version:2,sessions:[]}),JSON.stringify({version:1,sessions:{}}),JSON.stringify({version:1,sessions:[{id:'bad'}]}),JSON.stringify({version:1,sessions:[],spaced:[{bad:true}]})]){
+  raw=bad;
+  for(const read of readers){assert.equal(read(),null,bad);}
+  assert.equal(raw,bad);
+ }
+ blocked=true;for(const read of readers)assert.equal(read(),null);blocked=false;
+ raw=JSON.stringify({version:1,sessions:[],spaced:[{...current,entries:[[1,1,'2026-03-26']],last:{id:'s',startedAt:now-55,endedAt:now-12}}]});
+ const before=raw;
+ for(const [i,read] of readers.entries()){
+  reads=0;const result=read();assert.equal(reads,1);
+  assert.equal(i===0?Number(result[0].due):i===2?result[0].count:result.due,1);
+ }
+ assert.equal(raw,before);assert.equal(writes,0);
+});

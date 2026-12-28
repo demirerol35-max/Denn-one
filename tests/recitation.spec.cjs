@@ -2034,3 +2034,25 @@ test('rapid surah changes and interruptions keep one microphone and leave no res
   await page.waitForTimeout(150);
   expect(await page.evaluate(()=>[window.deenTilawaWordCount(114,1),window.deenTilawaWordCount(112,1)])).toEqual([4,0]);
 });
+
+test('Hafiz and Noor show unavailable review data instead of a misleading zero',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(()=>localStorage.setItem('deen-recitation-history-v1','{invalid'));
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),answer=page.locator('#noor-answer');
+ const week=page.locator('#noor-hafiz-week'),spaced=page.locator('#deen-spaced-review');
+ const message='Les données de révision sont indisponibles sur cet appareil.';
+ await expect(week).toContainText(message);await expect(week.locator('[data-day]')).toHaveCount(0);
+ await expect(spaced).toContainText(message);await expect(spaced).not.toContainText('0 à réviser');
+ await expect(spaced.locator('button')).toHaveCount(0);
+ await panel.locator('[data-topic="askWeek"]').click();
+ await expect(answer).toContainText(message);await expect(answer.locator('button')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe('{invalid');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ await page.evaluate(()=>localStorage.setItem('deen-recitation-history-v1',JSON.stringify({version:1,sessions:[]})));
+ await panel.locator(':scope > summary').click();await expect(answer).toHaveCount(0);
+ await panel.locator(':scope > summary').click();
+ await panel.locator('[data-topic="askWeek"]').click();
+ await expect(answer).toContainText('aujourd’hui 0 · six prochains jours 0');
+ await expect(spaced).toContainText('0 à réviser maintenant');
+});

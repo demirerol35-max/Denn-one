@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Disponibilité des révisions Hafiz (28 décembre)
+
+- Base signée [bce1eb1](https://github.com/demirerol35-max/Denn-one/commit/bce1eb1cda7905894bdb0e0201236843951fad20), APK bêta 976 ; fonctionnement confirmé par le propriétaire sur son téléphone, sans protocole détaillé. Développement isolé dans `review/hafiz-revision-availability`, sans promotion ni signature.
+- Les lecteurs de calendrier de révision distinguent historique absent/valide et historique illisible, version incompatible, stockage inaccessible ou checkpoint invalide. En cas d'incertitude, aucun faux zéro ni bouton de révision dans ces vues ; Noor semaine, calendrier Hafiz, révisions espacées et métrique du tableau de bord indiquent l'indisponibilité. Lecture seule d'un instantané par lecteur, aucune récupération automatique ni suppression. Les autres agrégats et le moteur restent inchangés.
+- Deux reproductions rouges puis vertes, 127/127 tests ciblés dont audit du candidat gelé, 1110/1110 Node au complet. Tests d'interface Chromium ajoutés, non exécutés localement (navigateur indisponible). Vérifier CI Android, Chromium et offline ; ne pas fusionner main ni la branche de signature sans accord. Cache r25, importmap et empreintes CSP synchronisés ; référence, modèle, seuils et fichiers du candidat gelé inchangés.
+
 ## Revue isolée du moteur vocal (27 décembre)
 
 - Branche autorisée `review/claude-moteur-vocal`, base [b988aee](https://github.com/demirerol35-max/Denn-one/commit/b988aee503dc6dfb4f5c6e81d17144485da84b36). C1 importé et vérifié : [59b056b](https://github.com/demirerol35-max/Denn-one/commit/59b056b02546ca660a2886317eff9e6fc1058d00), limite de quatre secondes selon la fréquence matérielle, avec plafonds de mémoire et de jobs.

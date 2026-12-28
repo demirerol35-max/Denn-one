@@ -1,5 +1,6 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,recitationCoach,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,readDailyTrainingPlan,readGlobalTrainingPlan,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,readTrainingReminderState,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,readNoorCoach,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
+import {readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,spacedUnavailable} from './hafiz-review-availability.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
 // exact full utterances route to the existing authored answer, with the
@@ -375,7 +376,7 @@ export function mountRecitationReview(doc=globalThis.document){
    if(topic==='askWeek'){
     const getWeek=()=>{try{return readNoorHafizWeek(win.localStorage,{current:dailySuggestion()});}catch{return null;}};
     const week=getWeek();
-    if(!week){add('p',tr('trainingUnavailable'),answer);return;}
+    if(!week){add('p',spacedUnavailable(language()),answer);return;}
     add('p',tr('noorWeekSummary',week),answer);add('p',tr('noorWeekScope'),answer);
     if(week.next){
      const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
@@ -675,7 +676,7 @@ export function mountRecitationReview(doc=globalThis.document){
   add('h4',tr('hafizWeek'),hafizCalendar);
   const hafizWeek=()=>{try{return readHafizWeek(win.localStorage,{current:dailySuggestion()});}catch{return null;}};
   const days=hafizWeek();
-  if(!days)add('p',tr('trainingUnavailable'),hafizCalendar);
+  if(!days)add('p',spacedUnavailable(language()),hafizCalendar);
   else if(!days.some(day=>day.count))add('p',tr('hafizWeekEmpty'),hafizCalendar);
   else{
    add('p',tr('hafizWeekInfo'),hafizCalendar);
@@ -768,29 +769,35 @@ export function mountRecitationReview(doc=globalThis.document){
   add('h3',tr('spacedTitle'),spaced);
   add('p',tr('spacedHelp'),spaced);
   add('p',tr('spacedDurable'),spaced);
-  try{const all=readSpacedOverview(win.localStorage,{current:dailySuggestion()});add('p',tr('spacedGlobal',all),spaced);}catch{}
+  let all=null;
+  try{all=readSpacedOverview(win.localStorage,{current:dailySuggestion()});}catch{}
   const schedule=()=>{
    const {surah,counts}=dailySuggestion();
-   try{return readSpacedVerseReview(win.localStorage,{surah,counts});}catch{return [];}
+   try{return readSpacedVerseReview(win.localStorage,{surah,counts});}catch{return null;}
   };
-  const scheduled=schedule(),due=scheduled.filter(row=>row.due);
-  add('p',tr('spacedCount',{due:due.length,total:scheduled.length}),spaced);
-  if(!scheduled.length)add('p',tr('spacedEmpty'),spaced);
-  else if(!due.length){
-   const next=scheduled[0];
-   const [y,m,d]=next.dueDay.split('-').map(Number);
-   const date=new Intl.DateTimeFormat(language(),{dateStyle:'medium'}).format(new Date(y,m-1,d,12));
-   add('p',tr('spacedNext',{ayah:next.ayah,date}),spaced);
-  }
-  for(const row of due.slice(0,5)){
-   const button=add('button',tr('spacedPrepare',row),spaced);
-   button.type='button';button.className='outline';button.dataset.reviewFocus='spaced-'+row.surah+'-'+row.ayah;
-   button.addEventListener('click',()=>{
-    if(exerciseBusy()){say('reviewPlanBusy');return;}
-    const current=schedule().find(item=>item.due&&item.surah===row.surah&&item.ayah===row.ayah);
-    if(!current){render();say('coachChanged');return;}
-    prepare(current);
-   });
+  const scheduled=schedule();
+  if(!all||!scheduled)add('p',spacedUnavailable(language()),spaced);
+  else{
+   const due=scheduled.filter(row=>row.due);
+   add('p',tr('spacedGlobal',all),spaced);
+   add('p',tr('spacedCount',{due:due.length,total:scheduled.length}),spaced);
+   if(!scheduled.length)add('p',tr('spacedEmpty'),spaced);
+   else if(!due.length){
+    const next=scheduled[0];
+    const [y,m,d]=next.dueDay.split('-').map(Number);
+    const date=new Intl.DateTimeFormat(language(),{dateStyle:'medium'}).format(new Date(y,m-1,d,12));
+    add('p',tr('spacedNext',{ayah:next.ayah,date}),spaced);
+   }
+   for(const row of due.slice(0,5)){
+    const button=add('button',tr('spacedPrepare',row),spaced);
+    button.type='button';button.className='outline';button.dataset.reviewFocus='spaced-'+row.surah+'-'+row.ayah;
+    button.addEventListener('click',()=>{
+     if(exerciseBusy()){say('reviewPlanBusy');return;}
+     const current=schedule()?.find(item=>item.due&&item.surah===row.surah&&item.ayah===row.ayah);
+     if(!current){render();say('coachChanged');return;}
+     prepare(current);
+    });
+   }
   }
   const goal=add('div','');goal.id='deen-daily-verse-goal';
   goal.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';

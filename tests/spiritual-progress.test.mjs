@@ -33,3 +33,19 @@ test('spiritual progress is read only and reports malformed or blocked device st
   assert.equal(report.pages,0);
  }
 });
+
+test('spiritual progress keeps an unknown review count distinct from zero',()=>{
+ const now=new Date(2026,2,27,12).getTime(),key='deen-recitation-history-v1';
+ const store=new Map([['deen-quran-plan-pages','[1,2]']]);
+ const storage={getItem:k=>store.get(k)??null,setItem(){throw Error('read only');}};
+ assert.equal(spiritualProgress(storage,now).due,0);
+ for(const bad of ['{',JSON.stringify({version:1,sessions:[],spaced:[{bad:true}]})]){
+  store.set(key,bad);
+  const report=spiritualProgress(storage,now);
+  assert.equal(report.due,null);assert.equal(report.partial,true);assert.equal(report.pages,2);
+  assert.equal(store.get(key),bad);
+ }
+ const blocked=spiritualProgress({getItem:k=>{if(k===key)throw Error('disabled');return storage.getItem(k);}},now);
+ assert.equal(blocked.due,null);assert.equal(blocked.partial,true);assert.equal(blocked.pages,2);
+ store.delete(key);assert.equal(spiritualProgress(storage,now).due,0);
+});
