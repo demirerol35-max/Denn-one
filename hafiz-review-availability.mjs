@@ -1,6 +1,6 @@
 // Treat unavailable history as unknown, not as an empty schedule.
 // Keep the frozen Noor evaluation modules and their algorithms unchanged.
-import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
+import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,noorContinuationExercise,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
 
 // Cache only reads already requested by the existing local planner. The
 // daily target and history are consistent even if storage changes mid-read.
@@ -114,6 +114,41 @@ function noorFromSnapshot(snapshot,cfg,sessions){
 export function readNoorCoach(storage,options={}){
  const now=options.now===undefined?Date.now():options.now;
  return readGuidance((snapshot,cfg)=>noorFromSnapshot(snapshot,cfg,readHistory(snapshot)),storage,{...options,now});
+}
+// A targeted exercise is a transient preparation, not a new assessment or
+// checkpoint. Verse-level tracker anchors cannot identify a printed word.
+function validPracticeReference(current){
+ const {surah,counts}=current??{};
+ return Number.isInteger(surah)&&surah>=1&&surah<=114&&Array.isArray(counts)&&
+  counts.length===HAFIZ_VERSE_TOTALS[surah-1]&&counts.every(n=>Number.isInteger(n)&&n>=1&&n<=1000);
+}
+export function beginTargetedPractice(storage,{current,entry,kind='verse',now=Date.now()}={}){
+ if(!validPracticeReference(current)||!Number.isFinite(now)||!['verse','transition'].includes(kind))return null;
+ return readGuidance(snapshot=>{
+  const {surah,counts}=current;
+  const fresh=noor(snapshot,{surah,counts,now})?.priorities.find(row=>JSON.stringify(row)===JSON.stringify(entry));
+  if(!fresh)return null;
+  const {ayah,errorClass}=fresh.difficulty;
+  const wordLevel=['wrong_word','omitted_word'].includes(errorClass);
+  const exercise=kind==='transition'?noorContinuationExercise(fresh,counts):
+   {kind:wordLevel?'word':'verse',surah,ayah,endAyah:ayah,mode:'memorization',...(wordLevel?{word:fresh.word}:{})};
+  if(!exercise)return null;
+  return {exercise:kind==='transition'?{kind,...exercise}:exercise,counts:[...counts],preparedAt:now,
+   previousIds:readHistory(snapshot).map(r=>r.id)};
+ },storage);
+}
+export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.now()}={}){
+ if(!prepared?.exercise||!validPracticeReference(current)||!Number.isFinite(now)||now<prepared.preparedAt||
+    current.surah!==prepared.exercise.surah||prepared.counts.length!==current.counts.length||
+    prepared.counts.some((n,i)=>n!==current.counts[i]))return null;
+ return readGuidance(snapshot=>{
+  // Deduplicate before filtering. The newest revision of an existing
+  // record cannot become evidence of a new attempt.
+  const rows=practiceRows(readHistory(snapshot),now,prepared.preparedAt).filter(({result})=>
+   result.startedAt>=prepared.preparedAt&&!prepared.previousIds.includes(result.id));
+  const latest=latestTaskAttempt(rows,prepared.exercise,current.counts);
+  return latest??{outcome:'waiting'};
+ },storage);
 }
 // Only use a word-count reference compatible with the global planner's
 // validated checkpoints. Conflicts stay unresolved unless the loaded full

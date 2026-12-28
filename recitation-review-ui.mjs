@@ -1,7 +1,7 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable} from './hafiz-review-availability.mjs';
-import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText} from './hafiz-session-planner.mjs';
+import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,readTargetedPracticeFollowup} from './hafiz-review-availability.mjs';
+import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
 // exact full utterances route to the existing authored answer, with the
@@ -98,7 +98,7 @@ export function mountRecitationReview(doc=globalThis.document){
  }
 
  let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizFilter='all';
- let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true;
+ let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true,targetedPractice=null;
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
  function loadedReference(){
   const surah=loadedSurah(),n=Number(doc.getElementById('practice-jump-verse')?.max);
@@ -152,18 +152,30 @@ export function mountRecitationReview(doc=globalThis.document){
   const selector=get('practice-surah'),start=get('tilawa-try'),mode=get('tilawa-mode'),first=get('practice-jump-verse'),last=get('tilawa-last-verse');
   const prompt=get('deen-exam-prompt'),classicStop=get('practice-stop');
   if(!selector||!start||!mode||!first||!last||start.disabled||selector.disabled||mode.disabled||first.disabled||last.disabled||doc.hidden||
-    (classicStop&&!classicStop.disabled)||(exam&&(!prompt||prompt.disabled))){say('reviewPlanBusy');return;}
+    (classicStop&&!classicStop.disabled)||(exam&&(!prompt||prompt.disabled))){say('reviewPlanBusy');return false;}
   const end=row.endAyah??row.ayah;
   const continuation=exam&&row.cueAyah!=null;
-  if(continuation&&(!Number.isInteger(row.cueAyah)||row.cueAyah<1||row.cueAyah!==row.ayah-1||!win.deenTilawaWordCount?.(row.surah,row.cueAyah))){say('reviewPlanSelect',{surah:row.surah});return;}
+  if(continuation&&(!Number.isInteger(row.cueAyah)||row.cueAyah<1||row.cueAyah!==row.ayah-1||!win.deenTilawaWordCount?.(row.surah,row.cueAyah))){say('reviewPlanSelect',{surah:row.surah});return false;}
   const beginning=continuation?row.cueAyah:row.ayah;
-  if(Number(selector.value)!==row.surah||!Number.isInteger(Number(first.max))||!Number.isInteger(row.ayah)||!Number.isInteger(end)||row.ayah<1||end<row.ayah||end>Number(first.max)||!win.deenTilawaWordCount?.(row.surah,row.ayah)||!win.deenTilawaWordCount?.(row.surah,end)){say('reviewPlanSelect',{surah:row.surah});return;}
+  if(Number(selector.value)!==row.surah||!Number.isInteger(Number(first.max))||!Number.isInteger(row.ayah)||!Number.isInteger(end)||row.ayah<1||end<row.ayah||end>Number(first.max)||!win.deenTilawaWordCount?.(row.surah,row.ayah)||!win.deenTilawaWordCount?.(row.surah,end)){say('reviewPlanSelect',{surah:row.surah});return false;}
   closeNoorContexts();
-  if(!win.deenTilawaGoToVerse?.(row.surah,beginning)){say('reviewPlanSelect',{surah:row.surah});return;}
+  if(!win.deenTilawaGoToVerse?.(row.surah,beginning)){say('reviewPlanSelect',{surah:row.surah});return false;}
   mode.value=exam?'exam':'memorization';mode.dispatchEvent(new win.Event('change',{bubbles:true}));
   if(exam)prompt.value=continuation?'continue':'start';
   first.value=String(beginning);last.value=String(end);
+  const hadTarget=Boolean(targetedPractice);targetedPractice=null;
   say(continuation?'continuationReady':row.adaptive?'adaptiveExamReady':row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
+  if(hadTarget)render();
+  return true;
+ }
+ function prepareTarget(entry,kind){
+  if(exerciseBusy()){say('reviewPlanBusy');return;}
+  let prepared;
+  try{prepared=beginTargetedPractice(win.localStorage,{current:loadedReference(),entry,kind});}catch{}
+  if(!prepared?.exercise){render();say('coachChanged');return;}
+  if(prepare(prepared.exercise,prepared.exercise.mode==='exam')){
+   targetedPractice=prepared;render();
+  }
  }
  function render(){
   heading.textContent=tr('reviewPlanTitle');panel.dir=language()==='ar'?'rtl':'ltr';
@@ -176,6 +188,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const add=(tag,value,parent=body)=>{const el=doc.createElement(tag);el.textContent=value;parent.append(el);return el;};
   const weekCopy=(key,params={})=>hafizWeekText(language(),key,params);
   const practiceCopy=(key,params={})=>hafizPracticeText(language(),key,params);
+  const targetCopy=(key,params={})=>hafizTargetedText(language(),key,params);
   function addActivity(parent,activity){
    if(!activity)return;
    const box=add('div','',parent);box.dataset.practiceActivity='';
@@ -572,6 +585,7 @@ export function mountRecitationReview(doc=globalThis.document){
      const note=row.errorClass==='added_word'?'noorAddedAnchor':'noorSkippedAnchor';
      add('p',full?tr(note):tr(row.errorClass)+' · '+tr('noorFlagPosition',entry),item);
      add('p',tr('coach_'+row.errorClass),item);
+     add('p',targetCopy(full?'verse':'word',entry),item);
      const previewButton=add('button',tr(label),item);previewButton.dataset.previewLabel=label;
      previewButton.type='button';previewButton.className='outline';previewButton.dataset.reviewFocus='noor-context-'+row.ayah;
      const preview=add('div','',item);preview.id='noor-context-'+row.ayah;preview.dataset.noorContext='';preview.hidden=true;
@@ -601,11 +615,11 @@ export function mountRecitationReview(doc=globalThis.document){
       if(exerciseBusy()){say('reviewPlanBusy');return;}
       const fresh=getNoor()?.priorities?.[index];
       if(!fresh||JSON.stringify(fresh)!==JSON.stringify(entry)){render();say('coachChanged');return;}
-      prepare(fresh.difficulty);
+      prepareTarget(fresh,'verse');
      });
      const continuation=noorContinuationExercise(entry,dailySuggestion().counts);
      if(continuation){
-      add('p',tr('noorJoinStep',continuation),item);
+      add('p',targetCopy('transition',continuation),item);
       const join=add('button',tr('noorPracticeJoin',continuation),item);
       join.type='button';join.className='outline';join.dataset.reviewFocus='noor-join-'+row.ayah;
       join.onclick=()=>{
@@ -615,7 +629,7 @@ export function mountRecitationReview(doc=globalThis.document){
        if(!fresh||JSON.stringify(fresh)!==JSON.stringify(entry)||JSON.stringify(current)!==JSON.stringify(continuation)){
         render();say('coachChanged');return;
        }
-       prepare(current,true);
+       prepareTarget(fresh,'transition');
       };
      }
     }
@@ -641,6 +655,19 @@ export function mountRecitationReview(doc=globalThis.document){
    b.onclick=()=>{typedQuestionInput.value='';clearTypedQuestion();topic=topic===key?null:key;showAnswer();};
   }
   showAnswer(weekly);
+  if(targetedPractice){
+   let followup;
+   try{followup=readTargetedPracticeFollowup(win.localStorage,targetedPractice,{current:loadedReference()});}catch{followup={unavailable:true};}
+   if(followup){
+    const exercise=targetedPractice.exercise,box=add('div','',noor);box.id='noor-targeted-followup';
+    box.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+    add('h4',targetCopy('title'),box);
+    add('p',targetCopy(exercise.kind==='transition'?'join':'passage',exercise),box);
+    const result=add('p',followup.unavailable?guidanceUnavailable(language()):targetCopy(followup.outcome),box);
+    result.dataset.targetedOutcome=followup.outcome??'unavailable';
+    add('small',targetCopy('limit'),box);
+   }
+  }
   if(noorAdvice?.unavailable)add('p',guidanceUnavailable(language()),noor);
   else if(!noorAdvice)add('p',tr('trainingUnavailable'),noor);
   else{
@@ -1101,7 +1128,7 @@ export function mountRecitationReview(doc=globalThis.document){
  }
  panel.addEventListener('toggle',()=>{if(!panel.open){topic=null;body.replaceChildren();return;}if(panel.open){render();if(nativeBridge&&!nativeState)nativeSend('get');}});
  if(nativeBridge)win.addEventListener('focus',()=>{if(panel.open)nativeSend('get');});
- doc.getElementById('practice-surah')?.addEventListener('change',()=>{if(panel.open)render();});
+ doc.getElementById('practice-surah')?.addEventListener('change',()=>{targetedPractice=null;if(panel.open)render();});
  // The chapter text is loaded asynchronously; refresh once its verse limit
  // or word tree changes, without observing the review panel itself.
  const liveStart=doc.getElementById('tilawa-try');
@@ -1121,10 +1148,10 @@ export function mountRecitationReview(doc=globalThis.document){
   }).observe(classicStop,{attributes:true,attributeFilter:['disabled']});
  }
  const discardTrace=()=>{topic=null;clearBetaTrace();if(panel.open)render();};
- win.addEventListener('pagehide',discardTrace);
+ win.addEventListener('pagehide',()=>{targetedPractice=null;discardTrace();});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)discardTrace();});
  const practiceRoot=doc.getElementById('self-training');
- if(practiceRoot)new win.MutationObserver(()=>{if(practiceRoot.hidden)discardTrace();}).observe(practiceRoot,{attributes:true,attributeFilter:['hidden']});
+ if(practiceRoot)new win.MutationObserver(()=>{if(practiceRoot.hidden){targetedPractice=null;discardTrace();}}).observe(practiceRoot,{attributes:true,attributeFilter:['hidden']});
  const verseInput=doc.getElementById('practice-jump-verse'),versePage=doc.getElementById('practice-page');
  const chapterObserver=new win.MutationObserver(()=>{if(panel.open)render();});
  if(verseInput)chapterObserver.observe(verseInput,{attributes:true,attributeFilter:['max']});

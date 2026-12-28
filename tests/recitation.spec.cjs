@@ -1519,6 +1519,8 @@ test('Noor prepares a continuation exam from a skipped-passage flag and clears w
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(before);
+ await expect(page.locator('#noor-targeted-followup [data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ await expect(page.locator('#noor-targeted-followup')).toContainText('amorce non évaluée');
  await expect(answer).toContainText('Le suivi ne précise pas');
  await answer.getByRole('button',{name:'Afficher le verset entier'}).click();
  await expect(page.locator('#noor-context-2 [lang="ar"]')).toHaveText('اللَّهُ الصَّمَدُ');
@@ -2382,4 +2384,39 @@ test('Hafiz and Noor show concrete review reasons from the same local evidence a
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  expect(errors).toEqual([]);
+});
+
+test('Noor targeted practice tracks a new matching attempt without requesting audio on preparation',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const counts=[4,2,4,5],now=Date.now()-4000,word={surah:112,ayah:2,word:1};
+  const a=new RecitationAttempt({id:'targeted-old',now,surah:112,counts,from:2,to:2,mode:'memorization'});
+  a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+  a.checker({type:'checker',id:'flag',errorClass:'wrong_word',state:'confirmed',location:{...word,word:2},timeMs:1});
+  saveResult(localStorage,a.finish('stopped',now+100));
+ });
+ await page.locator('#noor-coach-open').click();
+ await page.locator('[data-topic="askDifficulty"]').click();
+ const row=page.locator('#noor-answer [data-noor-verse="2"]'),follow=page.locator('#noor-targeted-followup');
+ await expect(row).toContainText('Observe le mot repère 2');
+ await row.getByRole('button',{name:'Afficher le mot dans son contexte'}).click();
+ await expect(row.locator('mark')).toHaveText('الصَّمَدُ');
+ const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await row.locator('[data-review-focus="noor-difficulty-2"]').click();
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ await expect(row.locator('mark')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(history);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','success');
+ await expect(page.locator('#noor-answer [data-noor-verse="2"]')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
 });

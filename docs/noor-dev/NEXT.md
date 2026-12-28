@@ -2,6 +2,14 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Exercices ciblés Noor — mot, verset, enchaînement (28 décembre)
+
+- Base [b65b569](https://github.com/demirerol35-max/Denn-one/commit/b65b5691bd78d1153a0d994555af882b8416d3f0) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52316852009) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52316851975). Branche isolée `review/noor-targeted-practice`.
+- Dans « Que dois-je retravailler ? », instructions ciblées : examiner le mot repère dans le texte déjà chargé puis réciter le verset entier ; reprendre le verset entier si l'ancre est une addition/un saut ; travailler l'enchaînement à partir du verset précédent en examen (amorce hors intervalle évalué). La préparation relit la priorité actuelle et la référence complète, ne lance pas le micro, ne marque aucun exercice accompli et ne change aucun seuil.
+- Suivi transitoire de la dernière tentative correspondante enregistrée depuis la préparation explicite : même sourate, passage, mode, amorce et taille de référence cible, historique local validé, nouvelle ID, début et fin compatibles. Doublons remplacés avant filtrage ; cinq résultats existants (réussite sans aide observée, couvert sans réussite établie, partiel, sans évaluation, interrompu), état distinct en attente et données illisibles signalées. Le bilan reste visible si la priorité disparaît, n'est pas conservé après sortie de la rubrique ou rechargement, et ne constitue pas un score mot par mot ni une preuve de correction/tajwid. Aucun nouveau stockage, modèle, dépendance, capture, collecte ou transfert ; FR/EN/TR/DE/AR, cache r33 et V335. Core, dictionnaire gelés, référence et paramètres acoustiques préservés.
+- Cinq tests Node initialement rouges puis verts, 448/448 ciblés, 1155/1155 suite Node ; CSP/stamp, garde épinglée, pont prières et diff conformes. 112 scénarios Playwright découverts ; le scénario ciblé a été lancé mais bloqué avant exécution (binaire Chromium absent). CI exacte à vérifier, aucun essai physique, gain acoustique, promotion, signature ni publication.
+- Ensuite : rendre les reprises ciblées encore plus utiles en comparant plusieurs tentatives compatibles, sans confondre absence de signalement et correction validée ; vérifier d'abord la CI du commit exact.
+
 ## Explication des priorités Hafiz et Noor (28 décembre)
 
 - Base [c710021](https://github.com/demirerol35-max/Denn-one/commit/c71002172f02d20a4d9a8a7df23c6d47878b8f13) : les neuf workflows sont verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52308582578) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52308582631). Branche isolée `review/hafiz-explain-priorities`.
