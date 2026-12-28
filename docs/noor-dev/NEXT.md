@@ -2,6 +2,14 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Bilan Hafiz et Noor — activité réellement enregistrée (28 décembre)
+
+- Base [eba32dae](https://github.com/demirerol35-max/Denn-one/commit/eba32daecfa33f3035698614894eaa583914d91e) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52278443977) et [récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52278443988). Branche isolée `review/hafiz-practice-evidence`.
+- Bilan aujourd'hui, toutes sourates, sur l'historique local conservé : tentatives de mémorisation/examen uniques par ID (dernier enregistrement), datées de leur fin civile locale, hors futur. Sépare couverture enregistrée, réussite sans aide observée par la règle existante, suivi partiel, absence d'évaluation et interruption. Une interruption n'est jamais une réussite. Une répétition n'ajoute pas un verset distinct au but quotidien ; les règles et priorités existantes ne changent pas.
+- Chaque exercice proposé affiche le dernier résultat du jour uniquement pour le même passage, mode, verset d'amorce et nombre de mots cibles compatibles. Préparer un exercice ne crée aucune activité. Bilan partagé dans Noor (programme et progression) avec l'objectif du même instantané validé ; aucune nouvelle écriture, clé, requête réseau ni capture audio. FR/EN/TR/DE/AR. Limité aux 200 tentatives conservées et au suivi automatique, pas une certification du hafiz.
+- Quatre tests rouges puis verts ; 7 nouveaux tests Node (dont changement de date, doublons, enchaînement, stockage instable et traductions), 422/422 ciblés, 1129/1129 suite Node. CSP/stamp, garde épinglée et pont prières conformes. 108 scénarios Playwright découverts ; le nouveau scénario navigateur n'a pas démarré localement (Chromium absent). Cache r29, V335, référence, modèle, seuils et fichiers gelés inchangés. Vérifier CI Android, offline et navigateur du commit exact ; aucune promotion, signature ni publication.
+- Ensuite : étudier un bilan hebdomadaire de pratique et un ajustement explicable de la charge proposée à partir de résultats observés, sans toucher à la règle de réussite ni promettre une amélioration acoustique.
+
 ## Programme Hafiz hebdomadaire — équilibre des priorités (28 décembre)
 
 - Base [b666610](https://github.com/demirerol35-max/Denn-one/commit/b666610ef313e6c923b37791a090c841eae8db2a) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52271963829) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52271963703). Branche isolée `review/hafiz-weekly-balance`.

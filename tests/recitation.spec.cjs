@@ -2194,3 +2194,30 @@ test('Hafiz shows seven-day review-first planning and Noor updates the margin wh
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(stored.requested);
  expect(errors).toEqual([]);
 });
+
+test('Hafiz and Noor distinguish partial attempts from observed success without changing the daily goal',async({page})=>{
+ await openPractice(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const daily=panel.locator('#deen-daily-training'),activity=daily.locator('[data-practice-activity]');
+ const before=await page.evaluate(()=>window.tilawaFixture.requested);
+ await daily.getByRole('button',{name:'Préparer le verset 1',exact:true}).click();
+ await expect(activity).toContainText('0 tentative(s) enregistrée(s)');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(before);
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(1,1));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(activity).toContainText('1 tentative(s) enregistrée(s) · 0 passage(s) couvert(s)');
+ await expect(activity).toContainText('1 suivi(s) partiel(s)');
+ await expect(daily).toContainText('Dernière tentative aujourd’hui : suivi partiel.');
+ await expect(daily).toContainText('0 / 3');
+ await daily.getByRole('button',{name:'Préparer le verset 1',exact:true}).click();
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ for(const word of [1,2,3,4])await emit(page,position(1,word));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(activity).toContainText('2 tentative(s) enregistrée(s) · 1 passage(s) couvert(s), dont 1 réussite(s) sans aide observée(s).');
+ await expect(daily).toContainText('1 / 3');
+ await panel.locator('[data-topic="askPlan"]').click();
+ const answer=panel.locator('#noor-answer');
+ await expect(answer.locator('[data-practice-activity]')).toHaveText(await activity.innerText(),{useInnerText:true});
+ await expect(answer).toContainText('1 / 3');
+});

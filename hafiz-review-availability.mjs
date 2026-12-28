@@ -1,6 +1,6 @@
 // Treat unavailable history as unknown, not as an empty schedule.
 // Keep the frozen Noor evaluation modules and their algorithms unchanged.
-import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,recitationCoach} from './recitation-core.mjs';
+import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,recitationCoach,classifyAttempt} from './recitation-core.mjs';
 
 // Cache only reads already requested by the existing local planner. The
 // daily target and history are consistent even if storage changes mid-read.
@@ -35,7 +35,44 @@ const unknown=Object.freeze({unavailable:true});
 function readGuidance(reader,storage,options){
  try{return reader(checkedSnapshot(storage,true),options);}catch{return unknown;}
 }
-export const readDailyTrainingPlan=(storage,options)=>readGuidance(daily,storage,options);
+// Derived from the retained, validated local history. Neither planned tasks
+// nor starting the microphone provide evidence of completion.
+const localDay=time=>new Date(time).toDateString();
+function practiceRows(sessions,now){
+ const distinct=new Map(sessions.map(r=>[r.id,r]));
+ return [...distinct.values()].filter(r=>['memorization','exam'].includes(r.mode)&&
+  r.endedAt<=now&&localDay(r.endedAt)===localDay(now)).map(r=>({
+  result:r,outcome:r.reason==='interrupted'?'interrupted':
+   !['stopped','completed'].includes(r.reason)||r.score===null?'unassessed':
+   classifyAttempt(r).grade==='good'?'success':r.complete===true?'covered':'partial'
+ }));
+}
+function practiceActivity(rows){
+ const activity={attempts:rows.length,covered:0,successes:0,partial:0,unassessed:0,interrupted:0};
+ for(const {outcome} of rows){
+  if(outcome==='success'){activity.successes++;activity.covered++;}
+  else activity[outcome]++;
+ }
+ return activity;
+}
+function latestTaskAttempt(rows,task,counts){
+ const total=counts.slice(task.ayah-1,task.endAyah).reduce((sum,n)=>sum+n,0);
+ const matches=rows.filter(({result:r})=>r.surah===task.surah&&r.from===task.ayah&&r.to===task.endAyah&&
+  r.mode===task.mode&&(r.cueAyah??null)===(task.cueAyah??null)&&r.total===total&&
+  r.errors.every(e=>e.location.word<=counts[e.location.ayah-1]));
+ const latest=matches.sort((a,b)=>a.result.endedAt-b.result.endedAt||a.result.startedAt-b.result.startedAt||
+  a.result.id.localeCompare(b.result.id)).at(-1);
+ return latest?{outcome:latest.outcome,endedAt:latest.result.endedAt}:null;
+}
+export function readDailyTrainingPlan(storage,options={}){
+ const now=options.now===undefined?Date.now():options.now;
+ return readGuidance((snapshot,cfg)=>{
+  const plan=daily(snapshot,cfg);
+  if(!plan)return null;
+  const rows=practiceRows(readHistory(snapshot),now);
+  return {...plan,activity:practiceActivity(rows),tasks:plan.tasks.map(task=>({...task,lastAttempt:latestTaskAttempt(rows,task,cfg.counts)}))};
+ },storage,{...options,now});
+}
 export const readGlobalTrainingPlan=(storage,options)=>readGuidance(globalPlan,storage,options);
 // The calendar and the daily goal/priority budget must describe the same
 // validated device history and local day, including if storage changes mid-read.
@@ -53,7 +90,10 @@ export function readNoorCoach(storage,options={}){
  const now=options.now===undefined?Date.now():options.now;
  return readGuidance((snapshot,cfg)=>{
   const advice=noor(snapshot,cfg);
-  return advice?{...advice,goal:dailyVerseProgress(readHistory(snapshot),{target:readDailyVerseGoal(snapshot),now})}:null;
+  if(!advice)return null;
+  const sessions=readHistory(snapshot);
+  return {...advice,goal:dailyVerseProgress(sessions,{target:readDailyVerseGoal(snapshot),now}),
+   activity:practiceActivity(practiceRows(sessions,now))};
  },storage,{...options,now});
 }
 // An in-app reminder is never a substitute for missing practice data.

@@ -1,7 +1,7 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readGlobalTrainingPlan,readTrainingReminderState,readNoorCoach,readPersonalCoach,guidanceUnavailable} from './hafiz-review-availability.mjs';
-import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizSessionPlan,hafizSessionText,readHafizWeeklyProgram,hafizWeekText} from './hafiz-session-planner.mjs';
+import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizSessionPlan,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
 // exact full utterances route to the existing authored answer, with the
@@ -167,6 +167,16 @@ export function mountRecitationReview(doc=globalThis.document){
   body.replaceChildren();
   const add=(tag,value,parent=body)=>{const el=doc.createElement(tag);el.textContent=value;parent.append(el);return el;};
   const weekCopy=(key,params={})=>hafizWeekText(language(),key,params);
+  const practiceCopy=(key,params={})=>hafizPracticeText(language(),key,params);
+  function addActivity(parent,activity){
+   if(!activity)return;
+   const box=add('div','',parent);box.dataset.practiceActivity='';
+   box.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+   add('strong',practiceCopy('title'),box);
+   add('p',practiceCopy('recorded',activity),box);
+   add('p',practiceCopy('remaining',activity),box);
+   add('small',practiceCopy('limit'),box);
+  }
   add('p',tr('reviewPlanHelp'));
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   const rows=reviewPlan(sessions,scope==='current'?{surah:loadedSurah()}:{}),exams=examProgress(sessions);
@@ -197,6 +207,7 @@ export function mountRecitationReview(doc=globalThis.document){
   if(trainingPlan?.unavailable)add('p',guidanceUnavailable(language()),training);
   else if(trainingPlan){
    add('p',tr('dailyVerseGoalCount',trainingPlan),training);
+   addActivity(training,trainingPlan.activity);
    add('p',timeCopy('intro'),training);
    const summary=add('p',timeCopy('summary',{used:trainingPlan.estimatedMinutes,budget:trainingPlan.budgetMinutes}),training);
    summary.id='deen-hafiz-duration-summary';
@@ -208,6 +219,7 @@ export function mountRecitationReview(doc=globalThis.document){
     const item=add('div','',training);item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
     add('p',tr('training_'+task.kind,task),item);
     add('small',timeCopy('task',{minutes:task.estimatedMinutes}),item).style.display='block';
+    if(task.lastAttempt)add('small',practiceCopy(task.lastAttempt.outcome),item).style.display='block';
     const button=add('button',tr('trainingPrepare',task),item);
     button.type='button';button.className='outline';button.dataset.reviewFocus='training-'+task.kind+'-'+task.ayah;
     button.addEventListener('click',()=>{
@@ -475,6 +487,7 @@ export function mountRecitationReview(doc=globalThis.document){
     if(!advice){add('p',tr('trainingUnavailable'),answer);return;}
     add('p',tr('noorPersonalAttempts',{count:advice.assessed}),answer);
     if(topic==='askProgress'){
+     addActivity(answer,advice.activity);
      add('p',tr('noorProgressWeek',advice.week),answer);
      add('p',tr('noorProgressSuccesses',advice.week),answer);
      if(advice.trend){
@@ -563,6 +576,7 @@ export function mountRecitationReview(doc=globalThis.document){
    }
    if(topic==='askPlan'){
     if(advice?.goal)add('p',tr('dailyVerseGoalCount',advice.goal),answer);
+    addActivity(answer,advice?.activity);
     add('p',tr(task?'noorReason_'+task.kind:advice?'noorNoTask':'trainingUnavailable',task||{}),answer);
    }else if(!task)add('p',tr(advice?'noorNoTask':'trainingUnavailable'),answer);
    else{
