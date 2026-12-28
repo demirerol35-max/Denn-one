@@ -2549,3 +2549,37 @@ test('Noor journal revalidates a stale choice and prepares the exact multi-verse
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(history);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+test('Hafiz chapter history separates retained practice and four civil weeks from current milestones',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const getTime=day=>{const d=new Date();d.setDate(d.getDate()+day);d.setHours(12,0,0,0);return d.getTime();};
+  for(const [id,day,ayah,flag] of [['hafiz-older',-40,1,false],['hafiz-flag',-9,2,true],['hafiz-clean',-1,2,false]]){
+   const time=getTime(day);
+   const a=new RecitationAttempt({id,now:time-1000,surah:112,counts:[4,2,4,5],from:ayah,to:ayah,mode:'memorization'});
+   for(let word=1;word<=[4,2,4,5][ayah-1];word++){
+    const ref={surah:112,ayah,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+   }
+   if(flag)a.checker({type:'checker',id:'flag',errorClass:'wrong_word',state:'confirmed',location:{surah:112,ayah,word:2},timeMs:1});
+   saveResult(localStorage,a.finish('stopped',time));
+  }
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const hafiz=panel.locator('#deen-hafiz-path'),history=hafiz.locator('#deen-hafiz-chapter-history');
+ await expect(hafiz).toContainText('2/4 versets');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await history.getByRole('button',{name:'Historique Hafiz · sourate 112',exact:true}).click();
+ await expect(history.locator('[data-hafiz-retained]')).toContainText('3 tentative(s) · 2 réussite(s)');
+ const weeks=history.locator('[data-hafiz-history-week]');
+ await expect(weeks).toHaveCount(4);await expect(weeks.first()).toContainText('Aucune tentative compatible conservée');
+ await expect(weeks.nth(2)).toContainText('Signalement(s) à vérifier dans 1 tentative');
+ await expect(weeks.last()).toContainText('1 tentative(s) · 1 réussite(s)');
+ expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new StorageEvent('storage',{key:'deen-recitation-history-v1'}));});
+ await expect(history).toHaveCount(0);
+ await expect(hafiz.getByRole('button',{name:'Préparer mon étape Hafiz'})).toHaveCount(0);
+ await expect(hafiz).toContainText('données de révision ne peuvent pas être lues');
+});

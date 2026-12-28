@@ -1,6 +1,6 @@
 // Treat unavailable history as unknown, not as an empty schedule.
 // Keep the frozen Noor evaluation modules and their algorithms unchanged.
-import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,noorContinuationExercise,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
+import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,noorContinuationExercise,readHafizChapterPlan,readHafizOverview,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
 
 // Cache only reads already requested by the existing local planner. The
 // daily target and history are consistent even if storage changes mid-read.
@@ -116,16 +116,20 @@ const flaggedPractice=row=>assessedPractice(row)&&row.result.errors.some(activeS
 function journalActivity(rows){
  return {...practiceActivity(rows),flaggedAttempts:rows.filter(flaggedPractice).length};
 }
-function practiceJournal(sessions,{surah,counts,now}){
- const calendar=weeklyVerseProgress([],{now}).days;
- const start=new Date(calendar[0].date).setHours(0,0,0,0),buckets=new Map(calendar.map(d=>[localDay(d.date),[]]));
+function compatiblePracticeRows(sessions,{surah,counts,now},startAt){
  // As in the canonical Noor reader, check the exact loaded chapter, scored
  // interval, cue, reference total and every error location. Keep even
  // unassessed/interrupted attempts for descriptive practice activity.
- const rows=practiceRows(sessions,now,start).filter(({result:r})=>r.surah===surah&&r.to<=counts.length&&
+ return practiceRows(sessions,now,startAt).filter(({result:r})=>r.surah===surah&&r.to<=counts.length&&
+  Number.isFinite(new Date(r.endedAt).getTime())&&
   (r.cueAyah==null||(r.mode==='exam'&&Number.isInteger(r.cueAyah)&&r.cueAyah>=1&&r.cueAyah===r.from-1))&&
   r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
   r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
+}
+function practiceJournal(sessions,{surah,counts,now}){
+ const calendar=weeklyVerseProgress([],{now}).days;
+ const start=new Date(calendar[0].date).setHours(0,0,0,0),buckets=new Map(calendar.map(d=>[localDay(d.date),[]]));
+ const rows=compatiblePracticeRows(sessions,{surah,counts,now},start);
  const groups=new Map();
  for(const row of rows){
   const r=row.result,day=localDay(r.endedAt);
@@ -163,6 +167,41 @@ function validPracticeReference(current){
  const {surah,counts}=current??{};
  return Number.isInteger(surah)&&surah>=1&&surah<=114&&Array.isArray(counts)&&
   counts.length===HAFIZ_VERSE_TOTALS[surah-1]&&counts.every(n=>Number.isInteger(n)&&n>=1&&n<=1000);
+}
+// Milestones are the canonical durable Hafiz state, not the sum of
+// the records that happen to remain in the 200-attempt local history.
+const civilKey=time=>{
+ const d=new Date(time);
+ return String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+function chapterHistory(snapshot,sessions,current,now){
+ const rows=compatiblePracticeRows(sessions,{...current,now},-Infinity);
+ const dates=rows.map(({result})=>result.endedAt),activeDays=sample=>new Set(sample.map(({result})=>localDay(result.endedAt))).size;
+ const weeks=Array.from({length:4},(_,i)=>{
+  const end=new Date(now);end.setDate(end.getDate()-(3-i)*7);
+  const calendar=weeklyVerseProgress([],{now:end.getTime()}).days;
+  const keys=new Set(calendar.map(d=>localDay(d.date)));
+  const sample=rows.filter(({result})=>keys.has(localDay(result.endedAt)));
+  return {fromDay:calendar[0].day,toDay:calendar[6].day,activeDays:activeDays(sample),activity:journalActivity(sample)};
+ });
+ const saved=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null')?.hafiz?.find(row=>row.surah===current.surah);
+ const checkpoint=!saved?'absent':saved.last.endedAt>now?'future':
+  saved.counts.length!==current.counts.length||saved.counts.some((n,i)=>n!==current.counts[i])?'incompatible':'compatible';
+ return {path:readHafizChapterPlan(snapshot,{...current,now}),checkpoint,weeks,
+  retained:{activity:journalActivity(rows),activeDays:activeDays(rows),
+   firstDay:dates.length?civilKey(Math.min(...dates)):null,lastDay:dates.length?civilKey(Math.max(...dates)):null},
+  possiblyIncomplete:sessions.length===200};
+}
+// One validated read for the 114-sourah overview, the selected chapter's
+// milestone path and its descriptive history. Do not invent references or
+// report a zero plan when the underlying storage cannot be read.
+export function readHafizJourney(storage,{current=null,now=Date.now()}={}){
+ if(!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ return readGuidance(snapshot=>{
+  const reference=validPracticeReference(current)?current:null,sessions=readHistory(snapshot);
+  return {overview:readHafizOverview(snapshot,{current:reference,now}),
+   chapter:reference?chapterHistory(snapshot,sessions,reference,now):null};
+ },storage);
 }
 export function beginTargetedPractice(storage,{current,entry,kind='verse',now=Date.now()}={}){
  if(!validPracticeReference(current)||!Number.isFinite(now)||!['verse','transition'].includes(kind))return null;
