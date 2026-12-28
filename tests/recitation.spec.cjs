@@ -2056,3 +2056,41 @@ test('Hafiz and Noor show unavailable review data instead of a misleading zero',
  await expect(answer).toContainText('aujourd’hui 0 · six prochains jours 0');
  await expect(spaced).toContainText('0 à réviser maintenant');
 });
+
+test('Noor disables stale recommendations and reminders when a plan checkpoint becomes unreadable',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openPractice(page);await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),answer=page.locator('#noor-answer');
+ const daily=page.locator('#deen-daily-training'),global=page.locator('#deen-global-training');
+ const banner=page.locator('#deen-training-reminder-banner');
+ await page.locator('#deen-reminder-time').fill('00:00');await page.locator('#deen-reminder-enable').check();
+ await expect(banner).toBeVisible();
+ await panel.locator('[data-topic="askGlobal"]').click();
+ const priority=answer.locator('[data-review-focus="noor-global-prepare"]');await expect(priority).toBeVisible();
+ const unreadable=JSON.stringify({version:1,sessions:[],transitions:[{bad:true}]});
+ // Simulate a storage change between rendering and activating a priority.
+ await page.evaluate(raw=>{
+  localStorage.setItem('deen-recitation-history-v1',raw);
+  document.querySelector('[data-review-focus="noor-global-prepare"]').click();
+ },unreadable);
+ const message='Le programme personnalisé est indisponible';
+ await expect(daily).toContainText(message);await expect(daily.locator('button')).toHaveCount(0);
+ await expect(global).toContainText(message);await expect(global.locator('[data-review-focus^="global-training-"]')).toHaveCount(0);
+ await expect(answer).toContainText(message);await expect(answer.locator('button')).toHaveCount(0);
+ await expect(banner).toBeHidden();
+ for(const topic of ['askPlan','askProgress','askDifficulty']){
+  await panel.locator('[data-topic="'+topic+'"]').click();
+  await expect(answer).toContainText(message);await expect(answer.locator('button')).toHaveCount(0);
+ }
+ await panel.locator('[data-topic="askSound"]').click();
+ await expect(answer.locator('#noor-mic-steps')).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(unreadable);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ await page.evaluate(()=>localStorage.setItem('deen-recitation-history-v1',JSON.stringify({version:1,sessions:[]})));
+ await panel.locator(':scope > summary').click();await expect(answer).toHaveCount(0);
+ await panel.locator(':scope > summary').click();
+ await panel.locator('[data-topic="askPlan"]').click();
+ await expect(answer).toContainText('0 / 3');await expect(daily.locator('button').first()).toBeVisible();
+ await expect(banner).toBeVisible();
+ expect(errors).toEqual([]);
+});

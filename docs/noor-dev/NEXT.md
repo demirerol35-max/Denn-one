@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Fiabilité du programme personnalisé Noor AI (28 décembre)
+
+- Base [328be195](https://github.com/demirerol35-max/Denn-one/commit/328be195d9b6f1ddc09f02672c268940d3119672) : les neuf workflows sont verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52259664503) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52259664451). Branche isolée `review/noor-revision-guidance`, aucune promotion ni signature.
+- Les plans quotidiens et toutes sourates, le coach Noor et son conseil de pratique, ainsi que le rappel web, utilisent un instantané local validé de l'historique et des checkpoints pertinents. Un historique illisible suspend les suggestions et les compteurs personnels de ces vues ; un clic périmé est revérifié. Lecture seule et récupération naturelle dès que les données redeviennent lisibles. L'objectif affiché dans la réponse Noor vient du même instantané que la suggestion. Pratique libre, aide au micro et réglages de rappel restent accessibles ; notification native inchangée. Texte FR/EN/TR/DE/AR. Aucun changement de modèle, seuil, corpus, candidat gelé, référence, compte ou réseau.
+- Deux nouveaux tests rouges puis verts ; 129/129 tests ciblés, 1112/1112 suite Node, CSP/stamp et garde épinglée vérifiés. Scénario Chromium de recommandation périmée ajouté, tentative locale bloquée avant exécution (binaire Chromium absent) ; vérifier en CI avec Android et hors ligne. Cache r26, V335 inchangée. Ensuite, concevoir un véritable choix de durée/charge de mémorisation sans modifier les règles de preuve ni présenter la récitation comme certifiée.
+
 ## Disponibilité des révisions Hafiz (28 décembre)
 
 - Base signée [bce1eb1](https://github.com/demirerol35-max/Denn-one/commit/bce1eb1cda7905894bdb0e0201236843951fad20), APK bêta 976 ; fonctionnement confirmé par le propriétaire sur son téléphone, sans protocole détaillé. Développement isolé dans `review/hafiz-revision-availability`, sans promotion ni signature.

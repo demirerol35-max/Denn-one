@@ -1838,3 +1838,59 @@ test('Hafiz schedule readers distinguish absent and valid empty history from unr
  }
  assert.equal(raw,before);assert.equal(writes,0);
 });
+
+test('personalized plans fail closed on invalid history or any unreadable checkpoint',async()=>{
+ const {DAILY_VERSE_GOAL_KEY,TRAINING_REMINDER_KEY}=await import('../recitation-core.mjs');
+ const {readDailyTrainingPlan,readGlobalTrainingPlan,readNoorCoach,readTrainingReminderState}=await import('../hafiz-review-availability.mjs');
+ const now=new Date(2026,0,5,20).getTime(),current={surah:112,counts:[4,2,4,5]};
+ const reminders={version:1,enabled:true,time:'00:00',dismissedDay:null};
+ let raw=null,blocked=false,reads=0,writes=0;
+ const device={getItem(key){
+  if(key===HISTORY_KEY){reads++;if(blocked)throw Error('disabled');return raw;}
+  if(key===DAILY_VERSE_GOAL_KEY)return '1';
+  if(key===TRAINING_REMINDER_KEY)return JSON.stringify(reminders);
+  return null;
+ },setItem(){writes++;throw Error('read only');}};
+ const daily=()=>readDailyTrainingPlan(device,{...current,now});
+ const global=()=>readGlobalTrainingPlan(device,{current,now});
+ const noor=()=>readNoorCoach(device,{...current,now});
+ const reminder=()=>readTrainingReminderState(device,{current,now});
+ const empty=()=>{
+  assert.equal(daily().target,1);assert.deepEqual(daily().tasks.map(r=>r.kind),['learn']);
+  assert.equal(global().target,1);assert.deepEqual(global().tasks.map(r=>r.kind),['learn']);
+  assert.equal(noor().task.kind,'learn');assert.equal(reminder().kind,'goal');
+ };
+ empty();raw=JSON.stringify({version:1,sessions:[]});empty();
+ for(const bad of ['{','null','',JSON.stringify({version:2,sessions:[]}),JSON.stringify({version:1,sessions:[{id:'bad'}]}),
+  ...['hafiz','spaced','transitions'].map(key=>JSON.stringify({version:1,sessions:[],[key]:[{bad:true}]}))]){
+  raw=bad;
+  for(const read of [daily,global,noor])assert.deepEqual(read(),{unavailable:true},bad);
+  assert.equal(reminder(),null);assert.equal(raw,bad);
+ }
+ blocked=true;for(const read of [daily,global,noor])assert.deepEqual(read(),{unavailable:true});assert.equal(reminder(),null);blocked=false;
+ const last={id:'review',startedAt:now-50,endedAt:now-10};
+ raw=JSON.stringify({version:1,sessions:[],spaced:[{...current,entries:[[2,1,'2026-01-03']],last}]});
+ const before=raw;
+ for(const [read,kind] of [[daily,'review'],[global,'review'],[noor,'due']]){
+  reads=0;const result=read();assert.equal(reads,1);
+  assert.equal((result.tasks?.[0]??result.task).kind,kind);
+  assert.equal((result.tasks?.[0]??result.task).ayah,2);
+ }
+ reads=0;assert.equal(reminder().kind,'priority');assert.equal(reads,1);
+ assert.equal(raw,before);assert.equal(writes,0);
+});
+
+test('Noor personalized answer and daily target use the same validated snapshot',async()=>{
+ const {DAILY_VERSE_GOAL_KEY}=await import('../recitation-core.mjs');
+ const {readNoorCoach}=await import('../hafiz-review-availability.mjs');
+ const now=new Date(2026,0,5,20).getTime();
+ let historyReads=0,goalReads=0;
+ const device={getItem(key){
+  if(key===HISTORY_KEY)return ++historyReads===1?JSON.stringify({version:1,sessions:[]}):'{bad';
+  if(key===DAILY_VERSE_GOAL_KEY)return ++goalReads===1?'1':'10';
+  return null;
+ }};
+ const result=readNoorCoach(device,{surah:112,counts:[4,2,4,5],now});
+ assert.equal(result.task.kind,'learn');assert.deepEqual(result.goal,{target:1,done:0,remaining:1,percent:0,reached:false});
+ assert.equal(historyReads,1);assert.equal(goalReads,1);
+});
