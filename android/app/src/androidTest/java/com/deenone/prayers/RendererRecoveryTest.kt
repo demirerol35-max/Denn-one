@@ -91,6 +91,7 @@ class RendererRecoveryTest {
         get() = context.getSystemService(AudioManager::class.java).activeRecordingConfigurations.size
 
     @Before fun prepare() {
+        MainActivity.rendererRecovery.reset()
         assumeTrue(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE))
         shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         shell("pm grant ${context.packageName} android.permission.RECORD_AUDIO")
