@@ -2,6 +2,14 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Explication des priorités Hafiz et Noor (28 décembre)
+
+- Base [c710021](https://github.com/demirerol35-max/Denn-one/commit/c71002172f02d20a4d9a8a7df23c6d47878b8f13) : les neuf workflows sont verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52308582578) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52308582631). Branche isolée `review/hafiz-explain-priorities`.
+- Chaque tâche du jour (sourate/global) et la recommandation Noor portent un motif tiré du même instantané local : date exacte de révision, nombre de signalements et verset d'amorce pour l'enchaînement, récurrence d'un même point à vérifier (programme) ou d'un même type de signalement (Noor), apprentissage non marqué comme acquis, examen sans aide sur des indices de mémorisation, appréciation volontaire de l'utilisateur. Aucun nouveau classement, score, acquisition, jugement de faute ou certificat. Pour le comptage, réutilisation des lecteurs existants sur les références compatibles, doublons, contestations, données futures et incompatibles exclus selon les règles existantes.
+- Les références manquantes ou en conflit ne produisent pas de détails inventés ; ouvrir la sourate pour les vérifier reste explicite. La date civile est formatée sans décalage de fuseau. Le calendrier de révision, les plans et les réponses Noor affichent le motif ; si la preuve change avant le clic, les actions concernées revalident et rafraîchissent la suggestion. Aucun micro lancé ni donnée écrite/collectée. Cinq langues, cache r32, V335, référence, modèle, seuils et fichiers gelés préservés ; aucune nouvelle dépendance.
+- Cinq tests rouges puis verts, sept tests Node dédiés au total ; 443/443 ciblés et 1150/1150 suite Node locale, CSP/stamp, garde épinglée et pont prières conformes. 111 scénarios Playwright découverts ; le scénario 320 px a été lancé, mais bloqué avant exécution (Chromium absent). Vérifier CI du commit exact. Aucun essai physique, gain acoustique, promotion, signature ni publication.
+- Ensuite : rendre les exercices de reprise ciblée plus pratiques et explicables (mot, verset, enchaînement), avec confirmation manuelle et suivi des résultats, sans relancer automatiquement le micro ni modifier le moteur vocal.
+
 ## Programme Hafiz du jour — choix de rythme (28 décembre)
 
 - Base [d32b507](https://github.com/demirerol35-max/Denn-one/commit/d32b50737fda3bf7125ac0c5689c7b1cecb49fec) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52300055379) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52300055244). Branche isolée `review/hafiz-adaptive-daily`.

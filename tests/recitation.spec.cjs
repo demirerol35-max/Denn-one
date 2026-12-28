@@ -2330,3 +2330,56 @@ test('daily pace choice adapts Hafiz and Noor together and restores the original
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  expect(errors).toEqual([]);
 });
+
+test('Hafiz and Noor show concrete review reasons from the same local evidence and revalidate a changed due date',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openPractice(page);
+ const seed=await page.evaluate(async()=>{
+  const {RecitationAttempt,HISTORY_KEY,DAILY_VERSE_GOAL_KEY}=await import('/recitation-core.mjs');
+  const current={surah:112,counts:[4,2,4,5]},now=Date.now(),sessions=[];
+  const date=offset=>{const d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+  const format=value=>new Intl.DateTimeFormat('fr',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+  for(const [id,offset] of [['first',8000],['second',6000]]){
+   const end=now-offset,a=new RecitationAttempt({...current,id,now:end-1000,from:3,to:3,mode:'memorization'});
+   const ref={surah:112,ayah:3,word:1};
+   a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+   a.checker({type:'checker',id:'flag',errorClass:'wrong_word',state:'confirmed',location:ref,timeMs:1});
+   sessions.push(a.finish('stopped',end));
+  }
+  const last={id:'why-checkpoint',startedAt:now-2200,endedAt:now-2000};
+  const data={version:1,sessions,spaced:[{...current,entries:[[1,1,date(-1)]],last}],
+   transitions:[{...current,entries:[[2,3,now-3000]],last}]};
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(data));localStorage.setItem(DAILY_VERSE_GOAL_KEY,'5');
+  return {oldDate:format(date(-1)),newDate:format(date(-2)),newDay:date(-2)};
+ });
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),daily=panel.locator('#deen-daily-training'),global=panel.locator('#deen-global-training'),answer=panel.locator('#noor-answer');
+ await daily.locator('#deen-hafiz-duration').selectOption('30');
+ const reasons=daily.locator('[data-task-reason]');
+ await expect(reasons).toHaveCount(4);
+ await expect(reasons.nth(0)).toContainText('Échéance de révision : '+seed.oldDate);
+ await expect(reasons.nth(1)).toContainText('après le verset 1 a été signalé 3 fois');
+ await expect(reasons.nth(2)).toContainText('signalé dans 2 séance(s)');
+ await expect(reasons.nth(2)).toContainText('pas une preuve de faute');
+ await expect(reasons.nth(3)).toContainText('pas marqué comme acquis');
+ await expect(global.locator('[data-task-reason]')).toHaveCount(4);
+ await panel.locator('[data-topic="askPlan"]').click();
+ await expect(answer.locator('[data-task-reason]')).toContainText(seed.oldDate);
+ await panel.locator('[data-topic="askGlobal"]').click();
+ await expect(answer.locator('[data-task-reason]')).toContainText(seed.oldDate);
+ // The passage remains a due review but its reason changes. Re-render rather
+ // than silently activating the former recommendation.
+ await page.evaluate(day=>{
+  const raw=JSON.parse(localStorage.getItem('deen-recitation-history-v1'));
+  raw.spaced.find(row=>row.surah===112).entries.find(entry=>entry[0]===1)[2]=day;
+  localStorage.setItem('deen-recitation-history-v1',JSON.stringify(raw));
+  document.querySelector('[data-review-focus="global-training-112-review-1"]').click();
+ },seed.newDay);
+ await expect(global.locator('[data-task-reason]').first()).toContainText(seed.newDate);
+ await expect(answer.locator('[data-task-reason]')).toContainText(seed.newDate);
+ await expect(page.locator('#tilawa-mode')).toHaveValue('reading');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ expect(errors).toEqual([]);
+});

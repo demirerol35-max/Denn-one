@@ -1,6 +1,6 @@
 // Treat unavailable history as unknown, not as an empty schedule.
 // Keep the frozen Noor evaluation modules and their algorithms unchanged.
-import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt} from './recitation-core.mjs';
+import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
 
 // Cache only reads already requested by the existing local planner. The
 // daily target and history are consistent even if storage changes mid-read.
@@ -115,6 +115,66 @@ export function readNoorCoach(storage,options={}){
  const now=options.now===undefined?Date.now():options.now;
  return readGuidance((snapshot,cfg)=>noorFromSnapshot(snapshot,cfg,readHistory(snapshot)),storage,{...options,now});
 }
+// Only use a word-count reference compatible with the global planner's
+// validated checkpoints. Conflicts stay unresolved unless the loaded full
+// reference resolves them. This is a read-only lookup, not a second ranking.
+function explanationReferences(snapshot,current,now){
+ const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=new Map(),conflicts=new Set();
+ const valid=({surah,counts})=>Number.isInteger(surah)&&surah>=1&&surah<=114&&Array.isArray(counts)&&
+  counts.length===HAFIZ_VERSE_TOTALS[surah-1]&&counts.every(n=>Number.isInteger(n)&&n>=1&&n<=1000);
+ for(const row of [...(data?.hafiz??[]),...(data?.spaced??[]),...(data?.transitions??[])]){
+  if(row.last.endedAt>now||!valid(row))continue;
+  const previous=refs.get(row.surah);
+  if(previous&&previous.some((n,i)=>n!==row.counts[i]))conflicts.add(row.surah);
+  else refs.set(row.surah,row.counts);
+ }
+ if(current&&valid(current)){refs.set(current.surah,current.counts);conflicts.delete(current.surah);}
+ for(const surah of conflicts)refs.delete(surah);
+ return refs;
+}
+function explainTasks(snapshot,current,sessions,now){
+ const refs=explanationReferences(snapshot,current,now),cache=new Map();
+ function evidence(surah,key){
+  const counts=refs.get(surah);
+  if(!counts)return [];
+  if(!cache.has(surah))cache.set(surah,new Map());
+  const memo=cache.get(surah);
+  if(memo.has(key))return memo.get(key);
+  const cfg={surah,counts,now};
+  let rows;
+  if(key==='review')rows=verse(snapshot,cfg).filter(r=>r.due);
+  else if(key==='transition')rows=readContinuationProgress(snapshot,cfg).priorities;
+  else{
+   // Match the exact compatible and non-reading session selection of
+   // dailyTrainingPlan before asking the existing reviewPlan for counts.
+   const compatible=distinctPractice(sessions).filter(r=>r.surah===surah&&r.mode!=='reading'&&
+    r.to<=counts.length&&r.endedAt<=now&&r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&
+    r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to)));
+   rows=reviewPlan(compatible,{surah,limit:30});
+  }
+  memo.set(key,rows);return rows;
+ }
+ function reason(task){
+  const {kind,surah,ayah,cueAyah}=task;
+  if(kind==='review'||kind==='due'){
+   const row=evidence(surah,'review').find(r=>r.ayah===ayah);
+   return row?{kind:'reviewDate',dueDay:row.dueDay}:{kind:'review'};
+  }
+  if(kind==='transition'){
+   const row=evidence(surah,'transition').find(r=>r.ayah===ayah&&r.cueAyah===cueAyah);
+   return row?{kind:'transitionCount',count:row.recurrence,cueAyah}:{kind:'transition'};
+  }
+  if(kind==='repair'){
+   // Noor's own reason counts sessions with a specific flag type; the
+   // daily/global planner counts recurrence of a point. Never conflate them.
+   if(Number.isInteger(task.sessions)&&task.sessions>0)return {kind:'repairType',count:task.sessions};
+   const row=evidence(surah,'repair').find(r=>r.ayah===ayah);
+   return row?{kind:'repairPoint',count:row.recurrence}:{kind:'repair'};
+  }
+  return {kind:['self','learn','exam'].includes(kind)?kind:'unknown'};
+ }
+ return task=>task?{...task,explanation:reason(task)}:null;
+}
 // The app's daily, global, weekly and Noor recommendations share one local
 // snapshot and civil day. Independent legacy readers remain available.
 export function readPracticePlanningSnapshot(storage,{current=null,now=Date.now()}={}){
@@ -122,7 +182,11 @@ export function readPracticePlanningSnapshot(storage,{current=null,now=Date.now(
   const sessions=readHistory(snapshot),cfg={surah:current?.surah,counts:current?.counts,now};
   const weekly=weekFromSnapshot(snapshot,{current,now},sessions);
   if(!weekly||weekly.unavailable)return weekly;
-  return {weekly,daily:dailyFromSnapshot(snapshot,cfg,sessions),noor:noorFromSnapshot(snapshot,cfg,sessions)};
+  const dailyPlan=dailyFromSnapshot(snapshot,cfg,sessions),advice=noorFromSnapshot(snapshot,cfg,sessions);
+  const explain=explainTasks(snapshot,current,sessions,now);
+  const explainPlan=plan=>plan?{...plan,tasks:plan.tasks.map(explain)}:null;
+  return {weekly,daily:explainPlan(dailyPlan),global:explainPlan(weekly.plan),
+   noor:advice?{...advice,task:explain(advice.task)}:null};
  },storage,{current,now});
 }
 // An in-app reminder is never a substitute for missing practice data.
