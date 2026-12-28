@@ -2474,7 +2474,67 @@ test('Noor journal compares compatible practices across local days at mobile wid
  expect(await journal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ await journal.locator('[data-noor-journal-passage]').getByRole('button',{name:'Préparer ce passage',exact:true}).click();
+ const follow=page.locator('#noor-targeted-followup[data-journal-replay]');
+ await expect(follow.locator('[data-journal-baseline]')).toContainText('2 tentative(s), 1 réussite(s)');
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await expect(journal.locator('[data-noor-journal-passage]').getByRole('button',{name:'Préparer ce passage',exact:true})).toBeDisabled();
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','success');
+ await expect(follow.locator('[data-journal-baseline]')).toContainText('2 tentative(s), 1 réussite(s)');
+ await expect(follow.locator('[data-targeted-comparison]')).toContainText('1 tentative(s) correspondante(s)');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
  await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new StorageEvent('storage',{key:'deen-recitation-history-v1'}));});
  await expect(journal).toHaveCount(0);
  await expect(page.locator('#noor-answer')).toContainText('données de révision ne peuvent pas être lues');
+});
+
+
+test('Noor journal revalidates a stale choice and prepares the exact multi-verse continuation without audio',async({page})=>{
+ await openPractice(page);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const getTime=day=>{const d=new Date();d.setDate(d.getDate()+day);d.setHours(12,0,0,0);return d.getTime();};
+  const save=(id,time)=>{
+   const a=new RecitationAttempt({id,now:time-1000,surah:112,counts:[4,2,4,5],from:2,to:3,mode:'exam',cueAyah:1});
+   for(const [ayah,count] of [[2,2],[3,4]])for(let word=1;word<=count;word++){
+    const ref={surah:112,ayah,word};a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
+   }
+   saveResult(localStorage,a.finish('stopped',time));
+  };
+  save('journal-cue-1',getTime(-2));save('journal-cue-2',getTime(-1));
+  window.saveJournalCue=()=>save('journal-cue-3',Date.now()-1);
+ });
+ await page.locator('#noor-coach-open').click();
+ await page.locator('[data-topic="askProgress"]').click();
+ const row=page.locator('#noor-practice-journal [data-noor-journal-passage]');
+ await expect(row).toContainText('Enchaînement · verset(s) 2–3, amorce 1');
+ const action=row.getByRole('button',{name:'Préparer ce passage',exact:true});
+ const follow=page.locator('#noor-targeted-followup[data-journal-replay]');
+ const initialMode=await page.locator('#tilawa-mode').inputValue();
+ await page.evaluate(()=>window.saveJournalCue()); // history changed without a UI refresh
+ await action.click();
+ await expect(follow).toHaveCount(0);
+ await expect(page.locator('#tilawa-mode')).toHaveValue(initialMode);
+ await expect(row).toContainText('3 tentative(s)');
+ const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await action.click();
+ await expect(follow).toBeVisible();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('continue');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('3');
+ await expect(follow.locator('[data-journal-baseline]')).toContainText('3 tentative(s)');
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(history);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });

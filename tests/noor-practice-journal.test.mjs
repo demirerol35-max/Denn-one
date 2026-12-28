@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {HISTORY_KEY,RecitationAttempt} from '../recitation-core.mjs';
-import {readNoorCoach,readPracticePlanningSnapshot} from '../hafiz-review-availability.mjs';
+import {readNoorCoach,readPracticePlanningSnapshot,readTargetedPracticeFollowup} from '../hafiz-review-availability.mjs';
+import * as review from '../hafiz-review-availability.mjs';
 import * as planner from '../hafiz-session-planner.mjs';
 
 const surah=112,counts=[4,2,4,5],current={surah,counts},now=new Date(2026,0,5,12).getTime();
 const at=(day=0,hour=10)=>{const d=new Date(now);d.setDate(d.getDate()+day);d.setHours(hour,0,0,0);return d.getTime();};
 function attempt(id,{chapter=surah,reference=counts,from=2,to=from,mode='memorization',cueAyah=null,words=Infinity,
- error=null,word=2,hint=false,reason='stopped',endedAt=at()}={}){
- const a=new RecitationAttempt({id,surah:chapter,counts:reference,from,to,mode,cueAyah,now:endedAt-1000});
+ error=null,word=2,hint=false,reason='stopped',duration=1000,endedAt=at()}={}){
+ const a=new RecitationAttempt({id,surah:chapter,counts:reference,from,to,mode,cueAyah,now:endedAt-duration});
  for(let v=from;v<=to;v++)for(let w=1;w<=reference[v-1]&&words>0;w++,words--){
   const ref={surah:chapter,ayah:v,word:w};
   a.position({type:'position',state:'locked',expected:ref,observed:[{word:ref}]});
@@ -96,5 +97,65 @@ test('journal copy is localized and civil-date labels do not shift by timezone',
    assert.ok(label.length>0&&!label.includes('{'),lang+': '+key);
   }
   assert.notEqual(planner.hafizJournalText(lang,'day',{day:'2026-01-05'}),planner.hafizJournalText(lang,'day',{day:'2026-01-06'}));
+ }
+});
+
+const replayRows=(opts={})=>[attempt('old1',{...opts,endedAt:at(-2)}),attempt('old2',{...opts,endedAt:at(-1)})];
+function beginReplay(rows,options={}){
+ const j=journal(rows);
+ return review.beginJournalReplay(device(rows),{current,journal:j,passage:j.repeated[0],now,...options});
+}
+const after=(prepared,rows,options={})=>readTargetedPracticeFollowup(device(rows),prepared,{current,now:now+1000,...options});
+test('journal replay prepares the exact prior range in memory, ordinary exam and continuation without writing',()=>{
+ for(const [opts,expected] of [
+  [{from:1,to:3},{kind:'passage',surah,ayah:1,endAyah:3,mode:'memorization',cueAyah:null}],
+  [{from:2,to:3,mode:'exam'},{kind:'passage',surah,ayah:2,endAyah:3,mode:'exam',cueAyah:null}],
+  [{from:2,to:3,mode:'exam',cueAyah:1},{kind:'passage',surah,ayah:2,endAyah:3,mode:'exam',cueAyah:1}]
+ ]){
+  const rows=replayRows(opts),prepared=beginReplay(rows);
+  assert.deepEqual(prepared.exercise,expected);assert.equal(prepared.source,'journal');
+  assert.equal(after(prepared,rows).outcome,'waiting');
+  assert.deepEqual(after(prepared,rows).baseline,activity(2,2,2,0,0,0,0));
+ }
+});
+test('journal preparation rejects a changed reference, expired day, stale row or unreadable history',()=>{
+ const rows=replayRows(),j=journal(rows),passage=j.repeated[0],args={current,journal:j,passage,now};
+ assert.equal(review.beginJournalReplay(device([...rows,attempt('new')]),args),null);
+ assert.equal(review.beginJournalReplay(device(rows.slice(1)),args),null);
+ assert.equal(review.beginJournalReplay(device(rows),{...args,current:{surah,counts:[5,2,4,5]}}),null);
+ assert.equal(review.beginJournalReplay(device(rows),{...args,now:at(1)}),null);
+ assert.equal(review.beginJournalReplay(device(rows),{...args,passage:{...passage,to:3}}),null);
+ assert.deepEqual(review.beginJournalReplay({getItem(){throw Error('blocked');}},args),{unavailable:true});
+});
+test('the replay comparison separates retained baseline from new matching attempts and excludes historical imports, duplicates and incompatible prompts',()=>{
+ const opts={from:2,to:3,mode:'exam',cueAyah:1},rows=[...replayRows({...opts,error:'wrong_word'}),attempt('unrelated-existing',{...opts,cueAyah:null,endedAt:at(-1)})],prepared=beginReplay(rows);
+ const newer=[
+  attempt('old1',{...opts,endedAt:now+500}), // existing id cannot count as new
+  attempt('imported-old',{...opts,endedAt:at(-3)}),
+  attempt('unrelated-existing',{...opts,endedAt:at(-1)}), // prior different prompt cannot join baseline
+  attempt('no-cue',{...opts,cueAyah:null,endedAt:now+500}),
+  attempt('other-range',{...opts,to:2,endedAt:now+600}),
+  attempt('old-start',{...opts,endedAt:now+10}), // duration begins before preparation
+  attempt('new-good',{...opts,duration:100,endedAt:now+700}),
+  attempt('new-flag',{...opts,duration:100,error:'omitted_word',endedAt:now+800})
+ ];
+ const report=after(prepared,[...rows,...newer]);
+ assert.deepEqual(report.baseline,activity(1,1,0,0,0,0,1));
+ assert.deepEqual(report.activity,activity(2,2,1,0,0,0,1));
+ assert.equal(report.outcome,'covered');assert.equal(report.advice,'repeat');
+ assert.equal(report.sameSignal,0,'journal does not imply the same word or error type');
+});
+test('baseline is recalculated from retained records and disappears after removal or incompatible reference rather than retaining stale success',()=>{
+ const rows=replayRows({error:'wrong_word'}),prepared=beginReplay(rows);
+ const disputed={...rows[0],errors:rows[0].errors.map(e=>({...e,disputed:true}))};
+ assert.equal(after(prepared,[...rows,disputed]).baseline.flaggedAttempts,1);
+ assert.deepEqual(after(prepared,[]).baseline,activity(0,0,0,0,0,0,0));
+ assert.equal(after(prepared,rows,{current:{surah,counts:[5,2,4,5]}}),null);
+ assert.deepEqual(readTargetedPracticeFollowup({getItem(){throw Error('blocked');}},prepared,{current,now:now+1000}),{unavailable:true});
+});
+test('journal replay text distinguishes the prior window and the new exercise in every locale',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['replayAction','replayTitle','replayBefore','replayLimit']){
+  const label=planner.hafizJournalText(lang,key,{attempts:2,successes:1});
+  assert.ok(label.length>0&&!label.includes('{'),lang+': '+key);
  }
 });

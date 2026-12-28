@@ -144,7 +144,7 @@ function practiceJournal(sessions,{surah,counts,now}){
    ...g.passage,days:g.days.size,flagDays:g.flagDays.size,activity:journalActivity(g.rows)
   }));
  const days=calendar.map(d=>({day:d.day,today:d.today,activity:journalActivity(buckets.get(localDay(d.date)))}));
- return {surah,days,activity:journalActivity(rows),activeDays:days.filter(d=>d.activity.attempts>0).length,
+ return {surah,counts:[...counts],startAt:start,days,activity:journalActivity(rows),activeDays:days.filter(d=>d.activity.attempts>0).length,
   repeated,possiblyIncomplete:sessions.length===200};
 }
 function noorFromSnapshot(snapshot,cfg,sessions){
@@ -179,6 +179,25 @@ export function beginTargetedPractice(storage,{current,entry,kind='verse',now=Da
    previousIds:readHistory(snapshot).map(r=>r.id)};
  },storage);
 }
+// A journal replay preserves the selected scored interval, mode and cue.
+// Validate against the same seven-day view and full reference before arming
+// the transient comparison. No recorded attempt is created here.
+export function beginJournalReplay(storage,{current,journal,passage,now=Date.now()}={}){
+ if(!validPracticeReference(current)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
+    journal?.surah!==current.surah||!Array.isArray(journal.counts)||journal.counts.length!==current.counts.length||
+    journal.counts.some((n,i)=>n!==current.counts[i])||!passage)return null;
+ return readGuidance(snapshot=>{
+  const sessions=readHistory(snapshot),fresh=practiceJournal(sessions,{...current,now});
+  if(fresh.startAt!==journal.startAt||fresh.days.at(-1).day!==journal.days?.at(-1)?.day)return null;
+  const selected=fresh.repeated.find(row=>JSON.stringify(row)===JSON.stringify(passage));
+  if(!selected)return null;
+  const {from,to,mode,cueAyah}=selected;
+  const exercise={kind:'passage',surah:current.surah,ayah:from,endAyah:to,mode,cueAyah};
+  const baselineIds=matchingTaskAttempts(practiceRows(sessions,now,fresh.startAt),exercise,current.counts).map(row=>row.result.id);
+  return {source:'journal',exercise,counts:[...current.counts],preparedAt:now,baselineStart:fresh.startAt,
+   baselineIds,previousIds:sessions.map(r=>r.id)};
+ },storage);
+}
 export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.now()}={}){
  if(!prepared?.exercise||!validPracticeReference(current)||!Number.isFinite(now)||now<prepared.preparedAt||
     current.surah!==prepared.exercise.surah||prepared.counts.length!==current.counts.length||
@@ -186,14 +205,22 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
  return readGuidance(snapshot=>{
   // Deduplicate before filtering. The newest revision of an existing
   // record cannot become evidence of a new attempt.
-  const rows=practiceRows(readHistory(snapshot),now,prepared.preparedAt).filter(({result})=>
+  const sessions=readHistory(snapshot),journalReplay=prepared.source==='journal';
+  const rows=practiceRows(sessions,now,prepared.preparedAt).filter(({result})=>
    result.startedAt>=prepared.preparedAt&&!prepared.previousIds.includes(result.id));
+  // Rebuild the earlier window from the current retained history and the
+  // matching ids present at preparation. A historical import cannot
+  // join the baseline, and an existing id cannot become a new attempt;
+  // removed records and disputes are reflected on refresh.
+  const baseline=journalReplay?{baseline:journalActivity(matchingTaskAttempts(
+   practiceRows(sessions,prepared.preparedAt,prepared.baselineStart).filter(({result})=>prepared.baselineIds.includes(result.id)),
+   prepared.exercise,current.counts))}:{};
   const matches=matchingTaskAttempts(rows,prepared.exercise,current.counts),latest=matches.at(-1),previous=matches.at(-2);
-  if(!latest)return {outcome:'waiting'};
+  if(!latest)return {outcome:'waiting',...baseline};
   const {exercise,errorClass}=prepared;
   // A signal is not a verified fault. Preserve the canonical definition
   // of an active flag and verse grouping for additions and passage skips.
-  const samePoint=row=>assessedPractice(row)&&row.result.errors.some(e=>activeSignal(e)&&
+  const samePoint=row=>!journalReplay&&assessedPractice(row)&&row.result.errors.some(e=>activeSignal(e)&&
    e.errorClass===errorClass&&e.location.ayah===exercise.ayah&&
    (exercise.kind!=='word'||e.location.word===exercise.word));
   const completeUnassisted=row=>row.result.complete===true&&row.result.recognized===row.result.total&&row.result.hints===0;
@@ -203,8 +230,8 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
   if(['interrupted','unassessed'].includes(latest.outcome))advice='retryWhenReady';
   else if(consecutive&&previous.outcome==='success'&&latest.outcome==='success')advice='continuePlan';
   else if(consecutive&&[previous,latest].every(row=>samePoint(row)&&completeUnassisted(row)))advice='focus';
-  return {outcome:latest.outcome,endedAt:latest.result.endedAt,activity:practiceActivity(matches),
-   sameSignal:matches.filter(samePoint).length,advice};
+  return {outcome:latest.outcome,endedAt:latest.result.endedAt,activity:journalReplay?journalActivity(matches):practiceActivity(matches),
+   sameSignal:matches.filter(samePoint).length,advice,...baseline};
  },storage);
 }
 // Only use a word-count reference compatible with the global planner's
