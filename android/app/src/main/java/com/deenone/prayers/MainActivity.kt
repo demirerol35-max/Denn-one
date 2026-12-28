@@ -45,6 +45,11 @@ class MainActivity : Activity() {
     private lateinit var offlineNotice: View
     private var mainPageFailed = false
     private var openingImmersive = false
+    // Set while the renderer process of this activity's WebView is gone.
+    private var rendererLost = false
+    private var recoveryState: Bundle? = null
+    private var recoveryUrl: String? = null
+    private var started = false
 
     private fun finishOpeningImmersive() {
         if (!openingImmersive) return
@@ -178,6 +183,11 @@ class MainActivity : Activity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                    recoverFromRendererLoss(view)
+                    // false would let Android end the whole application.
+                    return true
+                }
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? = bundledWeb.intercept(request)
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     nativeRecitationBridge?.cancel()
@@ -690,8 +700,13 @@ class MainActivity : Activity() {
 
         // Rotation is handled in place; other configuration changes or process
         // recreation still use WebView history. Recover if no history was saved.
-        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl(oauthCallbackUrl(intent?.data) ?: "https://demirerol35-max.github.io/Denn-one/vision.html")
+        val recovering = savedInstanceState?.getBoolean(RENDERER_RECOVERY) == true
+        val pendingCallback = savedInstanceState?.getString(RENDERER_RECOVERY_URL)
+        if (pendingCallback != null) webView.loadUrl(pendingCallback)
+        else if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+            // A one-time sign-in code already used by the lost page is not replayed.
+            val callback = if (recovering) null else oauthCallbackUrl(intent?.data)
+            webView.loadUrl(callback ?: "https://demirerol35-max.github.io/Denn-one/vision.html")
         }
         if (savedInstanceState == null) {
             // The native permission must not depend on browser Notification API
@@ -723,7 +738,8 @@ class MainActivity : Activity() {
         setIntent(newIntent)
         openQuranFromNotification()
         oauthCallbackUrl(newIntent.data)?.let { callback ->
-            if (::webView.isInitialized) webView.loadUrl(callback)
+            if (rendererLost) recoveryUrl = callback
+            else if (::webView.isInitialized) webView.loadUrl(callback)
         }
     }
 
@@ -842,6 +858,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshReminderStatusInWebView() {
+        if (rendererLost) return
         // The web layer listens for focus and asks the native bridge for status.
         // Never claim reminders are active before Android has handled consent.
         webView.evaluateJavascript("window.dispatchEvent(new Event('focus'))", null)
@@ -896,6 +913,52 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * Android ends the WebView renderer first when memory is short. The page,
+     * and anything it was listening to, is gone; browser storage and native
+     * preferences are not. Rebuild through the normal activity recreation, only
+     * while visible, so a phone short of memory is not loaded in the background.
+     * Nothing here starts a microphone or a recitation.
+     */
+    private fun recoverFromRendererLoss(view: WebView) {
+        if (rendererLost || view !== webView) return
+        rendererLost = true
+        // The page can no longer ask for its own recording to stop.
+        nativeRecitationBridge?.cancel()
+        finishOpeningImmersive()
+        // Navigation history lives in this process; read it before destroy().
+        recoveryState = Bundle().also { state -> runCatching { view.saveState(state) } }
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        view.destroy()
+        if (isFinishing || isDestroyed) return
+        if (!rendererRecovery.allow(android.os.SystemClock.elapsedRealtime())) showRendererNotice()
+        else if (started) recreate()
+    }
+
+    /** Repeated losses: stop reloading automatically and let the user decide. */
+    private fun showRendererNotice() {
+        rendererRetryNeeded = true
+        val notice = offlineNotice as LinearLayout
+        (notice.getChildAt(0) as TextView).text = prayerDialogText("L’affichage s’est arrêté plusieurs fois. Ferme quelques applications puis réessaie. Ta progression enregistrée est conservée.", "The display stopped several times. Close some apps, then try again. Your saved progress is kept.", "Görüntü birkaç kez durdu. Bazı uygulamaları kapatıp yeniden dene. Kaydedilen ilerlemen korunur.", "Die Anzeige wurde mehrmals beendet. Schließe einige Apps und versuche es erneut. Dein gespeicherter Fortschritt bleibt erhalten.", "توقف العرض عدة مرات. أغلق بعض التطبيقات ثم حاول مجددًا. تقدمك المحفوظ باقٍ.")
+        (notice.getChildAt(1) as Button).apply {
+            text = prayerDialogText("Réessayer", "Try again", "Yeniden dene", "Erneut versuchen", "إعادة المحاولة")
+            setOnClickListener { recreate() }
+        }
+        notice.visibility = View.VISIBLE
+    }
+    private var rendererRetryNeeded = false
+
+    override fun onStart() {
+        super.onStart()
+        started = true
+        if (rendererLost && !rendererRetryNeeded) recreate()
+    }
+
+    override fun onStop() {
+        started = false
+        super.onStop()
+    }
+
     override fun onPause() {
         finishOpeningImmersive()
         nativeRecitationBridge?.pause()
@@ -925,7 +988,11 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (::webView.isInitialized) webView.saveState(outState)
+        if (rendererLost) {
+            recoveryState?.let { outState.putAll(it) }
+            outState.putBoolean(RENDERER_RECOVERY, true)
+            recoveryUrl?.let { outState.putString(RENDERER_RECOVERY_URL, it) }
+        } else if (::webView.isInitialized) webView.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
@@ -972,5 +1039,12 @@ class MainActivity : Activity() {
         quranMediaBridge?.close()
         webView.destroy()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val RENDERER_RECOVERY = "noorRendererRecovery"
+        private const val RENDERER_RECOVERY_URL = "noorRendererRecoveryUrl"
+        // Shared by successive activities: recreation must not reset the count.
+        internal val rendererRecovery = RendererRecoveryPolicy()
     }
 }
