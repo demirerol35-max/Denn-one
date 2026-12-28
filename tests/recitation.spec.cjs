@@ -2138,3 +2138,59 @@ test('Hafiz time choice limits daily exercises without changing the daily goal o
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  expect(errors).toEqual([]);
 });
+
+test('Hafiz shows seven-day review-first planning and Noor updates the margin when the daily goal changes',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openPractice(page);
+ const stored=await page.evaluate(()=>{
+  const now=Date.now()-1000,date=offset=>{
+   const d=new Date();d.setDate(d.getDate()+offset);
+   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  };
+  const last={id:'week-browser',startedAt:now-1,endedAt:now};
+  const a={surah:112,counts:[4,2,4,5]},b={surah:113,counts:[4,4,4,4,4]};
+  const raw=JSON.stringify({version:1,sessions:[],spaced:[
+   {...a,entries:[[1,1,date(-1)],[2,1,date(1)]],last},
+   {...b,entries:[[1,1,date(1)],[2,1,date(1)],[3,1,date(1)]],last}
+  ],hafiz:[
+   {...a,learned:[1,2],passed:[],chapterPassed:false,last},
+   {...b,learned:[1,2,3],passed:[],chapterPassed:false,last}
+  ]});
+  localStorage.setItem('deen-recitation-history-v1',raw);
+  localStorage.setItem('deen-recitation-daily-verse-goal-v1','3');
+  return {raw,today:date(0),tomorrow:date(1),next:date(2),requested:window.tilawaFixture.requested};
+ });
+ await page.locator('#noor-coach-open').click();
+ const panel=page.locator('#deen-review-plan'),week=panel.locator('#noor-hafiz-week'),answer=panel.locator('#noor-answer');
+ const row=day=>week.locator('[data-program-day="'+day+'"]');
+ await expect(week.locator('[data-program-day]')).toHaveCount(7);
+ await expect(row(stored.today)).toContainText('1 révision(s) connue(s)');
+ await expect(row(stored.today)).toContainText('Jusqu’à 2 nouveau(x) verset(s)');
+ await expect(row(stored.today).locator('button')).toHaveCount(1);
+ await expect(row(stored.tomorrow)).toContainText('4 révision(s) connue(s)');
+ await expect(row(stored.tomorrow)).toContainText('Aucun nouveau verset prévu');
+ await expect(row(stored.tomorrow).locator('button')).toHaveCount(0);
+ await expect(row(stored.next)).toContainText('Jusqu’à 3 nouveau(x) verset(s)');
+ await panel.locator('[data-topic="askWeek"]').click();
+ await expect(answer).toContainText('aujourd’hui 1 · six prochains jours 4');
+ await expect(answer).toContainText('Aujourd’hui, jusqu’à 2 nouveau(x) verset(s)');
+ await panel.locator('#deen-daily-verse-target').selectOption('1');
+ await expect(answer).toContainText('Aujourd’hui, aucun nouveau verset prévu');
+ await expect(row(stored.today)).toContainText('Aucun nouveau verset prévu');
+ await expect(row(stored.tomorrow)).toContainText('4 révision(s) connue(s)');
+ await expect(row(stored.next)).toContainText('Jusqu’à 1 nouveau(x) verset(s)');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(stored.raw);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(stored.requested);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ // A previously visible due-review action must revalidate the local record.
+ await page.evaluate(()=>{
+  localStorage.setItem('deen-recitation-history-v1','{invalid');
+  document.querySelector('[data-review-focus="hafiz-week-next"]').click();
+ });
+ await expect(week).toContainText('Les données de révision sont indisponibles');
+ await expect(week.locator('[data-program-day]')).toHaveCount(0);
+ await expect(answer).toContainText('Les données de révision sont indisponibles');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(stored.requested);
+ expect(errors).toEqual([]);
+});

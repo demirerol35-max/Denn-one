@@ -1,7 +1,7 @@
 // Local, indicative workload planning. The existing pedagogical order,
 // daily goal, evidence and explicit microphone controls are unchanged.
 import {HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
-import {readDailyTrainingPlan} from './hafiz-review-availability.mjs';
+import {readDailyTrainingPlan,readWeeklyPlanningSnapshot} from './hafiz-review-availability.mjs';
 
 export const HAFIZ_SESSION_MINUTES=Object.freeze([5,10,15,30]);
 export const DEFAULT_HAFIZ_SESSION_MINUTES=10;
@@ -65,4 +65,50 @@ const copy={
 export function hafizSessionText(lang,key,params={}){
  const locale=Object.hasOwn(copy,lang)?lang:'fr';
  return (copy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?new Intl.NumberFormat(locale).format(params[name]):'');
+}
+
+// A weekly allocation, not a prediction of learning outcomes. Never move a
+// review date or assume that a planned practice session will be successful.
+export function balanceHafizWeek(snapshot){
+ if(snapshot?.unavailable||snapshot?.plan?.unavailable)return {unavailable:true};
+ const {days,plan}=snapshot??{};
+ if(!Array.isArray(days)||days.length!==7||!plan||plan.day!==days[0]?.day||
+    !Number.isInteger(plan.target)||plan.target<1||plan.target>10||
+    !Number.isInteger(plan.done)||plan.done<0||plan.remaining!==Math.max(0,plan.target-plan.done)||
+    !Array.isArray(plan.tasks)||!Array.isArray(plan.pending)||!Number.isInteger(plan.referenceChapters)||
+    plan.referenceChapters<0||plan.referenceChapters>114||
+    days.some(d=>!d||!Number.isInteger(d.count)||d.count<0||d.count>6236))return null;
+ const canEstimate=plan.referenceChapters>0&&plan.pending.length===0;
+ const repairs=plan.tasks.filter(t=>t.kind==='repair'||t.kind==='transition').length;
+ const learns=plan.tasks.filter(t=>t.kind==='learn').length;
+ const program=days.map((day,index)=>{
+  const capacity=Math.max(0,(index===0?plan.remaining:plan.target)-day.count-(index===0?repairs:0));
+  // Today is additionally bounded by actual known learning candidates. Later
+  // dates are only capacity estimates; no future verse or success is assigned.
+  const newSlots=canEstimate?(index===0?Math.min(capacity,learns):capacity):null;
+  return {...day,newSlots};
+ });
+ const today=program[0],later=program.slice(1),next=later.find(day=>day.count>0);
+ const ref=row=>row?{surah:row.surah,ayah:row.ayah}:null;
+ return {day:today.day,target:plan.target,done:plan.done,remaining:plan.remaining,
+  days:program,referenceChapters:plan.referenceChapters,pending:plan.pending.length,
+  canEstimate,trainingPlan:plan,due:today.count,upcoming:later.reduce((total,row)=>total+row.count,0),
+  firstDue:today.first?.due?ref(today.first):null,
+  next:next?{day:next.day,date:next.date,count:next.count,...ref(next.first)}:null};
+}
+export function readHafizWeeklyProgram(storage,options){
+ return balanceHafizWeek(readWeeklyPlanningSnapshot(storage,options));
+}
+
+const weekCopy={
+ fr:{title:'Mon programme Hafiz sur 7 jours',goal:'Objectif quotidien : {target} verset(s) réussis sans aide · Aujourd’hui : {done}.',intro:'Marge indicative pour de nouveaux versets après les révisions et autres priorités. Elle se recalcule après tes séances.',incomplete:'Marge non estimée : les références locales sont insuffisantes ou incomplètes.',day:'{date} · {reviews} révision(s) connue(s)',slots:'Jusqu’à {count} nouveau(x) verset(s), après les priorités.',zero:'Aucun nouveau verset prévu dans cette marge.',today:'Aujourd’hui, jusqu’à {count} nouveau(x) verset(s) après les priorités.',todayZero:'Aujourd’hui, aucun nouveau verset prévu dans cette marge.'},
+ en:{title:'My seven-day Hafiz plan',goal:'Daily goal: {target} verse(s) completed without help · Today: {done}.',intro:'Indicative room for new verses after reviews and other priorities. Recalculated after practice.',incomplete:'Capacity not estimated: local references are insufficient or incomplete.',day:'{date} · {reviews} known review(s)',slots:'Up to {count} new verse(s), after priorities.',zero:'No new verse planned within this allowance.',today:'Today, up to {count} new verse(s) after priorities.',todayZero:'Today, no new verse planned within this allowance.'},
+ tr:{title:'7 günlük hafızlık programım',goal:'Günlük hedef: yardımsız tamamlanan {target} ayet · Bugün: {done}.',intro:'Tekrarlar ve diğer önceliklerden sonra yeni ayetler için tahmini kapasite. Çalışmadan sonra yeniden hesaplanır.',incomplete:'Kapasite tahmin edilemiyor: yerel referanslar yetersiz veya eksik.',day:'{date} · {reviews} bilinen tekrar',slots:'Önceliklerden sonra en fazla {count} yeni ayet.',zero:'Bu kapasitede yeni ayet planlanmıyor.',today:'Bugün, önceliklerden sonra en fazla {count} yeni ayet.',todayZero:'Bugün bu kapasitede yeni ayet planlanmıyor.'},
+ de:{title:'Mein Hafiz-Plan für sieben Tage',goal:'Tagesziel: {target} Vers(e) ohne Hilfe abgeschlossen · Heute: {done}.',intro:'Geschätzter Spielraum für neue Verse nach Wiederholungen und anderen Prioritäten. Er wird nach dem Üben neu berechnet.',incomplete:'Spielraum nicht geschätzt: Die lokalen Referenzen sind unzureichend oder unvollständig.',day:'{date} · {reviews} bekannte Wiederholung(en)',slots:'Bis zu {count} neue Verse nach den Prioritäten.',zero:'Innerhalb dieses Spielraums sind keine neuen Verse vorgesehen.',today:'Heute bis zu {count} neue Verse nach den Prioritäten.',todayZero:'Heute sind innerhalb dieses Spielraums keine neuen Verse vorgesehen.'},
+ ar:{title:'برنامج الحفظ لسبعة أيام',goal:'الهدف اليومي: {target} من الآيات دون مساعدة · اليوم: {done}.',intro:'مساحة تقديرية لحفظ آيات جديدة بعد المراجعات والأولويات الأخرى. تُحدّث بعد التدريب.',incomplete:'لم تُقدّر المساحة المتاحة: المراجع المحلية غير كافية أو غير مكتملة.',day:'{date} · عدد المراجعات المعروفة: {reviews}',slots:'حتى {count} من الآيات الجديدة بعد الأولويات.',zero:'لا توجد آيات جديدة مقرّرة ضمن هذه المساحة.',today:'اليوم، حتى {count} من الآيات الجديدة بعد الأولويات.',todayZero:'اليوم، لا توجد آيات جديدة مقرّرة ضمن هذه المساحة.'}
+};
+export function hafizWeekText(lang,key,params={}){
+ const locale=Object.hasOwn(weekCopy,lang)?lang:'fr';
+ return (weekCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
+  new Intl.NumberFormat(locale).format(params[name]):typeof params[name]==='string'?params[name]:'');
 }

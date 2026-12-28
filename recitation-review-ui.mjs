@@ -1,7 +1,7 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,readHafizChapterPlan,migrateHafizHistory,readHafizOverview,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedVerseReview,readSpacedOverview,readHafizWeek,readNoorHafizWeek,spacedUnavailable,readGlobalTrainingPlan,readTrainingReminderState,readNoorCoach,readPersonalCoach,guidanceUnavailable} from './hafiz-review-availability.mjs';
-import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizSessionPlan,hafizSessionText} from './hafiz-session-planner.mjs';
+import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readGlobalTrainingPlan,readTrainingReminderState,readNoorCoach,readPersonalCoach,guidanceUnavailable} from './hafiz-review-availability.mjs';
+import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizSessionPlan,hafizSessionText,readHafizWeeklyProgram,hafizWeekText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
 // exact full utterances route to the existing authored answer, with the
@@ -106,6 +106,9 @@ export function mountRecitationReview(doc=globalThis.document){
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   return {surah,counts,row:nextDailyVerse(sessions,{surah,counts}),progress:dailySurahProgress(sessions,{surah,counts})};
  }
+ function getWeeklyProgram(){
+  try{return readHafizWeeklyProgram(win.localStorage,{current:dailySuggestion()});}catch{return null;}
+ }
  function say(key,params={}){feedback=[key,params];status.textContent=tr(key,params);}
  function exerciseBusy(){
   const start=doc.getElementById('tilawa-try'),classicStop=doc.getElementById('practice-stop');
@@ -163,6 +166,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const focusKey=body.contains(active)?active.dataset.reviewFocus:null;
   body.replaceChildren();
   const add=(tag,value,parent=body)=>{const el=doc.createElement(tag);el.textContent=value;parent.append(el);return el;};
+  const weekCopy=(key,params={})=>hafizWeekText(language(),key,params);
   add('p',tr('reviewPlanHelp'));
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   const rows=reviewPlan(sessions,scope==='current'?{surah:loadedSurah()}:{}),exams=examProgress(sessions);
@@ -224,7 +228,12 @@ export function mountRecitationReview(doc=globalThis.document){
   const getGlobalTraining=()=>{
    try{return readGlobalTrainingPlan(win.localStorage,{current:dailySuggestion()});}catch{return {unavailable:true};}
   };
-  const globalPlan=getGlobalTraining();
+  // Run the existing passive checkpoint migration once before the paired
+  // weekly/global read, so the two displayed plans use the same local snapshot.
+  const currentReference=dailySuggestion();
+  try{migrateHafizHistory(win.localStorage,{current:currentReference});}catch{}
+  const weekly=getWeeklyProgram();
+  const globalPlan=weekly?.unavailable?weekly:weekly?.trainingPlan??getGlobalTraining();
 
   const reminderSettings=add('div','',globalTraining);reminderSettings.id='deen-training-reminder-settings';
   reminderSettings.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
@@ -377,7 +386,7 @@ export function mountRecitationReview(doc=globalThis.document){
   });
   const choices=add('div','',questions);choices.setAttribute('role','group');choices.setAttribute('aria-labelledby',ask.id);
   const answer=add('div','',questions);answer.id='noor-answer';answer.setAttribute('aria-live','polite');
-  function showAnswer(){
+  function showAnswer(initialWeek){
    answer.replaceChildren();
    for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.topic===topic));
    if(!topic)return;
@@ -403,10 +412,15 @@ export function mountRecitationReview(doc=globalThis.document){
     return;
    }
    if(topic==='askWeek'){
-    const getWeek=()=>{try{return readNoorHafizWeek(win.localStorage,{current:dailySuggestion()});}catch{return null;}};
-    const week=getWeek();
-    if(!week){add('p',spacedUnavailable(language()),answer);return;}
+    const week=initialWeek===undefined?getWeeklyProgram():initialWeek;
+    if(!week||week.unavailable){add('p',spacedUnavailable(language()),answer);return;}
     add('p',tr('noorWeekSummary',week),answer);add('p',tr('noorWeekScope'),answer);
+    add('p',weekCopy('goal',week),answer);
+    if(week.canEstimate){
+     const slots=week.days[0].newSlots;
+     add('p',weekCopy(slots?'today':'todayZero',{count:slots}),answer);
+     add('p',weekCopy('intro'),answer);
+    }else add('p',weekCopy('incomplete'),answer);
     if(week.next){
      const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
      add('p',tr('noorWeekNext',{...week.next,date:fmt.format(week.next.date)}),answer);
@@ -418,7 +432,7 @@ export function mountRecitationReview(doc=globalThis.document){
     go.type='button';go.className='outline';go.dataset.reviewFocus='noor-week-prepare';
     go.onclick=()=>{
      if(exerciseBusy()){say('reviewPlanBusy');return;}
-     const fresh=getWeek();
+     const fresh=getWeeklyProgram();
      if(!fresh?.firstDue||fresh.day!==week.day||JSON.stringify(fresh.firstDue)!==JSON.stringify(due)){render();say('coachChanged');return;}
      if(due.surah!==loadedSurah()){openTrainingSurah(due.surah);return;}
      prepare(fresh.firstDue);
@@ -426,7 +440,7 @@ export function mountRecitationReview(doc=globalThis.document){
     return;
    }
    if(topic==='askGlobal'){
-    const plan=getGlobalTraining();
+    const plan=initialWeek===undefined?getGlobalTraining():globalPlan;
     if(!plan||plan.unavailable){add('p',plan?.unavailable?guidanceUnavailable(language()):tr('trainingUnavailable'),answer);return;}
     add('p',tr('globalTrainingReferences',{count:plan.referenceChapters}),answer);
     if(plan.pending.length)add('p',tr('globalTrainingPending',{count:plan.pending.length}),answer);
@@ -562,7 +576,7 @@ export function mountRecitationReview(doc=globalThis.document){
    b.dataset.topic=key;b.dataset.reviewFocus=key;b.setAttribute('aria-controls',answer.id);
    b.onclick=()=>{typedQuestionInput.value='';clearTypedQuestion();topic=topic===key?null:key;showAnswer();};
   }
-  showAnswer();
+  showAnswer(weekly);
   const noorAdvice=getNoor();
   if(noorAdvice?.unavailable)add('p',guidanceUnavailable(language()),noor);
   else if(!noorAdvice)add('p',tr('trainingUnavailable'),noor);
@@ -698,29 +712,30 @@ export function mountRecitationReview(doc=globalThis.document){
   add('h3',tr('hafizTitle'),hafiz);
   add('p',tr('hafizHelp'),hafiz);
   add('p',tr('hafizStorage'),hafiz);
-  const currentReference=dailySuggestion();
-  try{migrateHafizHistory(win.localStorage,{current:currentReference});}catch{}
   const hafizCalendar=add('div','',hafiz);hafizCalendar.id='noor-hafiz-week';
-  add('h4',tr('hafizWeek'),hafizCalendar);
-  const hafizWeek=()=>{try{return readHafizWeek(win.localStorage,{current:dailySuggestion()});}catch{return null;}};
-  const days=hafizWeek();
-  if(!days)add('p',spacedUnavailable(language()),hafizCalendar);
-  else if(!days.some(day=>day.count))add('p',tr('hafizWeekEmpty'),hafizCalendar);
+  add('h4',weekCopy('title'),hafizCalendar);
+  if(!weekly||weekly.unavailable)add('p',spacedUnavailable(language()),hafizCalendar);
   else{
-   add('p',tr('hafizWeekInfo'),hafizCalendar);
+   add('p',weekCopy('goal',weekly),hafizCalendar);
+   add('p',tr('noorWeekScope'),hafizCalendar);
+   if(weekly.canEstimate)add('p',weekCopy('intro'),hafizCalendar);
+   else add('p',weekCopy('incomplete'),hafizCalendar);
    const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
-   for(const day of days.filter(d=>d.count)){
-    const row=add('div','',hafizCalendar);row.dataset.day=day.day;
-    add('strong',tr('hafizWeekRow',{date:fmt.format(day.date),count:day.count}),row);
+   for(const day of weekly.days){
+    const row=add('div','',hafizCalendar);row.dataset.programDay=day.day;
+    row.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+    if(day.count)row.dataset.day=day.day;
+    add('strong',weekCopy('day',{date:fmt.format(day.date),reviews:day.count}),row);
     const first=day.first;
-    add('p',tr('hafizNext',first),row);
-    if(!first.due)continue;
+    if(first)add('p',tr('hafizNext',first),row);
+    if(day.newSlots!==null)add('small',weekCopy(day.newSlots?'slots':'zero',{count:day.newSlots}),row).style.display='block';
+    if(!first?.due)continue;
     const go=add('button',tr(first.surah===loadedSurah()?'trainingPrepare':'globalTrainingOpen',first),row);
     go.type='button';go.className='outline';go.dataset.reviewFocus='hafiz-week-next';
     go.onclick=()=>{
      if(exerciseBusy()){say('reviewPlanBusy');return;}
-     const fresh=hafizWeek()?.[0];
-     if(!fresh?.first||fresh.day!==day.day||first.surah!==fresh.first.surah||first.ayah!==fresh.first.ayah){
+     const fresh=getWeeklyProgram()?.days?.[0];
+     if(!fresh?.first?.due||fresh.day!==day.day||first.surah!==fresh.first.surah||first.ayah!==fresh.first.ayah){
       render();say('coachChanged');return;
      }
      if(first.surah!==loadedSurah()){openTrainingSurah(first.surah);return;}
@@ -728,6 +743,7 @@ export function mountRecitationReview(doc=globalThis.document){
     };
    }
   }
+
   const overviewSection=add('div','',hafiz);overviewSection.id='deen-hafiz-overview';
   const overviewButton=add('button',tr('hafizOverviewTitle'),overviewSection);overviewButton.type='button';overviewButton.className='outline';overviewButton.dataset.reviewFocus='hafiz-overview-toggle';
   const overview=add('div','',overviewSection);overview.id='deen-hafiz-overview-content';overview.hidden=!hafizOverviewOpen;

@@ -2,6 +2,14 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Programme Hafiz hebdomadaire — équilibre des priorités (28 décembre)
+
+- Base [b666610](https://github.com/demirerol35-max/Denn-one/commit/b666610ef313e6c923b37791a090c841eae8db2a) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52271963829) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52271963703). Branche isolée `review/hafiz-weekly-balance`.
+- Sept dates civiles visibles, y compris les jours sans révision connue. Les retards restent regroupés aujourd'hui, sans avancer ni déplacer une révision. La marge de nouveau travail est calculée selon l'objectif quotidien et les révisions connues ; aujourd'hui elle tient compte des réussites enregistrées, des réparations/enchaînements proposés et plafonne aux exercices de mémorisation disponibles. Les jours futurs donnent uniquement une marge conditionnelle, sans assigner de verset ni supposer de réussite. Les références manquantes suspendent l'estimation sans masquer les révisions connues. Aucune conversion de cette marge en durée ou garantie de progression.
+- Calendrier, plan toutes sourates et réponse Noor semaine partagent le même instantané validé par rendu ; seules les actions de révision due sont proposées et revérifiées. La migration Hafiz existante est exécutée une seule fois avant cette lecture couplée, aucune nouvelle écriture, clé, donnée réseau ou démarrage micro. FR/EN/TR/DE/AR. Cache r28, V335, corpus, référence, modèle, seuils et candidats gelés inchangés.
+- Un nouveau test rouge (pas d'équilibre personnalisé), cinq tests dédiés verts dont calendriers à cheval sur le changement d'heure en TZ Europe/Paris, 136/136 ciblés et 1122/1122 suite Node ; CSP/stamp et garde épinglée vérifiés. Scénario navigateur 320 px ajouté, tentative locale bloquée avant exécution (Chromium absent). Vérifier CI Android, offline et navigateur du commit exact ; aucune promotion ni signature.
+- Ensuite : tester un suivi de séance privé et explicable qui présente les exercices réellement terminés sans confondre pratique, réussite observée et maîtrise certifiée.
+
 ## Séances Hafiz selon le temps disponible (28 décembre)
 
 - Base [468f2e2](https://github.com/demirerol35-max/Denn-one/commit/468f2e226ad037eda7006d9ea69ef60f2de2c32a) : neuf workflows verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52266159118) et [régression récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52266159085). Branche isolée `review/hafiz-session-duration`, pas de promotion ni signature.

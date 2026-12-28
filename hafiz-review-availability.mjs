@@ -37,6 +37,16 @@ function readGuidance(reader,storage,options){
 }
 export const readDailyTrainingPlan=(storage,options)=>readGuidance(daily,storage,options);
 export const readGlobalTrainingPlan=(storage,options)=>readGuidance(globalPlan,storage,options);
+// The calendar and the daily goal/priority budget must describe the same
+// validated device history and local day, including if storage changes mid-read.
+export function readWeeklyPlanningSnapshot(storage,{current=null,now=Date.now()}={}){
+ return readGuidance((snapshot,options)=>{
+  const days=week(snapshot,options),plan=globalPlan(snapshot,options);
+  if(!days||!plan)return null;
+  if(plan.unavailable)return unknown;
+  return {days,plan};
+ },storage,{current,now});
+}
 export const readPersonalCoach=(storage,options)=>readGuidance(
  (snapshot,options)=>recitationCoach(readHistory(snapshot),options),storage,options);
 export function readNoorCoach(storage,options={}){
