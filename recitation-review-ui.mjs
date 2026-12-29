@@ -980,15 +980,40 @@ export function mountRecitationReview(doc=globalThis.document){
    }
   }
 
+  const getJourney=()=>{
+   try{return readHafizJourney(win.localStorage,{current:loadedReference()});}catch{return {unavailable:true};}
+  };
+  const journey=getJourney(),global=journey?.overview,dashboard=journey?.dashboard;
+  function addDailyReviewDetails(parent,balance){
+   add('p',dashboardCopy('todayWork',balance),parent);
+   add('p',dashboardCopy('todayDue',balance),parent);
+   const a=balance.activity;
+   if(a.attempts)add('p',journalCopy('dailySummary',a),parent);
+   if(a.covered>a.successes||a.partial||a.unassessed||a.interrupted)
+    add('small',journalCopy('outcomes',{...a,coveredOnly:a.covered-a.successes}),parent).style.display='block';
+   if(a.flaggedAttempts)add('p',journalCopy('signals',a),parent);
+   if(balance.successfulVerses)add('p',dashboardCopy('todaySchedule',balance),parent);
+  }
+  const dailyReviews=add('section','',hafiz);dailyReviews.id='deen-hafiz-daily-reviews';
+  dailyReviews.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
+  if(dashboard){
+   const balance=dashboard.today;
+   add('h4',dashboardCopy('todayTitle',balance),dailyReviews);
+   addDailyReviewDetails(dailyReviews,balance);
+   add('small',dashboardCopy('todayScope'),dailyReviews).style.display='block';
+   if(balance.successfulVerses)add('small',dashboardCopy('todayLimit'),dailyReviews).style.display='block';
+   if(dashboard.summary.verifyChapters)add('p',dashboardCopy('todayVerify',dashboard.summary),dailyReviews);
+   if(dashboard.possiblyIncomplete)add('p',dashboardCopy('todayIncomplete'),dailyReviews);
+  }else{
+   add('h4',dashboardCopy('todayHeading'),dailyReviews);
+   add('p',guidanceUnavailable(language()),dailyReviews);
+  }
+
   const overviewSection=add('div','',hafiz);overviewSection.id='deen-hafiz-overview';
   const overviewButton=add('button',tr('hafizOverviewTitle'),overviewSection);overviewButton.type='button';overviewButton.className='outline';overviewButton.dataset.reviewFocus='hafiz-overview-toggle';
   const overview=add('div','',overviewSection);overview.id='deen-hafiz-overview-content';overview.hidden=!hafizOverviewOpen;
   overviewButton.setAttribute('aria-controls',overview.id);overviewButton.setAttribute('aria-expanded',String(hafizOverviewOpen));
   overviewButton.addEventListener('click',()=>{hafizOverviewOpen=!hafizOverviewOpen;overview.hidden=!hafizOverviewOpen;overviewButton.setAttribute('aria-expanded',String(hafizOverviewOpen));});
-  const getJourney=()=>{
-   try{return readHafizJourney(win.localStorage,{current:loadedReference()});}catch{return {unavailable:true};}
-  };
-  const journey=getJourney(),global=journey?.overview,dashboard=journey?.dashboard;
   if(global){
    add('p',tr('hafizOverviewCounts',global),overview);
    const globalBar=doc.createElement('progress');globalBar.max=global.total;globalBar.value=global.learned;globalBar.style.width='100%';
@@ -1001,9 +1026,9 @@ export function mountRecitationReview(doc=globalThis.document){
    add('small',dashboardCopy('note'),overview);
    if(dashboard.possiblyIncomplete)add('p',dashboardCopy('incomplete'),overview);
    const filter=doc.createElement('select');filter.dataset.reviewFocus='hafiz-filter';filter.setAttribute('aria-label',tr('hafizOverviewFilter'));filter.style.maxWidth='100%';
-   for(const value of ['all','due','recent','milestone','verify','complete','active','pending','new']){
+   for(const value of ['all','due','today','recent','milestone','verify','complete','active','pending','new']){
     const option=doc.createElement('option');option.value=value;
-    option.textContent=['due','recent','milestone','verify'].includes(value)?dashboardCopy(value):tr('hafizState_'+value);
+    option.textContent=['due','today','recent','milestone','verify'].includes(value)?dashboardCopy(value):tr('hafizState_'+value);
     filter.append(option);
    }
    filter.value=hafizFilter;overview.append(filter);
@@ -1044,6 +1069,7 @@ export function mountRecitationReview(doc=globalThis.document){
         render();say(fresh?.kind==='wait'?'globalTrainingOpened':'coachChanged',candidate);
        };
       }
+      if(hafizFilter==='today'&&row.today?.activity.attempts)addDailyReviewDetails(item,row.today);
       if(row.recent?.attempts>0)add('p',dashboardCopy('recentDetail',row.recent),item);
       if(row.milestone)add('p',dashboardCopy('milestoneDetail',row.milestone),item);
       if(row.reference==='saved'&&(row.review?.due>0||row.recent?.attempts>0||row.milestone))add('small',dashboardCopy('savedReference'),item);

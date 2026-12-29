@@ -2724,3 +2724,42 @@ test('Hafiz dashboard opens a due chapter, waits for its reference and prepares 
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
 });
+
+test('Hafiz daily review balance changes only after a recorded individual attempt, not preparation or capture start',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.evaluate(()=>{
+  const now=Date.now()-4000;
+  localStorage.setItem('deen-recitation-history-v1',JSON.stringify({version:1,sessions:[],spaced:[
+   {surah:112,counts:[4,2,4,5],entries:[[2,1,'2020-01-01'],[3,1,'2020-01-02']],last:{id:'saved',startedAt:now-1,endedAt:now}}
+  ]}));
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const balance=panel.locator('#deen-hafiz-daily-reviews'),overview=panel.locator('#deen-hafiz-overview');
+ await expect(balance).toContainText('0 verset(s) avec tentative enregistrée · 0 avec réussite');
+ await expect(balance).toContainText('2 échéance(s) encore due(s), dont 0 avec tentative aujourd’hui');
+ await overview.getByRole('button',{name:'Mon parcours du Coran — 114 sourates'}).click();
+ const filter=overview.getByRole('combobox',{name:'Filtrer les sourates'}),list=overview.locator('#deen-hafiz-chapter-list');
+ await filter.selectOption('today');await expect(list.getByRole('listitem')).toHaveCount(0);
+ await filter.selectOption('due');
+ const chapter=list.locator('[data-hafiz-dashboard-surah="112"]');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await chapter.getByRole('button',{name:'Préparer la révision du verset 2',exact:true}).click();
+ await expect(balance).toContainText('0 verset(s) avec tentative enregistrée');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await expect(balance).toContainText('0 verset(s) avec tentative enregistrée');
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(balance).toContainText('1 verset(s) avec tentative enregistrée · 1 avec réussite');
+ await expect(balance).toContainText('1 échéance(s) encore due(s), dont 0 avec tentative aujourd’hui');
+ await expect(balance).toContainText('1 avec échéance ultérieure · 0 encore dû(s) · 0 sans échéance');
+ await filter.selectOption('today');await expect(list.getByRole('listitem')).toHaveCount(1);
+ await expect(chapter).toContainText('1 verset(s) avec tentative enregistrée · 1 avec réussite');
+ expect(await balance.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+ await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new StorageEvent('storage',{key:'deen-recitation-history-v1'}));});
+ await expect(balance).toContainText('données de révision ne peuvent pas être lues');
+ await expect(balance).not.toContainText('échéance(s) encore due(s)');
+});
