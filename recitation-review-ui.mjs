@@ -97,7 +97,7 @@ export function mountRecitationReview(doc=globalThis.document){
   reminderOpen.textContent=tr('reminderOpen');reminderDismiss.textContent=tr('reminderDismiss');
  }
 
- let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizPeriodOpen=null,hafizFilter='all';
+ let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizPeriodOpen=null,hafizFilter='all',hafizWeekDayOpen=null;
  let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true,targetedPractice=null;
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
  function loadedReference(){
@@ -979,6 +979,9 @@ export function mountRecitationReview(doc=globalThis.document){
    if(weekly.canEstimate)add('p',weekCopy('intro'),hafizCalendar);
    else add('p',weekCopy('incomplete'),hafizCalendar);
    const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
+   const number=new Intl.NumberFormat(language(),{useGrouping:false});
+   const listFormat=new Intl.ListFormat(language(),{style:'short',type:'conjunction'});
+   if(!weekly.days.some(day=>day.day===hafizWeekDayOpen&&day.count))hafizWeekDayOpen=null;
    for(const day of weekly.days){
     const row=add('div','',hafizCalendar);row.dataset.programDay=day.day;
     row.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
@@ -987,6 +990,29 @@ export function mountRecitationReview(doc=globalThis.document){
     const first=day.first;
     if(first)add('p',tr('hafizNext',first),row);
     if(day.newSlots!==null)add('small',weekCopy(day.newSlots?'slots':'zero',{count:day.newSlots}),row).style.display='block';
+    if(day.reviewChapters?.length){
+     const details=add('details','',row);details.dataset.hafizWeekDetails=day.day;details.open=hafizWeekDayOpen===day.day;
+     const summary=add('summary',weekCopy('reviewDetails',{chapters:day.reviewChapters.length}),details);
+     summary.dataset.reviewFocus='hafiz-week-details-'+day.day;
+     const list=add('ul','',details);list.style.cssText='list-style:none;padding-inline-start:0;margin:6px 0;overflow-wrap:anywhere';
+     for(const chapter of day.reviewChapters){
+      const item=add('li','',list);item.dataset.reviewChapter=String(chapter.surah);
+      item.style.cssText='border-top:1px solid #b89a56;padding:6px 0';
+      add('strong',names.get(chapter.surah)||tr('hafizSurahNumber',chapter),item);
+      add('p',weekCopy('reviewChapter',chapter),item);
+      const ranges=listFormat.format(chapter.ranges.map(([a,b])=>a===b?number.format(a):number.format(a)+'–'+number.format(b)));
+      add('p',weekCopy('reviewRanges',{ranges}),item);
+      if(chapter.overdue)add('small',weekCopy('reviewOverdue',chapter),item);
+     }
+     details.addEventListener('toggle',()=>{
+      if(!details.isConnected)return;
+      if(details.open){
+       hafizWeekDayOpen=day.day;
+       for(const other of hafizCalendar.querySelectorAll('details[data-hafiz-week-details]'))
+        if(other!==details)other.open=false;
+      }else if(hafizWeekDayOpen===day.day)hafizWeekDayOpen=null;
+     });
+    }
     if(!first?.due)continue;
     addReason(row,{explanation:{kind:'reviewDate',dueDay:first.dueDay}});
     const renderedReference=loadedReference();

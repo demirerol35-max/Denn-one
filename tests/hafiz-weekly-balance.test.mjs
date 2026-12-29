@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HISTORY_KEY,DAILY_VERSE_GOAL_KEY} from '../recitation-core.mjs';
+import {HISTORY_KEY,DAILY_VERSE_GOAL_KEY,HAFIZ_VERSE_TOTALS} from '../recitation-core.mjs';
 import {readHafizWeeklyProgram,balanceHafizWeek,hafizWeekText} from '../hafiz-session-planner.mjs';
 
 const now=new Date(2026,2,27,12).getTime(),current={surah:112,counts:[4,2,4,5]};
@@ -94,4 +94,50 @@ test('weekly plan texts are available in all five languages and localize dates a
   }
   assert.ok(hafizWeekText(lang,'day',{date:'27/03',reviews:4}).includes('27/03'));
  }
+});
+
+test('weekly day details account for every compatible review exactly once, grouping contiguous verses and keeping overdue work today',()=>{
+ const fixture={...data,spaced:[
+  {...current,entries:[[1,1,'2026-03-26'],[2,1,'2026-03-28'],[4,1,'2026-03-28']],last},
+  {...other,entries:[[1,1,'2026-03-25'],[2,1,'2026-03-27'],[3,1,'2026-03-28'],[4,1,'2026-03-28'],[5,1,'2026-04-04']],last}
+ ]};
+ const program=readHafizWeeklyProgram(storage(JSON.stringify(fixture)),{current,now});
+ assert.deepEqual(program.days[0].reviewChapters,[
+  {surah:113,count:2,overdue:1,ranges:[[1,2]]},
+  {surah:112,count:1,overdue:1,ranges:[[1,1]]}
+ ]);
+ assert.deepEqual(program.days[1].reviewChapters,[
+  {surah:112,count:2,overdue:0,ranges:[[2,2],[4,4]]},
+  {surah:113,count:2,overdue:0,ranges:[[3,4]]}
+ ]);
+ assert.deepEqual(program.days[2].reviewChapters,[]);
+ assert.equal(program.due,3);assert.equal(program.upcoming,4);
+ for(const day of program.days){
+  assert.equal(day.reviewChapters.reduce((n,r)=>n+r.count,0),day.count);
+  for(const row of day.reviewChapters)assert.equal(row.ranges.reduce((n,[a,b])=>n+b-a+1,0),row.count);
+ }
+});
+test('daily review details never expose incompatible chapters or future dated checkpoints as due',()=>{
+ const conflict={...other,counts:[5,4,4,4,4]};
+ const future={surah:114,counts:[4,4,4,4,4,4],entries:[[1,1,'2026-03-26']],last:{id:'future',startedAt:now+1,endedAt:now+2}};
+ const fixture={...data,spaced:[...data.spaced,future],hafiz:[data.hafiz[0],{...conflict,learned:[1],passed:[],chapterPassed:false,last}]};
+ const program=readHafizWeeklyProgram(storage(JSON.stringify(fixture)),{current,now});
+ assert.equal(program.pending,2);assert.equal(program.canEstimate,false);
+ assert.deepEqual(program.days[0].reviewChapters,[{surah:112,count:1,overdue:1,ranges:[[1,1]]}]);
+ assert.deepEqual(program.days[1].reviewChapters,[{surah:112,count:1,overdue:0,ranges:[[2,2]]}]);
+ assert.equal(program.days.flatMap(d=>d.reviewChapters).length,2);
+});
+test('weekly day detail labels and verse ranges are localized in every supported language',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['reviewDetails','reviewChapter','reviewRanges','reviewOverdue']){
+  const label=hafizWeekText(lang,key,{chapters:2,count:3,ranges:'1–3',overdue:2});
+  assert.ok(label&&!label.includes('{'),lang+': '+key);
+ }
+});
+
+test('a full 6236-verse agenda compacts to one range per chapter without hiding reviews',()=>{
+ const spaced=HAFIZ_VERSE_TOTALS.map((n,i)=>({surah:i+1,counts:Array(n).fill(5),entries:Array.from({length:n},(_,j)=>[j+1,1,'2026-03-26']),last}));
+ const program=readHafizWeeklyProgram(storage(JSON.stringify({version:1,sessions:[],spaced})),{now});
+ assert.equal(program.due,6236);assert.equal(program.days[0].reviewChapters.length,114);
+ assert.deepEqual(program.days[0].reviewChapters.map(r=>r.ranges),HAFIZ_VERSE_TOTALS.map(n=>[[1,n]]));
+ assert.equal(program.days[0].reviewChapters.reduce((sum,r)=>sum+r.overdue,0),6236);
 });

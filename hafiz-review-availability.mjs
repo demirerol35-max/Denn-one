@@ -122,7 +122,7 @@ function weekFromSnapshot(snapshot,options,sessions){
  const plan=globalPlan(snapshot,options);
  if(!plan)return null;
  if(plan.unavailable)return unknown;
- const ctx=scheduleContext(snapshot,options.current,options.now,sessions),days=scheduleWeek(ctx,options.now);
+ const ctx=scheduleContext(snapshot,options.current,options.now,sessions),days=scheduleWeek(ctx,options.now,true);
  // Missing/conflicting evidence must also suppress workload estimates.
  const pending=[...new Set([...plan.pending,...ctx.pending])].sort((a,b)=>a-b);
  return {days,plan:{...plan,pending},recent:priorPracticeWeek(sessions,options.now,plan.target)};
@@ -474,17 +474,41 @@ function scheduleOverview(ctx){
  const rows=allScheduleRows(ctx),due=rows.filter(r=>r.due);
  return {total:rows.length,due:due.length,chapters:new Set(due.map(r=>r.surah)).size};
 }
-function scheduleWeek(ctx,now){
+function scheduleWeek(ctx,now,withDetails=false){
  // Reuse canonical civil-day boundaries (including DST), then group the
  // compatible canonical rows. No synthetic attempts or checkpoints.
  const days=week({getItem:()=>null},{now}),index=new Map(days.map(d=>[d.day,d]));
+ const chapters=withDetails?new Map(days.map(d=>[d.day,new Map()])):null;
  for(const row of allScheduleRows(ctx)){
   const day=row.due?days[0]:index.get(row.dueDay);
   if(!day)continue;
   day.count++;
+  if(chapters){
+   const groups=chapters.get(day.day);
+   if(!groups.has(row.surah))groups.set(row.surah,{surah:row.surah,ayahs:[],overdue:0,firstDueDay:row.dueDay});
+   const group=groups.get(row.surah);
+   group.ayahs.push(row.ayah);
+   if(row.dueDay<day.day)group.overdue++;
+   if(row.dueDay<group.firstDueDay)group.firstDueDay=row.dueDay;
+  }
   const first=day.first;
   if(!first||row.dueDay<first.dueDay||row.dueDay===first.dueDay&&
     (row.surah<first.surah||row.surah===first.surah&&row.ayah<first.ayah))day.first=row;
+ }
+ if(chapters)for(const day of days){
+  // Every entry comes from the same canonical schedule as the daily count.
+  // Compact only adjacent verse numbers within a chapter, never across gaps.
+  day.reviewChapters=[...chapters.get(day.day).values()]
+   .sort((a,b)=>a.firstDueDay.localeCompare(b.firstDueDay)||a.surah-b.surah)
+   .map(({surah,ayahs,overdue})=>{
+    const ranges=[];
+    for(const ayah of ayahs.sort((a,b)=>a-b)){
+     const last=ranges.at(-1);
+     if(last&&ayah===last[1]+1)last[1]=ayah;
+     else ranges.push([ayah,ayah]);
+    }
+    return {surah,count:ayahs.length,overdue,ranges};
+   });
  }
  return days;
 }

@@ -2813,3 +2813,49 @@ test('Hafiz reference shortcut opens the pending filter and explains temporary c
  await filter.selectOption('verify');
  await expect(row).toContainText('Les références locales conservées ne correspondent pas entre elles.');
 });
+
+test('Hafiz calendar expands exact review ranges for one day without changing dates or starting a session',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ const stored=await page.evaluate(()=>{
+  const date=offset=>{
+   const d=new Date();d.setDate(d.getDate()+offset);
+   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  };
+  const time=Date.now()-4000,last={id:'review-days',startedAt:time-1,endedAt:time};
+  const raw=JSON.stringify({version:1,sessions:[],spaced:[
+   {surah:112,counts:[4,2,4,5],entries:[[1,1,date(-1)],[2,1,date(1)],[4,1,date(1)]],last},
+   {surah:113,counts:[4,4,4,4,4],entries:[[1,1,date(-2)],[2,1,date(0)],[3,1,date(1)],[4,1,date(1)]],last}
+  ]});
+  localStorage.setItem('deen-recitation-history-v1',raw);
+  localStorage.setItem('deen-recitation-daily-verse-goal-v1','3');
+  return {raw,today:date(0),tomorrow:date(1)};
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const week=panel.locator('#noor-hafiz-week');
+ const today=week.locator('[data-hafiz-week-details="'+stored.today+'"]');
+ const tomorrow=week.locator('[data-hafiz-week-details="'+stored.tomorrow+'"]');
+ await expect(today.locator('summary')).toContainText('2 sourate(s)');
+ await expect(today).toHaveJSProperty('open',false);
+ await today.locator('summary').click();
+ await expect(today).toHaveJSProperty('open',true);
+ await expect(today.locator('li[data-review-chapter]')).toHaveCount(2);
+ await expect(today.locator('li[data-review-chapter]').first()).toHaveAttribute('data-review-chapter','113');
+ await expect(today.locator('[data-review-chapter="113"]')).toContainText('Versets : 1–2');
+ await expect(today.locator('[data-review-chapter="113"]')).toContainText('Dont 1 en retard');
+ await tomorrow.locator('summary').click();
+ await expect(today).toHaveJSProperty('open',false);
+ await expect(tomorrow).toHaveJSProperty('open',true);
+ await expect(tomorrow.locator('[data-review-chapter="112"]')).toContainText('Versets : 2 et 4');
+ await expect(tomorrow.locator('[data-review-chapter="113"]')).toContainText('Versets : 3–4');
+ await expect(tomorrow).not.toContainText('en retard');
+ await expect(tomorrow.locator('button')).toHaveCount(0);
+ await panel.locator('#deen-daily-verse-target').selectOption('1');
+ await expect(tomorrow).toHaveJSProperty('open',true);
+ await expect(tomorrow.locator('[data-review-chapter="113"]')).toContainText('Versets : 3–4');
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+ await expect(tomorrow.locator('summary')).toContainText('تفاصيل المراجعة');
+ await expect(tomorrow).toHaveJSProperty('open',true);
+ expect(await week.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(stored.raw);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});

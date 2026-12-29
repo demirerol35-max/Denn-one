@@ -161,9 +161,16 @@ const weeklyEvidenceCopy={
  de:{recentTitle:'Letzte 7 abgeschlossene Tage · alle Suren',recentSummary:'{attempts} Versuch(e) an {activeDays} Übungstag(en). {verseTotal} Vers(e) laut Spracherfassung ohne Hilfe abgeschlossen, pro Tag einmal gezählt.',pace:'Richtwert vor den Prioritäten: höchstens {limit} Vers(e)/Tag (unterer Median {median} an {successDays} Tagen mit Erfolg). Dein Ziel bleibt unverändert.',sampleShort:'Für die Anpassung sind mindestens 3 Tage mit einem Erfolg beim Auswendiglernen nötig. Ein Tag ohne Ergebnis ist kein Misserfolg.',sampleIncomplete:'Der gespeicherte Verlauf kann unvollständig sein; keine Anpassung des Spielraums.'},
  ar:{recentTitle:'آخر 7 أيام مكتملة · جميع السور',recentSummary:'عدد المحاولات: {attempts} خلال {activeDays} من أيام التدريب. عدد الآيات التي رُصد نجاح فيها دون مساعدة: {verseTotal}، وتُحسب الآية مرة واحدة في اليوم.',pace:'المقترح قبل الأولويات: حتى {limit} من الآيات يوميًا (الوسيط الأدنى: {median} خلال {successDays} من أيام النجاح). هدفك لا يتغير.',sampleShort:'يلزم 3 أيام على الأقل رُصد فيها نجاح في الحفظ لتعديل المساحة المتاحة. اليوم دون نتيجة لا يعني الإخفاق.',sampleIncomplete:'قد يكون السجل المحفوظ غير مكتمل، لذا لن تُعدّل المساحة المتاحة.'}
 };
+const weeklyReviewCopy={
+ fr:{reviewDetails:'Détail des révisions · {chapters} sourate(s)',reviewChapter:'{count} verset(s) à réviser',reviewRanges:'Versets : {ranges}',reviewOverdue:'Dont {overdue} en retard'},
+ en:{reviewDetails:'Review details · {chapters} chapter(s)',reviewChapter:'{count} verse(s) to review',reviewRanges:'Verses: {ranges}',reviewOverdue:'Including {overdue} overdue'},
+ tr:{reviewDetails:'Tekrar ayrıntıları · {chapters} sure',reviewChapter:'Tekrar edilecek {count} ayet',reviewRanges:'Ayetler: {ranges}',reviewOverdue:'Bunlardan {overdue} gecikmiş'},
+ de:{reviewDetails:'Wiederholungsdetails · {chapters} Sure(n)',reviewChapter:'{count} Vers(e) zur Wiederholung',reviewRanges:'Verse: {ranges}',reviewOverdue:'Davon {overdue} überfällig'},
+ ar:{reviewDetails:'تفاصيل المراجعة · {chapters} سورة',reviewChapter:'آيات للمراجعة: {count}',reviewRanges:'الآيات: {ranges}',reviewOverdue:'منها {overdue} متأخرة'}
+};
 export function hafizWeekText(lang,key,params={}){
  const locale=Object.hasOwn(weekCopy,lang)?lang:'fr';
- return (weekCopy[locale][key]??weeklyEvidenceCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
+ return (weekCopy[locale][key]??weeklyEvidenceCopy[locale][key]??weeklyReviewCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
   new Intl.NumberFormat(locale).format(params[name]):typeof params[name]==='string'?params[name]:'');
 }
 
