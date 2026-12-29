@@ -229,7 +229,21 @@ const individualTodayRows=(rows,now)=>rows.filter(row=>individualMemorization(ro
 // Group only the compatible individual attempts in this civil day. A
 // verse with any observed success stays in that group for this day, even
 // if another retained attempt was partial, interrupted or unassessed.
-function individualReviewChapters(rows){
+function individualHistoryChoices(rows){
+ const groups=new Map();
+ for(const row of rows){
+  const ayah=row.result.from;
+  if(!groups.has(ayah))groups.set(ayah,[]);
+  groups.get(ayah).push(row);
+ }
+ return [...groups.entries()].sort(([a],[b])=>a-b).map(([ayah,group])=>({
+  ayah,attemptIds:group.map(r=>r.result.id).sort(),activity:journalActivity(group),
+  // Only transient comparison evidence, not a second stored history.
+  evidence:group.map(({result:r,outcome})=>({id:r.id,startedAt:r.startedAt,endedAt:r.endedAt,outcome}))
+   .sort((a,b)=>a.id.localeCompare(b.id))
+ }));
+}
+function individualReviewChapters(rows,refs){
  const groups=new Map();
  for(const row of rows){
   const surah=row.result.surah;
@@ -239,14 +253,15 @@ function individualReviewChapters(rows){
  return [...groups.entries()].sort(([a],[b])=>a-b).map(([surah,group])=>{
   const worked=[...new Set(group.map(({result:r})=>r.from))];
   const successful=new Set(group.filter(r=>r.outcome==='success').map(({result:r})=>r.from));
-  return {surah,activity:journalActivity(group),workedVerses:worked.length,successfulVerses:successful.size,
+  return {surah,reference:{surah,counts:[...refs.get(surah)]},choices:individualHistoryChoices(group),
+   activity:journalActivity(group),workedVerses:worked.length,successfulVerses:successful.size,
    successfulRanges:compactReviewRanges([...successful]),
    withoutObservedSuccessRanges:compactReviewRanges(worked.filter(ayah=>!successful.has(ayah)))};
  });
 }
 // A descriptive week, not a reconstruction of past due dates. The same
 // verse can count once per day and once in the seven-day distinct total.
-function individualReviewHistory(recentRows,now,possiblyIncomplete){
+function individualReviewHistory(recentRows,now,possiblyIncomplete,refs){
  const calendar=weeklyVerseProgress([],{now}).days;
  const buckets=new Map(calendar.map(({day})=>[day,[]]));
  for(const row of recentRows){
@@ -259,7 +274,7 @@ function individualReviewHistory(recentRows,now,possiblyIncomplete){
  };
  const days=calendar.map(({day,today})=>{
   const rows=buckets.get(day);
-  return {day,today,activity:journalActivity(rows),...distinctCounts(rows),chapters:individualReviewChapters(rows)};
+  return {day,today,activity:journalActivity(rows),...distinctCounts(rows),chapters:individualReviewChapters(rows,refs)};
  });
  const retained=[...buckets.values()].flat();
  return {days,summary:{activeDays:days.filter(d=>d.activity.attempts>0).length,
@@ -322,7 +337,7 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
   return {...row,reference,referenceCheck,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null},
    dueAction,today:dailyReviewBalance(recentRows,scheduleRows,now)};
  });
- return {rows,today:dailyReviewTotal(rows,now),reviewHistory:individualReviewHistory(compatibleRecent,now,sessions.length===200),summary:{dueChapters:rows.filter(r=>r.review?.due>0).length,
+ return {rows,today:dailyReviewTotal(rows,now),reviewHistory:individualReviewHistory(compatibleRecent,now,sessions.length===200,refs),summary:{dueChapters:rows.filter(r=>r.review?.due>0).length,
   dueVerses:rows.reduce((n,r)=>n+(r.review?.due??0),0),recentChapters:rows.filter(r=>r.recent?.attempts>0).length,
   milestoneChapters:rows.filter(r=>r.milestone).length,verifyChapters:rows.filter(r=>r.reference==='verify').length},
   possiblyIncomplete:sessions.length===200};
@@ -363,6 +378,34 @@ export function readHafizDashboardDueAction(storage,options){
 // the dashboard continues to require the oldest recommendation.
 export function readHafizCalendarDueAction(storage,options){
  return readDueReviewAction(storage,options,false);
+}
+// Replay from an explicitly chosen historical day, independent of the
+// current spaced schedule. Opening the chapter is not preparation.
+export function readHafizHistoryReplayAction(storage,{current=null,candidate,now=Date.now()}={}){
+ if(!validPracticeReference(candidate)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
+   candidate.viewDay!==civilKey(now)||!candidate.choice)return null;
+ const calendar=weeklyVerseProgress([],{now}).days;
+ const selectedDay=calendar.find(d=>d.day===candidate.day);
+ if(!selectedDay)return null;
+ const startAt=new Date(selectedDay.date).setHours(0,0,0,0),next=new Date(selectedDay.date);
+ next.setDate(next.getDate()+1);
+ const endAt=Math.min(now,next.setHours(0,0,0,0)-1);
+ return readGuidance(snapshot=>{
+  const reference=validPracticeReference(current)?current:null,sessions=readHistory(snapshot);
+  const {surah,counts,choice}=candidate;
+  const ctx=scheduleContext(snapshot,reference,now,sessions),freshCounts=ctx.refs.get(surah);
+  if(!freshCounts||freshCounts.length!==counts.length||freshCounts.some((n,i)=>n!==counts[i]))return null;
+  const rows=compatiblePracticeRows(ctx.sessionsBySurah.get(surah)??[],{surah,counts:freshCounts,now},startAt)
+   .filter(row=>individualMemorization(row)&&row.result.endedAt<=endAt);
+  const selected=individualHistoryChoices(rows).find(c=>c.ayah===choice.ayah);
+  if(!selected||JSON.stringify(selected)!==JSON.stringify(choice))return null;
+  if(current?.surah!==surah)return {kind:'open',surah};
+  if(reference?.surah!==surah)return {kind:'wait',surah};
+  return {kind:'prepare',prepared:{source:'journal',period:{fromDay:candidate.day,toDay:candidate.day},
+   historicalDay:candidate.day,exercise:{kind:'passage',surah,ayah:selected.ayah,endAyah:selected.ayah,mode:'memorization',cueAyah:null},
+   counts:[...counts],preparedAt:now,baselineStart:startAt,baselineEnd:endAt,
+   baselineIds:[...selected.attemptIds],previousIds:sessions.map(r=>r.id)}};
+ },storage);
 }
 // One validated read for the 114-sourah overview, the selected chapter's
 // milestone path and its descriptive history. Do not invent references or

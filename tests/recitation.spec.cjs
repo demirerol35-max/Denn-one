@@ -3136,7 +3136,8 @@ test('Hafiz seven-day history opens exact historical verse ranges by chapter wit
  await expect(old.locator('[data-hafiz-review-chapter-list]')).toHaveCount(0);
  await expect(recent.locator('[data-hafiz-review-range="success"]')).toHaveText('Versets avec réussite sans aide observée : 2');
  await expect(recent.locator('[data-hafiz-review-range="no-observed-success"]')).toHaveCount(0);
- await expect(history.locator('button, select')).toHaveCount(0);
+ await expect(recent.locator('[data-hafiz-history-replay-action]')).toHaveText('Préparer le verset 2 à retravailler');
+ await expect(history.locator('[data-hafiz-calendar-action], [data-hafiz-due-action]')).toHaveCount(0);
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';});
  await expect(recent).toHaveJSProperty('open',true);
  await expect(recent.locator('[data-hafiz-review-range="success"]')).toContainText('الآيات التي رُصد فيها نجاح دون مساعدة');
@@ -3154,4 +3155,81 @@ test('Hafiz seven-day history opens exact historical verse ranges by chapter wit
  });
  await expect(recent).toHaveCount(0);
  await expect(history.locator('[data-hafiz-review-day="2026-01-27"]')).toContainText('لا توجد محاولة مطابقة محفوظة لهذا اليوم');
+});
+
+test('Hafiz historical verse replay revalidates the selected evidence, reference and exact old-day comparison',async({page})=>{
+ await page.clock.setFixedTime(new Date(2026,0,28,12));
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ const chapter=['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِنْ شَرِّ مَا خَلَقَ','وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ'];
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ await page.route('https://api.alquran.cloud/v1/surah/113/ar.alafasy',async route=>{
+  await gate;await route.fulfill({json:{code:200,data:{ayahs:chapter.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}});
+ });
+ await page.evaluate(async chapter=>{
+  const {HISTORY_KEY,RecitationAttempt,practiceVerse}=await import('/recitation-core.mjs');
+  const counts=chapter.map((text,i)=>practiceVerse(113,i+1,text).words.length);
+  const old=new Date(2026,0,27,10).getTime(),time=Date.now()-4000,last={id:'review-history',startedAt:time-1,endedAt:time};
+  const create=(id,ayah,words)=>{
+   const a=new RecitationAttempt({id,now:old-1000,surah:113,counts,from:ayah,to:ayah,mode:'memorization'});
+   for(let word=1;word<=words;word++){const w={surah:113,ayah,word};a.position({type:'position',state:'locked',expected:w,observed:[{word:w}]});}
+   return a.finish('stopped',old);
+  };
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[create('old-2',2,1),create('old-4',4,counts[3])],
+   spaced:[{surah:113,counts,entries:[[2,1,'2026-02-01'],[4,1,'2026-02-02']],last}],
+   hafiz:[{surah:113,counts,learned:[],passed:[],chapterPassed:false,last}]}));
+ },chapter);
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const history=panel.locator('#deen-hafiz-review-history');await history.locator(':scope > summary').click();
+ const day=history.locator('[data-hafiz-review-day-details="2026-01-27"]');await day.locator(':scope > summary').click();
+ const row=day.locator('[data-hafiz-review-chapter="113"]'),select=row.locator('[data-hafiz-history-replay-verse]'),button=row.locator('[data-hafiz-history-replay-action]');
+ const raw=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await expect(select).toHaveValue('');await expect(button).toHaveCount(0);
+ await expect(select.locator('option:not([disabled])')).toHaveCount(2);
+ try{
+  await select.selectOption('4');
+  await expect(button).toHaveText('Ouvrir pour retravailler le verset 4');
+  await button.click();await expect(page.locator('#practice-surah')).toHaveValue('113');
+  await expect(select).toHaveValue('4');await expect(button).toBeDisabled();
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ }finally{release();}
+ await expect(button).toHaveText('Préparer le verset 4 à retravailler');await expect(button).toBeEnabled();
+ // Opening the chapter did not prepare a session or change the schedule.
+ await expect(page.locator('#noor-targeted-followup')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(raw);
+ await button.click();
+ const follow=page.locator('#noor-targeted-followup[data-journal-replay]');
+ await expect(follow).toContainText('Reprise d’un verset de l’historique');
+ await expect(follow.locator('[data-journal-baseline]')).toContainText('1 tentative(s) conservée(s) · 1 réussite(s)');
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('4');await expect(page.locator('#tilawa-last-verse')).toHaveValue('4');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(raw);
+ await select.selectOption('2');
+ const changed=await page.evaluate(()=>{
+  const key='deen-recitation-history-v1',value=JSON.parse(localStorage.getItem(key));
+  value.sessions=value.sessions.filter(s=>s.id!=='old-2');
+  const raw=JSON.stringify(value);localStorage.setItem(key,raw);return raw;
+ });
+ await button.click();
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('4');
+ await expect(select).toHaveValue('');await expect(button).toHaveCount(0);
+ await expect(row.getByRole('status')).toContainText('La tentative historique sélectionnée a changé');
+ await select.selectOption('4');await button.click();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(changed);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ await page.locator('#tilawa-try').click();await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ const count=await page.evaluate(()=>window.deenTilawaWordCount(113,4));
+ for(let word=1;word<=count;word++){
+  const w={surah:113,ayah:4,word};await emit(page,{type:'position',state:'locked',expected:w,observed:[{word:w,confidence:1}]});
+ }
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','success');
+ await expect(follow.locator('[data-journal-baseline]')).toContainText('1 tentative(s) conservée(s) · 1 réussite(s)');
+ await expect(follow.locator('[data-targeted-comparison]')).toContainText('1 tentative(s) correspondante(s)');
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+ await expect(day).toHaveJSProperty('open',true);
+ await expect(select).toHaveValue('4');
+ await expect(follow).toContainText('إعادة التدريب على آية من السجل');
+ expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
 });

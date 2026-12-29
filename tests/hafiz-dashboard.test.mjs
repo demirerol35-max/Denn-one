@@ -541,3 +541,57 @@ test('history chapter details and localized verse ranges are available in all fi
   }
  }
 });
+
+test('historical verse replay exposes exact individual attempts and prepares only an explicitly chosen compatible verse',()=>{
+ const sessions=[
+  attempt('other-1',other,{mode:'memorization',when:at(-2,8)}),
+  attempt('other-1-retry',other,{mode:'memorization',words:1,when:at(-2,9)}),
+  attempt('other-3',other,{mode:'memorization',from:3,when:at(-2,10)}),
+  attempt('other-2-exam',other,{mode:'exam',from:2,when:at(-2,11)}),
+  attempt('other-2-range',other,{mode:'memorization',from:2,to:3,when:at(-2,11)}),
+  attempt('other-3-old',other,{mode:'memorization',from:3,when:at(-3,10)}),
+  attempt('current-2',current,{mode:'memorization',from:2,when:at(-2)})
+ ];
+ const input={sessions,hafiz:[hafiz(other)],spaced:[spaced(other,[[1,1,'2026-02-01'],[3,1,'2026-02-03']])]};
+ const storage=device(input),history=journey(input).dashboard.reviewHistory,day=history.days[4];
+ const chapter=day.chapters.find(c=>c.surah===113);
+ assert.deepEqual(chapter.reference,other);
+ assert.deepEqual(chapter.choices.map(c=>[c.ayah,c.attemptIds]),[[1,['other-1','other-1-retry']],[3,['other-3']]]);
+ const selected=chapter.choices[1],candidate={...chapter.reference,day:day.day,viewDay:history.days.at(-1).day,choice:selected};
+ assert.deepEqual(review.readHafizHistoryReplayAction(storage,{current,candidate,now}),{kind:'open',surah:113});
+ assert.deepEqual(review.readHafizHistoryReplayAction(storage,{current:{surah:113,counts:[]},candidate,now}),{kind:'wait',surah:113});
+ const ready=review.readHafizHistoryReplayAction(storage,{current:other,candidate,now});
+ assert.equal(ready.kind,'prepare');
+ assert.deepEqual(ready.prepared.exercise,{kind:'passage',surah:113,ayah:3,endAyah:3,mode:'memorization',cueAyah:null});
+ assert.deepEqual(ready.prepared.baselineIds,['other-3']);
+ assert.deepEqual(ready.prepared.period,{fromDay:day.day,toDay:day.day});
+ assert.equal(ready.prepared.baselineEnd,new Date(2026,0,27,0).getTime()-1);
+ const follow=review.readTargetedPracticeFollowup(storage,ready.prepared,{current:other,now});
+ assert.equal(follow.outcome,'waiting');assert.equal(follow.baseline.successes,1);
+ const retest=attempt('new-retest',other,{mode:'memorization',from:3,when:now+2000});
+ const after=review.readTargetedPracticeFollowup(device({...input,sessions:[...sessions,retest]}),ready.prepared,{current:other,now:now+3000});
+ assert.equal(after.outcome,'success');assert.equal(after.baseline.attempts,1);assert.equal(after.activity.attempts,1);
+});
+test('historical replay rejects stale evidence and dates, conflicting references and missing records without substituting a verse',()=>{
+ const sessions=[attempt('first',other,{mode:'memorization',when:at(-1,8)}),
+  attempt('second',other,{mode:'memorization',from:3,words:1,when:at(-1,9)})];
+ const input={sessions,hafiz:[hafiz(other)]},history=journey(input).dashboard.reviewHistory;
+ const day=history.days[5],chapter=day.chapters[0],candidate={...chapter.reference,day:day.day,viewDay:history.days.at(-1).day,choice:chapter.choices[1]};
+ const verify=(data,opts={})=>review.readHafizHistoryReplayAction(device(data),{current:other,candidate,now,...opts});
+ assert.equal(verify({...input,sessions:[sessions[0]]}),null);
+ assert.equal(verify({...input,sessions:[sessions[0],attempt('second',other,{mode:'memorization',from:3,when:at(-1,9)})]}),null);
+ assert.equal(verify({...input,sessions:[...sessions,attempt('new',other,{mode:'memorization',from:3,when:at(-1,10)})]}),null);
+ assert.equal(verify({...input,sessions:[...sessions,attempt('second',current,{mode:'memorization',from:3,when:at(-1,9)})]}),null);
+ assert.equal(verify(input,{now:at(1)}),null);
+ assert.equal(verify(input,{candidate:{...candidate,day:'2026-01-21'}}),null);
+ assert.equal(verify(input,{candidate:{...candidate,choice:{...candidate.choice,ayah:2}}}),null);
+ assert.equal(verify(input,{current:ref(113,[5,4,4,4,4])}),null);
+ assert.equal(verify({...input,spaced:[spaced(ref(113,[5,4,4,4,4]),[[1,1,'2026-01-20']])]},{current}),null);
+ assert.deepEqual(review.readHafizHistoryReplayAction({getItem(){throw Error('blocked');}},{current:other,candidate,now}),{unavailable:true});
+});
+test('history replay selection labels are available in all five languages and use the exact verse',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['historyChooseVerse','historyReplayOpen','historyReplayPrepare','historyReplayWait','historyReplayChanged']){
+  const value=planner.hafizDashboardText(lang,key,{ayah:3});
+  assert.ok(value&&!value.includes('{'),lang+': '+key);
+ }
+});

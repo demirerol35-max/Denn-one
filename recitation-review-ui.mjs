@@ -1,6 +1,6 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,migrateHafizHistory,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction} from './hafiz-review-availability.mjs';
+import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction,readHafizHistoryReplayAction} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
@@ -100,6 +100,7 @@ export function mountRecitationReview(doc=globalThis.document){
  let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizPeriodOpen=null,hafizFilter='all',hafizWeekDayOpen=null;
  let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true,targetedPractice=null;
  let hafizReviewHistoryOpen=false,hafizReviewDayOpen=null;
+ const hafizHistoryChoices=new Map();let hafizHistoryChoiceDay=null;
  // Transient explicit choices, not a saved task or a new training session.
  const hafizWeekChoices=new Map();let hafizChoiceDay=null;
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
@@ -814,12 +815,12 @@ export function mountRecitationReview(doc=globalThis.document){
     const journalReplay=prepared.source==='journal';
     if(journalReplay){
      box.dataset.journalReplay='';
-     add('h4',prepared.period?historyCopy('periodReplayTitle'):journalCopy('replayTitle'),box);
+     add('h4',prepared.historicalDay?dashboardCopy('historyReplayTitle'):prepared.period?historyCopy('periodReplayTitle'):journalCopy('replayTitle'),box);
      add('p',journalCopy(exercise.cueAyah!=null?'continuation':exercise.mode==='exam'?'exam':'memory',
       {...exercise,from:exercise.ayah,to:exercise.endAyah}),box);
      if(followup.baseline){
       const prior=followup.baseline,baseline=add('div','',box);baseline.dataset.journalBaseline='';
-      add('p',prepared.period?historyCopy('periodReplayBefore',{...prepared.period,...prior}):journalCopy('replayBefore',prior),baseline);
+      add('p',prepared.historicalDay?dashboardCopy('historyReplayBefore',{day:prepared.historicalDay,...prior}):prepared.period?historyCopy('periodReplayBefore',{...prepared.period,...prior}):journalCopy('replayBefore',prior),baseline);
       if(prior.covered>prior.successes||prior.partial||prior.unassessed||prior.interrupted)
        add('small',journalCopy('outcomes',{...prior,coveredOnly:prior.covered-prior.successes}),baseline);
       if(prior.flaggedAttempts)add('p',journalCopy('signals',prior),baseline);
@@ -1155,6 +1156,55 @@ export function mountRecitationReview(doc=globalThis.document){
    if(dashboard.summary.verifyChapters){add('p',dashboardCopy('todayVerify',dashboard.summary),dailyReviews);addReferenceShortcut(dailyReviews);}
    if(dashboard.possiblyIncomplete)add('p',dashboardCopy('todayIncomplete'),dailyReviews);
    const history=dashboard.reviewHistory;
+   const viewDay=history.days.at(-1).day;
+   if(hafizHistoryChoiceDay!==viewDay){hafizHistoryChoices.clear();hafizHistoryChoiceDay=viewDay;}
+   const available=new Set(history.days.flatMap(day=>day.chapters.map(chapter=>day.day+':'+chapter.surah)));
+   for(const key of hafizHistoryChoices.keys())if(!available.has(key))hafizHistoryChoices.delete(key);
+   function addHistoryReplayControls(entry,day,chapter){
+    const key=day.day+':'+chapter.surah,previous=hafizHistoryChoices.get(key);
+    const candidate=choice=>({...chapter.reference,day:day.day,viewDay,choice});
+    const choices=new Map(chapter.choices.map(choice=>[choice.ayah,candidate(choice)]));
+    const matching=previous&&JSON.stringify(choices.get(previous.choice.ayah))===JSON.stringify(previous);
+    let selected=previous?(matching?previous:null):choices.size===1?[...choices.values()][0]:null;
+    const controls=add('div','',entry);controls.dataset.hafizHistoryReplayControls='';
+    let notice=null;
+    function drawAction(){
+     controls.querySelector('[data-hafiz-history-replay-action]')?.remove();
+     if(notice)notice.hidden=Boolean(selected)||!previous;
+     if(!selected)return;
+     const proposal=selected,reference=loadedReference(),same=reference.surah===chapter.surah;
+     const waiting=same&&JSON.stringify(reference.counts)!==JSON.stringify(proposal.counts);
+     const action=add('button',dashboardCopy(waiting?'historyReplayWait':same?'historyReplayPrepare':'historyReplayOpen',proposal.choice),controls);
+     action.type='button';action.className='outline';action.disabled=waiting||exerciseBusy();
+     action.dataset.hafizHistoryReplayAction='';action.dataset.reviewFocus='hafiz-history-replay-'+key;
+     action.onclick=()=>{
+      if(exerciseBusy())return;
+      // Preserve the exact explicit candidate across navigation and redraw.
+      hafizHistoryChoices.set(key,proposal);
+      let fresh;
+      try{fresh=readHafizHistoryReplayAction(win.localStorage,{current:loadedReference(),candidate:proposal});}catch{}
+      if(fresh?.kind==='open'){openTrainingSurah(fresh.surah);return;}
+      if(fresh?.kind==='prepare'){prepare(fresh.prepared.exercise,false,fresh.prepared);return;}
+      render();say('coachChanged');
+     };
+    }
+    if(choices.size>1||previous){
+     const label=add('label',dashboardCopy('historyChooseVerse'),controls);
+     const select=doc.createElement('select');select.id='hafiz-history-verse-'+day.day+'-'+chapter.surah;label.htmlFor=select.id;
+     select.dataset.hafizHistoryReplayVerse='';select.dataset.reviewFocus='hafiz-history-select-'+key;
+     select.style.cssText='display:block;max-width:100%;margin:4px 0';select.disabled=exerciseBusy();
+     const prompt=add('option',dashboardCopy('historyChooseVerse'),select);prompt.value='';prompt.disabled=true;
+     for(const [ayah,proposal] of choices){const option=add('option',dashboardCopy('historyReplayVerse',proposal.choice),select);option.value=String(ayah);}
+     select.value=selected?String(selected.choice.ayah):'';controls.append(select);
+     notice=add('p',dashboardCopy('historyReplayChanged'),controls);notice.setAttribute('role','status');
+     select.onchange=()=>{
+      if(exerciseBusy())return;
+      const next=choices.get(Number(select.value));if(!next)return;
+      hafizHistoryChoices.set(key,next);selected=next;drawAction();
+     };
+    }
+    drawAction();
+   }
    if(!history.days.some(day=>day.day===hafizReviewDayOpen&&day.chapters.length))hafizReviewDayOpen=null;
    const details=add('details','',dailyReviews);details.id='deen-hafiz-review-history';
    details.open=hafizReviewHistoryOpen;
@@ -1182,7 +1232,8 @@ export function mountRecitationReview(doc=globalThis.document){
      if(!dayDetails.open){existing?.remove();return;}
      if(existing)return;
      // At most the selected day's retained groups are rendered. Historical
-     // evidence is descriptive: no due action, navigation or capture here.
+     // evidence never becomes a due action. Only a separate explicit
+     // choice can open the reference or prepare a historical replay.
      const chapters=add('ul','',dayDetails);chapters.dataset.hafizReviewChapterList='';
      chapters.style.cssText='list-style:none;padding-inline-start:0;margin:6px 0;overflow-wrap:anywhere';
      for(const chapter of day.chapters){
@@ -1198,6 +1249,7 @@ export function mountRecitationReview(doc=globalThis.document){
        const line=add('p',dashboardCopy(key,{ranges:rangesText(ranges)}),entry);line.dataset.hafizReviewRange=status;
       }
       addReviewActivity(entry,chapter.activity);
+      addHistoryReplayControls(entry,day,chapter);
      }
     }
     refreshChapterDetails();
