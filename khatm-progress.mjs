@@ -50,6 +50,15 @@ export function readKhatmHistory(storage){
   return parseHistory(storage.getItem(HISTORY));
  }catch{return null;}
 }
+// The stored "completed" date is the date the archive was created, not
+// necessarily the day the last page was read. Keep save order and duplicates.
+export const KHATM_HISTORY_BATCH=10;
+export function khatmArchiveHistoryPage(history,limit=KHATM_HISTORY_BATCH){
+ if(!validHistory(history))return null;
+ const n=Number.isInteger(limit)&&limit>0?Math.min(limit,366):KHATM_HISTORY_BATCH;
+ const entries=history.slice(-n).reverse().map(entry=>({archived:entry.completed,planStart:entry.started??null}));
+ return {total:history.length,remaining:history.length-entries.length,entries};
+}
 // Raw values are a short-lived consent snapshot, not an additional data store.
 export function khatmArchiveCandidate(storage){
  try{

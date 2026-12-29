@@ -3,7 +3,7 @@ import {initQuranBackup} from './privacy/quran-backup-ui.mjs';
 import {initCompactPlayer} from './quran-player-ui.mjs';
 import {WebQuranPlayer,NativeMedia,readHistory,saveListening,shouldSaveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
 import {READER_WORDS} from './quran-reader-i18n.mjs';
-import {normalizeKhatmPages,readKhatmPages,readKhatmHistory,khatmArchiveCandidate,recoverKhatmRestart as recoverArchive,restartKhatm,hasKhatmPending} from './khatm-progress.mjs';
+import {normalizeKhatmPages,readKhatmPages,readKhatmHistory,khatmArchiveHistoryPage,KHATM_HISTORY_BATCH,khatmArchiveCandidate,recoverKhatmRestart as recoverArchive,restartKhatm,hasKhatmPending} from './khatm-progress.mjs';
 // Validate division indexes before exposing navigation; no guessed verse locations.
 export function validateDivisionIndex(entries,count,verseCounts){
  if(![30,60,240].includes(count)||!Array.isArray(entries)||entries.length!==count||!Array.isArray(verseCounts)||verseCounts.length!==114)throw Error('Invalid division index');
@@ -278,9 +278,15 @@ export function initQuranReader(context) {
   }catch{customStatus.textContent=c[6];}
  };
  const khatmHistory=document.createElement('p'),khatmRestart=document.createElement('button'),khatmRetry=document.createElement('button'),archiveStatus=document.createElement('p');
- khatmHistory.id='quran-khatm-history-count';archiveStatus.id='quran-khatm-archive-status';archiveStatus.setAttribute('role','status');
+ khatmHistory.id='quran-khatm-history-count';khatmHistory.tabIndex=-1;archiveStatus.id='quran-khatm-archive-status';archiveStatus.setAttribute('role','status');
  for(const button of [khatmRestart,khatmRetry]){button.type='button';button.className='outline';}
- goals.append(khatmHistory,khatmRestart,khatmRetry,archiveStatus);
+ const archiveToggle=document.createElement('button'),archivePanel=document.createElement('div'),archiveNote=document.createElement('p'),archiveList=document.createElement('ul'),archiveMore=document.createElement('button');
+ archiveToggle.type=archiveMore.type='button';archiveToggle.className=archiveMore.className='outline';
+ archiveToggle.id='quran-khatm-history-toggle';archivePanel.id='quran-khatm-history-panel';archiveList.id='quran-khatm-history-list';archiveMore.id='quran-khatm-history-more';
+ archiveToggle.setAttribute('aria-controls',archivePanel.id);archiveToggle.setAttribute('aria-expanded','false');
+ archivePanel.hidden=true;archiveToggle.hidden=true;archiveNote.className='note';archiveList.setAttribute('role','list');
+ archivePanel.append(archiveNote,archiveList,archiveMore);
+ goals.append(khatmHistory,archiveToggle,archivePanel,khatmRestart,khatmRetry,archiveStatus);
  const khatmWords={
   fr:['Lectures intégrales terminées','Commencer un nouveau Khatm','Archiver cette lecture intégrale et recommencer ?','Historique du Khatm indisponible.','Réessayer la récupération','Archivage non terminé. Réessaie après vérification des données.'],
   en:['Completed Quran readings','Start a new Khatm','Archive this completed reading and start again?','Khatm history unavailable.','Retry recovery','Archiving not completed. Retry after checking your data.'],
@@ -288,11 +294,62 @@ export function initQuranReader(context) {
   de:['Abgeschlossene Koranlesungen','Neuen Khatm beginnen','Abgeschlossene Lesung archivieren und neu beginnen?','Khatm-Verlauf nicht verfügbar.','Wiederherstellung erneut versuchen','Archivierung nicht abgeschlossen. Prüfe deine Daten und versuche es erneut.'],
   ar:['الختمات المكتملة','بدء ختمة جديدة','هل تريد حفظ الختمة المكتملة والبدء من جديد؟','سجل الختمات غير متاح.','إعادة محاولة الاسترداد','لم تكتمل الأرشفة. أعد المحاولة بعد التحقق من بياناتك.']
  };
- let archiveFailed=false;
+ const archiveViewWords={
+  fr:['Consulter mes Khatms','Masquer l’historique','Archivé le','Début du programme enregistré','Début du programme non renseigné','Afficher {n} autres','Dernières archives enregistrées en premier. Ces dates ne mesurent pas la durée réelle de lecture.'],
+  en:['View my Khatms','Hide history','Archived on','Recorded plan start','Plan start not recorded','Show {n} more','Most recently saved archives first. These dates do not measure actual reading time.'],
+  tr:['Hatimlerimi görüntüle','Geçmişi gizle','Arşiv tarihi','Kaydedilen program başlangıcı','Program başlangıcı kaydedilmemiş','{n} kayıt daha göster','Son kaydedilen arşivler önce gösterilir. Bu tarihler gerçek okuma süresini ölçmez.'],
+  de:['Meine Khatms ansehen','Verlauf ausblenden','Archiviert am','Gespeicherter Planbeginn','Planbeginn nicht gespeichert','{n} weitere anzeigen','Zuletzt gespeicherte Archive zuerst. Diese Daten messen nicht die tatsächliche Lesezeit.'],
+  ar:['عرض ختماتي','إخفاء السجل','تاريخ الأرشفة','بداية البرنامج المسجّلة','بداية البرنامج غير مسجّلة','عرض {n} أخرى','الأرشيفات المحفوظة حديثًا أولًا. لا تعكس هذه التواريخ مدة القراءة الفعلية.']
+ };
+ let archiveFailed=false,archiveOpen=false,archiveLimit=KHATM_HISTORY_BATCH,archiveFingerprint=null,archiveRendered=null;
+ function renderArchiveView(history){
+  const lang=language(),w=archiveViewWords[lang]||archiveViewWords.fr;
+  const fingerprint=history===null?null:JSON.stringify(history.map(v=>[v.completed,v.started??null]));
+  if(fingerprint!==archiveFingerprint){archiveFingerprint=fingerprint;archiveLimit=KHATM_HISTORY_BATCH;}
+  const available=!!history?.length;
+  if(!available){
+   archiveOpen=false;
+   if(document.activeElement===archiveToggle||archivePanel.contains(document.activeElement))khatmHistory.focus({preventScroll:true});
+  }
+  archiveToggle.hidden=!available;
+  archiveToggle.textContent=w[archiveOpen?1:0];archiveToggle.setAttribute('aria-expanded',String(archiveOpen));
+  archivePanel.hidden=!archiveOpen;
+  if(!archiveOpen){
+   archiveList.replaceChildren();archiveMore.hidden=true;archiveRendered=null;return;
+  }
+  const view=khatmArchiveHistoryPage(history,archiveLimit);
+  const renderKey=JSON.stringify([lang,fingerprint,archiveLimit]);
+  if(archiveRendered===renderKey)return;
+  archiveRendered=renderKey;archiveNote.textContent=w[6];archiveList.replaceChildren();
+  const format=new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeZone:'UTC'});
+  function dateLine(label,day){
+   const line=document.createElement('span'),time=document.createElement('time');
+   time.dateTime=day;time.textContent=format.format(new Date(day+'T00:00:00Z'));line.append(label+' : ',time);return line;
+  }
+  for(const entry of view.entries){
+   const item=document.createElement('li'),start=document.createElement('span');
+   item.tabIndex=-1;item.append(dateLine(w[2],entry.archived));
+   if(entry.planStart===null){start.textContent=w[4];item.append(start);}
+   else item.append(dateLine(w[3],entry.planStart));
+   archiveList.append(item);
+  }
+  archiveMore.hidden=view.remaining===0;
+  archiveMore.textContent=w[5].replace('{n}',new Intl.NumberFormat(lang).format(Math.min(KHATM_HISTORY_BATCH,view.remaining)));
+ }
+ archiveToggle.onclick=()=>{archiveOpen=!archiveOpen;archiveLimit=KHATM_HISTORY_BATCH;renderKhatmHistory();};
+ archiveMore.onclick=()=>{
+  const previous=archiveList.children.length;
+  archiveLimit+=KHATM_HISTORY_BATCH;renderKhatmHistory();
+  // Keep the new rows discoverable instead of moving focus to the relocated
+  // (or now hidden) button at the bottom of the expanded list.
+  if(archiveOpen)(archiveList.children[previous]||archiveToggle).focus();
+ };
+
  function renderKhatmHistory(){
   const w=khatmWords[language()]||khatmWords.fr,a=readKhatmHistory(khatmStorage),pending=hasKhatmPending(khatmStorage),pages=readPlanPages();
   const candidate=khatmArchiveCandidate(khatmStorage);
   khatmHistory.textContent=w[0]+' : '+(a===null?'—':a.length);
+  renderArchiveView(a);
   khatmRestart.textContent=w[1];khatmRestart.disabled=!candidate;
   khatmRetry.textContent=w[4];khatmRetry.hidden=!pending;
   khatmRetry.style.display=pending?'':'none';

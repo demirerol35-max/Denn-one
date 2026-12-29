@@ -148,6 +148,12 @@ test('completed Khatm restart requires confirmation and preserves history',async
  page.once('dialog',d=>d.dismiss());await restart.click();await expect(restart).toBeEnabled();
  page.once('dialog',d=>d.accept());await restart.click();await expect(restart).toBeDisabled();await expect(goals.getByRole('progressbar',{name:'Pages confirmées',exact:true})).toHaveJSProperty('value',0);
  const history=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-khatm-history')));expect(history).toHaveLength(2);expect(history[0].completed).toBe('2025-12-31');expect(history[1].started).toBe('2026-01-01');
+ await goals.locator('#quran-khatm-history-toggle').click();
+ const saved=goals.locator('#quran-khatm-history-list li');
+ await expect(saved).toHaveCount(2);
+ await expect(saved.first().locator('time').nth(0)).toHaveAttribute('datetime',history[1].completed);
+ await expect(saved.first().locator('time').nth(1)).toHaveAttribute('datetime',history[1].started);
+
 });
 
 test('interrupted Khatm archive recovers exactly once after reload',async({page})=>{
@@ -223,6 +229,59 @@ test('Khatm archiving refuses unreadable or stale history and explicitly retries
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-khatm-history')))).toEqual(history);
 });
 
+
+test.describe('Khatm archive consultation',()=>{
+ test.use({timezoneId:'America/Los_Angeles'});
+ test('saved Khatms show exact civil dates, paginate, translate and never write progress',async({page})=>{
+  await page.setViewportSize({width:320,height:740});await setup(page);
+  await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+  const goals=page.locator('#quran-daily-goals'),toggle=goals.locator('#quran-khatm-history-toggle'),panel=goals.locator('#quran-khatm-history-panel');
+  const list=panel.locator('#quran-khatm-history-list'),more=panel.locator('#quran-khatm-history-more'),count=goals.locator('#quran-khatm-history-count');
+  await expect(toggle).toBeHidden();
+  const history=Array.from({length:10},(_,i)=>({completed:'2026-03-'+String(i+1).padStart(2,'0')}));
+  history.push({completed:'2026-03-29'},{completed:'2026-03-29',started:'2026-03-01'});
+  const write=async(key,value)=>page.evaluate(({key,value})=>{
+   if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+   window.dispatchEvent(new StorageEvent('storage',{key,newValue:value}));
+  },{key,value});
+  await write('deen-quran-plan-pages','[1,2]');
+  await write('deen-quran-khatm-history',JSON.stringify(history));
+  const saved=async()=>page.evaluate(()=>['deen-quran-plan-pages','deen-quran-plan-start','deen-quran-khatm-history','deen-quran-khatm-pending','deen-khatm-day-v1'].map(k=>localStorage.getItem(k)));
+  const before=await saved();
+  await expect(count).toHaveText('Lectures intégrales terminées : 12');
+  await expect(toggle).toHaveAttribute('aria-expanded','false');await expect(list.locator('li')).toHaveCount(0);
+  await toggle.click();await expect(panel).toBeVisible();await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(list.locator('li')).toHaveCount(10);
+  const first=list.locator('li').nth(0),second=list.locator('li').nth(1);
+  await expect(first.locator('time').nth(0)).toHaveAttribute('datetime','2026-03-29');
+  await expect(first.locator('time').nth(1)).toHaveAttribute('datetime','2026-03-01');
+  await expect(first.locator('time').nth(0)).toHaveText('29 mars 2026');
+  await expect(second.locator('time')).toHaveAttribute('datetime','2026-03-29');
+  await expect(second).toContainText('Début du programme non renseigné');
+  await expect(more).toHaveText('Afficher 2 autres');await more.click();
+  await expect(list.locator('li')).toHaveCount(12);await expect(more).toBeHidden();
+  await expect(list.locator('li').last().locator('time')).toHaveAttribute('datetime','2026-03-01');
+  expect(await saved()).toEqual(before);
+  for(const [lang,label] of [['en','Hide history'],['tr','Geçmişi gizle'],['de','Verlauf ausblenden'],['ar','إخفاء السجل'],['fr','Masquer l’historique']]){
+   await page.locator('#app-language').evaluate((el,lang)=>{el.value=lang;el.dispatchEvent(new Event('change',{bubbles:true}))},lang);
+   await expect(toggle).toHaveText(label);await expect(list.locator('li')).toHaveCount(12);
+   await expect(first.locator('time').nth(0)).toHaveAttribute('datetime','2026-03-29');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+  expect(await saved()).toEqual(before);
+  await write('deen-quran-khatm-pending','{broken');
+  await expect(toggle).toBeHidden();await expect(panel).toBeHidden();await expect(list.locator('li')).toHaveCount(0);
+  await expect(count).toHaveText('Lectures intégrales terminées : —');
+  await write('deen-quran-khatm-pending',null);
+  await expect(toggle).toHaveAttribute('aria-expanded','false');await toggle.click();
+  await expect(list.locator('li')).toHaveCount(10);
+  await write('deen-quran-khatm-history','{broken');
+  await expect(panel).toBeHidden();await expect(list.locator('li')).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem('deen-quran-khatm-history'))).toBe('{broken');
+  await write('deen-quran-khatm-history',JSON.stringify(history));
+  expect(await saved()).toEqual(before);
+ });
+});
 
 test('voice search fills editable query and stops when search closes',async({page})=>{
  await page.addInitScript(()=>{window.voiceStops=0;window.SpeechRecognition=class{start(){window.activeVoice=this}abort(){window.voiceStops++;this.onend?.()}}});

@@ -92,3 +92,11 @@ body.mushaf-focus-reading #mushaf-page-surface[data-layout="double"]{max-width:1
 body.mushaf-focus-reading #mushaf-reader .mushaf-focus-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#103e33;color:#f8eed5;padding:6px;border-radius:8px;border:1px solid #b89a56}
 body.mushaf-focus-reading #mushaf-reader .mushaf-focus-header button{background:#204e40!important;color:#f8eed5!important;border:1px solid #b89a56}
 body.mushaf-focus-reading #mushaf-reader .mushaf-focus-header button:disabled{opacity:.45}
+
+
+/* Saved Khatms are a compact, read-only list, with logical edges for RTL. */
+#quran #quran-khatm-history-toggle,#quran #quran-khatm-history-more { min-height:44px; max-width:100%; overflow-wrap:anywhere; }
+#quran #quran-khatm-history-panel { margin-block:8px 12px; min-width:0; }
+#quran #quran-khatm-history-list { list-style:none; margin:8px 0; padding:0; display:grid; gap:8px; }
+#quran #quran-khatm-history-list li { display:grid; gap:3px; border-inline-start:2px solid #ba9348; padding:6px 10px; min-width:0; overflow-wrap:anywhere; }
+#quran #quran-khatm-history-list li:focus-visible { outline:2px solid #ba9348; outline-offset:2px; }

@@ -164,3 +164,29 @@ test('Khatm archive preserves the existing 366-entry bound and all retained reco
  restartKhatm(s,khatmArchiveCandidate(s),'2026-12-29');
  assert.deepEqual(readKhatmHistory(s),[...history.slice(1),{completed:'2026-12-29',started:null}]);
 });
+
+test('Khatm archive consultation retains exact stored dates, order and distinct same-day entries',async()=>{
+ const {khatmArchiveHistoryPage}=await import('../khatm-progress.mjs');
+ const history=[{completed:'2026-03-29',started:'2026-03-01'},
+  {completed:'2026-02-01'}, // device clock or restored order need not match date order
+  {completed:'2026-02-01',started:null},{completed:'2026-02-01',started:'2026-01-30'}];
+ const before=JSON.stringify(history);
+ assert.deepEqual(khatmArchiveHistoryPage(history,3),{total:4,remaining:1,entries:[
+  {archived:'2026-02-01',planStart:'2026-01-30'},{archived:'2026-02-01',planStart:null},{archived:'2026-02-01',planStart:null}
+ ]});
+ assert.deepEqual(khatmArchiveHistoryPage(history,4).entries.at(-1),{archived:'2026-03-29',planStart:'2026-03-01'});
+ assert.equal(JSON.stringify(history),before);
+});
+test('Khatm archive consultation exposes no rows for an unavailable journal and bounds the visible prefix',async()=>{
+ const {khatmArchiveHistoryPage,readKhatmHistory}=await import('../khatm-progress.mjs');
+ const history=Array.from({length:366},(_,i)=>({completed:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10)}));
+ const s=archiveStorage({[archiveHistory]:JSON.stringify(history)});
+ assert.deepEqual(khatmArchiveHistoryPage([]),{total:0,remaining:0,entries:[]});
+ assert.equal(khatmArchiveHistoryPage(readKhatmHistory(s)).entries.length,10);
+ assert.equal(khatmArchiveHistoryPage(readKhatmHistory(s),20).remaining,346);
+ assert.equal(khatmArchiveHistoryPage(readKhatmHistory(s),Infinity).entries.length,10);
+ assert.equal(khatmArchiveHistoryPage(readKhatmHistory(s),10000).entries.length,366);
+ assert.equal(khatmArchiveHistoryPage([{completed:'2026-02-30'}]),null);
+ s.values.set(archivePending,'{broken');
+ const before=[...s.values];assert.equal(khatmArchiveHistoryPage(readKhatmHistory(s)),null);assert.deepEqual([...s.values],before);
+});
