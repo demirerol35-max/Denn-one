@@ -319,3 +319,53 @@ test('calendar chapter actions exclude unresolved references and reject a stale 
  assert.equal(review.readHafizDashboardDueAction(device(changed),{current,candidate:actions[0],now}),null);
  assert.deepEqual(review.readHafizDashboardDueAction({getItem(){throw Error('blocked');}},{current,candidate:actions[0],now}),{unavailable:true});
 });
+
+test('calendar separates still-due verses by recorded individual attempts today without treating a trial as completion',()=>{
+ const todayLast={...last,startedAt:at(0,11)-1000,endedAt:at(0,11)};
+ const conflict=ref(114,[5,4,4,4,4,4]);
+ const sessions=[
+  attempt('partial',current,{mode:'memorization',from:1,words:1,when:at(0,8)}),
+  attempt('repeat',current,{mode:'memorization',from:1,words:1,when:at(0,9)}),
+  attempt('success',current,{mode:'memorization',from:2,when:at(0,9)}),
+  attempt('multi',current,{mode:'memorization',from:3,to:4,when:at(0,9)}),
+  attempt('exam',current,{mode:'exam',from:3,when:at(0,9)}),
+  attempt('old',current,{mode:'memorization',from:4,when:at(-1,23)}),
+  attempt('future',current,{mode:'memorization',from:4,when:at(0,13)}),
+  attempt('move',current,{mode:'memorization',from:3,when:at(0,10)}),
+  attempt('move',other,{mode:'memorization',from:2,reason:'interrupted',when:at(0,10)}),
+  attempt('mismatch',ref(112,[4,2,5,5]),{mode:'memorization',from:3,when:at(0,10)}),
+  attempt('unresolved',third,{mode:'memorization',from:1,when:at(0,10)})
+ ];
+ const input={sessions,spaced:[
+  spaced(current,[[1,1,'2026-01-20'],[2,1,'2026-01-28'],[3,1,'2026-01-28'],[4,1,'2026-01-28']],{last:todayLast}),
+  spaced(other,[[1,1,'2026-01-28'],[2,1,'2026-01-28'],[3,1,'2026-01-29']],{last:todayLast}),
+  spaced(third,[[1,1,'2026-01-28']],{last:todayLast})
+ ],hafiz:[hafiz(conflict)]};
+ const calendar=planner.readHafizWeeklyProgram(device(input),{current,now});
+ const day=calendar.days[0],balance=journey(input).dashboard.today;
+ assert.deepEqual(day.reviewActivity,{attemptedDue:3,withoutRecordedAttempt:3,possiblyIncomplete:false,chapters:[
+  {surah:112,attemptedDue:2,withoutRecordedAttempt:2,attemptedRanges:[[1,2]],withoutRecordedAttemptRanges:[[3,4]]},
+  {surah:113,attemptedDue:1,withoutRecordedAttempt:1,attemptedRanges:[[2,2]],withoutRecordedAttemptRanges:[[1,1]]}
+ ]});
+ assert.equal(day.reviewActivity.attemptedDue,balance.attemptedDue);
+ assert.equal(day.reviewActivity.attemptedDue+day.reviewActivity.withoutRecordedAttempt,day.count);
+ assert.equal(calendar.pending,1);
+ assert.ok(calendar.days.slice(1).every(d=>d.reviewActivity===null));
+ assert.deepEqual(day.reviewActions.map(r=>[r.surah,r.ayah]),[[112,1],[113,1]]);
+});
+test('calendar marks retained-history limits and distinguishes no recorded attempt from unknown data',()=>{
+ const input={sessions:Array.from({length:200},(_,i)=>attempt('id'+i,current,{mode:'exam',when:at(0,8)})),
+  spaced:[spaced(current,[[1,1,'2026-01-20']])]};
+ const today=planner.readHafizWeeklyProgram(device(input),{current,now}).days[0];
+ assert.equal(today.reviewActivity.possiblyIncomplete,true);
+ assert.equal(today.reviewActivity.attemptedDue,0);assert.equal(today.reviewActivity.withoutRecordedAttempt,1);
+ const empty=planner.readHafizWeeklyProgram(device({}),{current,now}).days[0];
+ assert.deepEqual(empty.reviewActivity,{attemptedDue:0,withoutRecordedAttempt:0,possiblyIncomplete:false,chapters:[]});
+ assert.deepEqual(planner.readHafizWeeklyProgram({getItem(){throw Error('blocked');}},{current,now}),{unavailable:true});
+});
+test('calendar attempt details are translated without interpreting missing history as failure',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['reviewActivitySummary','reviewActivityScope','reviewActivityIncomplete','reviewAttempted','reviewNoAttempt']){
+  const value=planner.hafizWeekText(lang,key,{attemptedDue:2,withoutRecordedAttempt:1});
+  assert.ok(value&&!value.includes('{'),lang+': '+key);
+ }
+});

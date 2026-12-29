@@ -168,9 +168,16 @@ const weeklyReviewCopy={
  de:{reviewDetails:'Wiederholungsdetails · {chapters} Sure(n)',reviewChapter:'{count} Vers(e) zur Wiederholung',reviewRanges:'Verse: {ranges}',reviewOverdue:'Davon {overdue} überfällig'},
  ar:{reviewDetails:'تفاصيل المراجعة · {chapters} سورة',reviewChapter:'آيات للمراجعة: {count}',reviewRanges:'الآيات: {ranges}',reviewOverdue:'منها {overdue} متأخرة'}
 };
+const weeklyReviewActivityCopy={
+ fr:{reviewActivitySummary:'Encore dus : {attemptedDue} avec tentative aujourd’hui · {withoutRecordedAttempt} sans tentative conservée aujourd’hui.',reviewActivityScope:'Tentatives individuelles de mémorisation, pas nécessairement réussies. Les échéances restent dues selon le calendrier.',reviewActivityIncomplete:'Limite de 200 séances : certaines tentatives peuvent manquer.',reviewAttempted:'Tentative conservée aujourd’hui : {attemptedDue}',reviewNoAttempt:'Sans tentative conservée aujourd’hui : {withoutRecordedAttempt}'},
+ en:{reviewActivitySummary:'Still due: {attemptedDue} with an attempt today · {withoutRecordedAttempt} without a retained attempt today.',reviewActivityScope:'Individual memorization attempts, not necessarily successful. Reviews remain due according to the schedule.',reviewActivityIncomplete:'200-session limit: some attempts may be missing.',reviewAttempted:'Attempt retained today: {attemptedDue}',reviewNoAttempt:'No retained attempt today: {withoutRecordedAttempt}'},
+ tr:{reviewActivitySummary:'Tekrarı hâlâ gelenler: {attemptedDue} ayette bugün deneme var · {withoutRecordedAttempt} ayette bugün saklanan deneme yok.',reviewActivityScope:'Tek ayetlik ezber denemeleri, mutlaka başarılı oldukları anlamına gelmez. Tekrarlar takvime göre beklemeye devam eder.',reviewActivityIncomplete:'200 oturum sınırı: bazı denemeler eksik olabilir.',reviewAttempted:'Bugün saklanan deneme var: {attemptedDue}',reviewNoAttempt:'Bugün saklanan deneme yok: {withoutRecordedAttempt}'},
+ de:{reviewActivitySummary:'Noch fällig: {attemptedDue} mit heutigem Versuch · {withoutRecordedAttempt} ohne gespeicherten heutigen Versuch.',reviewActivityScope:'Einzelne Auswendiglernversuche, nicht zwingend erfolgreich. Wiederholungen bleiben nach Kalender fällig.',reviewActivityIncomplete:'Limit von 200 Sitzungen: Einige Versuche könnten fehlen.',reviewAttempted:'Heutiger Versuch gespeichert: {attemptedDue}',reviewNoAttempt:'Kein heutiger Versuch gespeichert: {withoutRecordedAttempt}'},
+ ar:{reviewActivitySummary:'لا تزال مستحقة: {attemptedDue} لها محاولة اليوم · {withoutRecordedAttempt} بلا محاولة محفوظة اليوم.',reviewActivityScope:'محاولات حفظ آيات منفردة، وليست بالضرورة ناجحة. تظل المراجعات مستحقة وفق التقويم.',reviewActivityIncomplete:'حد 200 جلسة: قد تكون بعض المحاولات غير محفوظة.',reviewAttempted:'لها محاولة محفوظة اليوم: {attemptedDue}',reviewNoAttempt:'بلا محاولة محفوظة اليوم: {withoutRecordedAttempt}'}
+};
 export function hafizWeekText(lang,key,params={}){
  const locale=Object.hasOwn(weekCopy,lang)?lang:'fr';
- return (weekCopy[locale][key]??weeklyEvidenceCopy[locale][key]??weeklyReviewCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
+ return (weekCopy[locale][key]??weeklyEvidenceCopy[locale][key]??weeklyReviewCopy[locale][key]??weeklyReviewActivityCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
   new Intl.NumberFormat(locale).format(params[name]):typeof params[name]==='string'?params[name]:'');
 }
 

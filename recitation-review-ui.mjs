@@ -998,6 +998,7 @@ export function mountRecitationReview(doc=globalThis.document){
    const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
    const number=new Intl.NumberFormat(language(),{useGrouping:false});
    const listFormat=new Intl.ListFormat(language(),{style:'short',type:'conjunction'});
+   const rangesText=ranges=>listFormat.format(ranges.map(([a,b])=>a===b?number.format(a):number.format(a)+'–'+number.format(b)));
    if(!weekly.days.some(day=>day.day===hafizWeekDayOpen&&day.count))hafizWeekDayOpen=null;
    for(const day of weekly.days){
     const row=add('div','',hafizCalendar);row.dataset.programDay=day.day;
@@ -1006,6 +1007,10 @@ export function mountRecitationReview(doc=globalThis.document){
     add('strong',weekCopy('day',{date:fmt.format(day.date),reviews:day.count}),row);
     const first=day.first;let primaryAction=null,dayDetails=null;
     if(first)add('p',tr('hafizNext',first),row);
+    if(day.reviewActivity&&day.count){
+     const activity=add('p',weekCopy('reviewActivitySummary',day.reviewActivity),row);
+     activity.dataset.hafizWeekActivity='';
+    }
     if(day.newSlots!==null)add('small',weekCopy(day.newSlots?'slots':'zero',{count:day.newSlots}),row).style.display='block';
     if(day.reviewChapters?.length){
      const details=add('details','',row);dayDetails=details;details.dataset.hafizWeekDetails=day.day;details.open=hafizWeekDayOpen===day.day;
@@ -1013,15 +1018,32 @@ export function mountRecitationReview(doc=globalThis.document){
      summary.dataset.reviewFocus='hafiz-week-details-'+day.day;
      const list=add('ul','',details);list.style.cssText='list-style:none;padding-inline-start:0;margin:6px 0;overflow-wrap:anywhere';
      const actions=new Map(day.reviewActions?.map(candidate=>[candidate.surah,candidate])??[]);
+     const activityByChapter=new Map(day.reviewActivity?.chapters.map(chapter=>[chapter.surah,chapter])??[]);
+     if(day.reviewActivity){
+      add('small',weekCopy('reviewActivityScope'),details);
+      if(day.reviewActivity.possiblyIncomplete)add('p',weekCopy('reviewActivityIncomplete'),details);
+     }
+     // Put the list after the scope notice for screen reader order.
+     details.append(list);
      const actionItems=[];
      for(const chapter of day.reviewChapters){
       const item=add('li','',list);item.dataset.reviewChapter=String(chapter.surah);
       item.style.cssText='border-top:1px solid #b89a56;padding:6px 0';
       add('strong',names.get(chapter.surah)||tr('hafizSurahNumber',chapter),item);
       add('p',weekCopy('reviewChapter',chapter),item);
-      const ranges=listFormat.format(chapter.ranges.map(([a,b])=>a===b?number.format(a):number.format(a)+'–'+number.format(b)));
-      add('p',weekCopy('reviewRanges',{ranges}),item);
+      add('p',weekCopy('reviewRanges',{ranges:rangesText(chapter.ranges)}),item);
       if(chapter.overdue)add('small',weekCopy('reviewOverdue',chapter),item);
+      const activity=activityByChapter.get(chapter.surah);
+      if(activity){
+       const mixed=activity.attemptedDue>0&&activity.withoutRecordedAttempt>0;
+       const addActivity=(key,count,ranges,marker)=>{
+        if(!count)return;
+        const text=weekCopy(key,activity)+(mixed?' · '+weekCopy('reviewRanges',{ranges:rangesText(ranges)}):'');
+        const line=add('p',text,item);line.dataset.reviewAttemptState=marker;
+       };
+       addActivity('reviewAttempted',activity.attemptedDue,activity.attemptedRanges,'attempted');
+       addActivity('reviewNoAttempt',activity.withoutRecordedAttempt,activity.withoutRecordedAttemptRanges,'unrecorded');
+      }
       if(actions.has(chapter.surah))actionItems.push({item,candidate:actions.get(chapter.surah)});
      }
      function refreshActions(){

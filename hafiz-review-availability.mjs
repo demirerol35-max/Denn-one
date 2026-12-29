@@ -224,8 +224,9 @@ function chapterHistory(snapshot,sessions,current,now){
 // The spaced scheduler accepts only individual memorization attempts.
 // Today's observed successes and the *current* schedule are independent:
 // the durable checkpoint does not retain the old due date of every verse.
+const individualTodayRows=(rows,now)=>rows.filter(({result:r})=>r.mode==='memorization'&&r.from===r.to&&localDay(r.endedAt)===localDay(now));
 function dailyReviewBalance(recentRows,schedule,now){
- const rows=recentRows.filter(({result:r})=>r.mode==='memorization'&&r.from===r.to&&localDay(r.endedAt)===localDay(now));
+ const rows=individualTodayRows(recentRows,now);
  const worked=new Set(rows.map(({result:r})=>r.from));
  const successful=new Set(rows.filter(r=>r.outcome==='success').map(({result:r})=>r.from));
  const byAyah=new Map(schedule.map(r=>[r.ayah,r]));
@@ -468,7 +469,7 @@ function scheduleContext(snapshot,current,now,sessions){
   }
   return memo.get(surah);
  }
- return {data,refs,known,sessionsBySurah,scheduleFor,referenceChecks,pending:[...known].filter(surah=>!refs.has(surah)).sort((a,b)=>a-b)};
+ return {data,refs,known,sessionsBySurah,scheduleFor,referenceChecks,possiblyIncomplete:sessions.length===200,pending:[...known].filter(surah=>!refs.has(surah)).sort((a,b)=>a-b)};
 }
 function allScheduleRows(ctx){
  return [...ctx.refs.keys()].flatMap(surah=>ctx.scheduleFor(surah));
@@ -476,6 +477,29 @@ function allScheduleRows(ctx){
 function scheduleOverview(ctx){
  const rows=allScheduleRows(ctx),due=rows.filter(r=>r.due);
  return {total:rows.length,due:due.length,chapters:new Set(due.map(r=>r.surah)).size};
+}
+// Compact adjacent verse numbers without bridging gaps or mutating input.
+function compactReviewRanges(ayahs){
+ const ranges=[];
+ for(const ayah of [...ayahs].sort((a,b)=>a-b)){
+  const last=ranges.at(-1);
+  if(last&&ayah===last[1]+1)last[1]=ayah;
+  else ranges.push([ayah,ayah]);
+ }
+ return ranges;
+}
+function reviewActivityToday(ctx,groups,now){
+ const start=new Date(now).setHours(0,0,0,0);
+ const chapters=groups.map(({surah,ayahs})=>{
+  const rows=compatiblePracticeRows(ctx.sessionsBySurah.get(surah)??[],{surah,counts:ctx.refs.get(surah),now},start);
+  const worked=new Set(individualTodayRows(rows,now).map(({result:r})=>r.from));
+  const attempted=ayahs.filter(ayah=>worked.has(ayah)),without=ayahs.filter(ayah=>!worked.has(ayah));
+  return {surah,attemptedDue:attempted.length,withoutRecordedAttempt:without.length,
+   attemptedRanges:compactReviewRanges(attempted),withoutRecordedAttemptRanges:compactReviewRanges(without)};
+ });
+ return {attemptedDue:chapters.reduce((n,r)=>n+r.attemptedDue,0),
+  withoutRecordedAttempt:chapters.reduce((n,r)=>n+r.withoutRecordedAttempt,0),
+  possiblyIncomplete:ctx.possiblyIncomplete,chapters};
 }
 function scheduleWeek(ctx,now,withDetails=false){
  // Reuse canonical civil-day boundaries (including DST), then group the
@@ -505,15 +529,10 @@ function scheduleWeek(ctx,now,withDetails=false){
    .sort((a,b)=>a.first.dueDay.localeCompare(b.first.dueDay)||a.surah-b.surah);
   // Only today can suggest a practice action; future dates are read-only.
   day.reviewActions=day===days[0]?groups.map(g=>dueCandidate(g.first,ctx.refs.get(g.surah),day.day)):[];
-  day.reviewChapters=groups.map(({surah,ayahs,overdue})=>{
-    const ranges=[];
-    for(const ayah of ayahs.sort((a,b)=>a-b)){
-     const last=ranges.at(-1);
-     if(last&&ayah===last[1]+1)last[1]=ayah;
-     else ranges.push([ayah,ayah]);
-    }
-    return {surah,count:ayahs.length,overdue,ranges};
-   });
+  day.reviewChapters=groups.map(({surah,ayahs,overdue})=>({surah,count:ayahs.length,overdue,ranges:compactReviewRanges(ayahs)}));
+  // These are current due verses only: a recorded attempt does not imply
+  // completion, and missing retained history is not proof of no practice.
+  day.reviewActivity=day===days[0]?reviewActivityToday(ctx,groups,now):null;
  }
  return days;
 }
