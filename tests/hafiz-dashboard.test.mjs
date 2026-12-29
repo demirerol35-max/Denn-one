@@ -369,3 +369,44 @@ test('calendar attempt details are translated without interpreting missing histo
   assert.ok(value&&!value.includes('{'),lang+': '+key);
  }
 });
+
+test('calendar exposes each exactly due verse for an explicit choice without changing the oldest recommendation',()=>{
+ const input={spaced:[spaced(current,[[1,1,'2026-01-27'],[2,0,'2026-01-20'],[3,1,'2026-01-29']]),
+  spaced(other,[[2,1,'2026-01-19'],[4,1,'2026-01-28']]),spaced(third,[[1,1,'2026-01-28']])],
+  hafiz:[hafiz(ref(114,[5,4,4,4,4,4]))]};
+ const storage=device(input),calendar=planner.readHafizWeeklyProgram(storage,{current,now}),today=calendar.days[0];
+ assert.deepEqual(today.reviewChoices,[
+  {surah:113,verses:[{ayah:2,dueDay:'2026-01-19',level:1},{ayah:4,dueDay:'2026-01-28',level:1}]},
+  {surah:112,verses:[{ayah:1,dueDay:'2026-01-27',level:1},{ayah:2,dueDay:'2026-01-20',level:0}]}
+ ]);
+ assert.equal(today.reviewChoices.reduce((n,r)=>n+r.verses.length,0),today.count);
+ assert.deepEqual(today.reviewActions.map(r=>[r.surah,r.ayah]),[[113,2],[112,2]]);
+ assert.ok(calendar.days.slice(1).every(d=>d.reviewChoices.length===0));
+ const selected={...today.reviewActions[0],...today.reviewChoices[0].verses[1]};
+ assert.equal(review.readHafizDashboardDueAction(storage,{current,candidate:selected,now}),null);
+ assert.deepEqual(review.readHafizCalendarDueAction(storage,{current,candidate:selected,now}),{kind:'open',surah:113});
+ assert.deepEqual(review.readHafizCalendarDueAction(storage,{current:{surah:113,counts:[]},candidate:selected,now}),{kind:'wait',surah:113});
+ assert.deepEqual(review.readHafizCalendarDueAction(storage,{current:other,candidate:selected,now}),{kind:'prepare',surah:113,ayah:4,dueDay:'2026-01-28'});
+ const loaded={...today.reviewActions[1],...today.reviewChoices[1].verses[0]};
+ assert.deepEqual(review.readHafizCalendarDueAction(storage,{current,candidate:loaded,now}),{kind:'prepare',surah:112,ayah:1,dueDay:'2026-01-27'});
+});
+test('exact selected calendar verse is independently revalidated, never silently replaced or prepared from a saved reference',()=>{
+ const input={spaced:[spaced(other,[[2,1,'2026-01-19'],[4,1,'2026-01-28'],[5,1,'2026-01-29']])]};
+ const today=planner.readHafizWeeklyProgram(device(input),{current,now}).days[0];
+ const candidate={...today.reviewActions[0],...today.reviewChoices[0].verses[1]};
+ const verify=(data,opts={})=>review.readHafizCalendarDueAction(device(data),{current:other,candidate,now,...opts});
+ assert.deepEqual(verify({spaced:[spaced(other,[[1,1,'2020-01-01'],[4,1,'2026-01-28']])]}),{kind:'prepare',surah:113,ayah:4,dueDay:'2026-01-28'});
+ for(const entries of [[[2,1,'2026-01-19']],[[4,1,'2026-01-29']],[[4,2,'2026-01-28']],[[4,1,'2026-01-27']]])
+  assert.equal(verify({spaced:[spaced(other,entries)]}),null);
+ assert.equal(verify(input,{now:at(1)}),null);
+ assert.equal(verify(input,{candidate:{...candidate,ayah:5,dueDay:'2026-01-29'}}),null);
+ assert.equal(verify(input,{current:ref(113,[5,4,4,4,4])}),null);
+ assert.equal(verify({...input,hafiz:[hafiz(ref(113,[5,4,4,4,4]))]},{current}),null);
+ assert.deepEqual(review.readHafizCalendarDueAction({getItem(){throw Error('blocked');}},{current:other,candidate,now}),{unavailable:true});
+});
+test('calendar exact choice labels are available in all five languages',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['reviewChooseVerse','reviewChoiceVerse','reviewChoiceChanged']){
+  const value=planner.hafizWeekText(lang,key,{ayah:4});
+  assert.ok(value&&!value.includes('{'),lang+': '+key);
+ }
+});

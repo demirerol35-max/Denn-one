@@ -175,9 +175,16 @@ const weeklyReviewActivityCopy={
  de:{reviewActivitySummary:'Noch fällig: {attemptedDue} mit heutigem Versuch · {withoutRecordedAttempt} ohne gespeicherten heutigen Versuch.',reviewActivityScope:'Einzelne Auswendiglernversuche, nicht zwingend erfolgreich. Wiederholungen bleiben nach Kalender fällig.',reviewActivityIncomplete:'Limit von 200 Sitzungen: Einige Versuche könnten fehlen.',reviewAttempted:'Heutiger Versuch gespeichert: {attemptedDue}',reviewNoAttempt:'Kein heutiger Versuch gespeichert: {withoutRecordedAttempt}'},
  ar:{reviewActivitySummary:'لا تزال مستحقة: {attemptedDue} لها محاولة اليوم · {withoutRecordedAttempt} بلا محاولة محفوظة اليوم.',reviewActivityScope:'محاولات حفظ آيات منفردة، وليست بالضرورة ناجحة. تظل المراجعات مستحقة وفق التقويم.',reviewActivityIncomplete:'حد 200 جلسة: قد تكون بعض المحاولات غير محفوظة.',reviewAttempted:'لها محاولة محفوظة اليوم: {attemptedDue}',reviewNoAttempt:'بلا محاولة محفوظة اليوم: {withoutRecordedAttempt}'}
 };
+const weeklyReviewChoiceCopy={
+ fr:{reviewChooseVerse:'Choisir un verset à réviser',reviewChoiceVerse:'Verset {ayah}',reviewChoiceChanged:'La révision sélectionnée a changé. Choisis de nouveau un verset dû.'},
+ en:{reviewChooseVerse:'Choose a verse to review',reviewChoiceVerse:'Verse {ayah}',reviewChoiceChanged:'The selected review has changed. Choose a due verse again.'},
+ tr:{reviewChooseVerse:'Tekrar edilecek ayeti seç',reviewChoiceVerse:'Ayet {ayah}',reviewChoiceChanged:'Seçilen tekrar değişti. Tekrarı gelen bir ayeti yeniden seç.'},
+ de:{reviewChooseVerse:'Vers zur Wiederholung auswählen',reviewChoiceVerse:'Vers {ayah}',reviewChoiceChanged:'Die ausgewählte Wiederholung hat sich geändert. Wähle erneut einen fälligen Vers.'},
+ ar:{reviewChooseVerse:'اختر آية للمراجعة',reviewChoiceVerse:'الآية {ayah}',reviewChoiceChanged:'تغيّرت المراجعة المحددة. اختر آية مستحقة من جديد.'}
+};
 export function hafizWeekText(lang,key,params={}){
  const locale=Object.hasOwn(weekCopy,lang)?lang:'fr';
- return (weekCopy[locale][key]??weeklyEvidenceCopy[locale][key]??weeklyReviewCopy[locale][key]??weeklyReviewActivityCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
+ return (weekCopy[locale][key]??weeklyEvidenceCopy[locale][key]??weeklyReviewCopy[locale][key]??weeklyReviewActivityCopy[locale][key]??weeklyReviewChoiceCopy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
   new Intl.NumberFormat(locale).format(params[name]):typeof params[name]==='string'?params[name]:'');
 }
 

@@ -1,6 +1,6 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,migrateHafizHistory,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction} from './hafiz-review-availability.mjs';
+import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
@@ -99,6 +99,8 @@ export function mountRecitationReview(doc=globalThis.document){
 
  let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizPeriodOpen=null,hafizFilter='all',hafizWeekDayOpen=null;
  let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true,targetedPractice=null;
+ // Transient explicit choices, not a saved task or a new training session.
+ const hafizWeekChoices=new Map();let hafizChoiceDay=null;
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
  function loadedReference(){
   const surah=loadedSurah(),n=Number(doc.getElementById('practice-jump-verse')?.max);
@@ -470,7 +472,7 @@ export function mountRecitationReview(doc=globalThis.document){
   };
   // The calendar and overview use the same validated, explicit action.
   // Never start capture here. Loading another surah requires a second click.
-  function addDueReviewAction(parent,candidate,focus,waiting){
+  function addDueReviewAction(parent,candidate,focus,waiting,reader=readHafizDashboardDueAction){
    const selected=candidate.surah===loadedSurah();
    const action=add('button',dashboardCopy(waiting?'waitDue':selected?'prepareDue':'openDue',candidate),parent);
    action.type='button';action.className='outline';action.disabled=waiting||exerciseBusy();
@@ -478,7 +480,7 @@ export function mountRecitationReview(doc=globalThis.document){
    action.onclick=()=>{
     if(exerciseBusy()){say('reviewPlanBusy');return;}
     let fresh;
-    try{fresh=readHafizDashboardDueAction(win.localStorage,{current:loadedReference(),candidate});}catch{}
+    try{fresh=reader(win.localStorage,{current:loadedReference(),candidate});}catch{}
     if(fresh?.kind==='open'){openTrainingSurah(fresh.surah);return;}
     if(fresh?.kind==='prepare'){prepare(fresh);return;}
     render();say(fresh?.kind==='wait'?'globalTrainingOpened':'coachChanged',candidate);
@@ -1000,6 +1002,9 @@ export function mountRecitationReview(doc=globalThis.document){
    const listFormat=new Intl.ListFormat(language(),{style:'short',type:'conjunction'});
    const rangesText=ranges=>listFormat.format(ranges.map(([a,b])=>a===b?number.format(a):number.format(a)+'–'+number.format(b)));
    if(!weekly.days.some(day=>day.day===hafizWeekDayOpen&&day.count))hafizWeekDayOpen=null;
+   if(hafizChoiceDay!==weekly.day){hafizWeekChoices.clear();hafizChoiceDay=weekly.day;}
+   const availableChapters=new Set(weekly.days[0]?.reviewActions.map(candidate=>candidate.surah));
+   for(const surah of hafizWeekChoices.keys())if(!availableChapters.has(surah))hafizWeekChoices.delete(surah);
    for(const day of weekly.days){
     const row=add('div','',hafizCalendar);row.dataset.programDay=day.day;
     row.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
@@ -1019,6 +1024,7 @@ export function mountRecitationReview(doc=globalThis.document){
      const list=add('ul','',details);list.style.cssText='list-style:none;padding-inline-start:0;margin:6px 0;overflow-wrap:anywhere';
      const actions=new Map(day.reviewActions?.map(candidate=>[candidate.surah,candidate])??[]);
      const activityByChapter=new Map(day.reviewActivity?.chapters.map(chapter=>[chapter.surah,chapter])??[]);
+     const choicesByChapter=new Map(day.reviewChoices?.map(chapter=>[chapter.surah,chapter.verses])??[]);
      if(day.reviewActivity){
       add('small',weekCopy('reviewActivityScope'),details);
       if(day.reviewActivity.possiblyIncomplete)add('p',weekCopy('reviewActivityIncomplete'),details);
@@ -1044,18 +1050,50 @@ export function mountRecitationReview(doc=globalThis.document){
        addActivity('reviewAttempted',activity.attemptedDue,activity.attemptedRanges,'attempted');
        addActivity('reviewNoAttempt',activity.withoutRecordedAttempt,activity.withoutRecordedAttemptRanges,'unrecorded');
       }
-      if(actions.has(chapter.surah))actionItems.push({item,candidate:actions.get(chapter.surah)});
+      if(actions.has(chapter.surah))actionItems.push({item,candidate:actions.get(chapter.surah),verses:choicesByChapter.get(chapter.surah)??[]});
      }
      function refreshActions(){
       if(primaryAction)primaryAction.hidden=details.open&&actionItems.length>0;
       const reference=loadedReference();
-      for(const {item,candidate} of actionItems){
-       const existing=item.querySelector('[data-hafiz-calendar-action]');
+      for(const {item,candidate,verses} of actionItems){
+       const existing=item.querySelector('[data-hafiz-calendar-controls]');
        if(!details.open){existing?.remove();continue;}
        if(existing)continue;
-       const waiting=candidate.surah===reference.surah&&JSON.stringify(candidate.counts)!==JSON.stringify(reference.counts);
-       const action=addDueReviewAction(item,candidate,'hafiz-calendar-due-'+candidate.surah,waiting);
-       action.dataset.hafizCalendarAction='';
+       const controls=add('div','',item);controls.dataset.hafizCalendarControls='';
+       const {surah}=candidate,previous=hafizWeekChoices.get(surah);
+       const byAyah=new Map(verses.map(verse=>[verse.ayah,verse]));
+       const exact=ayah=>byAyah.has(ayah)?{...candidate,...byAyah.get(ayah)}:null;
+       // An explicit choice must survive reference loading and localization,
+       // but must never become another verse when the underlying task changes.
+       const matching=previous&&JSON.stringify(exact(previous.ayah))===JSON.stringify(previous);
+       let selected=previous?(matching?previous:null):candidate;
+       let explicit=Boolean(previous);
+       let select=null,notice=null;
+       function drawAction(){
+        controls.querySelector('[data-hafiz-calendar-action]')?.remove();
+        if(notice)notice.hidden=Boolean(selected);
+        if(!selected)return;
+        const waiting=surah===reference.surah&&JSON.stringify(selected.counts)!==JSON.stringify(reference.counts);
+        const action=addDueReviewAction(controls,selected,'hafiz-calendar-due-'+surah,waiting,
+         explicit?readHafizCalendarDueAction:readHafizDashboardDueAction);
+        action.dataset.hafizCalendarAction='';
+       }
+       if(verses.length>1||previous){
+        const label=add('label',weekCopy('reviewChooseVerse'),controls);
+        select=doc.createElement('select');select.id='hafiz-calendar-verse-'+surah;label.htmlFor=select.id;
+        select.dataset.hafizCalendarVerse='';select.dataset.reviewFocus='hafiz-calendar-select-'+surah;
+        select.style.cssText='display:block;max-width:100%;margin:4px 0';select.disabled=exerciseBusy();
+        const prompt=add('option',weekCopy('reviewChooseVerse'),select);prompt.value='';prompt.disabled=true;
+        for(const verse of verses){const option=add('option',weekCopy('reviewChoiceVerse',verse),select);option.value=String(verse.ayah);}
+        select.value=selected?String(selected.ayah):'';controls.append(select);
+        notice=add('p',weekCopy('reviewChoiceChanged'),controls);notice.setAttribute('role','status');
+        select.onchange=()=>{
+         if(exerciseBusy())return;
+         const next=exact(Number(select.value));if(!next)return;
+         hafizWeekChoices.set(surah,next);selected=next;explicit=true;drawAction();
+        };
+       }
+       drawAction();
       }
      }
      refreshActions();

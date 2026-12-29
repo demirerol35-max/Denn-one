@@ -140,4 +140,8 @@ test('a full 6236-verse agenda compacts to one range per chapter without hiding 
  assert.equal(program.due,6236);assert.equal(program.days[0].reviewChapters.length,114);
  assert.deepEqual(program.days[0].reviewChapters.map(r=>r.ranges),HAFIZ_VERSE_TOTALS.map(n=>[[1,n]]));
  assert.equal(program.days[0].reviewChapters.reduce((sum,r)=>sum+r.overdue,0),6236);
+ assert.equal(program.days[0].reviewChoices.reduce((sum,r)=>sum+r.verses.length,0),6236);
+ assert.equal(program.days[0].reviewActions.reduce((sum,r)=>sum+r.counts.length,0),6236);
+ assert.deepEqual(program.days[0].reviewChoices.map(r=>r.verses.map(v=>v.ayah)),HAFIZ_VERSE_TOTALS.map(n=>Array.from({length:n},(_,i)=>i+1)));
+ assert.ok(program.days[0].reviewChoices.every(r=>r.verses.every(v=>!Object.hasOwn(v,'counts'))));
 });

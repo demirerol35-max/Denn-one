@@ -299,7 +299,7 @@ export function selectHafizDashboardRows(dashboard,filter='all'){
 // the exact oldest due item, day and full word-count reference on every
 // click. Loading another chapter and preparing its exercise are separate
 // explicit actions; no automatic continuation after asynchronous loading.
-export function readHafizDashboardDueAction(storage,{current=null,candidate,now=Date.now()}={}){
+function readDueReviewAction(storage,{current=null,candidate,now=Date.now()}={},oldestOnly=true){
  if(!validPracticeReference(candidate)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
     candidate.day!==civilKey(now))return null;
  return readGuidance(snapshot=>{
@@ -307,12 +307,20 @@ export function readHafizDashboardDueAction(storage,{current=null,candidate,now=
   const {surah,counts,ayah,dueDay,level}=candidate;
   const ctx=scheduleContext(snapshot,reference,now,readHistory(snapshot)),freshCounts=ctx.refs.get(surah);
   if(!freshCounts||freshCounts.length!==counts.length||freshCounts.some((n,i)=>n!==counts[i]))return null;
-  const first=ctx.scheduleFor(surah).find(row=>row.due);
-  if(!first||first.ayah!==ayah||first.dueDay!==dueDay||first.level!==level)return null;
+  const selected=ctx.scheduleFor(surah).find(row=>row.due&&(oldestOnly||row.ayah===ayah));
+  if(!selected||selected.ayah!==ayah||selected.dueDay!==dueDay||selected.level!==level)return null;
   if(current?.surah!==surah)return {kind:'open',surah};
   if(reference?.surah!==surah)return {kind:'wait',surah};
   return {kind:'prepare',surah,ayah,dueDay};
  },storage);
+}
+export function readHafizDashboardDueAction(storage,options){
+ return readDueReviewAction(storage,options,true);
+}
+// The calendar permits an explicit choice of any still-due verse, while
+// the dashboard continues to require the oldest recommendation.
+export function readHafizCalendarDueAction(storage,options){
+ return readDueReviewAction(storage,options,false);
 }
 // One validated read for the 114-sourah overview, the selected chapter's
 // milestone path and its descriptive history. Do not invent references or
@@ -512,9 +520,10 @@ function scheduleWeek(ctx,now,withDetails=false){
   day.count++;
   if(chapters){
    const groups=chapters.get(day.day);
-   if(!groups.has(row.surah))groups.set(row.surah,{surah:row.surah,ayahs:[],overdue:0,first:row});
+   if(!groups.has(row.surah))groups.set(row.surah,{surah:row.surah,ayahs:[],choices:[],overdue:0,first:row});
    const group=groups.get(row.surah);
    group.ayahs.push(row.ayah);
+   if(day===days[0])group.choices.push({ayah:row.ayah,dueDay:row.dueDay,level:row.level});
    if(row.dueDay<day.day)group.overdue++;
    if(row.dueDay<group.first.dueDay||row.dueDay===group.first.dueDay&&row.ayah<group.first.ayah)group.first=row;
   }
@@ -529,6 +538,8 @@ function scheduleWeek(ctx,now,withDetails=false){
    .sort((a,b)=>a.first.dueDay.localeCompare(b.first.dueDay)||a.surah-b.surah);
   // Only today can suggest a practice action; future dates are read-only.
   day.reviewActions=day===days[0]?groups.map(g=>dueCandidate(g.first,ctx.refs.get(g.surah),day.day)):[];
+  // Keep the full reference once per chapter (in reviewActions), not once per verse.
+  day.reviewChoices=day===days[0]?groups.map(g=>({surah:g.surah,verses:g.choices.sort((a,b)=>a.ayah-b.ayah)})):[];
   day.reviewChapters=groups.map(({surah,ayahs,overdue})=>({surah,count:ayahs.length,overdue,ranges:compactReviewRanges(ayahs)}));
   // These are current due verses only: a recorded attempt does not imply
   // completion, and missing retained history is not proof of no practice.
