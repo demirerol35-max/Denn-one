@@ -704,3 +704,44 @@ test('Adam reading position and text size survive encrypted migration without ex
 
 import {validateQuranProgress} from '../privacy/quran-progress.mjs';
 test('backup verification validates allowed entries without touching storage and rejects foreign or malformed data',async()=>{const pass='migration-test-password';const encrypted=await encryptProgress({reading:{[PROPHET_BOOK_KEY]:'4','deen-quran-last':'2'}},pass);assert.equal(validateQuranProgress(await decryptProgress(encrypted,pass)).length,2);await assert.rejects(()=>decryptProgress(encrypted,'incorrect-password'));for(const bad of [{reading:{'deen-account-token':'secret'}},{reading:{[PROPHET_BOOK_KEY]:'8'}},{reading:{[PROPHET_BOOK_SIZE_KEY]:'bad'}},{reading:[]},{}])assert.throws(()=>validateQuranProgress(bad));});
+
+import {NUH_CHAPTERS,NUH_QUIZ,NUH_BOOK,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY} from '../prophet-nuh.mjs';
+const BOOK_LANGS=['fr','en','tr','de','ar'];
+test('Nuh book has eight complete chapters in five languages, local art and an answerable quiz',()=>{
+ assert.deepEqual(NUH_CHAPTERS.map(c=>c.id),['call','patience','dignity','ark','boarding','flood','son','peace']);
+ const complete=o=>{assert.deepEqual(Object.keys(o).sort(),[...BOOK_LANGS].sort());for(const l of BOOK_LANGS)assert.ok(o[l].trim());assert.match(o.ar,/[\u0600-\u06ff]/)};
+ for(const c of NUH_CHAPTERS){for(const field of ['title','body','reflection'])complete(c[field]);assert.equal(c.image,`prophet-nuh-${c.id}.svg`)}
+ for(const field of [NUH_BOOK.name,NUH_BOOK.intro,NUH_BOOK.prayer.label])complete(field);
+ assert.equal(NUH_QUIZ.length,3);
+ for(const q of NUH_QUIZ){complete(q.q);assert.equal(q.a.length,3);q.a.forEach(complete);assert.ok(Number.isInteger(q.correct)&&q.a[q.correct])}
+ assert.ok(NUH_CHAPTERS.some(c=>c.id===NUH_BOOK.prayer.chapter));
+});
+test('Nuh references exist, belong to his Quranic passages and quote the pinned text exactly',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const quran=JSON.parse(await readFile(new URL('../tilawa-assets/quran.json',import.meta.url),'utf8'));
+ const verse=ref=>quran.find(v=>v.surah+':'+v.ayah===ref);
+ // Surah: first and last verse of the passage about Nuh.
+ const passages={7:[59,64],11:[25,49],23:[23,30],26:[105,120],29:[14,15],37:[75,82],54:[9,15],71:[1,28]};
+ for(const c of NUH_CHAPTERS){
+  assert.equal(new Set(c.refs).size,c.refs.length);
+  for(const ref of c.refs){const [s,a]=ref.split(':').map(Number);assert.ok(verse(ref),ref);assert.ok(passages[s]&&a>=passages[s][0]&&a<=passages[s][1],ref)}
+ }
+ assert.ok(verse('71:28').text_uthmani.startsWith(NUH_BOOK.prayer.text));
+ assert.ok(NUH_CHAPTERS.find(c=>c.id===NUH_BOOK.prayer.chapter).refs.includes('71:28'));
+ // Pinned words behind the key facts stated in the book.
+ const words=[['29:14','أَلْفَ سَنَةٍ إِلَّا خَمْسِينَ'],['11:44','ٱلْجُودِىِّ'],['54:13','أَلْوَٰحٍ'],['37:79','سَلَٰمٌ عَلَىٰ نُوحٍ'],['11:40','إِلَّا قَلِيلٌ'],['11:47','وَتَرْحَمْنِىٓ']];
+ for(const [ref,text] of words){assert.ok(verse(ref).text_uthmani.normalize('NFC').includes(text.normalize('NFC')),ref);assert.ok(NUH_CHAPTERS.some(c=>c.refs.includes(ref)),ref)}
+});
+test('Nuh book and its illustrations are part of the offline shell',async()=>{
+ const {readFile,access}=await import('node:fs/promises');
+ const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
+ for(const file of ['prophet-nuh.mjs',...NUH_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
+ for(const c of NUH_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+});
+test('Nuh reading position is bounded, independent from Adam and kept in the private backup',()=>{
+ assert.equal(normalizeBookPage('7',NUH_CHAPTERS.length),7);assert.equal(normalizeBookPage('8',NUH_CHAPTERS.length),0);assert.equal(normalizeBookPage('7'),0);
+ const reading={[PROPHET_BOOK_KEY]:'2',[NUH_BOOK_KEY]:'7',[NUH_BOOK_SIZE_KEY]:'large'};
+ assert.deepEqual(collectQuranProgress(memoryStorage(reading)).reading,reading);
+ const target=memoryStorage();restoreQuranProgress(target,{reading});assert.equal(target.getItem(NUH_BOOK_KEY),'7');assert.equal(target.getItem(PROPHET_BOOK_KEY),'2');
+ for(const bad of [{[NUH_BOOK_KEY]:'8'},{[NUH_BOOK_KEY]:'x'},{[NUH_BOOK_SIZE_KEY]:'huge'}])assert.throws(()=>restoreQuranProgress(memoryStorage(),{reading:bad}));
+});

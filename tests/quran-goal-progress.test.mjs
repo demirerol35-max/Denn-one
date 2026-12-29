@@ -65,3 +65,20 @@ test('target changes do not confirm a verse, and an interrupted summary is repai
  assert.equal(readQuranGoal(storage,today).count,1);
  assert.equal(readQuranGoal(storage,today).target,25);
 });
+
+test('restoring the Nuh book keeps the current reading goal, Khatm and Hafiz storage intact',async()=>{
+ const {restoreQuranProgress,collectQuranProgress}=await import('../privacy/quran-progress.mjs');
+ const {PROPHET_BOOK_KEY}=await import('../prophet-book.mjs');
+ const {NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY}=await import('../prophet-nuh.mjs');
+ const {HISTORY_KEY}=await import('../recitation-core.mjs');
+ const {storage,data}=device({[goal]:{day:today,target:15,verses:['1:1','1:2']},[history]:{[today]:2},'deen-quran-plan-pages':[1,2], [HISTORY_KEY]:{version:1,sessions:[]},[PROPHET_BOOK_KEY]:2});
+ data.set(PROPHET_BOOK_KEY,'2');
+ const before=[...data];
+ restoreQuranProgress(storage,{reading:{[NUH_BOOK_KEY]:'7',[NUH_BOOK_SIZE_KEY]:'xlarge'}});
+ for(const [key,value] of before)assert.equal(data.get(key),value,key);
+ assert.equal(collectQuranProgress(storage).reading[NUH_BOOK_KEY],'7');
+ assert.equal(readQuranGoal(storage,today).count,2);
+ updateQuranGoal(storage,{verse:'1:3'},today);
+ assert.equal(data.get(NUH_BOOK_KEY),'7');assert.equal(data.get(PROPHET_BOOK_KEY),'2');
+ assert.equal(readQuranGoal(storage,today).count,3);
+});
