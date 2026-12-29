@@ -3054,7 +3054,7 @@ test('Hafiz seven-day individual review history refreshes after a saved attempt 
  const balance=panel.locator('#deen-hafiz-daily-reviews'),history=balance.locator('#deen-hafiz-review-history');
  const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  await expect(history).toHaveJSProperty('open',false);
- await history.locator('summary').click();
+ await history.locator(':scope > summary').click();
  await expect(history).toHaveJSProperty('open',true);
  await expect(history).toContainText('1 jour(s) avec tentative · 1 avec réussite observée · 2 tentative(s) conservée(s).');
  const past=history.locator('[data-hafiz-review-day="2026-01-26"]'),today=history.locator('[data-hafiz-review-day="2026-01-28"]');
@@ -3062,6 +3062,9 @@ test('Hafiz seven-day individual review history refreshes after a saved attempt 
  await expect(past).toContainText('2 verset(s) avec tentative enregistrée · 1 avec réussite');
  await expect(today).toContainText('Aucune tentative compatible conservée ce jour.');
  await expect(past).not.toContainText('échéance(s) encore due(s)');
+ const pastDetails=past.locator('[data-hafiz-review-day-details]');
+ await pastDetails.locator(':scope > summary').click();
+ await expect(pastDetails.locator('[data-hafiz-review-chapter]')).toHaveCount(2);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
  const week=panel.locator('#noor-hafiz-week');
  await week.locator('[data-hafiz-week-details="2026-01-28"] summary').click();
@@ -3075,16 +3078,80 @@ test('Hafiz seven-day individual review history refreshes after a saved attempt 
  await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
  await expect(history).toHaveJSProperty('open',true);
  await expect(history).toContainText('2 jour(s) avec tentative · 2 avec réussite observée · 3 tentative(s) conservée(s).');
+ await expect(pastDetails).toHaveJSProperty('open',true);
+ await expect(pastDetails.locator('[data-hafiz-review-chapter]')).toHaveCount(2);
  await expect(today).toContainText('1 verset(s) avec tentative enregistrée · 1 avec réussite');
  await expect(past).toContainText('2 verset(s) avec tentative enregistrée · 1 avec réussite');
  const after=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  expect(after).not.toBe(saved);
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';});
- await expect(history.locator('summary')).toContainText('حفظ آيات منفردة');
+ await expect(history.locator(':scope > summary')).toContainText('حفظ آيات منفردة');
  await expect(history).toHaveJSProperty('open',true);
  expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(after);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
  await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new StorageEvent('storage',{key:'deen-recitation-history-v1'}));});
  await expect(history).toHaveCount(0);
+});
+
+test('Hafiz seven-day history opens exact historical verse ranges by chapter without preparing a session',async({page})=>{
+ await page.clock.setFixedTime(new Date(2026,0,28,12));
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.evaluate(async()=>{
+  const {HISTORY_KEY,RecitationAttempt}=await import('/recitation-core.mjs');
+  const current=[4,2,4,5],other=[4,4,4,4,4];
+  const create=(id,surah,counts,ayah,words,day,hour=10)=>{
+   const end=new Date(2026,0,day,hour).getTime();
+   const a=new RecitationAttempt({id,now:end-1000,surah,counts,from:ayah,to:ayah,mode:'memorization'});
+   for(let word=1;word<=words;word++){const w={surah,ayah,word};a.position({type:'position',state:'locked',expected:w,observed:[{word:w}]});}
+   return a.finish('stopped',end);
+  };
+  const time=Date.now()-4000,last={id:'review-history',startedAt:time-1,endedAt:time};
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[
+   create('past-1',112,current,1,4,26),create('past-3',112,current,3,4,26),
+   create('past-2',112,current,2,1,26),create('past-3-repeat',112,current,3,1,26,11),
+   create('other-2',113,other,2,4,26),create('other-3',113,other,3,4,26),create('other-4',113,other,4,1,26),
+   create('next-day',112,current,2,2,27)
+  ],hafiz:[{surah:112,counts:current,learned:[],passed:[],chapterPassed:false,last},
+           {surah:113,counts:other,learned:[],passed:[],chapterPassed:false,last}]}));
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const history=panel.locator('#deen-hafiz-review-history');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ const before=await page.locator('#practice-jump-verse').inputValue(),mode=await page.locator('#tilawa-mode').inputValue();
+ await history.locator(':scope > summary').click();
+ await expect(history.locator('[data-hafiz-review-chapter-list]')).toHaveCount(0);
+ const old=history.locator('[data-hafiz-review-day-details="2026-01-26"]');
+ const recent=history.locator('[data-hafiz-review-day-details="2026-01-27"]');
+ await expect(old.locator(':scope > summary')).toContainText('2 sourate(s)');
+ await old.locator(':scope > summary').click();
+ const chapter=old.locator('[data-hafiz-review-chapter="112"]'),other=old.locator('[data-hafiz-review-chapter="113"]');
+ await expect(old.locator('[data-hafiz-review-chapter]')).toHaveCount(2);
+ await expect(chapter.locator('[data-hafiz-review-range="success"]')).toHaveText('Versets avec réussite sans aide observée : 1 et 3');
+ await expect(chapter.locator('[data-hafiz-review-range="no-observed-success"]')).toHaveText('Réussite sans aide non établie dans les tentatives conservées : versets 2');
+ await expect(other.locator('[data-hafiz-review-range="success"]')).toHaveText('Versets avec réussite sans aide observée : 2–3');
+ await expect(other.locator('[data-hafiz-review-range="no-observed-success"]')).toContainText('versets 4');
+ await recent.locator(':scope > summary').click();
+ await expect(old).toHaveJSProperty('open',false);
+ await expect(old.locator('[data-hafiz-review-chapter-list]')).toHaveCount(0);
+ await expect(recent.locator('[data-hafiz-review-range="success"]')).toHaveText('Versets avec réussite sans aide observée : 2');
+ await expect(recent.locator('[data-hafiz-review-range="no-observed-success"]')).toHaveCount(0);
+ await expect(history.locator('button, select')).toHaveCount(0);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+ await expect(recent).toHaveJSProperty('open',true);
+ await expect(recent.locator('[data-hafiz-review-range="success"]')).toContainText('الآيات التي رُصد فيها نجاح دون مساعدة');
+ expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ await expect(page.locator('#practice-jump-verse')).toHaveValue(before);
+ await expect(page.locator('#tilawa-mode')).toHaveValue(mode);
+ // Removing the only retained attempt for an open day must remove its
+ // chapter list instead of showing the old details after refresh.
+ await page.evaluate(()=>{
+  const key='deen-recitation-history-v1',value=JSON.parse(localStorage.getItem(key));
+  value.sessions=value.sessions.filter(s=>s.id!=='next-day');
+  localStorage.setItem(key,JSON.stringify(value));window.dispatchEvent(new StorageEvent('storage',{key}));
+ });
+ await expect(recent).toHaveCount(0);
+ await expect(history.locator('[data-hafiz-review-day="2026-01-27"]')).toContainText('لا توجد محاولة مطابقة محفوظة لهذا اليوم');
 });

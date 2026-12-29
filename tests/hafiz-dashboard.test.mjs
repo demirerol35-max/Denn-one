@@ -475,3 +475,69 @@ test('seven-day review history copy is localized and does not infer previous due
   assert.ok(value&&!value.includes('{'),lang+': '+key);
  }
 });
+
+test('individual review history groups exact verse ranges by civil day and chapter without treating later partial attempts as failures',()=>{
+ const sessions=[
+  attempt('other-2',other,{mode:'memorization',from:2,when:at(-1,9)}),
+  attempt('other-1',other,{mode:'memorization',from:1,when:at(-1,10)}),
+  attempt('other-4',other,{mode:'memorization',from:4,words:0,when:at(-1,11)}),
+  attempt('current-3',current,{mode:'memorization',from:3,when:at(-1,8)}),
+  attempt('current-1',current,{mode:'memorization',when:at(-1,9)}),
+  attempt('current-2',current,{mode:'memorization',from:2,words:1,when:at(-1,10)}),
+  attempt('current-3-repeat',current,{mode:'memorization',from:3,words:1,when:at(-1,11)}),
+  attempt('current-4',current,{mode:'memorization',from:4,reason:'interrupted',when:at(-1,12)}),
+  attempt('today-1',current,{mode:'memorization',words:1,when:at(0,0)}),
+  attempt('today-3',current,{mode:'memorization',from:3,when:at(0,10)}),
+  attempt('outside',current,{mode:'memorization',when:at(-7,23)})
+ ];
+ const history=journey({sessions,hafiz:[hafiz(other)]}).dashboard.reviewHistory;
+ const [a,b]=history.days[5].chapters;
+ assert.deepEqual([a.surah,b.surah],[112,113]);
+ assert.deepEqual([a.workedVerses,a.successfulVerses,a.activity.attempts],[4,2,5]);
+ assert.deepEqual(a.successfulRanges,[[1,1],[3,3]]);
+ assert.deepEqual(a.withoutObservedSuccessRanges,[[2,2],[4,4]]);
+ assert.deepEqual(a.activity,{attempts:5,covered:2,successes:2,partial:2,unassessed:0,interrupted:1,flaggedAttempts:0});
+ assert.deepEqual([b.workedVerses,b.successfulVerses,b.activity.attempts],[3,2,3]);
+ assert.deepEqual(b.successfulRanges,[[1,2]]);assert.deepEqual(b.withoutObservedSuccessRanges,[[4,4]]);
+ assert.deepEqual(history.days[6].chapters.map(r=>[r.surah,r.successfulRanges,r.withoutObservedSuccessRanges]),[[112,[[3,3]],[[1,1]]]]);
+ assert.ok(history.days.slice(0,5).every(d=>d.chapters.length===0));
+ for(const day of history.days){
+  for(const key of ['workedVerses','successfulVerses'])assert.equal(day.chapters.reduce((n,r)=>n+r[key],0),day[key]);
+  for(const key of Object.keys(day.activity))assert.equal(day.chapters.reduce((n,r)=>n+r.activity[key],0),day.activity[key]);
+  for(const chapter of day.chapters){
+   const count=ranges=>ranges.reduce((n,[a,b])=>n+b-a+1,0);
+   assert.equal(count(chapter.successfulRanges),chapter.successfulVerses);
+   assert.equal(count(chapter.withoutObservedSuccessRanges),chapter.workedVerses-chapter.successfulVerses);
+   assert.ok(!Object.hasOwn(chapter,'dueDay')&&!Object.hasOwn(chapter,'dueAction'));
+  }
+ }
+});
+test('history chapter details exclude unresolved and overwritten evidence and tolerate retained duplicate verses',()=>{
+ const sessions=[
+  attempt('replace',current,{mode:'memorization',from:3,when:at()}),
+  attempt('replace',other,{mode:'memorization',from:1,when:at()}),
+  attempt('missing',unknown,{mode:'memorization',when:at()}),
+  attempt('conflict',third,{mode:'memorization',when:at()}),
+  attempt('bad-count',ref(112,[4,2,5,5]),{mode:'memorization',from:3,when:at()}),
+  attempt('multi',current,{mode:'memorization',from:2,to:3,when:at()}),
+  attempt('exam',current,{mode:'exam',when:at()}),
+  ...Array.from({length:193},(_,i)=>attempt('one-'+i,current,{mode:'memorization',from:2,when:at()}))
+ ];
+ const d=journey({sessions,hafiz:[hafiz(other),hafiz(ref(114,[5,4,4,4,4,4]))],
+  spaced:[spaced(third,[[1,1,'2026-01-20']])]}).dashboard;
+ assert.equal(d.reviewHistory.possiblyIncomplete,true);
+ const chapters=d.reviewHistory.days[6].chapters;
+ assert.deepEqual(chapters.map(c=>[c.surah,c.activity.attempts,c.successfulRanges,c.withoutObservedSuccessRanges]),[[112,193,[[2,2]],[]],[113,1,[[1,1]],[]]]);
+ assert.equal(d.reviewHistory.days[6].activity.attempts,194);
+ assert.equal(d.today.activity.attempts,194);
+});
+test('history chapter details and localized verse ranges are available in all five languages',()=>{
+ for(const lang of ['fr','en','tr','de','ar']){
+  const title=planner.hafizDashboardText(lang,'reviewHistoryChapters',{chapters:2});
+  assert.ok(title&&!title.includes('{'),lang);
+  for(const key of ['reviewHistorySuccessRanges','reviewHistoryOtherRanges']){
+   const copy=planner.hafizDashboardText(lang,key,{ranges:'1–3'});
+   assert.ok(copy.includes('1–3')&&!copy.includes('{'),lang+': '+key);
+  }
+ }
+});

@@ -226,6 +226,24 @@ function chapterHistory(snapshot,sessions,current,now){
 // the durable checkpoint does not retain the old due date of every verse.
 const individualMemorization=({result:r})=>r.mode==='memorization'&&r.from===r.to;
 const individualTodayRows=(rows,now)=>rows.filter(row=>individualMemorization(row)&&localDay(row.result.endedAt)===localDay(now));
+// Group only the compatible individual attempts in this civil day. A
+// verse with any observed success stays in that group for this day, even
+// if another retained attempt was partial, interrupted or unassessed.
+function individualReviewChapters(rows){
+ const groups=new Map();
+ for(const row of rows){
+  const surah=row.result.surah;
+  if(!groups.has(surah))groups.set(surah,[]);
+  groups.get(surah).push(row);
+ }
+ return [...groups.entries()].sort(([a],[b])=>a-b).map(([surah,group])=>{
+  const worked=[...new Set(group.map(({result:r})=>r.from))];
+  const successful=new Set(group.filter(r=>r.outcome==='success').map(({result:r})=>r.from));
+  return {surah,activity:journalActivity(group),workedVerses:worked.length,successfulVerses:successful.size,
+   successfulRanges:compactReviewRanges([...successful]),
+   withoutObservedSuccessRanges:compactReviewRanges(worked.filter(ayah=>!successful.has(ayah)))};
+ });
+}
 // A descriptive week, not a reconstruction of past due dates. The same
 // verse can count once per day and once in the seven-day distinct total.
 function individualReviewHistory(recentRows,now,possiblyIncomplete){
@@ -241,7 +259,7 @@ function individualReviewHistory(recentRows,now,possiblyIncomplete){
  };
  const days=calendar.map(({day,today})=>{
   const rows=buckets.get(day);
-  return {day,today,activity:journalActivity(rows),...distinctCounts(rows)};
+  return {day,today,activity:journalActivity(rows),...distinctCounts(rows),chapters:individualReviewChapters(rows)};
  });
  const retained=[...buckets.values()].flat();
  return {days,summary:{activeDays:days.filter(d=>d.activity.attempts>0).length,
