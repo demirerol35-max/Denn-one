@@ -82,3 +82,23 @@ test('Khatm dashboard distinguishes missing confirmations from unreadable or int
  const report=spiritualProgress({getItem(k){if(k===pending)throw Error('unavailable');return storage.getItem(k);}});
  assert.equal(report.pages,null);assert.equal(report.partial,true);
 });
+
+test('reading goals keep the last exact day even if its summary write was interrupted',()=>{
+ const now=new Date(2026,11,30,12).getTime();
+ const store=new Map([
+  ['deen-quran-daily-goal',JSON.stringify({day:'2026-12-29',target:15,verses:['1:1','1:1','1:7','1:8','01:1']})],
+  ['deen-quran-goal-history',JSON.stringify({'2026-12-28':3,'2026-12-29':1})]
+ ]);
+ const before=[...store],report=spiritualProgress({getItem:k=>store.get(k)??null},now);
+ assert.equal(report.days.find(d=>d.day==='2026-12-29').verses,2);
+ assert.equal(report.week.verses,5);
+ assert.deepEqual([...store],before);
+});
+
+test('a summary without today’s exact verse references is counted but marked partial',()=>{
+ const now=new Date(2026,11,30,12).getTime();
+ const store=new Map([['deen-quran-goal-history',JSON.stringify({'2026-12-30':5})]]);
+ const report=spiritualProgress({getItem:k=>store.get(k)??null},now);
+ assert.equal(report.week.verses,5);
+ assert.equal(report.partial,true);
+});

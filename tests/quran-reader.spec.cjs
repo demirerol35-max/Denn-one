@@ -523,3 +523,30 @@ test.describe('cross-feature voice engine isolation with simulated SDKs',()=>{
  await search.click();await expect(search).toHaveAttribute('aria-pressed','false');await expect.poll(async()=>(await searchState(page)).disposed).toBe(2);expect(await liveTracks(page)).toBe(0);
 });
 });
+
+test('reading goal and dashboard agree after a partial restore and reject invalid references',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await setup(page);
+ const daily='deen-quran-daily-goal',history='deen-quran-goal-history',position='deen-quran-auto-position';
+ const today=await page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
+ async function put(key,value){await page.evaluate(({key,value})=>{localStorage.setItem(key,JSON.stringify(value));window.dispatchEvent(new StorageEvent('storage',{key,newValue:JSON.stringify(value)}));},{key,value});}
+ await put(history,{[today]:5});
+ await put(position,{s:112,a:1});
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+ const goals=page.locator('#quran-daily-goals'),progress=goals.getByRole('progressbar',{name:'Versets confirmés',exact:true}),add=goals.getByRole('button',{name:'Confirmer le dernier verset consulté',exact:true}),target=goals.getByRole('spinbutton',{name:'Versets par jour',exact:true});
+ await expect(progress).toHaveJSProperty('value',5);await expect(add).toBeDisabled();await expect(target).toBeDisabled();await expect(goals.getByRole('status').first()).toContainText('confirmations sont suspendues');
+ await page.locator('[data-tab="routine"]').first().evaluate(el=>el.click());
+ const panel=page.locator('#noor-progress'),metric=panel.locator('[data-metric="verses"] dd');
+ await expect(metric).toHaveText('5');await expect(panel).toContainText('Certaines données sont indisponibles.');
+ await panel.locator('[data-destination="quran"]').click();
+ await put(daily,{day:today,target:15,verses:['1:1','1:1','1:8','01:1','114:6']});
+ await put(position,{s:112,a:5});
+ await expect(progress).toHaveJSProperty('value',2);await expect(add).toBeDisabled();await expect(target).toBeEnabled();
+ await put(position,{s:112,a:1});
+ await expect(add).toBeEnabled();await add.click();await add.click();
+ await expect(progress).toHaveJSProperty('value',3);
+ await expect.poll(()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),history)).toEqual({[today]:3});
+ await page.locator('[data-tab="routine"]').first().evaluate(el=>el.click());
+ await expect(metric).toHaveText('3');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

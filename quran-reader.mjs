@@ -3,6 +3,7 @@ import {initQuranBackup} from './privacy/quran-backup-ui.mjs';
 import {initCompactPlayer} from './quran-player-ui.mjs';
 import {WebQuranPlayer,NativeMedia,readHistory,saveListening,shouldSaveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
 import {READER_WORDS} from './quran-reader-i18n.mjs';
+import {QURAN_GOAL_KEY,QURAN_GOAL_HISTORY_KEY,readQuranGoal,updateQuranGoal,validGoalVerse} from './quran-goal-progress.mjs';
 import {normalizeKhatmPages,readKhatmPages,readKhatmHistory,khatmArchiveHistoryPage,KHATM_HISTORY_BATCH,khatmArchiveCandidate,recoverKhatmRestart as recoverArchive,restartKhatm,hasKhatmPending} from './khatm-progress.mjs';
 // Validate division indexes before exposing navigation; no guessed verse locations.
 export function validateDivisionIndex(entries,count,verseCounts){
@@ -143,7 +144,13 @@ export function initQuranReader(context) {
  goalInput.type='number';goalInput.min='1';goalInput.max='6236';goalInput.step='1';goalAdd.type='button';goalAdd.className='outline';goalStatus.setAttribute('role','status');goalLabel.append(goalName,goalInput);goals.append(goalTitle,goalLabel,goalAdd,goalProgress,goalStatus);tools.append(goals);
  const goalWords={fr:['Objectif quotidien','Versets par jour','Confirmer le dernier verset consulté','Versets confirmés'],en:['Daily goal','Verses per day','Confirm last viewed verse','Confirmed verses'],tr:['Günlük hedef','Günlük ayet','Son görüntülenen ayeti onayla','Onaylanan ayetler'],de:['Tagesziel','Verse pro Tag','Zuletzt angesehenen Vers bestätigen','Bestätigte Verse'],ar:['الهدف اليومي','آيات في اليوم','تأكيد آخر آية تمت مشاهدتها','الآيات المؤكدة']};
  function goalDay(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
- function readGoal(){try{const v=JSON.parse(localStorage.getItem('deen-quran-daily-goal')||'null');return {target:Number.isInteger(v?.target)&&v.target>=1&&v.target<=6236?v.target:10,day:goalDay(),verses:v?.day===goalDay()&&Array.isArray(v.verses)?[...new Set(v.verses.filter(x=>typeof x==='string'&&/^\d{1,3}:\d{1,3}$/.test(x)))].slice(0,6236):[]}}catch{return {target:10,day:goalDay(),verses:[]}}}
+ const goalStorage={getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)};
+ const goalUnavailable={fr:'Certaines données de lecture sont indisponibles. Les confirmations sont suspendues pour éviter un double comptage ou une perte.',en:'Some reading data is unavailable. Confirmations are paused to avoid double counting or data loss.',tr:'Bazı okuma verileri kullanılamıyor. Çifte sayımı veya veri kaybını önlemek için onaylar duraklatıldı.',de:'Einige Lesedaten sind nicht verfügbar. Bestätigungen sind pausiert, um Doppelzählung oder Datenverlust zu vermeiden.',ar:'بعض بيانات القراءة غير متاحة. تم إيقاف التأكيدات مؤقتًا لتجنب العدّ المزدوج أو فقدان البيانات.'};
+ const goalFailed={fr:'La sauvegarde n’a pas pu être terminée. Vérifie le stockage de cet appareil.',en:'Saving could not be completed. Check this device’s storage.',tr:'Kaydetme tamamlanamadı. Bu cihazın depolama alanını kontrol et.',de:'Das Speichern konnte nicht abgeschlossen werden. Prüfe den Speicher dieses Geräts.',ar:'تعذّر إكمال الحفظ. تحقّق من مساحة التخزين على هذا الجهاز.'};
+ let goalSaveFailed=false;
+ function readGoal(){return readQuranGoal(goalStorage,goalDay())}
+ function goalPosition(){const p=readAutoPosition(),key=p?p.s+':'+p.a:null;return validGoalVerse(key)?key:null}
+
  const goalStats=document.createElement('p');goals.append(goalStats);
  const planLabel=document.createElement('label'),planName=document.createElement('span'),planSelect=document.createElement('select'),planInfo=document.createElement('p');planLabel.append(planName,planSelect);goals.append(planLabel,planInfo);
  const planWords={fr:['Programme de lecture intégrale','jours','Pages par jour (Mushaf Hafs, 604 pages)','Juz par jour en moyenne','Aucun programme'],en:['Complete Quran reading plan','days','Pages per day (604-page Hafs Mushaf)','Average Juz per day','No plan'],tr:['Hatim programı','gün','Günlük sayfa (604 sayfalık Hafs Mushafı)','Günlük ortalama cüz','Program yok'],de:['Koran-Leseplan','Tage','Seiten pro Tag (604-seitiger Hafs-Mushaf)','Durchschnittliche Juz pro Tag','Kein Plan'],ar:['برنامج ختم القرآن','أيام','صفحات يوميًا (مصحف حفص ٦٠٤ صفحات)','متوسط الأجزاء يوميًا','بدون برنامج']};
@@ -390,12 +397,11 @@ export function initQuranReader(context) {
  }
 
  const statsWords={fr:['7 derniers jours','30 derniers jours'],en:['Last 7 days','Last 30 days'],tr:['Son 7 gün','Son 30 gün'],de:['Letzte 7 Tage','Letzte 30 Tage'],ar:['آخر ٧ أيام','آخر ٣٠ يومًا']};
- function goalHistory(){try{const raw=JSON.parse(localStorage.getItem('deen-quran-goal-history')||'{}');return Object.fromEntries(Object.entries(raw||{}).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isInteger(v)&&v>=0&&v<=6236).sort(([a],[b])=>b.localeCompare(a)).slice(0,366))}catch{return {}}}
- function renderGoalStats(v){const h=goalHistory();h[v.day]=v.verses.length;const labels=statsWords[language()]||statsWords.fr;const total=n=>{let sum=0;for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');sum+=h[k]||0}return sum};goalStats.textContent=labels[0]+' : '+total(7)+' · '+labels[1]+' : '+total(30);renderGoalChart(h);renderGoalCalendar(h)}
- function saveGoal(v){try{localStorage.setItem('deen-quran-daily-goal',JSON.stringify(v));const h=goalHistory();h[v.day]=v.verses.length;localStorage.setItem('deen-quran-goal-history',JSON.stringify(Object.fromEntries(Object.entries(h).sort(([a],[b])=>b.localeCompare(a)).slice(0,366))))}catch{}renderGoal()}
- function renderGoal(){const w=goalWords[language()]||goalWords.fr,v=readGoal();goalTitle.textContent=w[0];goalName.textContent=w[1];goalInput.value=String(v.target);goalAdd.textContent=w[2];goalAdd.disabled=!readAutoPosition();goalProgress.max=v.target;goalProgress.value=Math.min(v.target,v.verses.length);goalProgress.setAttribute('aria-label',w[3]);goalStatus.textContent=w[3]+' : '+v.verses.length+' / '+v.target;renderGoalStats(v);renderPlan();renderPlanPages();syncMushafConfirm();renderPlanForecast();renderKhatmHistory()}
- goalInput.onchange=()=>{const v=readGoal(),n=Number(goalInput.value);if(Number.isInteger(n)&&n>=1&&n<=6236)v.target=n;saveGoal(v)};
- goalAdd.onclick=()=>{const p=readAutoPosition();if(!p)return;const v=readGoal(),key=p.s+':'+p.a;if(!v.verses.includes(key))v.verses.push(key);saveGoal(v)};
+ function renderGoalStats(v){const h=v.history;const labels=statsWords[language()]||statsWords.fr;const total=n=>{let sum=0;for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');sum+=h[k]||0}return sum};goalStats.textContent=labels[0]+' : '+total(7)+' · '+labels[1]+' : '+total(30);renderGoalChart(h);renderGoalCalendar(h)}
+ function saveGoal(change){try{updateQuranGoal(goalStorage,change,goalDay());goalSaveFailed=false}catch{goalSaveFailed=true}renderGoal()}
+ function renderGoal(){const w=goalWords[language()]||goalWords.fr,v=readGoal();goalTitle.textContent=w[0];goalName.textContent=w[1];goalInput.value=String(v.target);goalInput.disabled=!v.writable;goalAdd.textContent=w[2];goalAdd.disabled=!v.writable||!goalPosition();goalProgress.max=v.target;goalProgress.value=Math.min(v.target,v.count);goalProgress.setAttribute('aria-label',w[3]);goalStatus.textContent=w[3]+' : '+v.count+' / '+v.target+(v.partial?' · '+(goalUnavailable[language()]||goalUnavailable.fr):'')+(goalSaveFailed?' · '+(goalFailed[language()]||goalFailed.fr):'');renderGoalStats(v);renderPlan();renderPlanPages();syncMushafConfirm();renderPlanForecast();renderKhatmHistory()}
+ goalInput.onchange=()=>{const n=Number(goalInput.value);if(Number.isInteger(n)&&n>=1&&n<=6236)saveGoal({target:n});else renderGoal()};
+ goalAdd.onclick=()=>{const key=goalPosition();if(key)saveGoal({verse:key})};
  let rollover;
  function refreshGoal(){
   clearTimeout(rollover);
@@ -410,7 +416,7 @@ export function initQuranReader(context) {
  document.addEventListener('visibilitychange',refreshGoal);
  new MutationObserver(()=>{if(goals.open)refreshGoal();}).observe(section,{attributes:true,attributeFilter:['hidden']});
  window.addEventListener('storage',e=>{
-  if(!e.key||e.key==='deen-quran-khatm-pending'||e.key==='deen-quran-khatm-history'||e.key===KHATM_DAY_KEY||e.key.startsWith('deen-quran-plan-')||e.key==='deen-quran-reading-plan'){
+  if(!e.key||e.key===QURAN_GOAL_KEY||e.key===QURAN_GOAL_HISTORY_KEY||e.key==='deen-quran-auto-position'||e.key==='deen-quran-khatm-pending'||e.key==='deen-quran-khatm-history'||e.key===KHATM_DAY_KEY||e.key.startsWith('deen-quran-plan-')||e.key==='deen-quran-reading-plan'){
    if(goals.open&&!section.hidden)refreshGoal();else syncMushafConfirm();
   }
  });

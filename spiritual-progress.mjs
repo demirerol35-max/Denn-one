@@ -1,7 +1,8 @@
 import {JOURNAL_KEY,localDay,normalizeJournal} from './prayer-journal.mjs';
-import {HAFIZ_VERSE_TOTALS,readHistory,readHafizOverview,weeklyVerseProgress} from './recitation-core.mjs';
+import {readHistory,readHafizOverview,weeklyVerseProgress} from './recitation-core.mjs';
 import {readSpacedSchedule,spacedPendingText} from './hafiz-review-availability.mjs';
 import {readKhatmPages} from './khatm-progress.mjs';
+import {readQuranGoal} from './quran-goal-progress.mjs';
 
 // Each column retains its own unit. Never award points for practice, or infer
 // whether a prayer was performed from an empty journal.
@@ -15,21 +16,12 @@ export function spiritualProgress(storage,now=Date.now()){
   try{return JSON.parse(source.getItem(key));}catch{partial=true;return null;}
  }
  const journal=normalizeJournal(read(JOURNAL_KEY),today);
- const counts=read('deen-quran-goal-history');
- const goal=read('deen-quran-daily-goal');
+ const goal=readQuranGoal(source,today);
  const confirmed=readKhatmPages(source);
- if(confirmed===null)partial=true;
- const validVerse=key=>{
-  if(typeof key!=='string'||!/^([1-9]\d{0,2}):([1-9]\d{0,2})$/.test(key))return false;
-  const [chapter,verse]=key.split(':').map(Number);
-  return verse<=HAFIZ_VERSE_TOTALS[chapter-1];
- };
+ if(confirmed===null||goal.partial)partial=true;
  const weekly=weeklyVerseProgress(readHistory(source),{now});
  const days=weekly.days.map(({day,date,done})=>{
-  const count=counts?.[day];
-  const verses=day===today&&goal?.day===day&&Array.isArray(goal.verses)
-    ?new Set(goal.verses.filter(validVerse)).size
-    :Number.isInteger(count)&&count>=0&&count<=6236?count:0;
+  const verses=goal.history[day]||0;
   return {day,date,prayers:journal[day]?.length??0,verses,practice:done};
  });
  const total=key=>days.reduce((sum,d)=>sum+d[key],0);
