@@ -163,6 +163,67 @@ test('interrupted Khatm archive recovers exactly once after reload',async({page}
  }
 });
 
+test('Khatm archiving refuses unreadable or stale history and explicitly retries an interrupted reset',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await setup(page);
+ const previous=[{completed:'2026-01-31',started:'2026-01-01'}];
+ const complete=JSON.stringify(Array.from({length:604},(_,i)=>i+1));
+ await page.evaluate(({complete})=>{
+  localStorage.setItem('deen-quran-plan-pages',complete);
+  localStorage.setItem('deen-quran-plan-start','2026-01-01');
+  localStorage.setItem('deen-quran-khatm-history','{broken');
+  localStorage.setItem('deen-khatm-day-v1','{}');
+ },{complete});
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+ const goals=page.locator('#quran-daily-goals'),restart=goals.getByRole('button',{name:'Commencer un nouveau Khatm',exact:true});
+ const retry=goals.getByRole('button',{name:'Réessayer la récupération',exact:true}),count=goals.locator('#quran-khatm-history-count');
+ await expect(count).toHaveText('Lectures intégrales terminées : —');await expect(restart).toBeDisabled();
+ await expect(goals.locator('#quran-khatm-archive-status')).toContainText('Historique du Khatm indisponible.');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-khatm-history'))).toBe('{broken');
+ await page.evaluate(previous=>{
+  localStorage.setItem('deen-quran-khatm-history',JSON.stringify(previous));
+  window.dispatchEvent(new StorageEvent('storage',{key:'deen-quran-khatm-history'}));
+ },previous);
+ await expect(restart).toBeEnabled();await expect(count).toHaveText('Lectures intégrales terminées : 1');
+ // Simulate another tab changing the saved reading while the dialog is open.
+ await page.evaluate(()=>{
+  window.savedConfirm=window.confirm;
+  window.confirm=()=>{localStorage.setItem('deen-quran-plan-pages','[1,2]');return true;};
+ });
+ await restart.click();await expect(restart).toBeDisabled();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-pages'))).toBe('[1,2]');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-khatm-pending'))).toBe(null);
+ await page.evaluate(complete=>{
+  window.confirm=window.savedConfirm;
+  localStorage.setItem('deen-quran-plan-pages',complete);
+  window.dispatchEvent(new StorageEvent('storage',{key:'deen-quran-plan-pages'}));
+  window.savedSetItem=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){
+   if(key==='deen-quran-plan-start')throw new DOMException('Full','QuotaExceededError');
+   return window.savedSetItem.call(this,key,value);
+  };
+ },complete);
+ await expect(restart).toBeEnabled();
+ page.once('dialog',d=>d.accept());await restart.click();
+ await expect(count).toHaveText('Lectures intégrales terminées : —');
+ await expect(retry).toBeVisible();await expect(restart).toBeDisabled();
+ const marker=await page.evaluate(()=>localStorage.getItem('deen-quran-khatm-pending'));expect(marker).toBeTruthy();
+ // Other page actions cannot silently recover then mark a page of the new cycle.
+ await goals.getByRole('spinbutton',{name:'Page Hafs lue',exact:true}).fill('2');
+ await goals.getByRole('button',{name:'Confirmer la page',exact:true}).click();
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-khatm-pending'))).toBe(marker);
+ await page.evaluate(()=>{Storage.prototype.setItem=window.savedSetItem;});
+ await retry.click();await expect(retry).toBeHidden();await expect(count).toHaveText('Lectures intégrales terminées : 2');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-pages'))).toBe('[]');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-khatm-pending'))).toBe(null);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-khatm-day-v1'))).toBe(null);
+ const history=await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-khatm-history')));expect(history[0]).toEqual(previous[0]);expect(history).toHaveLength(2);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());
+ await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-quran-khatm-history')))).toEqual(history);
+});
+
+
 test('voice search fills editable query and stops when search closes',async({page})=>{
  await page.addInitScript(()=>{window.voiceStops=0;window.SpeechRecognition=class{start(){window.activeVoice=this}abort(){window.voiceStops++;this.onend?.()}}});
  await setup(page);await page.locator('#quran-tools > summary').click();await page.locator('#quran-global-search > summary').click();

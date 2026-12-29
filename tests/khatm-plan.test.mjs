@@ -55,3 +55,112 @@ test('Khatm confirmations preserve the distinction between absent, valid and una
  assert.deepEqual(readKhatmPages(storage),[1,2]);
  assert.equal(readKhatmPages({getItem(){throw Error('blocked');}}),null);
 });
+
+const archiveHistory='deen-quran-khatm-history',archivePages='deen-quran-plan-pages',archiveStart='deen-quran-plan-start',archivePending='deen-quran-khatm-pending',archiveDay='deen-khatm-day-v1';
+const completePages=JSON.stringify(Array.from({length:604},(_,i)=>i+1));
+const oldArchive=[{completed:'2026-01-31',started:'2026-01-01'}];
+function archiveStorage(initial={}){
+ const values=new Map(Object.entries(initial));let failAt=Infinity,operations=0;
+ const attempt=()=>{if(++operations===failAt)throw Error('simulated storage interruption');};
+ return {values,getItem:k=>values.get(k)??null,setItem(k,v){attempt();values.set(k,String(v));},removeItem(k){attempt();values.delete(k);},
+  failOn(n){failAt=n;operations=0;}};
+}
+test('Khatm history is unavailable, not empty, when the stored archive is malformed',async()=>{
+ const {readKhatmHistory}=await import('../khatm-progress.mjs');
+ const s=archiveStorage();
+ assert.deepEqual(readKhatmHistory(s),[]);
+ for(const raw of ['{','null','{}','[null]','[{"completed":"2026-02-30"}]']){
+  s.values.set(archiveHistory,raw);const before=[...s.values];assert.equal(readKhatmHistory(s),null);assert.deepEqual([...s.values],before);
+ }
+ s.values.set(archiveHistory,JSON.stringify(oldArchive));assert.deepEqual(readKhatmHistory(s),oldArchive);
+});
+test('Khatm recovery rejects a stale pending archive without erasing partially read pages',async()=>{
+ const {recoverKhatmRestart}=await import('../khatm-progress.mjs');
+ const pending=JSON.stringify({history:oldArchive,pages:[],start:'2026-02-01'});
+ const s=archiveStorage({[archivePages]:'[1,2]',[archivePending]:pending,[archiveStart]:'2026-02-01',[archiveHistory]:JSON.stringify(oldArchive)});
+ const before=[...s.values];assert.throws(()=>recoverKhatmRestart(s));assert.deepEqual([...s.values],before);
+});
+
+test('Khatm archive requires a current complete consent snapshot and a readable history',async()=>{
+ const {khatmArchiveCandidate,restartKhatm,readKhatmHistory}=await import('../khatm-progress.mjs');
+ const day='2026-12-29',initial={[archiveHistory]:JSON.stringify(oldArchive),[archivePages]:completePages,[archiveStart]:'2026-12-01',[archiveDay]:'{"saved":true}'};
+ for(const [key,value] of [[archiveHistory,'{broken'],[archivePages,'[1]'],[archiveStart,'2026-02-30'],[archiveDay,'{"changed":true}'],['deen-quran-reading-plan','60'],[archivePending,'{broken']]){
+  const s=archiveStorage(initial),candidate=khatmArchiveCandidate(s);
+  assert.ok(candidate);
+  s.values.set(key,value);const before=[...s.values];
+  assert.throws(()=>restartKhatm(s,candidate,day));assert.deepEqual([...s.values],before);
+ }
+ const s=archiveStorage({...initial,[archiveHistory]:'[null]'});
+ assert.equal(khatmArchiveCandidate(s),null);assert.equal(readKhatmHistory(s),null);
+ const valid=archiveStorage(initial);
+ assert.throws(()=>restartKhatm(valid,khatmArchiveCandidate(valid),'2026-02-30'));
+ assert.deepEqual([...valid.values],Object.entries(initial));
+});
+test('Khatm archive interruption at each storage write can recover exactly once',async()=>{
+ const {khatmArchiveCandidate,restartKhatm,recoverKhatmRestart,readKhatmHistory,readKhatmPages}=await import('../khatm-progress.mjs');
+ const day='2026-12-29',start='2026-12-01',initial={[archiveHistory]:JSON.stringify(oldArchive),[archivePages]:completePages,[archiveStart]:start,[archiveDay]:'{"saved":true}','deen-quran-reading-plan':'30'};
+ for(let failAt=1;failAt<=6;failAt++){
+  const s=archiveStorage(initial),candidate=khatmArchiveCandidate(s);
+  s.failOn(failAt);
+  assert.throws(()=>restartKhatm(s,candidate,day),'interruption '+failAt);
+  s.failOn(Infinity);
+  if(failAt===1){
+   assert.deepEqual([...s.values],Object.entries(initial));
+   assert.equal(recoverKhatmRestart(s),false);
+   restartKhatm(s,candidate,day);
+  }else{
+   assert.equal(readKhatmPages(s),null);assert.equal(readKhatmHistory(s),null);
+   assert.ok(s.getItem(archivePending));
+   assert.equal(recoverKhatmRestart(s),true);
+  }
+  assert.equal(recoverKhatmRestart(s),false);
+  assert.deepEqual(readKhatmHistory(s),[...oldArchive,{completed:day,started:start}]);
+  assert.deepEqual(readKhatmPages(s),[]);
+  assert.equal(s.getItem(archiveDay),null);assert.equal(s.getItem(archiveStart),day);assert.equal(s.getItem('deen-quran-reading-plan'),'30');
+  assert.equal(s.getItem(archivePending),null);
+  assert.equal(khatmArchiveCandidate(s),null);
+ }
+});
+test('Khatm pending journal rejects changed data or tampering without any further writes',async()=>{
+ const {khatmArchiveCandidate,restartKhatm,recoverKhatmRestart}=await import('../khatm-progress.mjs');
+ const initial={[archiveHistory]:JSON.stringify(oldArchive),[archivePages]:completePages,[archiveStart]:'2026-12-01',[archiveDay]:'{}'};
+ for(const change of [
+  s=>s.values.set(archivePages,'[1,2]'),
+  s=>s.values.set(archiveHistory,'[]'),
+  s=>s.values.set(archiveStart,'2026-12-15'),
+  s=>s.values.set(archiveDay,'{"new":true}'),
+  s=>s.values.set('deen-quran-reading-plan','7'),
+  s=>{const v=JSON.parse(s.getItem(archivePending));v.history[0].completed='2026-02-01';s.values.set(archivePending,JSON.stringify(v));},
+  s=>{const v=JSON.parse(s.getItem(archivePending));v.version=3;s.values.set(archivePending,JSON.stringify(v));},
+  s=>s.values.set(archivePending,'')
+ ]){
+  const s=archiveStorage(initial);s.failOn(2);
+  assert.throws(()=>restartKhatm(s,khatmArchiveCandidate(s),'2026-12-29'));
+  s.failOn(Infinity);change(s);const before=[...s.values];
+  assert.throws(()=>recoverKhatmRestart(s));assert.deepEqual([...s.values],before);
+ }
+});
+test('legacy Khatm archive recovers across all valid write stages without discarding history',async()=>{
+ const {recoverKhatmRestart,readKhatmHistory}=await import('../khatm-progress.mjs');
+ const start='2026-12-01',day='2026-12-29',history=[...oldArchive,{completed:day,started:start}];
+ const pending=JSON.stringify({history,pages:[],start:day});
+ for(const stage of [0,1,2,3,4]){
+  const s=archiveStorage({[archiveHistory]:JSON.stringify(stage===0?oldArchive:history),[archivePages]:stage<2?completePages:'[]',[archiveStart]:stage<3?start:day,[archivePending]:pending,...(stage<4?{[archiveDay]:'{}'}:{})});
+  assert.equal(recoverKhatmRestart(s),true);assert.equal(recoverKhatmRestart(s),false);
+  assert.deepEqual(readKhatmHistory(s),history);assert.equal(s.getItem(archivePages),'[]');assert.equal(s.getItem(archiveStart),day);
+ }
+ const archivedFirst=archiveStorage({[archiveHistory]:JSON.stringify(oldArchive),[archivePages]:completePages,[archivePending]:JSON.stringify({history:oldArchive,pages:[],start:'2026-02-01'})});
+ assert.equal(recoverKhatmRestart(archivedFirst),true);assert.deepEqual(readKhatmHistory(archivedFirst),oldArchive);
+ for(const v of [{history:[],pages:[],start:day},{history:[{completed:'2026-02-30'}],pages:[],start:day},{history,pages:[],start:'invalid'},{history:[{completed:day,started:start}],pages:[],start:day}]){
+  const s=archiveStorage({[archiveHistory]:JSON.stringify(oldArchive),[archivePages]:completePages,[archiveStart]:start,[archivePending]:JSON.stringify(v)});
+  const before=[...s.values];assert.throws(()=>recoverKhatmRestart(s));assert.deepEqual([...s.values],before);
+ }
+});
+
+test('Khatm archive preserves the existing 366-entry bound and all retained records',async()=>{
+ const {khatmArchiveCandidate,restartKhatm,readKhatmHistory}=await import('../khatm-progress.mjs');
+ const history=Array.from({length:366},(_,i)=>({completed:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10)}));
+ const s=archiveStorage({[archivePages]:completePages,[archiveHistory]:JSON.stringify(history)});
+ restartKhatm(s,khatmArchiveCandidate(s),'2026-12-29');
+ assert.deepEqual(readKhatmHistory(s),[...history.slice(1),{completed:'2026-12-29',started:null}]);
+});
