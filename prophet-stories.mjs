@@ -1,5 +1,6 @@
 import {mountProphetBook} from './prophet-book.mjs';
 import {NUH_BOOK} from './prophet-nuh.mjs';
+import {IBRAHIM_BOOK} from './prophet-ibrahim.mjs';
 // Original short educational summaries of individual Quran verses, not full biographies or translations.
 // Independent religious and pedagogical review remains required.
 export const PROPHET_STORIES=Object.freeze([
@@ -71,11 +72,11 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "ibrahim-ismail",
     "ref": "2:127",
     "name": {
-      "fr": "Ibrahim et Ismail",
-      "en": "Ibrahim and Ismail",
-      "tr": "İbrahim ve İsmail",
-      "de": "Ibrahim und Ismail",
-      "ar": "إبراهيم وإسماعيل"
+      "fr": "Ibrahim et Ismail, que la paix soit sur eux",
+      "en": "Ibrahim and Ismail, peace be upon them",
+      "tr": "İbrahim ve İsmail (aleyhimesselâm)",
+      "de": "Ibrahim und Ismail, Friede sei mit ihnen",
+      "ar": "إبراهيم وإسماعيل عليهما السلام"
     },
     "title": {
       "fr": "Faire le bien ensemble",
@@ -205,10 +206,10 @@ export function mountProphetStories(doc){
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
-  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
    read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
    card.append(heading,topic,body,lesson,read,source);grid.append(card);
   }
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);
 }

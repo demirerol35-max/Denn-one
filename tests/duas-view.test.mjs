@@ -745,3 +745,36 @@ test('Nuh reading position is bounded, independent from Adam and kept in the pri
  const target=memoryStorage();restoreQuranProgress(target,{reading});assert.equal(target.getItem(NUH_BOOK_KEY),'7');assert.equal(target.getItem(PROPHET_BOOK_KEY),'2');
  for(const bad of [{[NUH_BOOK_KEY]:'8'},{[NUH_BOOK_KEY]:'x'},{[NUH_BOOK_SIZE_KEY]:'huge'}])assert.throws(()=>restoreQuranProgress(memoryStorage(),{reading:bad}));
 });
+
+import {IBRAHIM_CHAPTERS,IBRAHIM_QUIZ,IBRAHIM_BOOK,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY} from '../prophet-ibrahim.mjs';
+test('Ibrahim book is complete in five languages with bounded private progress',()=>{
+ assert.deepEqual(IBRAHIM_CHAPTERS.map(c=>c.id),['sky','father','idols','fire','valley','trial','guests','house']);
+ const complete=o=>{assert.deepEqual(Object.keys(o).sort(),[...BOOK_LANGS].sort());for(const l of BOOK_LANGS)assert.ok(o[l].trim());assert.match(o.ar,/[\u0600-\u06ff]/)};
+ for(const c of IBRAHIM_CHAPTERS){for(const field of ['title','body','reflection'])complete(c[field]);assert.equal(c.image,`prophet-ibrahim-${c.id}.svg`)}
+ for(const field of [IBRAHIM_BOOK.name,IBRAHIM_BOOK.intro,IBRAHIM_BOOK.prayer.label])complete(field);
+ assert.equal(IBRAHIM_QUIZ.length,3);for(const q of IBRAHIM_QUIZ){complete(q.q);assert.equal(q.a.length,3);q.a.forEach(complete);assert.ok(q.a[q.correct])}
+ const reading={[NUH_BOOK_KEY]:'3',[IBRAHIM_BOOK_KEY]:'7',[IBRAHIM_BOOK_SIZE_KEY]:'large'};
+ assert.deepEqual(collectQuranProgress(memoryStorage(reading)).reading,reading);
+ for(const bad of [{[IBRAHIM_BOOK_KEY]:'8'},{[IBRAHIM_BOOK_SIZE_KEY]:'huge'}])assert.throws(()=>restoreQuranProgress(memoryStorage(),{reading:bad}));
+});
+test('Ibrahim references exist, match his Quranic passages and quote the pinned text exactly',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const quran=JSON.parse(await readFile(new URL('../tilawa-assets/quran.json',import.meta.url),'utf8'));
+ const verse=ref=>quran.find(v=>v.surah+':'+v.ayah===ref);
+ const passages={2:[124,132],4:[125,125],6:[74,83],11:[69,76],14:[35,41],19:[41,50],21:[51,73],22:[26,29],29:[16,27],37:[83,113],51:[24,30]};
+ for(const c of IBRAHIM_CHAPTERS){
+  assert.equal(new Set(c.refs).size,c.refs.length);
+  for(const ref of c.refs){const [s,a]=ref.split(':').map(Number);assert.ok(verse(ref),ref);assert.ok(passages[s]&&a>=passages[s][0]&&a<=passages[s][1],ref)}
+ }
+ assert.ok(verse('2:127').text_uthmani.endsWith(IBRAHIM_BOOK.prayer.text));
+ // The Quran does not name the son in 37:101–107: no language may add a name.
+ const trial=IBRAHIM_CHAPTERS.find(c=>c.id==='trial');
+ for(const l of BOOK_LANGS)assert.doesNotMatch(trial.title[l]+trial.body[l]+trial.reflection[l],/Isma|İsmail|Is[h]?aq|İshak|إسماعيل|إسحاق/i);
+ for(let a=101;a<=107;a++)assert.doesNotMatch(verse('37:'+a).text_clean,/سماعيل|سحاق/);
+});
+test('Ibrahim book and its illustrations are part of the offline shell',async()=>{
+ const {readFile,access}=await import('node:fs/promises');
+ const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
+ for(const file of ['prophet-ibrahim.mjs',...IBRAHIM_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
+ for(const c of IBRAHIM_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+});
