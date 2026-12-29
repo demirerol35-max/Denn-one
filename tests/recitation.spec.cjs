@@ -3033,3 +3033,58 @@ test('Hafiz calendar explicitly chooses a non-oldest due verse across reference 
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(changed);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+test('Hafiz seven-day individual review history refreshes after a saved attempt and stays distinct from the current schedule',async({page})=>{
+ await page.clock.setFixedTime(new Date(2026,0,28,12));
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ await page.evaluate(async()=>{
+  const {HISTORY_KEY,RecitationAttempt}=await import('/recitation-core.mjs');
+  const end=new Date(2026,0,26,10).getTime(),counts=[4,2,4,5],other=[4,4,4,4,4];
+  const create=(id,surah,counts,words)=>{
+   const a=new RecitationAttempt({id,now:end-1000,surah,counts,from:1,to:1,mode:'memorization'});
+   for(let word=1;word<=words;word++){const w={surah,ayah:1,word};a.position({type:'position',state:'locked',expected:w,observed:[{word:w}]});}
+   return a.finish('stopped',end);
+  };
+  const time=Date.now()-4000,last={id:'review-history',startedAt:time-1,endedAt:time};
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[create('past-full',112,counts,4),create('past-partial',113,other,1)],
+   spaced:[{surah:112,counts,entries:[[2,1,'2026-01-28']],last}],
+   hafiz:[{surah:113,counts:other,learned:[],passed:[],chapterPassed:false,last}]}));
+ });
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const balance=panel.locator('#deen-hafiz-daily-reviews'),history=balance.locator('#deen-hafiz-review-history');
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await expect(history).toHaveJSProperty('open',false);
+ await history.locator('summary').click();
+ await expect(history).toHaveJSProperty('open',true);
+ await expect(history).toContainText('1 jour(s) avec tentative · 1 avec réussite observée · 2 tentative(s) conservée(s).');
+ const past=history.locator('[data-hafiz-review-day="2026-01-26"]'),today=history.locator('[data-hafiz-review-day="2026-01-28"]');
+ await expect(history.locator('[data-hafiz-review-day]')).toHaveCount(7);
+ await expect(past).toContainText('2 verset(s) avec tentative enregistrée · 1 avec réussite');
+ await expect(today).toContainText('Aucune tentative compatible conservée ce jour.');
+ await expect(past).not.toContainText('échéance(s) encore due(s)');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ const week=panel.locator('#noor-hafiz-week');
+ await week.locator('[data-hafiz-week-details="2026-01-28"] summary').click();
+ await week.locator('[data-review-chapter="112"] [data-hafiz-calendar-action]').click();
+ await expect(today).toContainText('Aucune tentative compatible conservée ce jour.');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await expect(today).toContainText('Aucune tentative compatible conservée ce jour.');
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(history).toHaveJSProperty('open',true);
+ await expect(history).toContainText('2 jour(s) avec tentative · 2 avec réussite observée · 3 tentative(s) conservée(s).');
+ await expect(today).toContainText('1 verset(s) avec tentative enregistrée · 1 avec réussite');
+ await expect(past).toContainText('2 verset(s) avec tentative enregistrée · 1 avec réussite');
+ const after=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ expect(after).not.toBe(saved);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+ await expect(history.locator('summary')).toContainText('حفظ آيات منفردة');
+ await expect(history).toHaveJSProperty('open',true);
+ expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(after);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+ await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new StorageEvent('storage',{key:'deen-recitation-history-v1'}));});
+ await expect(history).toHaveCount(0);
+});

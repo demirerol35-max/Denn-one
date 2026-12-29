@@ -99,6 +99,7 @@ export function mountRecitationReview(doc=globalThis.document){
 
  let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizPeriodOpen=null,hafizFilter='all',hafizWeekDayOpen=null;
  let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true,targetedPractice=null;
+ let hafizReviewHistoryOpen=false;
  // Transient explicit choices, not a saved task or a new training session.
  const hafizWeekChoices=new Map();let hafizChoiceDay=null;
  const loadedSurah=()=>Number(doc.getElementById('practice-surah')?.value);
@@ -1130,14 +1131,16 @@ export function mountRecitationReview(doc=globalThis.document){
    try{return readHafizJourney(win.localStorage,{current:loadedReference()});}catch{return {unavailable:true};}
   };
   const journey=getJourney(),global=journey?.overview,dashboard=journey?.dashboard;
-  function addDailyReviewDetails(parent,balance){
-   add('p',dashboardCopy('todayWork',balance),parent);
-   add('p',dashboardCopy('todayDue',balance),parent);
-   const a=balance.activity;
+  function addReviewActivity(parent,a){
    if(a.attempts)add('p',journalCopy('dailySummary',a),parent);
    if(a.covered>a.successes||a.partial||a.unassessed||a.interrupted)
     add('small',journalCopy('outcomes',{...a,coveredOnly:a.covered-a.successes}),parent).style.display='block';
    if(a.flaggedAttempts)add('p',journalCopy('signals',a),parent);
+  }
+  function addDailyReviewDetails(parent,balance){
+   add('p',dashboardCopy('todayWork',balance),parent);
+   add('p',dashboardCopy('todayDue',balance),parent);
+   addReviewActivity(parent,balance.activity);
    if(balance.successfulVerses)add('p',dashboardCopy('todaySchedule',balance),parent);
   }
   const dailyReviews=add('section','',hafiz);dailyReviews.id='deen-hafiz-daily-reviews';
@@ -1150,6 +1153,25 @@ export function mountRecitationReview(doc=globalThis.document){
    if(balance.successfulVerses)add('small',dashboardCopy('todayLimit'),dailyReviews).style.display='block';
    if(dashboard.summary.verifyChapters){add('p',dashboardCopy('todayVerify',dashboard.summary),dailyReviews);addReferenceShortcut(dailyReviews);}
    if(dashboard.possiblyIncomplete)add('p',dashboardCopy('todayIncomplete'),dailyReviews);
+   const history=dashboard.reviewHistory;
+   const details=add('details','',dailyReviews);details.id='deen-hafiz-review-history';
+   details.open=hafizReviewHistoryOpen;
+   const heading=add('summary',dashboardCopy('reviewHistoryTitle'),details);heading.dataset.reviewFocus='hafiz-review-history';
+   details.addEventListener('toggle',()=>{if(details.isConnected)hafizReviewHistoryOpen=details.open;});
+   add('p',dashboardCopy('reviewHistorySummary',history.summary),details);
+   add('p',dashboardCopy('todayWork',history.summary),details);
+   add('small',dashboardCopy('reviewHistoryScope'),details).style.display='block';
+   if(history.possiblyIncomplete)add('p',dashboardCopy('reviewHistoryIncomplete'),details);
+   const list=add('ul','',details);
+   list.style.cssText='list-style:none;padding-inline-start:0;margin:6px 0;overflow-wrap:anywhere';
+   for(const day of [...history.days].reverse()){
+    const item=add('li','',list);item.dataset.hafizReviewDay=day.day;
+    item.style.cssText='border-top:1px solid #b89a56;padding:6px 0';
+    add('strong',dashboardCopy(day.today?'reviewHistoryToday':'reviewHistoryDay',day),item);
+    if(!day.activity.attempts){add('p',dashboardCopy('reviewHistoryEmpty'),item);continue;}
+    add('p',dashboardCopy('todayWork',day),item);
+    addReviewActivity(item,day.activity);
+   }
   }else{
    add('h4',dashboardCopy('todayHeading'),dailyReviews);
    add('p',guidanceUnavailable(language()),dailyReviews);

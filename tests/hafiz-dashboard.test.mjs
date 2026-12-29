@@ -410,3 +410,68 @@ test('calendar exact choice labels are available in all five languages',()=>{
   assert.ok(value&&!value.includes('{'),lang+': '+key);
  }
 });
+
+test('seven-day individual review history counts compatible retained attempts, distinct verses and successful days without reconstructing deadlines',()=>{
+ const conflict=ref(114,[5,4,4,4,4,4]);
+ const sessions=[
+  attempt('edge',current,{mode:'memorization',when:at(-6,0)}),
+  attempt('repeat',current,{mode:'memorization',when:at(-6,8)}),
+  attempt('other',other,{mode:'memorization',when:at(-6,9)}),
+  attempt('partial',current,{mode:'memorization',from:2,words:1,when:at(-3,9)}),
+  attempt('interrupt',current,{mode:'memorization',from:3,reason:'interrupted',when:at(-3,10)}),
+  attempt('today',current,{mode:'memorization',when:at(0,0)}),
+  attempt('move',current,{mode:'memorization',from:4,when:at(0,9)}),
+  attempt('move',other,{mode:'memorization',from:2,when:at(0,10)}),
+  attempt('unassessed',other,{mode:'memorization',from:3,words:0,when:at(0,11)}),
+  attempt('out',current,{mode:'memorization',from:4,when:at(-7,23)}),
+  attempt('future',current,{mode:'memorization',from:4,when:at(0,13)}),
+  attempt('reading',current,{mode:'reading',from:4,when:at(0,10)}),
+  attempt('exam',current,{mode:'exam',from:4,when:at(0,10)}),
+  attempt('multi',current,{mode:'memorization',from:3,to:4,when:at(0,10)}),
+  attempt('mismatch',ref(112,[4,2,4,6]),{mode:'memorization',from:4,when:at(0,10)}),
+  attempt('unresolved',third,{mode:'memorization',when:at(0,10)}),
+  attempt('missing',unknown,{mode:'memorization',when:at(0,10)})
+ ];
+ const dashboard=journey({sessions,hafiz:[hafiz(other),hafiz(conflict)],spaced:[spaced(third,[[1,1,'2026-01-20']])]}).dashboard;
+ const history=dashboard.reviewHistory;
+ assert.deepEqual(history.days.map(d=>d.day),['2026-01-22','2026-01-23','2026-01-24','2026-01-25','2026-01-26','2026-01-27','2026-01-28']);
+ assert.deepEqual(history.days.map(d=>[d.activity.attempts,d.workedVerses,d.successfulVerses]),[[3,2,2],[0,0,0],[0,0,0],[2,2,0],[0,0,0],[0,0,0],[3,3,2]]);
+ assert.deepEqual(history.summary,{activeDays:3,successDays:2,attempts:8,workedVerses:6,successfulVerses:3});
+ assert.equal(history.days[3].activity.partial,1);assert.equal(history.days[3].activity.interrupted,1);
+ assert.equal(history.days[6].activity.unassessed,1);
+ assert.deepEqual(history.days[6].activity,dashboard.today.activity);
+ assert.equal(history.days[6].workedVerses,dashboard.today.workedVerses);
+ assert.equal(history.days[6].successfulVerses,dashboard.today.successfulVerses);
+ assert.ok(history.days.slice(0,6).every(d=>!d.today));assert.equal(history.days[6].today,true);
+ assert.ok(history.days.every(d=>!Object.hasOwn(d,'dueVerses')&&!Object.hasOwn(d,'rescheduled')));
+ assert.equal(history.possiblyIncomplete,false);
+ assert.equal(dashboard.summary.verifyChapters,2);
+});
+test('individual review history is derived from one read, distinguishes empty and unavailable, and warns at retention limit',()=>{
+ let reads=0;
+ const raw=JSON.stringify({version:1,sessions:[attempt('one',current,{mode:'memorization',when:at(-1)})]});
+ const a=review.readHafizJourney({getItem(k){return k===HISTORY_KEY?(++reads===1?raw:'{bad'):null;},setItem(){throw Error('read only');}},{current,now});
+ assert.equal(reads,1);assert.equal(a.dashboard.reviewHistory.days[5].workedVerses,1);
+ const empty=journey({}).dashboard.reviewHistory;
+ assert.deepEqual(empty.summary,{activeDays:0,successDays:0,attempts:0,workedVerses:0,successfulVerses:0});
+ assert.equal(empty.days.length,7);assert.equal(empty.possiblyIncomplete,false);
+ const full=journey({sessions:Array.from({length:200},(_,i)=>attempt('id'+i,current,{mode:'memorization',when:at()}))}).dashboard.reviewHistory;
+ assert.equal(full.possiblyIncomplete,true);assert.equal(full.summary.attempts,200);assert.equal(full.summary.workedVerses,1);
+ assert.deepEqual(review.readHafizJourney({getItem(){throw Error('blocked');}},{current,now}),{unavailable:true});
+});
+test('individual review history keeps seven civil dates across daylight saving and month boundaries',()=>{
+ const end=new Date(2026,3,2,12).getTime(),edge=new Date(2026,2,27,0).getTime();
+ const sessions=[attempt('edge',current,{mode:'memorization',when:edge}),
+  attempt('before',current,{mode:'memorization',when:edge-1}),
+  attempt('dst',current,{mode:'memorization',when:new Date(2026,2,29,23,59).getTime()})];
+ const history=journey({sessions},{now:end}).dashboard.reviewHistory;
+ assert.deepEqual(history.days.map(d=>d.day),['2026-03-27','2026-03-28','2026-03-29','2026-03-30','2026-03-31','2026-04-01','2026-04-02']);
+ assert.deepEqual(history.days.map(d=>d.activity.attempts),[1,0,1,0,0,0,0]);
+ assert.equal(history.summary.workedVerses,1);assert.equal(history.summary.activeDays,2);
+});
+test('seven-day review history copy is localized and does not infer previous due dates',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['reviewHistoryTitle','reviewHistorySummary','reviewHistoryDay','reviewHistoryToday','reviewHistoryEmpty','reviewHistoryScope','reviewHistoryIncomplete']){
+  const value=planner.hafizDashboardText(lang,key,{day:'2026-01-28',activeDays:3,successDays:2,attempts:7});
+  assert.ok(value&&!value.includes('{'),lang+': '+key);
+ }
+});

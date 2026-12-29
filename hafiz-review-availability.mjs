@@ -224,7 +224,29 @@ function chapterHistory(snapshot,sessions,current,now){
 // The spaced scheduler accepts only individual memorization attempts.
 // Today's observed successes and the *current* schedule are independent:
 // the durable checkpoint does not retain the old due date of every verse.
-const individualTodayRows=(rows,now)=>rows.filter(({result:r})=>r.mode==='memorization'&&r.from===r.to&&localDay(r.endedAt)===localDay(now));
+const individualMemorization=({result:r})=>r.mode==='memorization'&&r.from===r.to;
+const individualTodayRows=(rows,now)=>rows.filter(row=>individualMemorization(row)&&localDay(row.result.endedAt)===localDay(now));
+// A descriptive week, not a reconstruction of past due dates. The same
+// verse can count once per day and once in the seven-day distinct total.
+function individualReviewHistory(recentRows,now,possiblyIncomplete){
+ const calendar=weeklyVerseProgress([],{now}).days;
+ const buckets=new Map(calendar.map(({day})=>[day,[]]));
+ for(const row of recentRows){
+  if(individualMemorization(row))buckets.get(civilKey(row.result.endedAt))?.push(row);
+ }
+ const distinctCounts=rows=>{
+  const key=({result:r})=>r.surah+':'+r.from;
+  return {workedVerses:new Set(rows.map(key)).size,
+   successfulVerses:new Set(rows.filter(r=>r.outcome==='success').map(key)).size};
+ };
+ const days=calendar.map(({day,today})=>{
+  const rows=buckets.get(day);
+  return {day,today,activity:journalActivity(rows),...distinctCounts(rows)};
+ });
+ const retained=[...buckets.values()].flat();
+ return {days,summary:{activeDays:days.filter(d=>d.activity.attempts>0).length,
+  successDays:days.filter(d=>d.successfulVerses>0).length,attempts:retained.length,...distinctCounts(retained)},possiblyIncomplete};
+}
 function dailyReviewBalance(recentRows,schedule,now){
  const rows=individualTodayRows(recentRows,now);
  const worked=new Set(rows.map(({result:r})=>r.from));
@@ -263,12 +285,14 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
  const {refs,known,sessionsBySurah,scheduleFor,data,referenceChecks}=scheduleContext(snapshot,current,now,sessions);
  const saved=new Map((data?.hafiz??[]).map(r=>[r.surah,r]));
  const start=new Date(now);start.setDate(start.getDate()-27);start.setHours(0,0,0,0);
+ const compatibleRecent=[];
  const rows=overview.rows.map(row=>{
   const {surah}=row,counts=refs.get(surah),referenceCheck=referenceChecks.get(surah)??null;
   if(!counts)return {...row,reference:known.has(surah)?'verify':'none',referenceCheck,recent:null,milestone:null,review:null,dueAction:null,today:null};
   const reference=current?.surah===surah?'loaded':'saved';
   const chapterSessions=sessionsBySurah.get(surah)??[];
   const recentRows=compatiblePracticeRows(chapterSessions,{surah,counts,now},start.getTime());
+  compatibleRecent.push(...recentRows);
   const recent={attempts:recentRows.length,activeDays:new Set(recentRows.map(({result:r})=>localDay(r.endedAt))).size,
    lastDay:recentRows.length?civilKey(Math.max(...recentRows.map(({result:r})=>r.endedAt))):null};
   const cp=saved.get(surah);
@@ -280,7 +304,7 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
   return {...row,reference,referenceCheck,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null},
    dueAction,today:dailyReviewBalance(recentRows,scheduleRows,now)};
  });
- return {rows,today:dailyReviewTotal(rows,now),summary:{dueChapters:rows.filter(r=>r.review?.due>0).length,
+ return {rows,today:dailyReviewTotal(rows,now),reviewHistory:individualReviewHistory(compatibleRecent,now,sessions.length===200),summary:{dueChapters:rows.filter(r=>r.review?.due>0).length,
   dueVerses:rows.reduce((n,r)=>n+(r.review?.due??0),0),recentChapters:rows.filter(r=>r.recent?.attempts>0).length,
   milestoneChapters:rows.filter(r=>r.milestone).length,verifyChapters:rows.filter(r=>r.reference==='verify').length},
   possiblyIncomplete:sessions.length===200};
