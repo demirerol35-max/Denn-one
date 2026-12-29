@@ -35,3 +35,23 @@ test('Khatm daily quota stops moving after confirmations, without changing the o
   assert.equal(khatmForecast({...cfg,pages,baseline:bad}).doneToday,0);
  }
 });
+
+test('Khatm confirmations preserve the distinction between absent, valid and unavailable snapshots',async()=>{
+ const {readKhatmPages}=await import('../khatm-progress.mjs');
+ const key='deen-quran-plan-pages',pending='deen-quran-khatm-pending';
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem(){throw Error('read only');}};
+ assert.deepEqual(readKhatmPages(storage),[]);
+ values.set(key,'[604,2,2,0,"1",605]');
+ assert.deepEqual(readKhatmPages(storage),[604,2]);
+ for(const malformed of ['{','null','false','1','{}','']){
+  values.set(key,malformed);assert.equal(readKhatmPages(storage),null);
+ }
+ values.set(key,'[1,2]');
+ values.set(pending,'');
+ assert.equal(readKhatmPages(storage),null);
+ values.set(pending,'{"history":[],"pages":[],"start":"2026-12-29"}');
+ assert.equal(readKhatmPages(storage),null);
+ values.delete(pending);
+ assert.deepEqual(readKhatmPages(storage),[1,2]);
+ assert.equal(readKhatmPages({getItem(){throw Error('blocked');}}),null);
+});

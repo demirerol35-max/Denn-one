@@ -264,6 +264,40 @@ test('Khatm refuses to replace unreadable confirmations or count a failed write'
  expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-pages'))).toBe('[1]');
 });
 
+test('Khatm withholds suggestions during unavailable confirmations and refreshes instead of using a stale page',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await setup(page);
+ await page.evaluate(()=>{
+  const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  localStorage.setItem('deen-quran-plan-start',today);
+  localStorage.setItem('deen-quran-reading-plan','30');
+  localStorage.setItem('deen-quran-plan-pages','[1,2]');
+ });
+ await page.locator('#quran-tools > summary').click();await page.locator('#quran-daily-goals > summary').click();
+ const goals=page.locator('#quran-daily-goals'),next=goals.locator('#quran-khatm-open-next'),status=goals.locator('#quran-khatm-pages-status');
+ await expect(next).toContainText('page 3');
+ await page.evaluate(()=>localStorage.setItem('deen-quran-plan-pages','[1,2,3]'));
+ // The old action must refresh, not navigate to a different page.
+ await next.click();await expect(next).toContainText('page 4');await expect(goals).toBeVisible();
+ await page.evaluate(()=>localStorage.setItem('deen-quran-plan-pages','{broken'));
+ await next.click();
+ await expect(next).toBeHidden();await expect(status).toHaveText('Progression du Khatm indisponible.');
+ await expect(goals.getByRole('progressbar',{name:'Pages confirmées',exact:true})).toBeHidden();
+ await expect(goals.locator('#quran-khatm-today')).toHaveText('');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-quran-plan-pages'))).toBe('{broken');
+ const change=async(key,value)=>page.evaluate(({key,value})=>{
+  if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+  window.dispatchEvent(new StorageEvent('storage',{key,newValue:value}));
+ },{key,value});
+ await change('deen-quran-khatm-pending','{broken');
+ await change('deen-quran-plan-pages','[1,2,3]');
+ await expect(next).toBeHidden();
+ await expect(status).toHaveText('Progression du Khatm indisponible.');
+ await change('deen-quran-khatm-pending',null);
+ await expect(next).toContainText('page 4');await expect(status).toContainText('3 / 604');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+
 // R2: one microphone owner at a time, and none once the reader is left.
 async function setupReciteSearch(page){
  const sdk=`export async function createTilawa(){const s=window.searchFixture;s.created++;if(window.delaySearchCreate)await new Promise(resolve=>{window.releaseSearchCreate=resolve;});return {startFreeRecitation:()=>({subscribe(){},async pushAudio(){},dispose(){}}),

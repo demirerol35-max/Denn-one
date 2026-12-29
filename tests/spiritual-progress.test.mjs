@@ -30,7 +30,7 @@ test('spiritual progress is read only and reports malformed or blocked device st
   const report=spiritualProgress({getItem});
   assert.equal(report.partial,true);
   assert.deepEqual(report.week,{prayers:0,verses:0,practice:0});
-  assert.equal(report.pages,0);
+  assert.equal(report.pages,null);
  }
 });
 
@@ -59,4 +59,26 @@ test('spiritual progress discloses a partial review total when saved chapter ref
  const storage={getItem:key=>key==='deen-recitation-history-v1'?raw:null,setItem(){throw Error('read only');}};
  const report=spiritualProgress(storage,now);
  assert.equal(report.due,1);assert.equal(report.reviewPending,1);
+});
+
+test('Khatm dashboard distinguishes missing confirmations from unreadable or interrupted state',()=>{
+ const key='deen-quran-plan-pages',pending='deen-quran-khatm-pending';
+ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem(){throw Error('read only');}};
+ assert.equal(spiritualProgress(storage).pages,0);
+ for(const bad of ['{broken','null','{}','42','"[]"']){
+  store.set(key,bad);
+  const report=spiritualProgress(storage);
+  assert.equal(report.pages,null);assert.equal(report.partial,true);
+  assert.equal(store.get(key),bad);
+ }
+ store.set(key,'[1,2,2,604]');
+ for(const raw of ['{broken',JSON.stringify({history:[],pages:[],start:'2026-12-29'})]){
+  store.set(pending,raw);const before=[...store];
+  const report=spiritualProgress(storage);
+  assert.equal(report.pages,null);assert.equal(report.partial,true);assert.deepEqual([...store],before);
+ }
+ store.delete(pending);
+ assert.equal(spiritualProgress(storage).pages,3);
+ const report=spiritualProgress({getItem(k){if(k===pending)throw Error('unavailable');return storage.getItem(k);}});
+ assert.equal(report.pages,null);assert.equal(report.partial,true);
 });

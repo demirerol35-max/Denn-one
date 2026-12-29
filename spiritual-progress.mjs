@@ -1,6 +1,7 @@
 import {JOURNAL_KEY,localDay,normalizeJournal} from './prayer-journal.mjs';
 import {HAFIZ_VERSE_TOTALS,readHistory,readHafizOverview,weeklyVerseProgress} from './recitation-core.mjs';
 import {readSpacedSchedule,spacedPendingText} from './hafiz-review-availability.mjs';
+import {readKhatmPages} from './khatm-progress.mjs';
 
 // Each column retains its own unit. Never award points for practice, or infer
 // whether a prayer was performed from an empty journal.
@@ -16,8 +17,8 @@ export function spiritualProgress(storage,now=Date.now()){
  const journal=normalizeJournal(read(JOURNAL_KEY),today);
  const counts=read('deen-quran-goal-history');
  const goal=read('deen-quran-daily-goal');
- const pages=read('deen-quran-plan-pages');
- const confirmed=new Set(Array.isArray(pages)?pages.filter(n=>Number.isInteger(n)&&n>=1&&n<=604):[]);
+ const confirmed=readKhatmPages(source);
+ if(confirmed===null)partial=true;
  const validVerse=key=>{
   if(typeof key!=='string'||!/^([1-9]\d{0,2}):([1-9]\d{0,2})$/.test(key))return false;
   const [chapter,verse]=key.split(':').map(Number);
@@ -34,7 +35,7 @@ export function spiritualProgress(storage,now=Date.now()){
  const total=key=>days.reduce((sum,d)=>sum+d[key],0);
  const hafiz=readHafizOverview(source,{now}),reviews=readSpacedSchedule(source,{now});
  return {days,week:{prayers:total('prayers'),verses:total('verses'),practice:total('practice')},
-  pages:confirmed.size,learned:hafiz.learned,due:reviews?.overview.due??null,reviewPending:reviews?.pending.length??0,partial:partial||hafiz.unavailable||reviews===null};
+  pages:confirmed?.length??null,learned:hafiz.learned,due:reviews?.overview.due??null,reviewPending:reviews?.pending.length??0,partial:partial||hafiz.unavailable||reviews===null};
 }
 
 const copy={
@@ -125,7 +126,7 @@ export function mountProgress(){
   }
   display();
   ongoing.replaceChildren();
-  metric(ongoing,'pages',w[5],num.format(data.pages)+' / '+num.format(604));
+  metric(ongoing,'pages',w[5],data.pages===null?'—':num.format(data.pages)+' / '+num.format(604));
   metric(ongoing,'learned',w[6],num.format(data.learned)+' / '+num.format(6236));
   metric(ongoing,'due',w[7],data.due===null?'—':num.format(data.due));
   Array.from(actions.children).forEach((b,i)=>b.textContent=w[i+8]);

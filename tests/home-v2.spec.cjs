@@ -1671,6 +1671,25 @@ test('spiritual progress stays private on home, switches days and links to the o
  const prayers=panel.locator('[data-metric="prayers"] dd');
  await expect(prayers).toHaveText('3');
  await expect(panel.locator('[data-metric="pages"] dd')).toHaveText('3 / 604');
+ const pageMetric=panel.locator('[data-metric="pages"] dd');
+ await page.evaluate(()=>{
+  localStorage.setItem('deen-quran-plan-pages','{broken');
+  window.dispatchEvent(new StorageEvent('storage',{key:'deen-quran-plan-pages',newValue:'{broken'}));
+ });
+ await expect(pageMetric).toHaveText('—');
+ await expect(panel).toContainText('Certaines données sont indisponibles.');
+ await page.evaluate(()=>{
+  localStorage.setItem('deen-quran-plan-pages','[1,2,2,604]');
+  localStorage.setItem('deen-quran-khatm-pending','{broken');
+  window.dispatchEvent(new StorageEvent('storage',{key:'deen-quran-khatm-pending',newValue:'{broken'}));
+ });
+ await expect(pageMetric).toHaveText('—');
+ await page.evaluate(()=>{
+  localStorage.removeItem('deen-quran-khatm-pending');
+  window.dispatchEvent(new StorageEvent('storage',{key:'deen-quran-khatm-pending',newValue:null}));
+ });
+ await expect(pageMetric).toHaveText('3 / 604');
+
  await panel.locator('[data-period="2026-12-17"]').click();
  await expect(prayers).toHaveText('2');
  for(const [lang,title] of [['de','Meine spirituelle Entwicklung'],['tr','Manevi gelişimim'],['en','My spiritual progress'],['ar','تقدّمي الإيماني'],['fr','Ma progression spirituelle']]){
