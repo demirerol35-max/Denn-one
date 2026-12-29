@@ -216,7 +216,7 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
  const start=new Date(now);start.setDate(start.getDate()-27);start.setHours(0,0,0,0);
  const rows=overview.rows.map(row=>{
   const {surah}=row,counts=refs.get(surah);
-  if(!counts)return {...row,reference:known.has(surah)?'verify':'none',recent:null,milestone:null,review:null};
+  if(!counts)return {...row,reference:known.has(surah)?'verify':'none',recent:null,milestone:null,review:null,dueAction:null};
   const reference=current?.surah===surah?'loaded':'saved';
   const chapterSessions=sessionsBySurah.get(surah)??[];
   const recentRows=compatiblePracticeRows(chapterSessions,{surah,counts,now},start.getTime());
@@ -231,7 +231,8 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
   const schedule=schedules.get(surah),raw=JSON.stringify({version:1,sessions:chapterSessions,...(schedule?{spaced:[schedule]}:{})});
   const chapterSnapshot={getItem:key=>key===HISTORY_KEY?raw:null};
   const due=verse(chapterSnapshot,{surah,counts,now}).filter(r=>r.due);
-  return {...row,reference,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null}};
+  const dueAction=due[0]?{surah,counts:[...counts],ayah:due[0].ayah,dueDay:due[0].dueDay,level:due[0].level,day:civilKey(now)}:null;
+  return {...row,reference,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null},dueAction};
  });
  return {rows,summary:{dueChapters:rows.filter(r=>r.review?.due>0).length,
   dueVerses:rows.reduce((n,r)=>n+(r.review?.due??0),0),recentChapters:rows.filter(r=>r.recent?.attempts>0).length,
@@ -246,6 +247,25 @@ export function selectHafizDashboardRows(dashboard,filter='all'){
  if(filter==='verify')return rows.filter(r=>r.reference==='verify');
  if(filter==='all')return [...rows];
  return ['complete','active','pending','new'].includes(filter)?rows.filter(r=>r.state===filter):[];
+}
+// A saved reference can authorize navigation, never preparation. Recheck
+// the exact oldest due item, day and full word-count reference on every
+// click. Loading another chapter and preparing its exercise are separate
+// explicit actions; no automatic continuation after asynchronous loading.
+export function readHafizDashboardDueAction(storage,{current=null,candidate,now=Date.now()}={}){
+ if(!validPracticeReference(candidate)||!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime())||
+    candidate.day!==civilKey(now))return null;
+ return readGuidance(snapshot=>{
+  const reference=validPracticeReference(current)?current:null;
+  const {surah,counts,ayah,dueDay,level}=candidate;
+  const freshCounts=explanationReferences(snapshot,reference,now).get(surah);
+  if(!freshCounts||freshCounts.length!==counts.length||freshCounts.some((n,i)=>n!==counts[i]))return null;
+  const first=verse(snapshot,{surah,counts:freshCounts,now}).find(row=>row.due);
+  if(!first||first.ayah!==ayah||first.dueDay!==dueDay||first.level!==level)return null;
+  if(current?.surah!==surah)return {kind:'open',surah};
+  if(reference?.surah!==surah)return {kind:'wait',surah};
+  return {kind:'prepare',surah,ayah,dueDay};
+ },storage);
 }
 // One validated read for the 114-sourah overview, the selected chapter's
 // milestone path and its descriptive history. Do not invent references or

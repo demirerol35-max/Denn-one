@@ -2671,3 +2671,56 @@ test('Hafiz dashboard filters due, recent, saved milestones and unresolved refer
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
 });
+
+test('Hafiz dashboard opens a due chapter, waits for its reference and prepares only a freshly confirmed verse',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ const chapter=['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِنْ شَرِّ مَا خَلَقَ','وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ'];
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ await page.route('https://api.alquran.cloud/v1/surah/113/ar.alafasy',async route=>{
+  await gate;await route.fulfill({json:{code:200,data:{ayahs:chapter.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}});
+ });
+ await page.evaluate(async chapter=>{
+  const {HISTORY_KEY,practiceVerse}=await import('/recitation-core.mjs');
+  const counts=chapter.map((text,i)=>practiceVerse(113,i+1,text).words.length);
+  const now=Date.now()-1000;
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],spaced:[
+   {surah:113,counts,entries:[[3,1,'2020-01-01'],[4,1,'2020-01-02']],last:{id:'saved',startedAt:now-1,endedAt:now}}
+  ]}));
+ },chapter);
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const overview=panel.locator('#deen-hafiz-overview');
+ await overview.getByRole('button',{name:'Mon parcours du Coran — 114 sourates'}).click();
+ await overview.getByRole('combobox',{name:'Filtrer les sourates'}).selectOption('due');
+ const row=overview.locator('[data-hafiz-dashboard-surah="113"]');
+ await expect(row.getByRole('button',{name:'Ouvrir pour réviser le verset 3',exact:true})).toBeEnabled();
+ try{
+  await row.getByRole('button',{name:'Ouvrir pour réviser le verset 3',exact:true}).click();
+  await expect(page.locator('#practice-surah')).toHaveValue('113');
+  await expect(row.getByRole('button',{name:'Attendre le chargement de la référence',exact:true})).toBeDisabled();
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ }finally{release();}
+ const prepare3=row.getByRole('button',{name:'Préparer la révision du verset 3',exact:true});
+ await expect(prepare3).toBeEnabled();
+ await expect(page.locator('#practice-page .practice-verse-number')).toHaveCount(5);
+ const beforeStart=await page.locator('#practice-jump-verse').inputValue(),beforeMode=await page.locator('#tilawa-mode').inputValue();
+ expect(beforeStart).not.toBe('3');
+ // Change the due schedule without a UI refresh: the old action must not
+ // prepare verse 3 or silently substitute another exercise.
+ await page.evaluate(()=>{
+  const key='deen-recitation-history-v1',data=JSON.parse(localStorage.getItem(key));
+  data.spaced.find(r=>r.surah===113).entries=[[4,1,'2020-01-02']];localStorage.setItem(key,JSON.stringify(data));
+ });
+ await prepare3.click();
+ await expect(page.locator('#practice-jump-verse')).toHaveValue(beforeStart);
+ await expect(page.locator('#tilawa-mode')).toHaveValue(beforeMode);
+ const prepare4=row.getByRole('button',{name:'Préparer la révision du verset 4',exact:true});
+ await expect(prepare4).toBeEnabled();
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ await prepare4.click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('4');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('4');
+ expect(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+});

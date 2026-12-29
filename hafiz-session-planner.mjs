@@ -290,6 +290,13 @@ const dashboardCopy={
  de:{summary:'{dueChapters} Sure(n) zur Wiederholung · {dueVerses} fällige Verse · {recentChapters} Sure(n) in 28 Tagen geübt · {milestoneChapters} mit gespeicherten Meilensteinen · {verifyChapters} zu prüfen.',due:'Fällige Wiederholungen (ältestes Datum)',recent:'Letzte Übungen (28 Tage)',milestone:'Gespeicherte Meilensteine',verify:'Referenz prüfen',dueDetail:'{due} Vers(e) fällig · zuerst Vers {firstAyah}, fällig am {dueDate}.',recentDetail:'28 Tage: {attempts} Versuch(e) · {activeDays} Tag(e) · zuletzt {lastDate}.',milestoneDetail:'Gespeicherter Meilenstein: {learned} Vers(e) ohne Hinweise geübt.',savedReference:'Mit der gespeicherten lokalen Referenz berechnet.',verifyDetail:'Vollständige Referenz fehlt oder widerspricht sich: passende Übungen und Wiederholungen nicht berechnet. Sure zur Prüfung öffnen.',note:'Wiederholungen folgen dem vorhandenen Kalender, dem gespeicherten kompatiblen Verlauf und lokalen Meilensteinen. Fehlende Daten belegen weder ein Scheitern noch Beherrschung.',incomplete:'Limit von 200 Sitzungen erreicht: Die 28-Tage-Aktivität kann unvollständig sein.'},
  ar:{summary:'السور المستحقة للمراجعة: {dueChapters} · الآيات المستحقة: {dueVerses} · السور التي تم التدريب عليها خلال 28 يومًا: {recentChapters} · مراحل محفوظة: {milestoneChapters} · تحتاج إلى تحقق: {verifyChapters}.',due:'المراجعات المستحقة (الأقدم أولًا)',recent:'التدريب الأخير (28 يومًا)',milestone:'مراحل محفوظة',verify:'مرجع يحتاج إلى تحقق',dueDetail:'آيات مستحقة للمراجعة: {due} · أولها الآية {firstAyah}، موعدها {dueDate}.',recentDetail:'28 يومًا: المحاولات {attempts} · الأيام {activeDays} · آخر تدريب {lastDate}.',milestoneDetail:'مرحلة محفوظة: {learned} آية تم التدريب عليها دون تنبيهات.',savedReference:'حُسبت البيانات وفق المرجع المحلي المحفوظ.',verifyDetail:'المرجع الكامل غير متاح أو متعارض: لم يُحسب التدريب المطابق والمراجعات. افتح السورة للتحقق.',note:'المراجعات وفق الجدول الحالي والسجل المطابق المحتفظ به والمراحل المحلية. غياب البيانات لا يعني الفشل ولا يثبت الإتقان.',incomplete:'بلغ السجل حد 200 جلسة؛ قد يكون نشاط 28 يومًا غير مكتمل.'}
 };
+const dashboardDueCopy={
+ fr:{openDue:'Ouvrir pour réviser le verset {ayah}',prepareDue:'Préparer la révision du verset {ayah}',waitDue:'Attendre le chargement de la référence'},
+ en:{openDue:'Open to review verse {ayah}',prepareDue:'Prepare review of verse {ayah}',waitDue:'Wait for the reference to load'},
+ tr:{openDue:'{ayah}. ayeti tekrar etmek için aç',prepareDue:'{ayah}. ayetin tekrarını hazırla',waitDue:'Referansın yüklenmesini bekle'},
+ de:{openDue:'Zum Wiederholen von Vers {ayah} öffnen',prepareDue:'Wiederholung von Vers {ayah} vorbereiten',waitDue:'Auf das Laden der Referenz warten'},
+ ar:{openDue:'افتح لمراجعة الآية {ayah}',prepareDue:'إعداد مراجعة الآية {ayah}',waitDue:'انتظر تحميل المرجع'}
+};
 export function hafizDashboardText(lang,key,params={}){
  const locale=Object.hasOwn(dashboardCopy,lang)?lang:'fr',copy=dashboardCopy[locale],number=new Intl.NumberFormat(locale);
  const formatter=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'});
@@ -298,5 +305,5 @@ export function hafizDashboardText(lang,key,params={}){
   return d&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value?formatter.format(d):'';
  };
  const values={dueDate:date(params.firstDueDay),lastDate:date(params.lastDay)};
- return (Object.hasOwn(copy,key)?copy[key]:'').replace(/\{(\w+)\}/g,(_,name)=>Object.hasOwn(values,name)?values[name]:Number.isFinite(params[name])?number.format(params[name]):'');
+ return (Object.hasOwn(copy,key)?copy[key]:Object.hasOwn(dashboardDueCopy[locale],key)?dashboardDueCopy[locale][key]:'').replace(/\{(\w+)\}/g,(_,name)=>Object.hasOwn(values,name)?values[name]:Number.isFinite(params[name])?number.format(params[name]):'');
 }

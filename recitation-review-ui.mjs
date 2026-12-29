@@ -1,6 +1,6 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,migrateHafizHistory,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows} from './hafiz-review-availability.mjs';
+import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
@@ -1030,6 +1030,20 @@ export function mountRecitationReview(doc=globalThis.document){
      }else{
       add('p',tr('hafizOverviewRow',row)+' · '+tr('hafizState_'+row.state),item);
       if(row.review?.due>0)add('p',dashboardCopy('dueDetail',row.review),item);
+      if(row.dueAction){
+       const candidate=row.dueAction,selected=row.surah===loadedSurah(),waiting=selected&&row.reference!=='loaded';
+       const action=add('button',dashboardCopy(waiting?'waitDue':selected?'prepareDue':'openDue',candidate),item);
+       action.type='button';action.className='outline';action.disabled=waiting||exerciseBusy();
+       action.dataset.reviewFocus='hafiz-due-'+row.surah;action.dataset.hafizDueAction='';
+       action.onclick=()=>{
+        if(exerciseBusy()){say('reviewPlanBusy');return;}
+        let fresh;
+        try{fresh=readHafizDashboardDueAction(win.localStorage,{current:loadedReference(),candidate});}catch{}
+        if(fresh?.kind==='open'){openTrainingSurah(fresh.surah);return;}
+        if(fresh?.kind==='prepare'){prepare(fresh);return;}
+        render();say(fresh?.kind==='wait'?'globalTrainingOpened':'coachChanged',candidate);
+       };
+      }
       if(row.recent?.attempts>0)add('p',dashboardCopy('recentDetail',row.recent),item);
       if(row.milestone)add('p',dashboardCopy('milestoneDetail',row.milestone),item);
       if(row.reference==='saved'&&(row.review?.due>0||row.recent?.attempts>0||row.milestone))add('small',dashboardCopy('savedReference'),item);

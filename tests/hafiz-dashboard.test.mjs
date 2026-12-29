@@ -99,3 +99,48 @@ test('a complete saved schedule counts every due verse, not just the daily lesso
  assert.equal(review.selectHafizDashboardRows(d,'due').length,114);
  assert.ok(d.rows.every(r=>r.review.due===r.total));
 });
+
+test('dashboard due action captures the first canonical due verse, reference, level and civil day',()=>{
+ const input={spaced:[spaced(current,[[1,1,'2026-01-27'],[2,0,'2026-01-20']]),spaced(other,[[2,1,'2026-01-20']])]};
+ const d=journey(input).dashboard;
+ const candidate=row(d,112).dueAction;
+ assert.deepEqual(candidate,{surah:112,counts:current.counts,ayah:2,dueDay:'2026-01-20',level:0,day:'2026-01-28'});
+ assert.deepEqual(review.readHafizDashboardDueAction(device(input),{current,candidate,now}),
+  {kind:'prepare',surah:112,ayah:2,dueDay:'2026-01-20'});
+ assert.equal(row(d,1).dueAction,null);
+});
+test('a remote chapter can only be opened first; incomplete loaded reference cannot prepare, and the same proposal is checked after load',()=>{
+ const input={spaced:[spaced(other,[[3,1,'2026-01-20']])]},candidate=row(journey(input).dashboard,113).dueAction;
+ assert.deepEqual(review.readHafizDashboardDueAction(device(input),{current,candidate,now}),{kind:'open',surah:113});
+ assert.deepEqual(review.readHafizDashboardDueAction(device(input),{current:{surah:113,counts:[]},candidate,now}),{kind:'wait',surah:113});
+ assert.deepEqual(review.readHafizDashboardDueAction(device(input),{current:other,candidate,now}),
+  {kind:'prepare',surah:113,ayah:3,dueDay:'2026-01-20'});
+ const mismatch=ref(113,[5,4,4,4,4]);
+ assert.equal(review.readHafizDashboardDueAction(device(input),{current:mismatch,candidate,now}),null);
+});
+test('stale due action rejects changed oldest verse, due date, level, day, reference and conflicts even if another review is now due',()=>{
+ const input={spaced:[spaced(other,[[2,1,'2026-01-20'],[3,1,'2026-01-22']])]},candidate=row(journey(input).dashboard,113).dueAction;
+ const action=(data,opts={})=>review.readHafizDashboardDueAction(device(data),{current,candidate,now,...opts});
+ for(const entries of [[[3,1,'2026-01-22']],[[2,1,'2026-01-21'],[3,1,'2026-01-22']],[[2,0,'2026-01-20']],
+   [[1,1,'2026-01-19'],[2,1,'2026-01-20']],[[2,1,'2026-01-29']]])
+  assert.equal(action({spaced:[spaced(other,entries)]}),null);
+ assert.equal(action(input,{now:at(1)}),null);
+ assert.equal(action(input,{candidate:{...candidate,ayah:3}}),null);
+ assert.equal(action({spaced:[spaced(ref(113,[5,4,4,4,4]),[[2,1,'2026-01-20']])]}),null);
+ assert.equal(action({...input,hafiz:[hafiz(ref(113,[5,4,4,4,4]))]}),null);
+ assert.equal(row(journey({...input,hafiz:[hafiz(ref(113,[5,4,4,4,4]))]}).dashboard,113).dueAction,null);
+});
+test('due action rereads one valid snapshot, can reject a stale or unreadable schedule and never writes',()=>{
+ const input={spaced:[spaced(current,[[2,1,'2026-01-20']])]},candidate=row(journey(input).dashboard,112).dueAction;
+ const raw=JSON.stringify({version:1,sessions:[],...input});let reads=0;
+ const storage={getItem(k){return k===HISTORY_KEY?(++reads===1?raw:'{bad'):null;},setItem(){throw Error('read only');}};
+ assert.equal(review.readHafizDashboardDueAction(storage,{current,candidate,now}).kind,'prepare');assert.equal(reads,1);
+ assert.deepEqual(review.readHafizDashboardDueAction({getItem(){throw Error('blocked');}},{current,candidate,now}),{unavailable:true});
+ assert.equal(review.readHafizDashboardDueAction(device(input),{current,candidate:null,now}),null);
+});
+test('dashboard due actions are explicit and localized in all five languages',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['openDue','prepareDue','waitDue']){
+  const label=planner.hafizDashboardText(lang,key,{ayah:3});
+  assert.ok(label.length>0&&!label.includes('{'),lang+': '+key);
+ }
+});
