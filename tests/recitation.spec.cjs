@@ -2769,3 +2769,47 @@ test('Hafiz daily review balance changes only after a recorded individual attemp
  await expect(balance).toContainText('données de révision ne peuvent pas être lues');
  await expect(balance).not.toContainText('échéance(s) encore due(s)');
 });
+
+test('Hafiz reference shortcut opens the pending filter and explains temporary compatibility without preparing a session',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ const chapter=['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِنْ شَرِّ مَا خَلَقَ','وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ'];
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ await page.route('https://api.alquran.cloud/v1/surah/113/ar.alafasy',async route=>{
+  await gate;await route.fulfill({json:{code:200,data:{ayahs:chapter.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}});
+ });
+ await page.evaluate(async chapter=>{
+  const {HISTORY_KEY,practiceVerse}=await import('/recitation-core.mjs');
+  const counts=chapter.map((text,i)=>practiceVerse(113,i+1,text).words.length);
+  const mismatch=[...counts];mismatch[0]++;
+  const now=Date.now()-4000,last={id:'saved',startedAt:now-1,endedAt:now};
+  localStorage.setItem(HISTORY_KEY,JSON.stringify({version:1,sessions:[],
+   hafiz:[{surah:113,counts:mismatch,learned:[1],passed:[],chapterPassed:false,last}],
+   spaced:[{surah:113,counts,entries:[[3,1,'2020-01-01']],last}]}));
+ },chapter);
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ const overview=panel.locator('#deen-hafiz-overview'),filter=overview.getByRole('combobox',{name:'Filtrer les sourates'});
+ const row=overview.locator('[data-hafiz-dashboard-surah="113"]');
+ await panel.locator('#deen-hafiz-daily-reviews').getByRole('button',{name:'Voir les sourates à vérifier'}).click();
+ await expect(filter).toHaveValue('verify');await expect(filter).toBeFocused();
+ await expect(row).toContainText('Les références locales conservées ne correspondent pas entre elles.');
+ await expect(row.locator('[data-hafiz-due-action]')).toHaveCount(0);
+ try{
+  await row.getByRole('button',{name:/Ouvrir pour vérifier/}).click();
+  await expect(page.locator('#practice-surah')).toHaveValue('113');
+  await expect(row.getByRole('button')).toBeDisabled();
+  await expect(row).toContainText('Référence complète non chargée');
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ }finally{release();}
+ await expect(overview.locator('[data-hafiz-reference-loaded]')).toContainText('elle peut de nouveau être à vérifier');
+ await expect(row).toHaveCount(0);
+ await expect(filter).toHaveValue('verify');
+ await filter.selectOption('due');
+ await expect(row.getByRole('button',{name:'Préparer la révision du verset 3'})).toBeEnabled();
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ expect(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.locator('#practice-surah').selectOption('112');
+ await filter.selectOption('verify');
+ await expect(row).toContainText('Les références locales conservées ne correspondent pas entre elles.');
+});

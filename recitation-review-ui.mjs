@@ -210,6 +210,19 @@ export function mountRecitationReview(doc=globalThis.document){
   const journalCopy=(key,params={})=>hafizJournalText(language(),key,params);
   const historyCopy=(key,params={})=>hafizChapterHistoryText(language(),key,params);
   const dashboardCopy=(key,params={})=>hafizDashboardText(language(),key,params);
+  function addReferenceShortcut(parent){
+   const button=add('button',dashboardCopy('showChecks'),parent);
+   button.type='button';button.className='outline';button.dataset.hafizCheckShortcut='';
+   button.onclick=()=>{
+    const section=doc.getElementById('deen-hafiz-overview');
+    const toggle=section?.querySelector('[data-review-focus="hafiz-overview-toggle"]');
+    const filter=section?.querySelector('[data-review-focus="hafiz-filter"]');
+    if(!filter||!toggle){render();say('coachChanged');return;}
+    if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();
+    filter.value='verify';filter.dispatchEvent(new win.Event('change',{bubbles:true}));
+    filter.focus({preventScroll:true});filter.scrollIntoView?.({block:'center'});
+   };
+  }
   function addChapterHistory(parent,chapter){
    const section=add('section','',parent);section.id='deen-hafiz-chapter-history';
    section.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
@@ -590,7 +603,7 @@ export function mountRecitationReview(doc=globalThis.document){
     const week=initialWeek===undefined?getWeeklyProgram():initialWeek;
     if(!week||week.unavailable){add('p',spacedUnavailable(language()),answer);return;}
     add('p',tr('noorWeekSummary',week),answer);add('p',tr('noorWeekScope'),answer);
-    if(week.pending)add('p',spacedPendingText(language(),week.pending),answer);
+    if(week.pending){add('p',spacedPendingText(language(),week.pending),answer);addReferenceShortcut(answer);}
     add('p',weekCopy('goal',week),answer);
     addRecentPractice(answer,week);
     if(week.canEstimate){
@@ -962,7 +975,7 @@ export function mountRecitationReview(doc=globalThis.document){
    add('p',weekCopy('goal',weekly),hafizCalendar);
    addRecentPractice(hafizCalendar,weekly);
    add('p',tr('noorWeekScope'),hafizCalendar);
-   if(weekly.pending)add('p',spacedPendingText(language(),weekly.pending),hafizCalendar);
+   if(weekly.pending){add('p',spacedPendingText(language(),weekly.pending),hafizCalendar);addReferenceShortcut(hafizCalendar);}
    if(weekly.canEstimate)add('p',weekCopy('intro'),hafizCalendar);
    else add('p',weekCopy('incomplete'),hafizCalendar);
    const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
@@ -1014,7 +1027,7 @@ export function mountRecitationReview(doc=globalThis.document){
    addDailyReviewDetails(dailyReviews,balance);
    add('small',dashboardCopy('todayScope'),dailyReviews).style.display='block';
    if(balance.successfulVerses)add('small',dashboardCopy('todayLimit'),dailyReviews).style.display='block';
-   if(dashboard.summary.verifyChapters)add('p',dashboardCopy('todayVerify',dashboard.summary),dailyReviews);
+   if(dashboard.summary.verifyChapters){add('p',dashboardCopy('todayVerify',dashboard.summary),dailyReviews);addReferenceShortcut(dailyReviews);}
    if(dashboard.possiblyIncomplete)add('p',dashboardCopy('todayIncomplete'),dailyReviews);
   }else{
    add('h4',dashboardCopy('todayHeading'),dailyReviews);
@@ -1036,6 +1049,12 @@ export function mountRecitationReview(doc=globalThis.document){
    add('p',tr('hafizOverviewNote'),overview);
    const summary=add('p',dashboardCopy('summary',dashboard.summary),overview);summary.dataset.hafizDashboardSummary='';
    add('small',dashboardCopy('note'),overview);
+   const selectedCheck=dashboard.rows.find(row=>row.surah===loadedSurah()&&row.reference==='loaded'&&row.referenceCheck);
+   if(selectedCheck){
+    add('p',dashboardCopy({conflict:'checkConflict',missing:'checkMissing',different:'checkDifferent'}[selectedCheck.referenceCheck]),overview);
+    const detail=add('p',dashboardCopy('checkLoaded',selectedCheck),overview);
+    detail.dataset.hafizReferenceLoaded='';
+   }
    if(dashboard.possiblyIncomplete)add('p',dashboardCopy('incomplete'),overview);
    const filter=doc.createElement('select');filter.dataset.reviewFocus='hafiz-filter';filter.setAttribute('aria-label',tr('hafizOverviewFilter'));filter.style.maxWidth='100%';
    for(const value of ['all','due','today','recent','milestone','verify','complete','active','pending','new']){
@@ -1053,17 +1072,26 @@ export function mountRecitationReview(doc=globalThis.document){
     for(const row of selectHafizDashboardRows(dashboard,hafizFilter)){
      const item=add('div','',list);item.setAttribute('role','listitem');item.dataset.hafizDashboardSurah=String(row.surah);
      item.style.cssText='border-top:1px solid #b89a56;padding:7px 0';
-     const button=add('button',names.get(row.surah)||tr('hafizSurahNumber',row),item);
+     const checking=row.reference==='verify',waitingCheck=checking&&row.surah===loadedSurah();
+     const name=names.get(row.surah)||tr('hafizSurahNumber',row);
+     const button=add('button',checking&&!waitingCheck?name+' — '+dashboardCopy('openCheck'):name,item);
      button.type='button';button.className='outline';button.dataset.reviewFocus='hafiz-surah-'+row.surah;
+     if(checking)button.disabled=waitingCheck||exerciseBusy();
      button.addEventListener('click',()=>{
       const sel=doc.getElementById('practice-surah');
       if(exerciseBusy()||!sel||sel.disabled){say('reviewPlanBusy');return;}
+      if(checking){
+       const fresh=getJourney()?.dashboard?.rows.find(r=>r.surah===row.surah);
+       if(fresh?.reference!=='verify'||row.surah===loadedSurah()){render();say('coachChanged');return;}
+      }
       if(!Array.from(sel.options).some(o=>Number(o.value)===row.surah)){say('reviewPlanSelect',row);return;}
       if(Number(sel.value)!==row.surah){sel.value=String(row.surah);sel.dispatchEvent(new win.Event('change',{bubbles:true}));}
       say('hafizSurahSelected',row);
      });
      if(row.reference==='verify'){
       add('p',dashboardCopy('verifyDetail'),item);
+      add('p',dashboardCopy(row.referenceCheck==='conflict'?'checkConflict':'checkMissing'),item);
+      if(waitingCheck)add('p',dashboardCopy('checkWaiting'),item);
      }else{
       add('p',tr('hafizOverviewRow',row)+' · '+tr('hafizState_'+row.state),item);
       if(row.review?.due>0)add('p',dashboardCopy('dueDetail',row.review),item);
@@ -1119,7 +1147,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const scheduled=scheduledView?.selected;
   if(scheduledView){
    add('p',tr('spacedGlobal',scheduledView.overview),spaced);
-   if(scheduledView.pending.length)add('p',spacedPendingText(language(),scheduledView.pending.length),spaced);
+   if(scheduledView.pending.length){add('p',spacedPendingText(language(),scheduledView.pending.length),spaced);addReferenceShortcut(spaced);}
   }
   if(!scheduled)add('p',spacedUnavailable(language()),spaced);
   else{
@@ -1329,7 +1357,7 @@ export function mountRecitationReview(doc=globalThis.document){
   if(feedback)status.textContent=tr(...feedback);
   if(focusKey&&panel.open){
    const next=Array.from(body.querySelectorAll('[data-review-focus]')).find(el=>el.dataset.reviewFocus===focusKey);
-   (next||heading).focus({preventScroll:true});
+   ((next&&!next.disabled?next:null)||(focusKey.startsWith('hafiz-surah-')&&hafizFilter==='verify'?body.querySelector('[data-review-focus="hafiz-filter"]'):null)||heading).focus({preventScroll:true});
   }
  }
  panel.addEventListener('toggle',()=>{if(!panel.open){topic=null;body.replaceChildren();return;}if(panel.open){render();if(nativeBridge&&!nativeState)nativeSend('get');}});

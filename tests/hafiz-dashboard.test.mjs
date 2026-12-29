@@ -265,3 +265,32 @@ test('one spaced snapshot reports only compatible totals and never treats an inc
  assert.equal(partial.selected,null);assert.deepEqual(partial.pending,[113]);assert.equal(partial.overview.due,1);
  for(const lang of ['fr','en','tr','de','ar'])assert.ok(!review.spacedPendingText(lang,1).includes('{count}'));
 });
+
+test('reference checks distinguish missing and conflicting evidence and remain conditional on a fully loaded chapter',()=>{
+ const conflict=ref(113,[5,4,4,4,4]);
+ const input={sessions:[attempt('unreferenced',unknown)],hafiz:[hafiz(conflict),hafiz(third,[],{last:{...last,endedAt:now+1}})],
+  spaced:[spaced(other,[[1,1,'2026-01-20']])]};
+ const blocked=journey(input).dashboard;
+ assert.equal(row(blocked,110).referenceCheck,'missing');
+ assert.equal(row(blocked,113).referenceCheck,'conflict');
+ assert.equal(row(blocked,114).referenceCheck,'missing');
+ assert.equal(row(blocked,1).referenceCheck,null);
+ const partial=journey(input,{current:{surah:113,counts:[4,4]}}).dashboard;
+ assert.equal(row(partial,113).reference,'verify');
+ assert.equal(row(partial,113).referenceCheck,'conflict');
+ const resolved=journey(input,{current:other}).dashboard;
+ assert.equal(row(resolved,113).reference,'loaded');
+ assert.equal(row(resolved,113).referenceCheck,'conflict');
+ assert.equal(row(resolved,113).review.due,1);
+ assert.equal(row(resolved,113).milestone,null);
+ assert.equal(row(journey(input,{current:unknown}).dashboard,110).referenceCheck,'missing');
+ assert.equal(row(journey(input).dashboard,113).reference,'verify');
+ assert.equal(row(journey({hafiz:[hafiz(conflict)]},{current:other}).dashboard,113).referenceCheck,'different');
+ assert.equal(row(journey({hafiz:[hafiz(other)]},{current:other}).dashboard,113).referenceCheck,null);
+});
+test('all supported languages explain reference checks and temporary use of loaded data',()=>{
+ for(const lang of ['fr','en','tr','de','ar'])for(const key of ['showChecks','checkMissing','checkConflict','checkDifferent','checkLoaded','checkWaiting','openCheck']){
+  const label=planner.hafizDashboardText(lang,key,{surah:113,verifyChapters:2});
+  assert.ok(label&&!label.includes('{'),lang+': '+key);
+ }
+});

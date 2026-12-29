@@ -256,12 +256,12 @@ function dailyReviewTotal(rows,now){
 // Keep the canonical overview as-is; a stored checkpoint is not a new
 // assessment, and an unresolved reference is not zero recent activity/due.
 function hafizDashboard(snapshot,sessions,current,now,overview){
- const {refs,known,sessionsBySurah,scheduleFor,data}=scheduleContext(snapshot,current,now,sessions);
+ const {refs,known,sessionsBySurah,scheduleFor,data,referenceChecks}=scheduleContext(snapshot,current,now,sessions);
  const saved=new Map((data?.hafiz??[]).map(r=>[r.surah,r]));
  const start=new Date(now);start.setDate(start.getDate()-27);start.setHours(0,0,0,0);
  const rows=overview.rows.map(row=>{
-  const {surah}=row,counts=refs.get(surah);
-  if(!counts)return {...row,reference:known.has(surah)?'verify':'none',recent:null,milestone:null,review:null,dueAction:null,today:null};
+  const {surah}=row,counts=refs.get(surah),referenceCheck=referenceChecks.get(surah)??null;
+  if(!counts)return {...row,reference:known.has(surah)?'verify':'none',referenceCheck,recent:null,milestone:null,review:null,dueAction:null,today:null};
   const reference=current?.surah===surah?'loaded':'saved';
   const chapterSessions=sessionsBySurah.get(surah)??[];
   const recentRows=compatiblePracticeRows(chapterSessions,{surah,counts,now},start.getTime());
@@ -273,7 +273,7 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
    {learned:cp.learned.length,passed:cp.passed.length,chapterPassed:cp.chapterPassed}:null;
   const scheduleRows=scheduleFor(surah),due=scheduleRows.filter(r=>r.due);
   const dueAction=due[0]?{surah,counts:[...counts],ayah:due[0].ayah,dueDay:due[0].dueDay,level:due[0].level,day:civilKey(now)}:null;
-  return {...row,reference,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null},
+  return {...row,reference,referenceCheck,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null},
    dueAction,today:dailyReviewBalance(recentRows,scheduleRows,now)};
  });
  return {rows,today:dailyReviewTotal(rows,now),summary:{dueChapters:rows.filter(r=>r.review?.due>0).length,
@@ -416,7 +416,7 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
 // Only use a word-count reference compatible with the global planner's
 // validated checkpoints. Conflicts stay unresolved unless the loaded full
 // reference resolves them. This is a read-only lookup, not a second ranking.
-function explanationReferences(snapshot,current,now){
+function explanationReferences(snapshot,current,now,referenceChecks=null){
  const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=new Map(),conflicts=new Set();
  const valid=validPracticeReference;
  for(const row of [...(data?.hafiz??[]),...(data?.spaced??[]),...(data?.transitions??[])]){
@@ -424,6 +424,16 @@ function explanationReferences(snapshot,current,now){
   const previous=refs.get(row.surah);
   if(previous&&previous.some((n,i)=>n!==row.counts[i]))conflicts.add(row.surah);
   else refs.set(row.surah,row.counts);
+ }
+ // Record why the stored reference alone cannot be used, before a full
+ // loaded reference overrides it. This is diagnostic only, never persisted.
+ if(referenceChecks){
+  for(const surah of conflicts)referenceChecks.set(surah,'conflict');
+  if(valid(current)&&!conflicts.has(current.surah)){
+   const saved=refs.get(current.surah);
+   if(saved?.some((n,i)=>n!==current.counts[i]))referenceChecks.set(current.surah,'different');
+   if(!saved)referenceChecks.set(current.surah,'missing');
+  }
  }
  if(current&&valid(current)){refs.set(current.surah,current.counts);conflicts.delete(current.surah);}
  for(const surah of conflicts)refs.delete(surah);
@@ -433,7 +443,8 @@ function explanationReferences(snapshot,current,now){
 // must not contribute to two chapters. All consumers use the same compatible
 // references, including retained attempts referenced by Hafiz/transitions.
 function scheduleContext(snapshot,current,now,sessions){
- const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=explanationReferences(snapshot,current,now);
+ const referenceChecks=new Map();
+ const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=explanationReferences(snapshot,current,now,referenceChecks);
  const checkpoints=[...(data?.hafiz??[]),...(data?.spaced??[]),...(data?.transitions??[])];
  const known=new Set(checkpoints.map(r=>r.surah)),sessionsBySurah=new Map();
  for(const r of distinctPractice(sessions)){
@@ -441,6 +452,9 @@ function scheduleContext(snapshot,current,now,sessions){
   sessionsBySurah.get(r.surah).push(r);
   if(['memorization','exam'].includes(r.mode)&&r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime()))known.add(r.surah);
  }
+ for(const surah of known)if(!refs.has(surah)&&!referenceChecks.has(surah))referenceChecks.set(surah,'missing');
+ // No warning for a newly opened chapter with no local history at all.
+ for(const surah of referenceChecks.keys())if(!known.has(surah))referenceChecks.delete(surah);
  const schedules=new Map((data?.spaced??[]).map(r=>[r.surah,r])),memo=new Map();
  function scheduleFor(surah){
   const counts=refs.get(surah);
@@ -451,7 +465,7 @@ function scheduleContext(snapshot,current,now,sessions){
   }
   return memo.get(surah);
  }
- return {data,refs,known,sessionsBySurah,scheduleFor,pending:[...known].filter(surah=>!refs.has(surah)).sort((a,b)=>a-b)};
+ return {data,refs,known,sessionsBySurah,scheduleFor,referenceChecks,pending:[...known].filter(surah=>!refs.has(surah)).sort((a,b)=>a-b)};
 }
 function allScheduleRows(ctx){
  return [...ctx.refs.keys()].flatMap(surah=>ctx.scheduleFor(surah));
