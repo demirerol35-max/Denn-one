@@ -2656,6 +2656,12 @@ test('Hafiz dashboard filters due, recent, saved milestones and unresolved refer
  const filter=overview.getByRole('combobox',{name:'Filtrer les sourates'}),list=overview.locator('#deen-hafiz-chapter-list');
  await expect(list.getByRole('listitem')).toHaveCount(114);
  await expect(overview.locator('[data-hafiz-dashboard-summary]')).toContainText('1 sourate(s) à réviser · 2 verset(s) dû(s)');
+ const spaced=panel.locator('#deen-spaced-review'),week=panel.locator('#noor-hafiz-week');
+ await expect(spaced).toContainText('Toutes sourates : 2 versets à réviser dans 1 sourate(s) · 2 planifiés.');
+ await expect(spaced).toContainText('1 sourate(s) à vérifier : référence absente ou contradictoire');
+ await expect(week.locator('[data-program-day]').first()).toContainText('2 révision(s) connue(s)');
+ await expect(week).toContainText('1 sourate(s) à vérifier : référence absente ou contradictoire');
+
  const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  await filter.selectOption('due');await expect(list.getByRole('listitem')).toHaveCount(1);
  await expect(list.locator('[data-hafiz-dashboard-surah="113"]')).toContainText('2 verset(s) à réviser');

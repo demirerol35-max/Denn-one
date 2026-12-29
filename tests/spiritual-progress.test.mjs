@@ -49,3 +49,14 @@ test('spiritual progress keeps an unknown review count distinct from zero',()=>{
  assert.equal(blocked.due,null);assert.equal(blocked.partial,true);assert.equal(blocked.pages,2);
  store.delete(key);assert.equal(spiritualProgress(storage,now).due,0);
 });
+
+test('spiritual progress discloses a partial review total when saved chapter references conflict',()=>{
+ const now=new Date(2026,2,27,12).getTime(),last={id:'saved',startedAt:now-1000,endedAt:now-500};
+ const raw=JSON.stringify({version:1,sessions:[],
+  hafiz:[{surah:113,counts:[5,4,4,4,4],learned:[1],passed:[],chapterPassed:false,last}],
+  spaced:[{surah:113,counts:[4,4,4,4,4],entries:[[1,1,'2026-03-26']],last},
+   {surah:112,counts:[4,2,4,5],entries:[[2,1,'2026-03-26']],last}]});
+ const storage={getItem:key=>key==='deen-recitation-history-v1'?raw:null,setItem(){throw Error('read only');}};
+ const report=spiritualProgress(storage,now);
+ assert.equal(report.due,1);assert.equal(report.reviewPending,1);
+});

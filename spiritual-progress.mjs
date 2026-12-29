@@ -1,6 +1,6 @@
 import {JOURNAL_KEY,localDay,normalizeJournal} from './prayer-journal.mjs';
 import {HAFIZ_VERSE_TOTALS,readHistory,readHafizOverview,weeklyVerseProgress} from './recitation-core.mjs';
-import {readSpacedOverview} from './hafiz-review-availability.mjs';
+import {readSpacedSchedule,spacedPendingText} from './hafiz-review-availability.mjs';
 
 // Each column retains its own unit. Never award points for practice, or infer
 // whether a prayer was performed from an empty journal.
@@ -32,9 +32,9 @@ export function spiritualProgress(storage,now=Date.now()){
   return {day,date,prayers:journal[day]?.length??0,verses,practice:done};
  });
  const total=key=>days.reduce((sum,d)=>sum+d[key],0);
- const hafiz=readHafizOverview(source,{now}),reviews=readSpacedOverview(source,{now});
+ const hafiz=readHafizOverview(source,{now}),reviews=readSpacedSchedule(source,{now});
  return {days,week:{prayers:total('prayers'),verses:total('verses'),practice:total('practice')},
-  pages:confirmed.size,learned:hafiz.learned,due:reviews?.due??null,partial:partial||hafiz.unavailable||reviews===null};
+  pages:confirmed.size,learned:hafiz.learned,due:reviews?.overview.due??null,reviewPending:reviews?.pending.length??0,partial:partial||hafiz.unavailable||reviews===null};
 }
 
 const copy={
@@ -129,7 +129,7 @@ export function mountProgress(){
   metric(ongoing,'learned',w[6],num.format(data.learned)+' / '+num.format(6236));
   metric(ongoing,'due',w[7],data.due===null?'—':num.format(data.due));
   Array.from(actions.children).forEach((b,i)=>b.textContent=w[i+8]);
-  note.textContent=(data.partial?w[12]+' ':'')+w[11];
+  note.textContent=(data.partial?w[12]+' ':'')+(data.reviewPending?spacedPendingText(language,data.reviewPending)+' ':'')+w[11];
  }
  new MutationObserver(render).observe(routine,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

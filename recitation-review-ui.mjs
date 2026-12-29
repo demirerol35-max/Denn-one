@@ -1,6 +1,6 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,migrateHafizHistory,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS,setSelfAssessment} from './recitation-core.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedVerseReview,readSpacedOverview,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction} from './hafiz-review-availability.mjs';
+import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
@@ -109,6 +109,12 @@ export function mountRecitationReview(doc=globalThis.document){
   const {surah,counts}=loadedReference();
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   return {surah,counts,row:nextDailyVerse(sessions,{surah,counts}),progress:dailySurahProgress(sessions,{surah,counts})};
+ }
+ function getSpacedSchedule(current=loadedReference()){
+  try{return readSpacedSchedule(win.localStorage,{current});}catch{return null;}
+ }
+ function sameScheduledVerse(view,row,day){
+  return view?.day===day&&view.selected?.some(item=>item.due&&item.surah===row.surah&&item.ayah===row.ayah&&item.dueDay===row.dueDay&&item.level===row.level);
  }
  function getWeeklyProgram(){
   try{return readHafizWeeklyProgram(win.localStorage,{current:loadedReference()});}catch{return null;}
@@ -584,6 +590,7 @@ export function mountRecitationReview(doc=globalThis.document){
     const week=initialWeek===undefined?getWeeklyProgram():initialWeek;
     if(!week||week.unavailable){add('p',spacedUnavailable(language()),answer);return;}
     add('p',tr('noorWeekSummary',week),answer);add('p',tr('noorWeekScope'),answer);
+    if(week.pending)add('p',spacedPendingText(language(),week.pending),answer);
     add('p',weekCopy('goal',week),answer);
     addRecentPractice(answer,week);
     if(week.canEstimate){
@@ -599,13 +606,15 @@ export function mountRecitationReview(doc=globalThis.document){
     if(!due)return;
     add('p',tr('noorWeekFirst',due),answer);
     addReason(answer,{explanation:{kind:'reviewDate',dueDay:week.days[0].first?.dueDay}});
+    const renderedReference=loadedReference();
     const go=add('button',tr(due.surah===loadedSurah()?'noorWeekPrepare':'noorOpenSurah',due),answer);
     go.type='button';go.className='outline';go.dataset.reviewFocus='noor-week-prepare';
     go.onclick=()=>{
      if(exerciseBusy()){say('reviewPlanBusy');return;}
      const fresh=getWeeklyProgram();
-     if(!fresh?.firstDue||fresh.day!==week.day||JSON.stringify(fresh.firstDue)!==JSON.stringify(due)||fresh.days[0]?.first?.dueDay!==week.days[0]?.first?.dueDay){render();say('coachChanged');return;}
+     if(!fresh?.firstDue||fresh.day!==week.day||JSON.stringify(fresh.firstDue)!==JSON.stringify(due)||fresh.days[0]?.first?.dueDay!==week.days[0]?.first?.dueDay||fresh.days[0]?.first?.level!==week.days[0]?.first?.level){render();say('coachChanged');return;}
      if(due.surah!==loadedSurah()){openTrainingSurah(due.surah);return;}
+     if(JSON.stringify(loadedReference())!==JSON.stringify(renderedReference)||!sameScheduledVerse(getSpacedSchedule(),fresh.days[0].first,fresh.day)){render();say('coachChanged');return;}
      prepare(fresh.firstDue);
     };
     return;
@@ -953,6 +962,7 @@ export function mountRecitationReview(doc=globalThis.document){
    add('p',weekCopy('goal',weekly),hafizCalendar);
    addRecentPractice(hafizCalendar,weekly);
    add('p',tr('noorWeekScope'),hafizCalendar);
+   if(weekly.pending)add('p',spacedPendingText(language(),weekly.pending),hafizCalendar);
    if(weekly.canEstimate)add('p',weekCopy('intro'),hafizCalendar);
    else add('p',weekCopy('incomplete'),hafizCalendar);
    const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
@@ -966,15 +976,17 @@ export function mountRecitationReview(doc=globalThis.document){
     if(day.newSlots!==null)add('small',weekCopy(day.newSlots?'slots':'zero',{count:day.newSlots}),row).style.display='block';
     if(!first?.due)continue;
     addReason(row,{explanation:{kind:'reviewDate',dueDay:first.dueDay}});
+    const renderedReference=loadedReference();
     const go=add('button',tr(first.surah===loadedSurah()?'trainingPrepare':'globalTrainingOpen',first),row);
     go.type='button';go.className='outline';go.dataset.reviewFocus='hafiz-week-next';
     go.onclick=()=>{
      if(exerciseBusy()){say('reviewPlanBusy');return;}
      const fresh=getWeeklyProgram()?.days?.[0];
-     if(!fresh?.first?.due||fresh.day!==day.day||first.surah!==fresh.first.surah||first.ayah!==fresh.first.ayah||first.dueDay!==fresh.first.dueDay){
+     if(!fresh?.first?.due||fresh.day!==day.day||first.surah!==fresh.first.surah||first.ayah!==fresh.first.ayah||first.dueDay!==fresh.first.dueDay||first.level!==fresh.first.level){
       render();say('coachChanged');return;
      }
      if(first.surah!==loadedSurah()){openTrainingSurah(first.surah);return;}
+     if(JSON.stringify(loadedReference())!==JSON.stringify(renderedReference)||!sameScheduledVerse(getSpacedSchedule(),fresh.first,fresh.day)){render();say('coachChanged');return;}
      prepare(fresh.first);
     };
    }
@@ -1103,17 +1115,15 @@ export function mountRecitationReview(doc=globalThis.document){
   add('h3',tr('spacedTitle'),spaced);
   add('p',tr('spacedHelp'),spaced);
   add('p',tr('spacedDurable'),spaced);
-  let all=null;
-  try{all=readSpacedOverview(win.localStorage,{current:dailySuggestion()});}catch{}
-  const schedule=()=>{
-   const {surah,counts}=dailySuggestion();
-   try{return readSpacedVerseReview(win.localStorage,{surah,counts});}catch{return null;}
-  };
-  const scheduled=schedule();
-  if(!all||!scheduled)add('p',spacedUnavailable(language()),spaced);
+  const renderedReference=loadedReference(),scheduledView=getSpacedSchedule(renderedReference);
+  const scheduled=scheduledView?.selected;
+  if(scheduledView){
+   add('p',tr('spacedGlobal',scheduledView.overview),spaced);
+   if(scheduledView.pending.length)add('p',spacedPendingText(language(),scheduledView.pending.length),spaced);
+  }
+  if(!scheduled)add('p',spacedUnavailable(language()),spaced);
   else{
    const due=scheduled.filter(row=>row.due);
-   add('p',tr('spacedGlobal',all),spaced);
    add('p',tr('spacedCount',{due:due.length,total:scheduled.length}),spaced);
    if(!scheduled.length)add('p',tr('spacedEmpty'),spaced);
    else if(!due.length){
@@ -1127,9 +1137,9 @@ export function mountRecitationReview(doc=globalThis.document){
     button.type='button';button.className='outline';button.dataset.reviewFocus='spaced-'+row.surah+'-'+row.ayah;
     button.addEventListener('click',()=>{
      if(exerciseBusy()){say('reviewPlanBusy');return;}
-     const current=schedule()?.find(item=>item.due&&item.surah===row.surah&&item.ayah===row.ayah);
-     if(!current){render();say('coachChanged');return;}
-     prepare(current);
+     const reference=loadedReference(),fresh=getSpacedSchedule(reference);
+     if(!sameScheduledVerse(fresh,row,scheduledView.day)||JSON.stringify(reference)!==JSON.stringify(renderedReference)){render();say('coachChanged');return;}
+     prepare(row);
     });
    }
   }

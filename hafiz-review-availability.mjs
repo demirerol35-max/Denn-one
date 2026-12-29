@@ -1,10 +1,10 @@
 // Treat unavailable history as unknown, not as an empty schedule.
 // Keep the frozen Noor evaluation modules and their algorithms unchanged.
-import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readSpacedOverview as overview,readHafizWeek as week,readNoorHafizWeek as coach,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,noorContinuationExercise,readHafizChapterPlan,readHafizOverview,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
+import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readHafizWeek as week,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,noorContinuationExercise,readHafizChapterPlan,readHafizOverview,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
 
 // Cache only reads already requested by the existing local planner. The
 // daily target and history are consistent even if storage changes mid-read.
-function checkedSnapshot(storage,full=false){
+function checkedSnapshot(storage){
  const raw=storage.getItem(HISTORY_KEY),values=new Map([[HISTORY_KEY,raw]]);
  const snapshot={getItem(key){
   if(!values.has(key))values.set(key,storage.getItem(key));
@@ -16,24 +16,45 @@ function checkedSnapshot(storage,full=false){
     readHistory(snapshot).length!==data.sessions.length)throw Error('Invalid review history');
  // Reuse the canonical checkpoint validator on the relevant fields only.
  // Never apply backup normalization to live sessions or write any data.
- for(const field of full?['hafiz','spaced','transitions']:['spaced']){
+ for(const field of ['hafiz','spaced','transitions']){
   sanitizeRecitationBackup(HISTORY_KEY,JSON.stringify({version:1,sessions:[],[field]:data[field]}));
  }
  return snapshot;
 }
-function readSchedule(reader,storage,options){
- try{return reader(checkedSnapshot(storage),options);}catch{return null;}
+function readSchedule(reader,storage,options={}){
+ const now=options.now===undefined?Date.now():options.now;
+ if(!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
+ try{return reader(checkedSnapshot(storage),{...options,now});}catch{return null;}
 }
-export const readSpacedVerseReview=(storage,options)=>readSchedule(verse,storage,options);
-export const readSpacedOverview=(storage,options)=>readSchedule(overview,storage,options);
-export const readHafizWeek=(storage,options)=>readSchedule(week,storage,options);
-export const readNoorHafizWeek=(storage,options)=>readSchedule(coach,storage,options);
+export const readSpacedVerseReview=(storage,options)=>readSchedule((snapshot,cfg)=>
+ validPracticeReference(cfg)?verse(snapshot,cfg):null,storage,options);
+// A single reference policy for all cross-chapter schedule views. The
+// scheduler itself remains the frozen single-chapter canonical reader.
+export function readSpacedSchedule(storage,options){
+ return readSchedule((snapshot,{current,now})=>{
+  const ctx=scheduleContext(snapshot,current,now,readHistory(snapshot));
+  return {overview:scheduleOverview(ctx),pending:ctx.pending,day:civilKey(now),
+   selected:validPracticeReference(current)?ctx.scheduleFor(current.surah):null};
+ },storage,options);
+}
+export const readSpacedOverview=(storage,options)=>readSpacedSchedule(storage,options)?.overview??null;
+export const readHafizWeek=(storage,options)=>readSchedule((snapshot,{current,now})=>
+ scheduleWeek(scheduleContext(snapshot,current,now,readHistory(snapshot)),now),storage,options);
+export function readNoorHafizWeek(storage,options){
+ const days=readHafizWeek(storage,options);
+ if(!days)return null;
+ const later=days.slice(1),next=later.find(day=>day.count>0);
+ const ref=row=>row?{surah:row.surah,ayah:row.ayah}:null;
+ return {day:days[0].day,due:days[0].count,upcoming:later.reduce((n,day)=>n+day.count,0),
+  firstDue:days[0].first?.due?ref(days[0].first):null,
+  next:next?{day:next.day,date:next.date,count:next.count,...ref(next.first)}:null};
+}
 
 // Recommendation readers differ from the calendar: an unavailable history
 // must suppress *all* priority actions, not just the due-review count.
 const unknown=Object.freeze({unavailable:true});
 function readGuidance(reader,storage,options){
- try{return reader(checkedSnapshot(storage,true),options);}catch{return unknown;}
+ try{return reader(checkedSnapshot(storage),options);}catch{return unknown;}
 }
 // Derived from the retained, validated local history. Neither planned tasks
 // nor starting the microphone provide evidence of completion.
@@ -98,10 +119,13 @@ export const readGlobalTrainingPlan=(storage,options)=>readGuidance(globalPlan,s
 // The calendar and the daily goal/priority budget must describe the same
 // validated device history and local day, including if storage changes mid-read.
 function weekFromSnapshot(snapshot,options,sessions){
- const days=week(snapshot,options),plan=globalPlan(snapshot,options);
- if(!days||!plan)return null;
+ const plan=globalPlan(snapshot,options);
+ if(!plan)return null;
  if(plan.unavailable)return unknown;
- return {days,plan,recent:priorPracticeWeek(sessions,options.now,plan.target)};
+ const ctx=scheduleContext(snapshot,options.current,options.now,sessions),days=scheduleWeek(ctx,options.now);
+ // Missing/conflicting evidence must also suppress workload estimates.
+ const pending=[...new Set([...plan.pending,...ctx.pending])].sort((a,b)=>a-b);
+ return {days,plan:{...plan,pending},recent:priorPracticeWeek(sessions,options.now,plan.target)};
 }
 export function readWeeklyPlanningSnapshot(storage,{current=null,now=Date.now()}={}){
  return readGuidance((snapshot,options)=>weekFromSnapshot(snapshot,options,readHistory(snapshot)),storage,{current,now});
@@ -167,7 +191,7 @@ export function readNoorCoach(storage,options={}){
 function validPracticeReference(current){
  const {surah,counts}=current??{};
  return Number.isInteger(surah)&&surah>=1&&surah<=114&&Array.isArray(counts)&&
-  counts.length===HAFIZ_VERSE_TOTALS[surah-1]&&counts.every(n=>Number.isInteger(n)&&n>=1&&n<=1000);
+  counts.length===HAFIZ_VERSE_TOTALS[surah-1]&&Array.from(counts).every(n=>Number.isInteger(n)&&n>=1&&n<=1000);
 }
 // Milestones are the canonical durable Hafiz state, not the sum of
 // the records that happen to remain in the 200-attempt local history.
@@ -232,18 +256,8 @@ function dailyReviewTotal(rows,now){
 // Keep the canonical overview as-is; a stored checkpoint is not a new
 // assessment, and an unresolved reference is not zero recent activity/due.
 function hafizDashboard(snapshot,sessions,current,now,overview){
- const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=explanationReferences(snapshot,current,now);
- const checkpoints=[...(data?.hafiz??[]),...(data?.spaced??[]),...(data?.transitions??[])];
- const known=new Set(checkpoints.map(r=>r.surah)),sessionsBySurah=new Map();
- // Deduplicate globally before partitioning: a replaced id can never be
- // counted on both chapters. Pass the canonical reader only the validated
- // chapter slice to avoid parsing every saved chapter 114 times.
- for(const r of distinctPractice(sessions)){
-  if(!sessionsBySurah.has(r.surah))sessionsBySurah.set(r.surah,[]);
-  sessionsBySurah.get(r.surah).push(r);
-  if(['memorization','exam'].includes(r.mode)&&r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime()))known.add(r.surah);
- }
- const saved=new Map((data?.hafiz??[]).map(r=>[r.surah,r])),schedules=new Map((data?.spaced??[]).map(r=>[r.surah,r]));
+ const {refs,known,sessionsBySurah,scheduleFor,data}=scheduleContext(snapshot,current,now,sessions);
+ const saved=new Map((data?.hafiz??[]).map(r=>[r.surah,r]));
  const start=new Date(now);start.setDate(start.getDate()-27);start.setHours(0,0,0,0);
  const rows=overview.rows.map(row=>{
   const {surah}=row,counts=refs.get(surah);
@@ -257,11 +271,7 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
   const milestone=cp&&cp.last.endedAt<=now&&Number.isFinite(new Date(cp.last.endedAt).getTime())&&
    cp.counts.length===counts.length&&cp.counts.every((n,i)=>n===counts[i])&&(cp.learned.length||cp.passed.length||cp.chapterPassed)?
    {learned:cp.learned.length,passed:cp.passed.length,chapterPassed:cp.chapterPassed}:null;
-  // Same scheduler and reference policy as the canonical global plan, but
-  // count all due verses rather than just the daily task budget.
-  const schedule=schedules.get(surah),raw=JSON.stringify({version:1,sessions:chapterSessions,...(schedule?{spaced:[schedule]}:{})});
-  const chapterSnapshot={getItem:key=>key===HISTORY_KEY?raw:null};
-  const scheduleRows=verse(chapterSnapshot,{surah,counts,now}),due=scheduleRows.filter(r=>r.due);
+  const scheduleRows=scheduleFor(surah),due=scheduleRows.filter(r=>r.due);
   const dueAction=due[0]?{surah,counts:[...counts],ayah:due[0].ayah,dueDay:due[0].dueDay,level:due[0].level,day:civilKey(now)}:null;
   return {...row,reference,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null},
    dueAction,today:dailyReviewBalance(recentRows,scheduleRows,now)};
@@ -408,8 +418,7 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
 // reference resolves them. This is a read-only lookup, not a second ranking.
 function explanationReferences(snapshot,current,now){
  const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=new Map(),conflicts=new Set();
- const valid=({surah,counts})=>Number.isInteger(surah)&&surah>=1&&surah<=114&&Array.isArray(counts)&&
-  counts.length===HAFIZ_VERSE_TOTALS[surah-1]&&counts.every(n=>Number.isInteger(n)&&n>=1&&n<=1000);
+ const valid=validPracticeReference;
  for(const row of [...(data?.hafiz??[]),...(data?.spaced??[]),...(data?.transitions??[])]){
   if(row.last.endedAt>now||!valid(row))continue;
   const previous=refs.get(row.surah);
@@ -419,6 +428,51 @@ function explanationReferences(snapshot,current,now){
  if(current&&valid(current)){refs.set(current.surah,current.counts);conflicts.delete(current.surah);}
  for(const surah of conflicts)refs.delete(surah);
  return refs;
+}
+// Partition only after deduplicating globally; an imported replacement ID
+// must not contribute to two chapters. All consumers use the same compatible
+// references, including retained attempts referenced by Hafiz/transitions.
+function scheduleContext(snapshot,current,now,sessions){
+ const data=JSON.parse(snapshot.getItem(HISTORY_KEY)||'null'),refs=explanationReferences(snapshot,current,now);
+ const checkpoints=[...(data?.hafiz??[]),...(data?.spaced??[]),...(data?.transitions??[])];
+ const known=new Set(checkpoints.map(r=>r.surah)),sessionsBySurah=new Map();
+ for(const r of distinctPractice(sessions)){
+  if(!sessionsBySurah.has(r.surah))sessionsBySurah.set(r.surah,[]);
+  sessionsBySurah.get(r.surah).push(r);
+  if(['memorization','exam'].includes(r.mode)&&r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime()))known.add(r.surah);
+ }
+ const schedules=new Map((data?.spaced??[]).map(r=>[r.surah,r])),memo=new Map();
+ function scheduleFor(surah){
+  const counts=refs.get(surah);
+  if(!counts)return null;
+  if(!memo.has(surah)){
+   const schedule=schedules.get(surah),raw=JSON.stringify({version:1,sessions:sessionsBySurah.get(surah)??[],...(schedule?{spaced:[schedule]}:{})});
+   memo.set(surah,verse({getItem:key=>key===HISTORY_KEY?raw:null},{surah,counts,now}));
+  }
+  return memo.get(surah);
+ }
+ return {data,refs,known,sessionsBySurah,scheduleFor,pending:[...known].filter(surah=>!refs.has(surah)).sort((a,b)=>a-b)};
+}
+function allScheduleRows(ctx){
+ return [...ctx.refs.keys()].flatMap(surah=>ctx.scheduleFor(surah));
+}
+function scheduleOverview(ctx){
+ const rows=allScheduleRows(ctx),due=rows.filter(r=>r.due);
+ return {total:rows.length,due:due.length,chapters:new Set(due.map(r=>r.surah)).size};
+}
+function scheduleWeek(ctx,now){
+ // Reuse canonical civil-day boundaries (including DST), then group the
+ // compatible canonical rows. No synthetic attempts or checkpoints.
+ const days=week({getItem:()=>null},{now}),index=new Map(days.map(d=>[d.day,d]));
+ for(const row of allScheduleRows(ctx)){
+  const day=row.due?days[0]:index.get(row.dueDay);
+  if(!day)continue;
+  day.count++;
+  const first=day.first;
+  if(!first||row.dueDay<first.dueDay||row.dueDay===first.dueDay&&
+    (row.surah<first.surah||row.surah===first.surah&&row.ayah<first.ayah))day.first=row;
+ }
+ return days;
 }
 function explainTasks(snapshot,current,sessions,now){
  const refs=explanationReferences(snapshot,current,now),cache=new Map();
@@ -479,7 +533,7 @@ export function readPracticePlanningSnapshot(storage,{current=null,now=Date.now(
 }
 // An in-app reminder is never a substitute for missing practice data.
 export function readTrainingReminderState(storage,options){
- try{return reminder(checkedSnapshot(storage,true),options);}catch{return null;}
+ try{return reminder(checkedSnapshot(storage),options);}catch{return null;}
 }
 const guidanceCopy={
  fr:'Le programme personnalisé est indisponible : les données de révision ne peuvent pas être lues. Tu peux toujours pratiquer librement.',
@@ -498,3 +552,12 @@ const unavailable={
  ar:'بيانات المراجعة غير متاحة على هذا الجهاز. عدد المراجعات غير معروف.'
 };
 export const spacedUnavailable=lang=>unavailable[lang]??unavailable.fr;
+
+const pendingScheduleCopy={
+ fr:'{count} sourate(s) à vérifier : référence absente ou contradictoire. Le total inclut uniquement les échéances connues.',
+ en:'{count} surah(s) to verify: missing or conflicting reference. The total includes known due dates only.',
+ tr:'Doğrulanacak {count} sure: referans eksik veya çelişkili. Toplam yalnızca bilinen tekrar tarihlerini içerir.',
+ de:'{count} Sure(n) zu prüfen: Referenz fehlt oder ist widersprüchlich. Die Summe enthält nur bekannte Termine.',
+ ar:'{count} سورة بحاجة إلى التحقق: المرجع مفقود أو متعارض. يشمل الإجمالي المواعيد المعروفة فقط.'
+};
+export const spacedPendingText=(lang,count)=>(pendingScheduleCopy[lang]??pendingScheduleCopy.fr).replace('{count}',new Intl.NumberFormat(lang).format(count));

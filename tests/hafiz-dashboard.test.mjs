@@ -210,3 +210,58 @@ test('daily review copy is explicit about current scheduling, retention and scop
   assert.ok(label.length>0&&!label.includes('{'),lang+': '+key);
  }
 });
+
+test('all schedules omit conflicting and unverifiable chapters, and resume only with a compatible full loaded reference',()=>{
+ const conflict=ref(113,[5,4,4,4,4]);
+ const input={sessions:[attempt('unreferenced',unknown,{mode:'memorization'})],
+  hafiz:[hafiz(conflict),hafiz(third,[],{last:{...last,endedAt:now+1}})],
+  spaced:[spaced(other,[[1,1,'2026-01-20']]),spaced(current,[[2,1,'2026-01-27']])]};
+ const storage=device(input),cfg={current,now};
+ assert.deepEqual(review.readSpacedOverview(storage,cfg),{total:1,due:1,chapters:1});
+ assert.equal(review.readHafizWeek(storage,cfg)[0].count,1);
+ assert.equal(review.readNoorHafizWeek(storage,cfg).due,1);
+ const week=planner.readHafizWeeklyProgram(storage,cfg);
+ assert.equal(week.due,journey(input).dashboard.summary.dueVerses);
+ assert.equal(week.pending,3);
+ assert.deepEqual(week.firstDue,{surah:112,ayah:2});
+ assert.equal(week.canEstimate,false);
+ const resolved={current:other,now};
+ assert.equal(review.readSpacedOverview(storage,resolved).due,2);
+ assert.equal(review.readHafizWeek(storage,resolved)[0].first.surah,113);
+ assert.equal(review.readSpacedOverview(storage,{current:conflict,now}).due,1);
+});
+
+test('retained attempts with only a Hafiz checkpoint or transition reference feed all schedules, without inventing a spaced checkpoint',()=>{
+ const input={hafiz:[hafiz(other)],transitions:[{...third,entries:[],last}],
+  sessions:[attempt('retained-hafiz',other,{mode:'memorization',when:at(-5)}),
+   attempt('retained-transition',third,{mode:'memorization',when:at(-5)})]};
+ const storage=device(input),cfg={now};
+ assert.deepEqual(review.readSpacedOverview(storage,cfg),{total:2,due:2,chapters:2});
+ assert.equal(review.readHafizWeek(storage,cfg)[0].count,2);
+ assert.equal(journey(input,{current:null}).dashboard.summary.dueVerses,2);
+});
+
+test('calendar, spaced overview and coach fail closed when any reference checkpoint cannot be validated',()=>{
+ for(const field of ['hafiz','transitions']){
+  const storage=device({[field]:[{bad:true}],spaced:[spaced(current,[[1,1,'2026-01-20']])]});
+  const cfg={current,now};
+  assert.equal(review.readSpacedOverview(storage,cfg),null);
+  assert.equal(review.readHafizWeek(storage,cfg),null);
+  assert.equal(review.readNoorHafizWeek(storage,cfg),null);
+  assert.equal(review.readSpacedVerseReview(storage,{...current,now}),null);
+ }
+});
+
+test('one spaced snapshot reports only compatible totals and never treats an incomplete loaded chapter as empty',()=>{
+ const input={hafiz:[hafiz(ref(113,[5,4,4,4,4]))],spaced:[spaced(other,[[1,1,'2026-01-20']]),spaced(current,[[2,1,'2026-01-27']])]};
+ const raw=JSON.stringify({version:1,sessions:[],...input});
+ let reads=0;
+ const unstable={getItem(key){assert.equal(key,HISTORY_KEY);return ++reads===1?raw:'{bad';},setItem(){throw Error('read only');}};
+ const view=review.readSpacedSchedule(unstable,{current,now});
+ assert.equal(reads,1);
+ assert.deepEqual(view.pending,[113]);assert.equal(view.overview.due,1);
+ assert.deepEqual(view.selected,[{surah:112,ayah:2,level:1,dueDay:'2026-01-27',due:true}]);
+ const partial=review.readSpacedSchedule(device(input),{current:{surah:113,counts:[4,4]},now});
+ assert.equal(partial.selected,null);assert.deepEqual(partial.pending,[113]);assert.equal(partial.overview.due,1);
+ for(const lang of ['fr','en','tr','de','ar'])assert.ok(!review.spacedPendingText(lang,1).includes('{count}'));
+});
