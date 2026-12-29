@@ -2859,3 +2859,67 @@ test('Hafiz calendar expands exact review ranges for one day without changing da
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(stored.raw);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
+
+test('Hafiz calendar prepares a selected chapter only after its full reference loads and its due item is revalidated',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);
+ const chapter=['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِنْ شَرِّ مَا خَلَقَ','وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ'];
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ await page.route('https://api.alquran.cloud/v1/surah/113/ar.alafasy',async route=>{
+  await gate;await route.fulfill({json:{code:200,data:{ayahs:chapter.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}});
+ });
+ const stored=await page.evaluate(async chapter=>{
+  const {HISTORY_KEY,practiceVerse}=await import('/recitation-core.mjs');
+  const counts=chapter.map((text,i)=>practiceVerse(113,i+1,text).words.length);
+  const time=Date.now()-4000,last={id:'review-days',startedAt:time-1,endedAt:time};
+  const day=offset=>{
+   const d=new Date();d.setDate(d.getDate()+offset);
+   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  };
+  const raw=JSON.stringify({version:1,sessions:[],spaced:[
+   {surah:112,counts:[4,2,4,5],entries:[[1,1,'2020-01-01']],last},
+   {surah:113,counts,entries:[[3,1,'2020-01-02'],[4,1,'2020-01-03'],[5,1,day(1)]],last}
+  ]});
+  localStorage.setItem(HISTORY_KEY,raw);
+  return {raw,today:day(0),tomorrow:day(1)};
+ },chapter);
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const week=panel.locator('#noor-hafiz-week'),today=week.locator('[data-hafiz-week-details="'+stored.today+'"]');
+ const tomorrow=week.locator('[data-hafiz-week-details="'+stored.tomorrow+'"]');
+ const third=today.locator('[data-review-chapter="113"]'),first=today.locator('[data-review-chapter="112"]');
+ await expect(today.locator('[data-hafiz-calendar-action]')).toHaveCount(0);
+ await today.locator('summary').click();
+ await expect(first.getByRole('button',{name:'Préparer la révision du verset 1'})).toBeEnabled();
+ await expect(week.locator('[data-review-focus="hafiz-week-next"]')).toBeHidden();
+ await expect(tomorrow.locator('button')).toHaveCount(0);
+ try{
+  await third.getByRole('button',{name:'Ouvrir pour réviser le verset 3'}).click();
+  await expect(page.locator('#practice-surah')).toHaveValue('113');
+  await expect(third.getByRole('button',{name:'Attendre le chargement de la référence'})).toBeDisabled();
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ }finally{release();}
+ const prepare3=third.getByRole('button',{name:'Préparer la révision du verset 3'});
+ await expect(prepare3).toBeEnabled();
+ await expect(today).toHaveJSProperty('open',true);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(stored.raw);
+ const before=await page.locator('#practice-jump-verse').inputValue(),mode=await page.locator('#tilawa-mode').inputValue();
+ expect(before).not.toBe('3');
+ const changed=await page.evaluate(()=>{
+  const key='deen-recitation-history-v1',data=JSON.parse(localStorage.getItem(key));
+  const row=data.spaced.find(r=>r.surah===113);row.entries=row.entries.filter(e=>e[0]!==3);
+  const raw=JSON.stringify(data);localStorage.setItem(key,raw);return raw;
+ });
+ await prepare3.click();
+ await expect(page.locator('#practice-jump-verse')).toHaveValue(before);
+ await expect(page.locator('#tilawa-mode')).toHaveValue(mode);
+ const prepare4=third.getByRole('button',{name:'Préparer la révision du verset 4'});
+ await expect(prepare4).toBeEnabled();await prepare4.click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('4');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('4');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(changed);
+ await tomorrow.locator('summary').click();
+ await expect(today.locator('[data-hafiz-calendar-action]')).toHaveCount(0);
+ await expect(tomorrow.locator('button')).toHaveCount(0);
+ await expect(week.locator('[data-review-focus="hafiz-week-next"]')).toBeVisible();
+});

@@ -294,3 +294,28 @@ test('all supported languages explain reference checks and temporary use of load
   assert.ok(label&&!label.includes('{'),lang+': '+key);
  }
 });
+
+test('calendar offers the same exact oldest due candidate for each chapter as the dashboard, only today',()=>{
+ const input={spaced:[spaced(current,[[1,1,'2026-01-27'],[2,0,'2026-01-20'],[3,1,'2026-01-29']]),
+  spaced(other,[[2,1,'2026-01-19'],[4,1,'2026-01-28']]),spaced(third,[[1,1,'2026-01-29']])]};
+ const storage=device(input),dashboard=journey(input).dashboard;
+ const calendar=planner.readHafizWeeklyProgram(storage,{current,now});
+ assert.deepEqual(calendar.days[0].reviewActions,[row(dashboard,113).dueAction,row(dashboard,112).dueAction]);
+ assert.ok(calendar.days.slice(1).every(d=>d.reviewActions.length===0));
+ const [remote,loaded]=calendar.days[0].reviewActions;
+ assert.deepEqual(review.readHafizDashboardDueAction(storage,{current,candidate:remote,now}),{kind:'open',surah:113});
+ assert.deepEqual(review.readHafizDashboardDueAction(storage,{current:{surah:113,counts:[]},candidate:remote,now}),{kind:'wait',surah:113});
+ assert.deepEqual(review.readHafizDashboardDueAction(storage,{current:other,candidate:remote,now}),{kind:'prepare',surah:113,ayah:2,dueDay:'2026-01-19'});
+ assert.deepEqual(review.readHafizDashboardDueAction(storage,{current,candidate:loaded,now}),{kind:'prepare',surah:112,ayah:2,dueDay:'2026-01-20'});
+ assert.equal(review.readHafizDashboardDueAction(storage,{current,candidate:remote,now:at(1)}),null);
+});
+test('calendar chapter actions exclude unresolved references and reject a stale exact proposal after changes',()=>{
+ const input={spaced:[spaced(current,[[2,1,'2026-01-24']]),spaced(other,[[3,1,'2026-01-20']])],
+  hafiz:[hafiz(ref(113,[5,4,4,4,4]))]};
+ const storage=device(input),calendar=planner.readHafizWeeklyProgram(storage,{current,now});
+ const actions=calendar.days[0].reviewActions;
+ assert.deepEqual(actions.map(a=>[a.surah,a.ayah]),[[112,2]]);
+ const changed={...input,spaced:[spaced(current,[[2,1,'2026-01-25']]),input.spaced[1]]};
+ assert.equal(review.readHafizDashboardDueAction(device(changed),{current,candidate:actions[0],now}),null);
+ assert.deepEqual(review.readHafizDashboardDueAction({getItem(){throw Error('blocked');}},{current,candidate:actions[0],now}),{unavailable:true});
+});

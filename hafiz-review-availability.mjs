@@ -255,6 +255,9 @@ function dailyReviewTotal(rows,now){
 // The cross-chapter dashboard describes only available, compatible evidence.
 // Keep the canonical overview as-is; a stored checkpoint is not a new
 // assessment, and an unresolved reference is not zero recent activity/due.
+function dueCandidate(row,counts,day){
+ return row?.due?{surah:row.surah,counts:[...counts],ayah:row.ayah,dueDay:row.dueDay,level:row.level,day}:null;
+}
 function hafizDashboard(snapshot,sessions,current,now,overview){
  const {refs,known,sessionsBySurah,scheduleFor,data,referenceChecks}=scheduleContext(snapshot,current,now,sessions);
  const saved=new Map((data?.hafiz??[]).map(r=>[r.surah,r]));
@@ -272,7 +275,7 @@ function hafizDashboard(snapshot,sessions,current,now,overview){
    cp.counts.length===counts.length&&cp.counts.every((n,i)=>n===counts[i])&&(cp.learned.length||cp.passed.length||cp.chapterPassed)?
    {learned:cp.learned.length,passed:cp.passed.length,chapterPassed:cp.chapterPassed}:null;
   const scheduleRows=scheduleFor(surah),due=scheduleRows.filter(r=>r.due);
-  const dueAction=due[0]?{surah,counts:[...counts],ayah:due[0].ayah,dueDay:due[0].dueDay,level:due[0].level,day:civilKey(now)}:null;
+  const dueAction=dueCandidate(due[0],counts,civilKey(now));
   return {...row,reference,referenceCheck,recent,milestone,review:{due:due.length,firstDueDay:due[0]?.dueDay??null,firstAyah:due[0]?.ayah??null},
    dueAction,today:dailyReviewBalance(recentRows,scheduleRows,now)};
  });
@@ -301,9 +304,9 @@ export function readHafizDashboardDueAction(storage,{current=null,candidate,now=
  return readGuidance(snapshot=>{
   const reference=validPracticeReference(current)?current:null;
   const {surah,counts,ayah,dueDay,level}=candidate;
-  const freshCounts=explanationReferences(snapshot,reference,now).get(surah);
+  const ctx=scheduleContext(snapshot,reference,now,readHistory(snapshot)),freshCounts=ctx.refs.get(surah);
   if(!freshCounts||freshCounts.length!==counts.length||freshCounts.some((n,i)=>n!==counts[i]))return null;
-  const first=verse(snapshot,{surah,counts:freshCounts,now}).find(row=>row.due);
+  const first=ctx.scheduleFor(surah).find(row=>row.due);
   if(!first||first.ayah!==ayah||first.dueDay!==dueDay||first.level!==level)return null;
   if(current?.surah!==surah)return {kind:'open',surah};
   if(reference?.surah!==surah)return {kind:'wait',surah};
@@ -485,11 +488,11 @@ function scheduleWeek(ctx,now,withDetails=false){
   day.count++;
   if(chapters){
    const groups=chapters.get(day.day);
-   if(!groups.has(row.surah))groups.set(row.surah,{surah:row.surah,ayahs:[],overdue:0,firstDueDay:row.dueDay});
+   if(!groups.has(row.surah))groups.set(row.surah,{surah:row.surah,ayahs:[],overdue:0,first:row});
    const group=groups.get(row.surah);
    group.ayahs.push(row.ayah);
    if(row.dueDay<day.day)group.overdue++;
-   if(row.dueDay<group.firstDueDay)group.firstDueDay=row.dueDay;
+   if(row.dueDay<group.first.dueDay||row.dueDay===group.first.dueDay&&row.ayah<group.first.ayah)group.first=row;
   }
   const first=day.first;
   if(!first||row.dueDay<first.dueDay||row.dueDay===first.dueDay&&
@@ -498,9 +501,11 @@ function scheduleWeek(ctx,now,withDetails=false){
  if(chapters)for(const day of days){
   // Every entry comes from the same canonical schedule as the daily count.
   // Compact only adjacent verse numbers within a chapter, never across gaps.
-  day.reviewChapters=[...chapters.get(day.day).values()]
-   .sort((a,b)=>a.firstDueDay.localeCompare(b.firstDueDay)||a.surah-b.surah)
-   .map(({surah,ayahs,overdue})=>{
+  const groups=[...chapters.get(day.day).values()]
+   .sort((a,b)=>a.first.dueDay.localeCompare(b.first.dueDay)||a.surah-b.surah);
+  // Only today can suggest a practice action; future dates are read-only.
+  day.reviewActions=day===days[0]?groups.map(g=>dueCandidate(g.first,ctx.refs.get(g.surah),day.day)):[];
+  day.reviewChapters=groups.map(({surah,ayahs,overdue})=>{
     const ranges=[];
     for(const ayah of ayahs.sort((a,b)=>a-b)){
      const last=ranges.at(-1);

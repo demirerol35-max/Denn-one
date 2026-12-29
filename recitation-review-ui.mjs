@@ -468,6 +468,23 @@ export function mountRecitationReview(doc=globalThis.document){
    if(Number(sel.value)!==surah){sel.value=String(surah);sel.dispatchEvent(new win.Event('change',{bubbles:true}));}
    say('globalTrainingOpened',{surah});
   };
+  // The calendar and overview use the same validated, explicit action.
+  // Never start capture here. Loading another surah requires a second click.
+  function addDueReviewAction(parent,candidate,focus,waiting){
+   const selected=candidate.surah===loadedSurah();
+   const action=add('button',dashboardCopy(waiting?'waitDue':selected?'prepareDue':'openDue',candidate),parent);
+   action.type='button';action.className='outline';action.disabled=waiting||exerciseBusy();
+   action.dataset.reviewFocus=focus;
+   action.onclick=()=>{
+    if(exerciseBusy()){say('reviewPlanBusy');return;}
+    let fresh;
+    try{fresh=readHafizDashboardDueAction(win.localStorage,{current:loadedReference(),candidate});}catch{}
+    if(fresh?.kind==='open'){openTrainingSurah(fresh.surah);return;}
+    if(fresh?.kind==='prepare'){prepare(fresh);return;}
+    render();say(fresh?.kind==='wait'?'globalTrainingOpened':'coachChanged',candidate);
+   };
+   return action;
+  }
   if(globalPlan?.unavailable)add('p',guidanceUnavailable(language()),globalTraining);
   else if(globalPlan){
    add('p',tr('globalTrainingReferences',{count:globalPlan.referenceChapters}),globalTraining);
@@ -987,14 +1004,16 @@ export function mountRecitationReview(doc=globalThis.document){
     row.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
     if(day.count)row.dataset.day=day.day;
     add('strong',weekCopy('day',{date:fmt.format(day.date),reviews:day.count}),row);
-    const first=day.first;
+    const first=day.first;let primaryAction=null,dayDetails=null;
     if(first)add('p',tr('hafizNext',first),row);
     if(day.newSlots!==null)add('small',weekCopy(day.newSlots?'slots':'zero',{count:day.newSlots}),row).style.display='block';
     if(day.reviewChapters?.length){
-     const details=add('details','',row);details.dataset.hafizWeekDetails=day.day;details.open=hafizWeekDayOpen===day.day;
+     const details=add('details','',row);dayDetails=details;details.dataset.hafizWeekDetails=day.day;details.open=hafizWeekDayOpen===day.day;
      const summary=add('summary',weekCopy('reviewDetails',{chapters:day.reviewChapters.length}),details);
      summary.dataset.reviewFocus='hafiz-week-details-'+day.day;
      const list=add('ul','',details);list.style.cssText='list-style:none;padding-inline-start:0;margin:6px 0;overflow-wrap:anywhere';
+     const actions=new Map(day.reviewActions?.map(candidate=>[candidate.surah,candidate])??[]);
+     const actionItems=[];
      for(const chapter of day.reviewChapters){
       const item=add('li','',list);item.dataset.reviewChapter=String(chapter.surah);
       item.style.cssText='border-top:1px solid #b89a56;padding:6px 0';
@@ -1003,7 +1022,21 @@ export function mountRecitationReview(doc=globalThis.document){
       const ranges=listFormat.format(chapter.ranges.map(([a,b])=>a===b?number.format(a):number.format(a)+'–'+number.format(b)));
       add('p',weekCopy('reviewRanges',{ranges}),item);
       if(chapter.overdue)add('small',weekCopy('reviewOverdue',chapter),item);
+      if(actions.has(chapter.surah))actionItems.push({item,candidate:actions.get(chapter.surah)});
      }
+     function refreshActions(){
+      if(primaryAction)primaryAction.hidden=details.open&&actionItems.length>0;
+      const reference=loadedReference();
+      for(const {item,candidate} of actionItems){
+       const existing=item.querySelector('[data-hafiz-calendar-action]');
+       if(!details.open){existing?.remove();continue;}
+       if(existing)continue;
+       const waiting=candidate.surah===reference.surah&&JSON.stringify(candidate.counts)!==JSON.stringify(reference.counts);
+       const action=addDueReviewAction(item,candidate,'hafiz-calendar-due-'+candidate.surah,waiting);
+       action.dataset.hafizCalendarAction='';
+      }
+     }
+     refreshActions();
      details.addEventListener('toggle',()=>{
       if(!details.isConnected)return;
       if(details.open){
@@ -1011,6 +1044,7 @@ export function mountRecitationReview(doc=globalThis.document){
        for(const other of hafizCalendar.querySelectorAll('details[data-hafiz-week-details]'))
         if(other!==details)other.open=false;
       }else if(hafizWeekDayOpen===day.day)hafizWeekDayOpen=null;
+      refreshActions();
      });
     }
     if(!first?.due)continue;
@@ -1018,6 +1052,7 @@ export function mountRecitationReview(doc=globalThis.document){
     const renderedReference=loadedReference();
     const go=add('button',tr(first.surah===loadedSurah()?'trainingPrepare':'globalTrainingOpen',first),row);
     go.type='button';go.className='outline';go.dataset.reviewFocus='hafiz-week-next';
+    primaryAction=go;go.hidden=Boolean(dayDetails?.open&&day.reviewActions?.length);
     go.onclick=()=>{
      if(exerciseBusy()){say('reviewPlanBusy');return;}
      const fresh=getWeeklyProgram()?.days?.[0];
@@ -1123,17 +1158,8 @@ export function mountRecitationReview(doc=globalThis.document){
       if(row.review?.due>0)add('p',dashboardCopy('dueDetail',row.review),item);
       if(row.dueAction){
        const candidate=row.dueAction,selected=row.surah===loadedSurah(),waiting=selected&&row.reference!=='loaded';
-       const action=add('button',dashboardCopy(waiting?'waitDue':selected?'prepareDue':'openDue',candidate),item);
-       action.type='button';action.className='outline';action.disabled=waiting||exerciseBusy();
-       action.dataset.reviewFocus='hafiz-due-'+row.surah;action.dataset.hafizDueAction='';
-       action.onclick=()=>{
-        if(exerciseBusy()){say('reviewPlanBusy');return;}
-        let fresh;
-        try{fresh=readHafizDashboardDueAction(win.localStorage,{current:loadedReference(),candidate});}catch{}
-        if(fresh?.kind==='open'){openTrainingSurah(fresh.surah);return;}
-        if(fresh?.kind==='prepare'){prepare(fresh);return;}
-        render();say(fresh?.kind==='wait'?'globalTrainingOpened':'coachChanged',candidate);
-       };
+       const action=addDueReviewAction(item,candidate,'hafiz-due-'+row.surah,waiting);
+       action.dataset.hafizDueAction='';
       }
       if(hafizFilter==='today'&&row.today?.activity.attempts)addDailyReviewDetails(item,row.today);
       if(row.recent?.attempts>0)add('p',dashboardCopy('recentDetail',row.recent),item);
@@ -1383,7 +1409,10 @@ export function mountRecitationReview(doc=globalThis.document){
   if(feedback)status.textContent=tr(...feedback);
   if(focusKey&&panel.open){
    const next=Array.from(body.querySelectorAll('[data-review-focus]')).find(el=>el.dataset.reviewFocus===focusKey);
-   ((next&&!next.disabled?next:null)||(focusKey.startsWith('hafiz-surah-')&&hafizFilter==='verify'?body.querySelector('[data-review-focus="hafiz-filter"]'):null)||heading).focus({preventScroll:true});
+   const fallback=focusKey.startsWith('hafiz-calendar-due-')?
+    body.querySelector('#noor-hafiz-week details[open] > summary'):
+    focusKey.startsWith('hafiz-surah-')&&hafizFilter==='verify'?body.querySelector('[data-review-focus="hafiz-filter"]'):null;
+   ((next&&!next.disabled?next:null)||fallback||heading).focus({preventScroll:true});
   }
  }
  panel.addEventListener('toggle',()=>{if(!panel.open){topic=null;body.replaceChildren();return;}if(panel.open){render();if(nativeBridge&&!nativeState)nativeSend('get');}});
