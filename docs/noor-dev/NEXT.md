@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Correctif du scénario navigateur Khatm : consentement aux langues (29 décembre)
+
+- Base exacte [62ff52c](https://github.com/demirerol35-max/Denn-one/commit/62ff52c4e6477a8259d4f70b4574fa16d462fd8e) : [Coran hors ligne](https://github.com/demirerol35-max/Denn-one/actions/runs/52626571418) rouge (48/49 scénarios, un seul échec) ; sept autres workflows verts, Android encore en cours au contrôle. Branche autorisée `review/hafiz-reference-navigation`.
+- Cause vérifiée dans les logs : le test d'historique attendait « Hide history », mais avait déclenché la confirmation de réglages sans l'accepter, donc Playwright annulait le changement et l'interface restait en français. Le scénario doit explicitement annuler une première tentative, vérifier la conservation de la langue, des archives et de la progression, puis accepter chaque changement réel, contrôler la langue enregistrée, le sens RTL/LTR et les assertions de dates, pagination et lecture seule inchangées. Aucun code applicatif, cache r53, garde-fou, donnée ou version V335 modifié.
+- Mécanisme de confirmation réel extrait de vision.html reproduit avec le refus puis l'acceptation ; test de syntaxe et 49 scénarios découverts. 18/18 ciblés, 1240/1240 suite Node ; stamp/CSP, pont prières, garde épinglée et diff conformes. Exécution du scénario navigateur corrigé bloquée avant lancement local faute de binaire Chromium ; vérifier le workflow exact, sans considérer ce blocage comme une réussite.
+- Ensuite : contrôler le workflow Coran hors ligne et les huit autres checks du nouveau commit. Si tout est vert, reprendre la cohérence des objectifs de lecture et les essais physiques. Aucune signature ni publication d'APK.
+
 ## Historique consultable des Khatms enregistrés (29 décembre)
 
 - Base exacte [3b722a2](https://github.com/demirerol35-max/Denn-one/commit/3b722a2e5ef49478bcaa69f81a7492a9e7b1d2c9) : neuf workflows verts, dont [régression complète](https://github.com/demirerol35-max/Denn-one/actions/runs/52620727134), [récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52620727189), [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52620727131), [Coran hors ligne](https://github.com/demirerol35-max/Denn-one/actions/runs/52620727106). Branche autorisée `review/hafiz-reference-navigation`.

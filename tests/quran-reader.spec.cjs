@@ -262,8 +262,24 @@ test.describe('Khatm archive consultation',()=>{
   await expect(list.locator('li')).toHaveCount(12);await expect(more).toBeHidden();
   await expect(list.locator('li').last().locator('time')).toHaveAttribute('datetime','2026-03-01');
   expect(await saved()).toEqual(before);
+  const language=page.locator('#app-language');
+  // The settings screen asks for confirmation before committing a language
+  // change. Playwright dismisses unhandled dialogs; that is a cancelled change.
+  const switchLanguage=async(lang,accept)=>{
+   const dialogPending=page.waitForEvent('dialog');
+   const dispatch=language.evaluate((el,lang)=>{el.value=lang;el.dispatchEvent(new Event('change',{bubbles:true}))},lang);
+   const dialog=await dialogPending,type=dialog.type();
+   if(accept)await dialog.accept();else await dialog.dismiss();
+   await dispatch;expect(type).toBe('confirm');
+  };
+  await switchLanguage('en',false);
+  await expect(language).toHaveValue('fr');await expect(toggle).toHaveText('Masquer l’historique');
+  await expect(list.locator('li')).toHaveCount(12);expect(await saved()).toEqual(before);
   for(const [lang,label] of [['en','Hide history'],['tr','Geçmişi gizle'],['de','Verlauf ausblenden'],['ar','إخفاء السجل'],['fr','Masquer l’historique']]){
-   await page.locator('#app-language').evaluate((el,lang)=>{el.value=lang;el.dispatchEvent(new Event('change',{bubbles:true}))},lang);
+   await switchLanguage(lang,true);
+   await expect(language).toHaveValue(lang);await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await expect(page.locator('html')).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('deen-app-language'))).toBe(lang);
    await expect(toggle).toHaveText(label);await expect(list.locator('li')).toHaveCount(12);
    await expect(first.locator('time').nth(0)).toHaveAttribute('datetime','2026-03-29');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
