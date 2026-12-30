@@ -7,6 +7,7 @@ import {DAWUD_BOOK} from './prophet-dawud.mjs';
 import {SULAYMAN_BOOK} from './prophet-sulayman.mjs';
 import {AYYUB_BOOK} from './prophet-ayyub.mjs';
 import {YUNUS_BOOK} from './prophet-yunus.mjs';
+import {ZAKARIYA_BOOK} from './prophet-zakariya.mjs';
 import {ISA_BOOK} from './prophet-isa.mjs';
 import {MUHAMMAD_BOOK} from './prophet-muhammad.mjs';
 // Original short educational summaries of individual Quran verses, not full biographies or translations.
@@ -301,6 +302,38 @@ export const PROPHET_STORIES=Object.freeze([
     }
   },
   {
+    "id": "zakariya",
+    "ref": "3:38",
+    "name": {
+      "fr": "Zakariya (Zacharie) et Yahya (Jean), que la paix soit sur eux",
+      "en": "Zakariya (Zechariah) and Yahya (John), peace be upon them",
+      "tr": "Zekeriya ve Yahya (aleyhimesselâm)",
+      "de": "Zakariya (Zacharias) und Yahya (Johannes), Friede sei mit ihnen",
+      "ar": "زكريا ويحيى عليهما السلام"
+    },
+    "title": {
+      "fr": "L’espoir",
+      "en": "Hope",
+      "tr": "Ümit",
+      "de": "Hoffnung",
+      "ar": "الأمل"
+    },
+    "story": {
+      "fr": "Zakariya, très âgé, demanda à Allah une bonne descendance. Allah lui donna Yahya.",
+      "en": "Zakariya, who was very old, asked Allah for good offspring. Allah gave him Yahya.",
+      "tr": "Çok yaşlı olan Zekeriya, Allah’tan hayırlı bir nesil diledi. Allah ona Yahya’yı verdi.",
+      "de": "Der sehr alte Zakariya bat Allah um gute Nachkommen. Allah schenkte ihm Yahya.",
+      "ar": "سأل زكريا ربه وهو شيخ كبير ذرية طيبة، فوهب الله له يحيى."
+    },
+    "lesson": {
+      "fr": "Je garde espoir en Allah et je suis bon envers mes parents.",
+      "en": "I keep hope in Allah and am kind to my parents.",
+      "tr": "Allah’tan ümidimi kesmem ve anne babama iyi davranırım.",
+      "de": "Ich verliere die Hoffnung auf Allah nicht und bin gut zu meinen Eltern.",
+      "ar": "لا أفقد الأمل في الله وأبر والدي."
+    }
+  },
+  {
     "id": "isa",
     "ref": "19:30",
     "name": {
@@ -374,10 +407,10 @@ export function mountProphetStories(doc){
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
-  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','yusuf','musa','dawud','sulayman','ayyub','yunus','isa','muhammad'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','yusuf','musa','dawud','sulayman','ayyub','yunus','zakariya','isa','muhammad'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
    read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
    card.append(heading,topic,body,lesson,read,source);grid.append(card);
   }
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,DAWUD_BOOK);mountProphetBook(doc,grid,SULAYMAN_BOOK);mountProphetBook(doc,grid,AYYUB_BOOK);mountProphetBook(doc,grid,YUNUS_BOOK);mountProphetBook(doc,grid,ISA_BOOK);mountProphetBook(doc,grid,MUHAMMAD_BOOK);
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,DAWUD_BOOK);mountProphetBook(doc,grid,SULAYMAN_BOOK);mountProphetBook(doc,grid,AYYUB_BOOK);mountProphetBook(doc,grid,YUNUS_BOOK);mountProphetBook(doc,grid,ZAKARIYA_BOOK);mountProphetBook(doc,grid,ISA_BOOK);mountProphetBook(doc,grid,MUHAMMAD_BOOK);
 }
