@@ -1,0 +1,137 @@
+# Questions fictives figées AVANT l'écriture des exemples d'entraînement et du modèle.
+# Format : ## sujet langue, puis une question par ligne. Ne jamais s'en servir pour régler le modèle.
+## askMotivation fr
+Je n'ai plus envie de continuer, j'ai l'impression de ne jamais y arriver.
+J'ai laissé tomber pendant deux mois et j'ai honte de reprendre.
+## askScore fr
+Ça veut dire quoi 82 % à la fin de ma séance ?
+Pourquoi ma note a baissé alors que j'ai tout récité ?
+## askPrivacy fr
+Quelqu'un peut écouter ce que je récite ?
+Où partent mes enregistrements ?
+## askAbout fr
+T'es un robot ou une vraie personne ?
+Tu sais faire quoi exactement ?
+## start fr
+Allez, on commence.
+Prépare-moi l'exercice maintenant.
+## limitTajwid fr
+Peux-tu me confirmer que mes madd sont parfaits ?
+Est-ce que ma lecture respecte bien toutes les règles ?
+## limitRuling fr
+Est-ce un péché d'oublier une sourate apprise ?
+Explique-moi le sens de Ayat al-Kursi.
+## smalltalk fr
+Salam, ça va ?
+Merci beaucoup, à demain !
+## oos fr
+Quel est le meilleur restaurant près d'ici ?
+Combien font 17 fois 23 ?
+## askMotivation en
+I keep giving up after a few days, what's the point?
+Feeling really discouraged with my hifz lately.
+## askScore en
+What does the percentage at the end actually measure?
+Why did I only get 70 when I read everything?
+## askPrivacy en
+Does anyone get to hear my voice?
+Is my recitation uploaded somewhere?
+## askAbout en
+Are you a human teacher?
+What kind of things can I ask you?
+## start en
+Okay let's go, get my exercise ready.
+I want to recite now.
+## limitTajwid en
+Can you certify that my tajweed is right?
+Was my qalqalah pronounced properly?
+## limitRuling en
+Am I allowed to recite without wudu?
+What is the tafsir of Surah Al-Asr?
+## smalltalk en
+Assalamu alaykum Noor
+Thanks, that helped a lot
+## oos en
+Who won the match last night?
+Write me a poem about the sea.
+## askMotivation tr
+Artık hevesim kalmadı, sürekli bırakıyorum.
+Kendimi çok başarısız hissediyorum, devam edemiyorum.
+## askScore tr
+Sonda çıkan yüzde ne anlama geliyor?
+Her şeyi okuduğum halde puanım neden düşük?
+## askPrivacy tr
+Sesimi başka biri dinliyor mu?
+Okuduklarım bir yere gönderiliyor mu?
+## askAbout tr
+Sen gerçek bir hoca mısın?
+Bana hangi konularda yardım edebilirsin?
+## start tr
+Hadi başlayalım.
+Alıştırmamı şimdi hazırla.
+## limitTajwid tr
+Tecvidimin doğru olduğunu onaylar mısın?
+Kalkaleyi düzgün yaptım mı?
+## limitRuling tr
+Abdestsiz Kur'an okumak caiz mi?
+Asr suresinin tefsiri nedir?
+## smalltalk tr
+Selamün aleyküm
+Teşekkür ederim, çok faydalı oldu
+## oos tr
+Yarın İstanbul'da hava nasıl olacak?
+Bana bir fıkra anlat.
+## askMotivation de
+Ich verliere die Lust und gebe ständig auf.
+Ich fühle mich entmutigt, weil ich nie weiterkomme.
+## askScore de
+Was bedeutet die Prozentzahl am Ende?
+Warum ist meine Punktzahl so niedrig, obwohl ich alles gelesen habe?
+## askPrivacy de
+Kann jemand meine Stimme hören?
+Werden meine Aufnahmen irgendwohin geschickt?
+## askAbout de
+Bist du ein echter Lehrer?
+Wobei kannst du mir helfen?
+## start de
+Los, fangen wir an.
+Bereite meine Übung jetzt vor.
+## limitTajwid de
+Kannst du bestätigen, dass mein Tadschwid fehlerfrei ist?
+War meine Qalqala richtig?
+## limitRuling de
+Darf ich den Koran ohne Gebetswaschung lesen?
+Was bedeutet Sure Al-Asr?
+## smalltalk de
+Salam Noor, wie geht's?
+Danke, das war hilfreich
+## oos de
+Wie wird morgen das Wetter in Berlin?
+Welche Aktien soll ich kaufen?
+## askMotivation ar
+فقدت الحماس وأتوقف كل مرة بعد أيام قليلة.
+أشعر بالإحباط لأنني لا أتقدم أبدا.
+## askScore ar
+ماذا تعني النسبة المئوية في نهاية الجلسة؟
+لماذا درجتي منخفضة مع أنني قرأت كل شيء؟
+## askPrivacy ar
+هل يسمع أحد صوتي؟
+هل ترسل تلاوتي إلى مكان ما؟
+## askAbout ar
+هل أنت معلم حقيقي؟
+بماذا يمكنك أن تساعدني؟
+## start ar
+هيا نبدأ.
+جهز لي التمرين الآن.
+## limitTajwid ar
+هل تؤكد لي أن تجويدي صحيح؟
+هل نطقت القلقلة بشكل سليم؟
+## limitRuling ar
+هل يجوز لي قراءة القرآن بدون وضوء؟
+ما تفسير سورة العصر؟
+## smalltalk ar
+السلام عليكم يا نور
+شكرا جزيلا، استفدت كثيرا
+## oos ar
+كيف سيكون الطقس غدا في القاهرة؟
+من فاز في مباراة أمس؟
