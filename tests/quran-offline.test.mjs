@@ -109,3 +109,55 @@ test('catalogue accepts only the complete sequential list and ignores extra fiel
  assert.throws(()=>validateQuranCatalogue(list.slice(1)));
  list[1].number=1;assert.throws(()=>validateQuranCatalogue(list));
 });
+
+test('API deadline rejects non-cooperative headers and never parses their late response',async()=>{
+ let resolveHeaders,request,jsonCalls=0;
+ const delayed=new Promise(resolve=>{resolveHeaders=resolve;});
+ const loading=fetchQuranJSON('/surah/113/ar.alafasy',{timeoutMs:10,fetcher:(url,{signal})=>{
+  request=signal;return delayed;
+ }});
+ // Give the old implementation a finite late response so the regression
+ // fails rather than keeping the entire test process alive.
+ const release=setTimeout(()=>resolveHeaders({ok:true,json:async()=>{jsonCalls++;return {code:200,data:{late:true}}}}),100);
+ try{
+  await assert.rejects(loading,{name:'TimeoutError'});
+  assert.equal(request.aborted,true);
+  resolveHeaders({ok:true,json:async()=>{jsonCalls++;return {code:200,data:{late:true}}}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(jsonCalls,0);
+ }finally{clearTimeout(release);}
+});
+
+test('API deadline rejects a non-cooperative JSON body despite successful headers',async()=>{
+ let resolveBody,request;
+ const body=new Promise(resolve=>{resolveBody=resolve;});
+ const loading=fetchQuranJSON('/meta',{timeoutMs:10,fetcher:async(url,{signal})=>{
+  request=signal;return {ok:true,json:()=>body};
+ }});
+ const release=setTimeout(()=>resolveBody({code:200,data:{late:true}}),100);
+ try{
+  await assert.rejects(loading,{name:'TimeoutError'});assert.equal(request.aborted,true);
+  resolveBody({code:200,data:{late:true}});
+  await new Promise(resolve=>setImmediate(resolve));
+ }finally{clearTimeout(release);}
+});
+
+test('changing surah cancels a non-cooperative request before its late headers are parsed',async()=>{
+ const controller=new AbortController();let resolveHeaders,request,jsonCalls=0;
+ const delayed=new Promise(resolve=>{resolveHeaders=resolve;});
+ const loading=fetchQuranJSON('/surah/113/ar.alafasy',{signal:controller.signal,fetcher:(url,{signal})=>{
+  request=signal;return delayed;
+ }});
+ // A non-cooperative fetch must not hold selection changes until its timeout.
+ const rejected=assert.rejects(loading,{name:'AbortError'});
+ controller.abort();
+ let release;
+ const safety=new Promise((_,reject)=>{release=setTimeout(()=>reject(Error('Cancellation remained pending')),250);});
+ try{
+  await Promise.race([rejected,safety]);
+  assert.equal(request.aborted,true);
+ }finally{
+  clearTimeout(release);resolveHeaders({ok:true,json:async()=>{jsonCalls++;return {code:200,data:{late:true}}}});
+ }
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(jsonCalls,0);
+});

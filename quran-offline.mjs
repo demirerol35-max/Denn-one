@@ -55,14 +55,30 @@ export async function fetchQuranJSON(path, {fetcher = globalThis.fetch, signal, 
   const abort = () => controller.abort(signal.reason);
   signal?.addEventListener('abort', abort, {once:true});
   const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeoutMs);
-  try {
+  // Some browser bridges or fetch implementations ignore cancellation. Race
+  // the complete response (including JSON) against the deadline, then refuse
+  // late headers/body instead of letting stale results overwrite a selection.
+  let rejectAbort;
+  const cancelled = new Promise((_, reject) => {
+    rejectAbort = () => reject(controller.signal.reason || new DOMException('Aborted', 'AbortError'));
+    controller.signal.addEventListener('abort', rejectAbort, {once:true});
+  });
+  const request = async () => {
+    checkAbort(controller.signal);
     const response = await fetcher(QURAN_API + path, {signal:controller.signal});
+    checkAbort(controller.signal);
     if (!response.ok) throw Error('API unavailable');
     const json = await response.json();
-    checkAbort(signal);
+    checkAbort(controller.signal);
     if (json?.code !== 200) throw Error('API unavailable');
     return json.data;
-  } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+  };
+  try { return await Promise.race([request(), cancelled]); }
+  finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+    controller.signal.removeEventListener('abort', rejectAbort);
+  }
 }
 
 export function createSavedSurah({surah, language, arabic, transliteration, translation}) {

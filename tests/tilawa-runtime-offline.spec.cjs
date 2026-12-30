@@ -102,6 +102,31 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  expect(prepared.result).toEqual({modelCached:true,runtimeCached:true,bytes:65721577});
  expect(prepared.audit).toEqual({total:6,verified:6,missing:0,invalid:0,bytes:65721577});
  expect(prepared.keys).toEqual(prepared.expected);
+ // A device can report online although a request never completes. Simulate
+ // a non-cooperative API bridge while retaining the actual prepared cache.
+ await page.locator('.noor-quick button').first().click();
+ await expect(page.locator('#self-training')).toBeVisible();
+ await page.evaluate(()=>{
+  const original=window.fetch;
+  window.__noorRestoreApiFetch=()=>{window.fetch=original;};
+  window.__noorHungPractice={called:0,aborted:0};
+  window.fetch=(input,options)=>{
+   if(String(input).endsWith('/v1/surah/113/ar.alafasy')){
+    window.__noorHungPractice.called++;
+    options?.signal?.addEventListener('abort',()=>window.__noorHungPractice.aborted++,{once:true});
+    return new Promise(()=>{});
+   }
+   return original(input,options);
+  };
+ });
+ try{
+  await page.locator('#practice-surah').selectOption('113');
+  await expect(page.locator('#practice-status')).toContainText(/Hafs/,{timeout:20000});
+  await expect(page.locator('#practice-jump-verse')).toHaveAttribute('max','5');
+  expect(await page.evaluate(()=>window.__noorHungPractice)).toEqual({called:1,aborted:1});
+  expect(await page.evaluate(()=>localStorage.getItem('deen-practice-surah-113'))).toBeNull();
+  expect(referenceRequests).toBe(1);
+ }finally{await page.evaluate(()=>window.__noorRestoreApiFetch());}
  // Close the original document, avoiding a success from the JS module map.
  await page.close();
  networkCut=true;
