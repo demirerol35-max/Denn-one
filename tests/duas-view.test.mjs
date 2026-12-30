@@ -690,7 +690,7 @@ import {prayerPoseFrame} from '../duas-view.mjs';
 test('articulated prayer frames preserve exact endpoints, joints and clamped motion',()=>{const poses=['stand','takbir','bow','prostrate','sit'];for(const from of poses)for(const to of poses){const a=prayerPoseFrame(from,to,0),b=prayerPoseFrame(from,to,1),m=prayerPoseFrame(from,to,.5);assert.deepEqual(a,prayerPoseFrame(from,from));assert.deepEqual(b,prayerPoseFrame(to,to));assert.equal(m.length,8);for(let i=0;i<8;i++){assert.equal(m[i][0],(a[i][0]+b[i][0])/2);assert.equal(m[i][1],(a[i][1]+b[i][1])/2);}assert.deepEqual(prayerPoseFrame(from,to,-1),a);assert.deepEqual(prayerPoseFrame(from,to,2),b);}assert.throws(()=>prayerPoseFrame('unknown','stand'));assert.throws(()=>prayerPoseFrame('stand','bow',NaN));assert.equal(Object.keys(DUA_RECORDINGS).length,117);});
 
 import {PROPHET_STORIES} from '../prophet-stories.mjs';
-test('first family stories have unique identifiers, exact Quran anchors and five languages',()=>{assert.equal(PROPHET_STORIES.length,7);assert.equal(new Set(PROPHET_STORIES.map(x=>x.id)).size,7);assert.deepEqual(PROPHET_STORIES.map(x=>x.ref),['2:37','11:37','2:127','12:90','20:25','21:87','19:30']);for(const item of PROPHET_STORIES)for(const lang of ['fr','en','tr','de','ar'])for(const field of ['name','title','story','lesson'])assert.ok(item[field][lang]);});
+test('first family stories have unique identifiers, exact Quran anchors and five languages',()=>{assert.equal(PROPHET_STORIES.length,8);assert.equal(new Set(PROPHET_STORIES.map(x=>x.id)).size,8);assert.deepEqual(PROPHET_STORIES.map(x=>x.ref),['2:37','11:37','2:127','12:90','20:25','21:87','19:30','21:107']);for(const item of PROPHET_STORIES)for(const lang of ['fr','en','tr','de','ar'])for(const field of ['name','title','story','lesson'])assert.ok(item[field][lang]);});
 
 import {ADAM_CHAPTERS,ADAM_QUIZ,normalizeBookPage} from '../prophet-book.mjs';
 test('Adam launch book has six localized chapters, bounded local position and three questions',()=>{assert.equal(ADAM_CHAPTERS.length,6);assert.equal(new Set(ADAM_CHAPTERS.map(c=>c.id)).size,6);assert.equal(ADAM_QUIZ.length,3);for(const c of ADAM_CHAPTERS){assert.ok(c.refs.every(r=>/^\d+:\d+$/.test(r)));assert.match(c.image,/^prophet-adam-[a-z]+\.svg$/);for(const l of ['fr','en','tr','de','ar']){assert.ok(c.title[l]);assert.ok(c.body[l])}}for(const q of ADAM_QUIZ){assert.equal(q.a.length,3);assert.ok(q.correct>=0&&q.correct<3);for(const l of ['fr','en','tr','de','ar']){assert.ok(q.q[l]);assert.ok(q.a.every(a=>a[l]))}}assert.equal(normalizeBookPage('5'),5);for(const v of ['6','-1','1.5','NaN',null,{}])assert.equal(normalizeBookPage(v),0);});
@@ -918,4 +918,40 @@ test('Younous book and its illustrations are part of the offline shell',async()=
  const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
  for(const file of ['prophet-yunus.mjs',...YUNUS_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
  for(const c of YUNUS_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+});
+
+import {MUHAMMAD_CHAPTERS,MUHAMMAD_QUIZ,MUHAMMAD_BOOK,MUHAMMAD_BOOK_KEY,MUHAMMAD_BOOK_SIZE_KEY} from '../prophet-muhammad.mjs';
+test('Muhammad book is complete in five languages with bounded private progress',()=>{
+ assert.deepEqual(MUHAMMAD_CHAPTERS.map(c=>c.id),['orphan', 'read', 'call', 'patience', 'night', 'cave', 'medina', 'mercy', 'makkah', 'seal']);
+ const complete=o=>{assert.deepEqual(Object.keys(o).sort(),[...BOOK_LANGS].sort());for(const l of BOOK_LANGS)assert.ok(o[l].trim());assert.match(o.ar,/[\u0600-\u06ff]/)};
+ for(const c of MUHAMMAD_CHAPTERS){for(const field of ['title','body','reflection'])complete(c[field]);assert.equal(c.image,`prophet-muhammad-${c.id}.svg`)}
+ for(const field of [MUHAMMAD_BOOK.name,MUHAMMAD_BOOK.intro,MUHAMMAD_BOOK.prayer.label])complete(field);
+ assert.equal(MUHAMMAD_QUIZ.length,3);for(const q of MUHAMMAD_QUIZ){complete(q.q);assert.equal(q.a.length,3);q.a.forEach(complete);assert.ok(q.a[q.correct])}
+ const reading={[MUSA_BOOK_KEY]:'3',[MUHAMMAD_BOOK_KEY]:'9',[MUHAMMAD_BOOK_SIZE_KEY]:'large'};
+ assert.deepEqual(collectQuranProgress(memoryStorage(reading)).reading,reading);
+ for(const bad of [{[MUHAMMAD_BOOK_KEY]:'10'},{[MUHAMMAD_BOOK_SIZE_KEY]:'huge'}])assert.throws(()=>restoreQuranProgress(memoryStorage(),{reading:bad}));
+});
+test('Muhammad references exist, match his Quranic passages and quote the pinned text exactly',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const quran=JSON.parse(await readFile(new URL('../tilawa-assets/quran.json',import.meta.url),'utf8'));
+ const verse=ref=>quran.find(v=>v.surah+':'+v.ayah===ref);
+ const passages={2:[97,144],3:[144,159],5:[3,3],6:[33,34],7:[158,158],8:[30,30],9:[40,128],15:[94,95],17:[1,1],18:[110,110],20:[114,114],21:[107,107],26:[214,215],29:[48,48],33:[21,56],34:[28,28],42:[52,52],48:[18,27],53:[17,18],59:[8,9],68:[4,4],74:[1,3],93:[3,11],94:[1,6],96:[1,5],110:[1,3]};
+ for(const c of MUHAMMAD_CHAPTERS){
+  assert.equal(new Set(c.refs).size,c.refs.length);
+  for(const ref of c.refs){const [s,a]=ref.split(':').map(Number);assert.ok(verse(ref),ref);assert.ok(passages[s]&&a>=passages[s][0]&&a<=passages[s][1],ref)}
+ }
+ assert.ok(verse('20:114').text_uthmani.endsWith(' '+MUHAMMAD_BOOK.prayer.text));assert.equal(MUHAMMAD_BOOK.prayer.text.split(' ').length,3);
+ // Quran only: nothing from the sira may slip in, such as household, companions, places or battles.
+ assert.doesNotMatch(JSON.stringify(MUHAMMAD_CHAPTERS),/Khadi|Hatice|Aisha|Aïcha|Bakr|Bekir|Bilal|Hira|Thawr|Buraq|Burak|Badr|Bedir|خديجة|عائشة|بكر|بلال|حراء|ثور|براق|بدر/i);
+ // Every mention of his name carries the salutation, also after a Turkish case ending.
+ const texts=[];JSON.stringify([MUHAMMAD_CHAPTERS,MUHAMMAD_QUIZ,MUHAMMAD_BOOK,PROPHET_STORIES.find(x=>x.id==='muhammad')],(key,value)=>{if(BOOK_LANGS.includes(key))texts.push(value);return value});
+ for(const value of texts)assert.doesNotMatch(value,/(?:Muhamm[ae]d(?:’\p{L}+)?|محمدا?)(?![\p{L}’])(?! ﷺ)/u);
+ const last=MUHAMMAD_CHAPTERS.at(-1).body,only={fr:'n’adorent qu’Allah',en:'worship only Allah',tr:'yalnızca Allah’a kulluk',de:'dienen aber nur Allah',ar:'ولا يعبدون إلا الله'};
+ for(const l of BOOK_LANGS)assert.ok(last[l].includes(only[l]),l);
+});
+test('Muhammad book and its illustrations are part of the offline shell',async()=>{
+ const {readFile,access}=await import('node:fs/promises');
+ const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
+ for(const file of ['prophet-muhammad.mjs',...MUHAMMAD_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
+ for(const c of MUHAMMAD_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
 });
