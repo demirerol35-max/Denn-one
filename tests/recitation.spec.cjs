@@ -84,6 +84,36 @@ test('classical practice aligns Al-Fatiha standard transcription while preservin
   expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
 
+test('classic basmala before Al-Ikhlas leaves all verse words and the detailed comparison unchanged',async({page})=>{
+  const opening='بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+  await openPractice(page,[opening+' '+verses[0],...verses.slice(1)]);
+  const words=page.locator('#practice-page .practice-word');
+  const original=await words.allTextContents();
+  await expect(page.locator('#practice-page .practice-prefix')).toHaveText(opening);
+  const recitation=verses.join(' ');
+  const enter=text=>page.locator('#practice-transcript').evaluate((el,text)=>{
+    el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}));
+  },text);
+  for(const text of ['بسم الله الرحمن','بسم الله الرحمن الرحيم']){
+    await enter(text);
+    await expect(page.locator('#practice-meter')).toHaveAttribute('aria-valuenow','0');
+    await expect(page.locator('#practice-page .is-recognized')).toHaveCount(0);
+    await expect(page.locator('#practice-page .is-uncertain')).toHaveCount(0);
+  }
+  for(const text of [recitation,opening+' '+recitation]){
+    await enter(text);
+    await expect(page.locator('#practice-page .is-recognized')).toHaveCount(15);
+    await expect(page.locator('#practice-page .is-uncertain')).toHaveCount(0);
+    await expect(page.locator('#practice-meter')).toHaveAttribute('aria-valuenow','100');
+    await page.locator('#practice-compare').evaluate(b=>b.click());
+    await expect(page.locator('#practice-results')).toContainText('Écarts indicatifs entre transcription et texte : 0.');
+    await expect(page.locator('#practice-transcript')).toHaveValue(text);
+    expect(await words.allTextContents()).toEqual(original);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-practice-draft-112')).text)).toBe(text);
+  }
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
+
 test('classic drafts survive reload, missing reference and explicit retry without opening the microphone',async({page})=>{
   await openPractice(page);
   const draft112={start:1,text:'قل هو الله أحد'};

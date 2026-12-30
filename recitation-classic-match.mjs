@@ -21,7 +21,23 @@ export function classicReferenceMatches(forms,heard){
  return forms.some(form=>form===heard||form.replace(/[ةه]$/,'ه')===heard.replace(/[ةه]$/,'ه'));
 }
 
-export function alignClassicTranscript(ref,heard,confirmedCount,start=0){
+// The basmala is an optional introductory formula outside verse coordinates
+// at the start of these surahs. Match only the exact normalized first words;
+// Al-Fatiha, At-Tawbah and mid-surah practice retain their original semantics.
+// A still incomplete exact prefix is held back until the recognizer supplies
+// more words; a divergent prefix is compared as-is. The transcript is untouched.
+const classicOpening=['بسم','الله','الرحمن','الرحيم'];
+export function classicPassageTranscript(heard,confirmedCount,{surah,from}={}){
+ if(!Number.isInteger(surah)||surah<2||surah>114||surah===9||from!==1||!heard.length)
+  return {heard,confirmedCount};
+ const length=Math.min(heard.length,classicOpening.length);
+ if(!classicOpening.slice(0,length).every((word,i)=>word===heard[i]))
+  return {heard,confirmedCount};
+ return {heard:heard.slice(length),confirmedCount:Math.max(0,confirmedCount-length)};
+}
+
+export function alignClassicTranscript(ref,heard,confirmedCount,start=0,passage){
+ if(start===0&&passage)({heard,confirmedCount}=classicPassageTranscript(heard,confirmedCount,passage));
  const state=new Array(ref.length).fill('pending');
  let pos=start,matched=0,uncertain=0;
  for(let h=0;h<heard.length;h++){
