@@ -2430,6 +2430,17 @@ test('Noor targeted practice tracks a new matching attempt without requesting au
  await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
  await expect(row.locator('mark')).toHaveCount(0);
+ // Before the first attempt, changing the controls must not strand the
+ // prepared comparison. Reprepare the exact original exercise manually.
+ const repeat=follow.getByRole('button',{name:'Préparer à nouveau cet exercice'});
+ await page.locator('#tilawa-mode').selectOption('reading');
+ await page.locator('#practice-jump-verse').fill('3');
+ await expect(repeat).toBeEnabled();
+ await repeat.click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(history);
  await page.locator('#tilawa-try').click();
@@ -2512,6 +2523,7 @@ test('Noor journal compares compatible practices across local days at mobile wid
  await expect(page.locator('#noor-answer')).toHaveText('Termine d’abord la séance en cours.');
  await expect(journal).toHaveCount(0);
  await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ await expect(follow.getByRole('button',{name:'Préparer à nouveau cet exercice'})).toBeDisabled();
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
  expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
  await emit(page,position(2,1));await emit(page,position(2,2));
@@ -2561,6 +2573,16 @@ test('Noor journal revalidates a stale choice and prepares the exact multi-verse
  const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  await action.click();
  await expect(follow).toBeVisible();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await expect(page.locator('#deen-exam-prompt')).toHaveValue('continue');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('3');
+ await expect(follow.locator('[data-journal-baseline]')).toContainText('3 tentative(s)');
+ await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ await page.locator('#tilawa-mode').selectOption('memorization');
+ await page.locator('#practice-jump-verse').fill('4');
+ await page.locator('#tilawa-last-verse').fill('4');
+ await follow.getByRole('button',{name:'Préparer à nouveau cet exercice'}).click();
  await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
  await expect(page.locator('#deen-exam-prompt')).toHaveValue('continue');
  await expect(page.locator('#practice-jump-verse')).toHaveValue('1');

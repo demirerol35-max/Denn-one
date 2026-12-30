@@ -510,6 +510,14 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
    sameSignal:matches.filter(samePoint).length,advice,...baseline};
  },storage);
 }
+// Explicitly reprepare the same exercise even before its first matching
+// attempt. A comparison can survive midnight or a valid history replacement;
+// it never survives an unavailable history or a different loaded reference.
+// Keep the initial time, prior IDs and baseline intact. Nothing is written.
+export function readTargetedPracticeRepeat(storage,prepared,options){
+ const fresh=readTargetedPracticeFollowup(storage,prepared,options);
+ return fresh&&!fresh.unavailable&&(fresh.outcome==='waiting'||fresh.activity)?prepared.exercise:null;
+}
 // Only use a word-count reference compatible with the global planner's
 // validated checkpoints. Conflicts stay unresolved unless the loaded full
 // reference resolves them. This is a read-only lookup, not a second ranking.

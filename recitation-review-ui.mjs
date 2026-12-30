@@ -1,7 +1,7 @@
 import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS} from './recitation-core.mjs';
 import {migrateHafizHistory,setSelfAssessment} from './hafiz-history-storage.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction,readHafizHistoryReplayAction} from './hafiz-review-availability.mjs';
+import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readTargetedPracticeRepeat,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction,readHafizHistoryReplayAction} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
@@ -841,6 +841,8 @@ export function mountRecitationReview(doc=globalThis.document){
      if(followup.sameSignal)add('p',targetCopy('sameSignal',followup),comparison);
      if(journalReplay&&activity.flaggedAttempts)add('p',journalCopy('signals',activity),comparison);
      const advice=add('p',targetCopy(followup.advice),comparison);advice.dataset.targetedAdvice=followup.advice;
+    }
+    if(!followup.unavailable&&(followup.outcome==='waiting'||followup.activity)){
      const retry=add('button',targetCopy('repeatAction'),box);
      retry.type='button';retry.className='outline';retry.dataset.reviewFocus='noor-targeted-repeat';retry.disabled=exerciseBusy();
      retry.onclick=()=>{
@@ -849,9 +851,9 @@ export function mountRecitationReview(doc=globalThis.document){
       // Re-read the same reference and history; preserve the comparison
       // window only if the existing exercise is still available.
       let fresh;
-      try{if(targetedPractice===prepared)fresh=readTargetedPracticeFollowup(win.localStorage,prepared,{current:loadedReference()});}catch{}
-      if(!fresh?.activity){render();say('coachChanged');return;}
-      prepare(exercise,exercise.mode==='exam',prepared);
+      try{if(targetedPractice===prepared)fresh=readTargetedPracticeRepeat(win.localStorage,prepared,{current:loadedReference()});}catch{}
+      if(!fresh){render();say('coachChanged');return;}
+      prepare(fresh,fresh.mode==='exam',prepared);
      };
     }
     add('small',journalReplay?journalCopy('replayLimit'):targetCopy('limit'),box);

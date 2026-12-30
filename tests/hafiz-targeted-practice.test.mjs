@@ -132,3 +132,26 @@ test('comparison rendering has a distinct explanation for each decision and a ma
   assert.equal(new Set(['continuePlan','focus','repeat','retryWhenReady'].map(k=>planner.hafizTargetedText(lang,k))).size,4);
  }
 });
+
+test('a prepared exercise can be restored before its first matching attempt, across midnight, without changing its comparison',()=>{
+ const rows=flagged('skipped_passage'),prepared=begin(rows,'transition');
+ const changed=attempt('other-range',{mode:'exam',to:3,cueAyah:1,endedAt:now+200});
+ const before=JSON.stringify(prepared),later=new Date(2026,0,6,12).getTime();
+ assert.deepEqual(review.readTargetedPracticeRepeat(device([...rows,changed]),prepared,{current,now:later}),prepared.exercise);
+ // The history may have been restored; this is a manual repeat, not a new recommendation.
+ assert.deepEqual(review.readTargetedPracticeRepeat(device([]),prepared,{current,now:later}),prepared.exercise);
+ assert.equal(follow(prepared,[...rows,changed],{now:later}).outcome,'waiting');
+ assert.equal(JSON.stringify(prepared),before);
+ const fresh=attempt('matching',{mode:'exam',cueAyah:1,endedAt:later-100});
+ assert.equal(follow(prepared,[...rows,changed,fresh],{now:later}).outcome,'success');
+});
+test('repreparing a target rejects unavailable history, a different loaded reference or a clock rollback',()=>{
+ const rows=flagged(),prepared=begin(rows),options={current,now:now+1000};
+ assert.equal(review.readTargetedPracticeRepeat({getItem(){throw Error('blocked');}},prepared,options),null);
+ assert.equal(review.readTargetedPracticeRepeat({getItem:()=>'{invalid'},prepared,options),null);
+ assert.equal(review.readTargetedPracticeRepeat(device(rows),prepared,{...options,current:{surah,counts:[4,3,4,5]}}),null);
+ assert.equal(review.readTargetedPracticeRepeat(device(rows),prepared,{...options,now:now-1}),null);
+ assert.equal(review.readTargetedPracticeRepeat(device(rows),null,options),null);
+ const result=attempt('new',{endedAt:now+500});
+ assert.deepEqual(review.readTargetedPracticeRepeat(device([...rows,result]),prepared,options),prepared.exercise);
+});
