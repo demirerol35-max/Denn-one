@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Réunion Hafiz et bibliothèque des prophètes — Dawud (30 décembre)
+
+- Candidat local préparé sur les parents distants [3c9ca2a](https://github.com/demirerol35-max/Denn-one/commit/3c9ca2acbc5747c9c8bbcc57742832541b2e4836) et [fc240df](https://github.com/demirerol35-max/Denn-one/commit/fc240dfac73ee2f5ea7fdc0516dd21c1459bdf97), base commune 6bac458. Dawud : dix workflows distants verts, dont [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52699471119). Avant toute mise à jour de la branche distante Hafiz, attendre et vérifier les neuf workflows de 3c9ca2a ; ne rien pousser si un échec persiste.
+- Deux conflits exactement : `service-worker.js` (r70 = max(r69,r68) + 1 ; union exacte SHELL = 197, required = 150, aucun doublon, dont les neuf fichiers Dawud) et première ligne générée de `vision.html` (conserver Hafiz et régénérer stamp puis CSP). NEXT.md sans conflit. Dix livres et huit nouveaux chapitres ; modifications des modules Hafiz, de la référence et des tests hors ligne conservées à l'identique.
+- 290/290 tests ciblés, 1290/1290 tests généraux en TZ Europe/Paris ; stamp/CSP, syntaxe, pont prières et verrou Cloudflare conformes. Revue source limitée : sauvegarde privée ajoute uniquement les deux clés de lecture de Dawud, contrôlées par les fonctions existantes et les tests des bornes ; SVG statiques validés par les tests. Pas d'audit complet, de validation acoustique, ni d'essai physique. Chromium indisponible en local ; le candidat final devra passer les contrôles GitHub.
+- Une fois les deux parents verts et leurs HEAD inchangés, envoyer uniquement sur `review/hafiz-reference-navigation` (vraie fusion à deux parents, arbre exact du candidat), puis vérifier le commit distant et ses workflows. Claude garde sa branche ; aucune fusion main, signature ou publication. Les relectures religieuse et linguistique restent indispensables.
+
 ## Hafiz : réutiliser le texte local vérifié (30 décembre)
 
 - Base commune [6bac458](https://github.com/demirerol35-max/Denn-one/commit/6bac458f0e07de01368a366f372e23e4bde62ba9) : dix workflows distants verts. Claude a publié Dawud sur [fc240df](https://github.com/demirerol35-max/Denn-one/commit/fc240dfac73ee2f5ea7fdc0516dd21c1459bdf97), cache r68, branche indépendante laissée intacte.
