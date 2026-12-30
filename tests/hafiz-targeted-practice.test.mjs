@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {HISTORY_KEY,RecitationAttempt} from '../recitation-core.mjs';
 import * as review from '../hafiz-review-availability.mjs';
 import * as planner from '../hafiz-session-planner.mjs';
+import * as ui from '../recitation-review-ui.mjs';
 
 const now=new Date(2026,0,5,12).getTime(),surah=112,counts=[4,2,4,5],current={surah,counts};
 function attempt(id,{ayah=2,to=ayah,mode='memorization',cueAyah=null,words=Infinity,hint=false,reason='stopped',
@@ -183,4 +184,30 @@ test('settings mismatch and waiting-history labels are distinct and available in
   assert.ok(warning.length>15&&!warning.includes('{'),lang);
   assert.notEqual(warning,waiting,lang);
  }
+});
+
+
+// Exercise the actual browser event wiring without a DOM, microphone or storage.
+function lifecycleFixture(){
+ const win=new EventTarget(),calls=[];let target={id:'exercise'},hidden=false;
+ ui.wireHafizExercisePageLifecycle(win,{
+  discardTarget:()=>{calls.push('target');target=null;},
+  discardTrace:()=>calls.push('trace'),refresh:()=>calls.push('refresh'),practiceHidden:()=>hidden
+ });
+ const event=(type,persisted)=>win.dispatchEvent(Object.assign(new Event(type),{persisted}));
+ return {event,calls,target:()=>target,hidePractice:()=>{hidden=true;}};
+}
+test('a cached document keeps only its prepared exercise and always clears the diagnostic trace',()=>{
+ const f=lifecycleFixture(),original=f.target();
+ f.event('pagehide',true);assert.equal(f.target(),original);assert.deepEqual(f.calls,['trace']);
+ f.event('pageshow',true);assert.equal(f.target(),original);assert.deepEqual(f.calls,['trace','refresh']);
+ f.event('pagehide',true);f.event('pageshow',true);assert.equal(f.target(),original);
+ assert.deepEqual(f.calls,['trace','refresh','trace','refresh']);
+});
+test('ordinary unloading and restoration outside the practice route never revive a discarded exercise',()=>{
+ const f=lifecycleFixture();f.event('pagehide',false);assert.equal(f.target(),null);assert.deepEqual(f.calls,['target','trace']);
+ f.event('pageshow',false);assert.deepEqual(f.calls,['target','trace']);
+ f.event('pageshow',true);assert.equal(f.target(),null);assert.deepEqual(f.calls,['target','trace','refresh']);
+ const g=lifecycleFixture();g.event('pagehide',true);g.hidePractice();g.event('pageshow',true);
+ assert.equal(g.target(),null);assert.deepEqual(g.calls,['trace','target','refresh']);
 });

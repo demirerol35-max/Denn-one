@@ -50,6 +50,21 @@ export function wireNoorQuestionInput(input,search,propose,clear){
  });
  input.addEventListener('input',clear);
 }
+// pagehide with persisted=true suspends the same document, not a new
+// session. Keep only the in-memory exercise descriptor; always discard
+// diagnostic trace state. The independent capture lifecycle still stops
+// the microphone and releases the engine on *every* pagehide.
+export function wireHafizExercisePageLifecycle(win,{discardTarget,discardTrace,refresh,practiceHidden}){
+ win.addEventListener('pagehide',event=>{
+  if(event.persisted!==true)discardTarget();
+  discardTrace();
+ });
+ win.addEventListener('pageshow',event=>{
+  if(event.persisted!==true)return;
+  if(practiceHidden())discardTarget();
+  refresh();
+ });
+}
 export function mountRecitationReview(doc=globalThis.document){
  const anchor=doc?.getElementById('practice-status');
  if(!anchor||doc.getElementById('deen-review-plan'))return;
@@ -148,6 +163,12 @@ export function mountRecitationReview(doc=globalThis.document){
   if(state==='changed'&&['reviewPlanReady','reviewExamReady','continuationReady'].includes(feedback?.[0])){
    feedback=null;status.textContent='';
   }
+ }
+ function discardTargetedPractice(){
+  if(targetedPractice&&['reviewPlanReady','reviewExamReady','continuationReady'].includes(feedback?.[0])){
+   feedback=null;status.textContent='';
+  }
+  targetedPractice=null;
  }
  function closeNoorContexts(){
   for(const preview of body.querySelectorAll('[data-noor-context]')){
@@ -1613,7 +1634,7 @@ export function mountRecitationReview(doc=globalThis.document){
  }
  panel.addEventListener('toggle',()=>{if(!panel.open){topic=null;body.replaceChildren();return;}if(panel.open){render();if(nativeBridge&&!nativeState)nativeSend('get');}});
  if(nativeBridge)win.addEventListener('focus',()=>{if(panel.open)nativeSend('get');});
- doc.getElementById('practice-surah')?.addEventListener('change',()=>{targetedPractice=null;if(panel.open)render();});
+ doc.getElementById('practice-surah')?.addEventListener('change',()=>{discardTargetedPractice();if(panel.open)render();});
  for(const id of ['tilawa-mode','deen-exam-prompt','practice-jump-verse','tilawa-last-verse']){
   const control=doc.getElementById(id);
   for(const event of ['input','change'])control?.addEventListener(event,syncTargetedSettings);
@@ -1637,10 +1658,11 @@ export function mountRecitationReview(doc=globalThis.document){
   }).observe(classicStop,{attributes:true,attributeFilter:['disabled']});
  }
  const discardTrace=()=>{topic=null;clearBetaTrace();if(panel.open)render();};
- win.addEventListener('pagehide',()=>{targetedPractice=null;discardTrace();});
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden)discardTrace();});
  const practiceRoot=doc.getElementById('self-training');
- if(practiceRoot)new win.MutationObserver(()=>{if(practiceRoot.hidden){targetedPractice=null;discardTrace();}}).observe(practiceRoot,{attributes:true,attributeFilter:['hidden']});
+ wireHafizExercisePageLifecycle(win,{discardTarget:discardTargetedPractice,discardTrace,
+  practiceHidden:()=>!practiceRoot||practiceRoot.hidden,refresh:()=>{if(panel.open)render();else refreshReminder();}});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)discardTrace();});
+ if(practiceRoot)new win.MutationObserver(()=>{if(practiceRoot.hidden){discardTargetedPractice();discardTrace();}}).observe(practiceRoot,{attributes:true,attributeFilter:['hidden']});
  const verseInput=doc.getElementById('practice-jump-verse'),versePage=doc.getElementById('practice-page');
  const chapterObserver=new win.MutationObserver(()=>{if(panel.open)render();});
  if(verseInput)chapterObserver.observe(verseInput,{attributes:true,attributeFilter:['max']});

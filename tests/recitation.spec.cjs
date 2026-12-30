@@ -2484,6 +2484,69 @@ test('Noor targeted practice tracks a new matching attempt without requesting au
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
 });
 
+test('Hafiz retains a prepared comparison on cached page return but stops audio and revalidates the history',async({page})=>{
+ await openPractice(page,verses,statefulTilawa);
+ await page.evaluate(async()=>{
+  const {RecitationAttempt,saveResult}=await import('/recitation-core.mjs');
+  const counts=[4,2,4,5],now=Date.now()-4000,word={surah:112,ayah:2,word:1};
+  const a=new RecitationAttempt({id:'target-before-pagehide',now,surah:112,counts,from:2,to:2,mode:'memorization'});
+  a.position({type:'position',state:'locked',expected:word,observed:[{word}]});
+  a.checker({type:'checker',id:'flag',errorClass:'wrong_word',state:'confirmed',location:{...word,word:2},timeMs:1});
+  saveResult(localStorage,a.finish('stopped',now+100));
+ });
+ await page.locator('#noor-coach-open').click();
+ await page.locator('[data-topic="askDifficulty"]').click();
+ await page.locator('[data-review-focus="noor-difficulty-2"]').click();
+ const follow=page.locator('#noor-targeted-followup'),outcome=follow.locator('[data-targeted-outcome]');
+ await expect(outcome).toHaveAttribute('data-targeted-outcome','waiting');
+ // A brief trip to the background before starting also keeps the exercise
+ // ready, without requesting permission or making an attempt.
+ await page.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
+  document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;
+  document.dispatchEvent(new Event('visibilitychange'));
+ });
+ await expect(outcome).toHaveAttribute('data-targeted-outcome','waiting');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));
+ // The browser keeps this document in its navigation cache. The existing
+ // capture interrupt must release the engine; restoring the document does
+ // not create a new audio session or pretend the attempt was a success.
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect.poll(()=>engineCounts(page)).toEqual({created:1,disposed:1,requested:1,released:1,listening:false});
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+ await expect(outcome).toHaveAttribute('data-targeted-outcome','interrupted');
+ await expect(follow.locator('[data-targeted-advice]')).toHaveAttribute('data-targeted-advice','retryWhenReady');
+ expect((await historyOf(page)).at(-1)).toMatchObject({reason:'interrupted',recognized:1,from:2,to:2});
+ const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ // A restoration may have changed the history while the page was cached.
+ // Re-read it at pageshow, rather than reusing the stale comparison.
+ await page.evaluate(()=>{localStorage.setItem('deen-recitation-history-v1','{invalid');window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+ await expect(outcome).toHaveAttribute('data-targeted-outcome','unavailable');
+ await expect(follow.getByRole('button',{name:'Préparer à nouveau cet exercice'})).toHaveCount(0);
+ await page.evaluate(raw=>{localStorage.setItem('deen-recitation-history-v1',raw);window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));},saved);
+ await expect(outcome).toHaveAttribute('data-targeted-outcome','interrupted');
+ await follow.getByRole('button',{name:'Préparer à nouveau cet exercice'}).click();
+ await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
+ await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(saved);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+ await page.locator('#tilawa-try').click();
+ await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.listening)).toBe(true);
+ await emit(page,position(2,1));await emit(page,position(2,2));
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ await expect(outcome).toHaveAttribute('data-targeted-outcome','success');
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(2);
+ // A non-cached departure is not a resumable comparison.
+ await page.evaluate(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}));window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+ await expect(follow).toHaveCount(0);
+});
+
 test('Noor journal compares compatible practices across local days at mobile width without writing history or starting audio',async({page})=>{
  await page.setViewportSize({width:320,height:740});await openPractice(page);
  const [today,yesterday]=await page.evaluate(async()=>{
