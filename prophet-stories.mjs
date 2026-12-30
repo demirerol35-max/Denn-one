@@ -3,6 +3,7 @@ import {NUH_BOOK} from './prophet-nuh.mjs';
 import {IBRAHIM_BOOK} from './prophet-ibrahim.mjs';
 import {YUSUF_BOOK} from './prophet-yusuf.mjs';
 import {MUSA_BOOK} from './prophet-musa.mjs';
+import {SULAYMAN_BOOK} from './prophet-sulayman.mjs';
 import {YUNUS_BOOK} from './prophet-yunus.mjs';
 import {ISA_BOOK} from './prophet-isa.mjs';
 import {MUHAMMAD_BOOK} from './prophet-muhammad.mjs';
@@ -170,6 +171,38 @@ export const PROPHET_STORIES=Object.freeze([
     }
   },
   {
+    "id": "sulayman",
+    "ref": "27:19",
+    "name": {
+      "fr": "Soulayman (Salomon), que la paix soit sur lui",
+      "en": "Sulayman (Solomon), peace be upon him",
+      "tr": "Süleyman (aleyhisselâm)",
+      "de": "Sulayman (Salomo), Friede sei mit ihm",
+      "ar": "سليمان عليه السلام"
+    },
+    "title": {
+      "fr": "La gratitude",
+      "en": "Gratitude",
+      "tr": "Şükür",
+      "de": "Dankbarkeit",
+      "ar": "الشكر"
+    },
+    "story": {
+      "fr": "Soulayman sourit en entendant une fourmi, puis demanda à Allah de l’aider à être reconnaissant.",
+      "en": "Sulayman smiled on hearing an ant, then asked Allah to help him be grateful.",
+      "tr": "Süleyman bir karıncayı duyunca gülümsedi ve Allah’tan şükretmesine yardım etmesini istedi.",
+      "de": "Sulayman lächelte, als er eine Ameise hörte, und bat Allah, ihm zur Dankbarkeit zu verhelfen.",
+      "ar": "تبسم سليمان من قول نملة، ثم سأل ربه أن يعينه على الشكر."
+    },
+    "lesson": {
+      "fr": "Plus je reçois, plus je peux remercier Allah.",
+      "en": "The more I receive, the more I can thank Allah.",
+      "tr": "Bana ne kadar çok nimet verilirse Allah’a o kadar çok şükredebilirim.",
+      "de": "Je mehr ich bekomme, desto mehr kann ich Allah danken.",
+      "ar": "كلما زادت النعم زاد شكري لله."
+    }
+  },
+  {
     "id": "yunus",
     "ref": "21:87",
     "name": {
@@ -275,10 +308,10 @@ export function mountProphetStories(doc){
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
-  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','yusuf','musa','yunus','isa','muhammad'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','yusuf','musa','sulayman','yunus','isa','muhammad'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
    read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
    card.append(heading,topic,body,lesson,read,source);grid.append(card);
   }
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,YUNUS_BOOK);mountProphetBook(doc,grid,ISA_BOOK);mountProphetBook(doc,grid,MUHAMMAD_BOOK);
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,SULAYMAN_BOOK);mountProphetBook(doc,grid,YUNUS_BOOK);mountProphetBook(doc,grid,ISA_BOOK);mountProphetBook(doc,grid,MUHAMMAD_BOOK);
 }
