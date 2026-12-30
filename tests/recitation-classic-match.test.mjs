@@ -39,6 +39,71 @@ const referenceFor=(surah,from=1)=>pinnedRows.filter(r=>r.surah===surah&&r.ayah>
  .flatMap(r=>practiceVerse(r.surah,r.ayah,r.text_uthmani).words.map(classicReferenceForms));
 const perfect=ref=>ref.map(form=>form[0]);
 
+const refuge=classicWords('أعوذ بالله من الشيطان الرجيم');
+const variantOpening=classicWords('باسم الله الرحمان الرحيم');
+
+test('introductory istiadha keeps the complete alignment identical on all 114 pinned surahs',()=>{
+ const affected=[];
+ for(let surah=1;surah<=114;surah++){
+  const ref=referenceFor(surah),heard=perfect(ref),context={surah,from:1};
+  const baseline=alignClassicTranscript(ref,heard,heard.length);
+  const variants=[refuge];
+  if(surah!==1&&surah!==9)variants.push([...refuge,...opening],[...refuge,...variantOpening],variantOpening);
+  for(const intro of variants){
+   const out=alignClassicTranscript(ref,[...intro,...heard],heard.length+intro.length,0,context);
+   if(JSON.stringify(out)!==JSON.stringify(baseline))affected.push({surah,intro:intro.join(' '),expected:baseline.matched,actual:out.matched,uncertain:out.uncertain});
+  }
+ }
+ assert.deepEqual(affected,[],'no loss or false uncertainty after introductory formulas');
+});
+
+test('partial and unconfirmed istiadha and basmala are held without premature highlights',()=>{
+ const ref=referenceFor(112),heard=perfect(ref).slice(0,2),ctx={surah:112,from:1};
+ for(let length=1;length<=5;length++){
+  for(let count=0;count<=length;count++){
+   assert.deepEqual(classicPassageTranscript(refuge.slice(0,length),count,ctx),{heard:[],confirmedCount:0});
+  }
+ }
+ for(const prefix of [opening,variantOpening]){
+  for(let length=1;length<=4;length++){
+   const intro=[...refuge,...prefix.slice(0,length)];
+   for(let count=0;count<=intro.length;count++){
+    assert.deepEqual(alignClassicTranscript(ref,intro,count,0,ctx),alignClassicTranscript(ref,[],0));
+   }
+  }
+  for(let count=0;count<=11;count++){
+   assert.deepEqual(alignClassicTranscript(ref,[...refuge,...prefix,...heard],count,0,ctx),alignClassicTranscript(ref,heard,Math.max(0,count-9)));
+  }
+ }
+});
+
+test('mid-surah practice removes only the initial istiadha, including at a nonzero reference offset',()=>{
+ const ref=referenceFor(112),rest=perfect(referenceFor(112,2)),start=ref.length-rest.length,ctx={surah:112,from:2};
+ assert.ok(start>0);
+ for(const heard of [rest,[...opening,...rest]]){
+  assert.deepEqual(alignClassicTranscript(ref,[...refuge,...heard],heard.length+5,start,ctx),alignClassicTranscript(ref,heard,heard.length,start));
+ }
+ for(const surah of [1,9]){
+  const heard=[...opening,...perfect(referenceFor(surah))];
+  assert.deepEqual(classicPassageTranscript([...refuge,...heard],heard.length+5,{surah,from:1}),{heard,confirmedCount:heard.length});
+ }
+});
+
+test('only one exact initial refuge and optional basmala are removed; variants are not global substitutions',()=>{
+ const ctx={surah:112,from:1},heard=perfect(referenceFor(112));
+ for(const intro of [[...refuge.slice(0,4),'مختلف'],[...heard.slice(0,4),...refuge],[...opening,...refuge]]){
+  const text=[...intro,...heard];
+  const expected=intro[0]===opening[0]?text.slice(4):text;
+  assert.deepEqual(classicPassageTranscript(text,text.length,ctx),{heard:expected,confirmedCount:expected.length});
+ }
+ const repeated=[...refuge,...refuge,...opening,...heard];
+ assert.deepEqual(classicPassageTranscript(repeated,repeated.length,ctx),{heard:repeated.slice(5),confirmedCount:repeated.length-5});
+ const divergent=[...refuge,...variantOpening.slice(0,3),'مختلف',...heard];
+ assert.deepEqual(classicPassageTranscript(divergent,divergent.length,ctx),{heard:divergent.slice(5),confirmedCount:divergent.length-5});
+ assert.equal(classicReferenceMatches(classicReferenceForms('بسم'),'باسم'),false);
+ assert.equal(classicReferenceMatches(classicReferenceForms('الرحمن'),'الرحمان'),false);
+});
+
 test('optional opening basmala does not change alignment in all 112 applicable pinned surahs',()=>{
  const affected=[];
  for(let surah=2;surah<=114;surah++){
@@ -109,12 +174,18 @@ test('detailed classic comparison excludes only the optional opening and leaves 
  const verseText=perfect(referenceFor(112)).join(' ');
  assert.match(compare(112,1,verseText),/texte : 0\./);
  assert.match(compare(112,1,opening.join(' ')+' '+verseText),/texte : 0\./);
+ for(const intro of [refuge,[...refuge,...opening],[...refuge,...variantOpening],variantOpening])
+  assert.match(compare(112,1,[...intro,verseText].join(' ')),/texte : 0\./);
  assert.match(compare(112,1,[...opening,...opening,verseText].join(' ')),/texte : 4\./);
  const fatiha=perfect(referenceFor(1));
  assert.match(compare(1,1,fatiha.join(' ')),/texte : 0\./);
+ assert.match(compare(1,1,[...refuge,...fatiha].join(' ')),/texte : 0\./);
+ assert.match(compare(9,128,[...refuge,...perfect(referenceFor(9,128))].join(' ')),/texte : 0\./);
  assert.match(compare(1,1,fatiha.slice(4).join(' ')),/texte : 4\./);
  const later=perfect(referenceFor(112,2)).join(' ');
  assert.match(compare(112,2,opening.join(' ')+' '+later),/texte : 4\./);
+ assert.match(compare(112,2,[...refuge,later].join(' ')),/texte : 0\./);
+ assert.match(compare(112,2,[...refuge,...opening,later].join(' ')),/texte : 4\./);
 });
 
 test('An-Naml 27:30 preserves the internal basmala as four recognized Quran words',()=>{
@@ -126,7 +197,7 @@ test('An-Naml 27:30 preserves the internal basmala as four recognized Quran word
  assert.deepEqual(inner.slice(-4),opening);
  const ref=referenceFor(27),heard=perfect(ref),context={surah:27,from:1};
  assert.deepEqual(heard.slice(before+4,before+8),opening);
- for(const text of [heard,[...opening,...heard]]){
+ for(const text of [heard,[...opening,...heard],[...refuge,...variantOpening,...heard]]){
   const prepared=classicPassageTranscript(text,text.length,context);
   assert.deepEqual(prepared.heard,heard);
   const out=alignClassicTranscript(ref,text,text.length,0,context);
@@ -159,9 +230,12 @@ test('classic live paint holds the first verse while the opening is interim, the
   document:{getElementById:get},window:{innerHeight:800},noorCopy:k=>k,mode:()=> 'visible',
   follow:{checked:true},currentPage:0,lastFollowed:-1,showPage(n){pageChanges.push(n);ctx.currentPage=n}};
  runInNewContext(code,ctx);
- const first=items[0].forms[0],prefix=opening.join(' ');
+ const first=items[0].forms[0],prefix=opening.join(' '),isti=refuge.join(' '),both=isti+' '+variantOpening.join(' ');
  for(const [text,confirmed,matched,interim] of [
   ['بسم الله','',0,0],['بسم الله','بسم الله',0,0],
+  ['أعوذ بالله','',0,0],['أعوذ بالله','أعوذ بالله',0,0],
+  [isti,'',0,0],[isti+' باسم الله',isti,0,0],[both,'',0,0],
+  [both+' '+first,isti,0,1],[both+' '+first,both+' '+first,1,0],
   [prefix,'',0,0],[prefix,'بسم الله',0,0],
   [prefix+' '+first,'',0,1],[prefix+' '+first,prefix,0,1],
   [prefix+' '+first,prefix+' '+first,1,0]

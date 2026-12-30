@@ -84,7 +84,7 @@ test('classical practice aligns Al-Fatiha standard transcription while preservin
   expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
 
-test('classic basmala before Al-Ikhlas leaves all verse words and the detailed comparison unchanged',async({page})=>{
+test('classic basmala and istiadha before Al-Ikhlas leave all verse words and the detailed comparison unchanged',async({page})=>{
   const opening='بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
   await openPractice(page,[opening+' '+verses[0],...verses.slice(1)]);
   const words=page.locator('#practice-page .practice-word');
@@ -94,13 +94,14 @@ test('classic basmala before Al-Ikhlas leaves all verse words and the detailed c
   const enter=text=>page.locator('#practice-transcript').evaluate((el,text)=>{
     el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}));
   },text);
-  for(const text of ['بسم الله الرحمن','بسم الله الرحمن الرحيم']){
+  const refuge='أعوذ بالله من الشيطان الرجيم';
+  for(const text of ['بسم الله الرحمن','بسم الله الرحمن الرحيم','أعوذ بالله',refuge,refuge+' باسم الله',refuge+' باسم الله الرحمان الرحيم']){
     await enter(text);
     await expect(page.locator('#practice-meter')).toHaveAttribute('aria-valuenow','0');
     await expect(page.locator('#practice-page .is-recognized')).toHaveCount(0);
     await expect(page.locator('#practice-page .is-uncertain')).toHaveCount(0);
   }
-  for(const text of [recitation,opening+' '+recitation]){
+  for(const text of [recitation,opening+' '+recitation,refuge+' '+recitation,refuge+' '+opening+' '+recitation,refuge+' باسم الله الرحمان الرحيم '+recitation]){
     await enter(text);
     await expect(page.locator('#practice-page .is-recognized')).toHaveCount(15);
     await expect(page.locator('#practice-page .is-uncertain')).toHaveCount(0);
@@ -112,6 +113,23 @@ test('classic basmala before Al-Ikhlas leaves all verse words and the detailed c
     expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-practice-draft-112')).text)).toBe(text);
   }
   expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
+
+test('next-verse quiz presents ayah one without an optional basmala clue and scores the selected verse',async({page})=>{
+  const opening='بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+  await openPractice(page,[opening+' '+verses[0],...verses.slice(1)]);
+  await page.locator('[data-tab="verse-training"]').first().evaluate(b=>b.click());
+  // Deterministically pick ayah 2 as the question, making ayah 1 a distractor.
+  await page.evaluate(()=>{Math.random=()=>.5});
+  await page.locator('#training-start').click();
+  await expect(page.locator('#training-prompt')).toHaveText(verses[1]);
+  const choices=page.locator('#training-options button');
+  await expect(choices).toHaveCount(3);
+  await expect(choices.filter({hasText:verses[0]})).toHaveText(verses[0]);
+  await choices.filter({hasText:verses[2]}).click();
+  await expect(page.locator('#training-feedback .arabic')).toHaveText(verses[2]);
+  await expect(page.locator('#training-score')).toContainText('1 bonne(s) réponse(s) sur 1');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('deen-training-score')))).toEqual({correct:1,total:1});
 });
 
 test('classic drafts survive reload, missing reference and explicit retry without opening the microphone',async({page})=>{
