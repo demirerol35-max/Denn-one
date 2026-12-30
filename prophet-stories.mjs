@@ -4,6 +4,7 @@ import {HUD_BOOK} from './prophet-hud.mjs';
 import {SALIH_BOOK} from './prophet-salih.mjs';
 import {IBRAHIM_BOOK} from './prophet-ibrahim.mjs';
 import {YUSUF_BOOK} from './prophet-yusuf.mjs';
+import {SHUAYB_BOOK} from './prophet-shuayb.mjs';
 import {MUSA_BOOK} from './prophet-musa.mjs';
 import {DAWUD_BOOK} from './prophet-dawud.mjs';
 import {SULAYMAN_BOOK} from './prophet-sulayman.mjs';
@@ -205,6 +206,38 @@ export const PROPHET_STORIES=Object.freeze([
       "tr": "Zor olsa da sabredip iyilik yapmayı seçebilirim.",
       "de": "Ich kann geduldig bleiben und Gutes tun, auch wenn es schwerfällt.",
       "ar": "أستطيع الصبر واختيار الخير ولو كان الأمر صعبا."
+    }
+  },
+  {
+    "id": "shuayb",
+    "ref": "11:88",
+    "name": {
+      "fr": "Chouayb, que la paix soit sur lui",
+      "en": "Shuayb, peace be upon him",
+      "tr": "Şuayb (aleyhisselâm)",
+      "de": "Schuayb, Friede sei mit ihm",
+      "ar": "شعيب عليه السلام"
+    },
+    "title": {
+      "fr": "L’honnêteté",
+      "en": "Honesty",
+      "tr": "Dürüstlük",
+      "de": "Ehrlichkeit",
+      "ar": "الأمانة"
+    },
+    "story": {
+      "fr": "Chouayb appela les marchands de Madyan à adorer Allah et à peser avec justice.",
+      "en": "Shuayb called the traders of Madyan to worship Allah and to weigh fairly.",
+      "tr": "Şuayb, Medyen tüccarlarını Allah’a kulluk etmeye ve doğru tartmaya çağırdı.",
+      "de": "Schuayb rief die Händler von Madyan auf, Allah zu dienen und gerecht zu wiegen.",
+      "ar": "دعا شعيب تجار مدين إلى عبادة الله والوزن بالعدل."
+    },
+    "lesson": {
+      "fr": "Je suis honnête et je ne prends pas ce qui revient aux autres.",
+      "en": "I am honest and do not take what belongs to others.",
+      "tr": "Dürüst olurum ve başkalarının hakkını almam.",
+      "de": "Ich bin ehrlich und nehme anderen nicht, was ihnen zusteht.",
+      "ar": "أكون أمينا ولا آخذ حق غيري."
     }
   },
   {
@@ -473,10 +506,10 @@ export function mountProphetStories(doc){
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
-  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','hud','salih','ibrahim-ismail','yusuf','musa','dawud','sulayman','ayyub','yunus','zakariya','isa','muhammad'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','hud','salih','ibrahim-ismail','yusuf','shuayb','musa','dawud','sulayman','ayyub','yunus','zakariya','isa','muhammad'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
    read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
    card.append(heading,topic,body,lesson,read,source);grid.append(card);
   }
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,HUD_BOOK);mountProphetBook(doc,grid,SALIH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,DAWUD_BOOK);mountProphetBook(doc,grid,SULAYMAN_BOOK);mountProphetBook(doc,grid,AYYUB_BOOK);mountProphetBook(doc,grid,YUNUS_BOOK);mountProphetBook(doc,grid,ZAKARIYA_BOOK);mountProphetBook(doc,grid,ISA_BOOK);mountProphetBook(doc,grid,MUHAMMAD_BOOK);
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,HUD_BOOK);mountProphetBook(doc,grid,SALIH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,SHUAYB_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,DAWUD_BOOK);mountProphetBook(doc,grid,SULAYMAN_BOOK);mountProphetBook(doc,grid,AYYUB_BOOK);mountProphetBook(doc,grid,YUNUS_BOOK);mountProphetBook(doc,grid,ZAKARIYA_BOOK);mountProphetBook(doc,grid,ISA_BOOK);mountProphetBook(doc,grid,MUHAMMAD_BOOK);
 }

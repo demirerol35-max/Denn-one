@@ -290,7 +290,7 @@ body .page :is(.deen-tasbih,.deen-routines,.deen-dhikr-reminders) {background:va
 #prayer-learning .deen-lesson-card,#prayer-learning .deen-school-card {border-color:var(--n-line);background:var(--n-soft)}
 #prayer-learning .deen-lesson-card h3 {font:600 1.2rem/1.5 var(--n-serif)}
 #prayer-learning .deen-lesson-diagram {border-radius:18px;max-height:200px}
-#prayer-learning .deen-lesson-nav button:not(:disabled):nth-child(2),#prophets :is(#deen-book-next,#deen-nuh-book-next,#deen-hud-book-next,#deen-salih-book-next,#deen-ibrahim-book-next,#deen-yusuf-book-next,#deen-musa-book-next,#deen-dawud-book-next,#deen-sulayman-book-next,#deen-ayyub-book-next,#deen-yunus-book-next,#deen-zakariya-book-next,#deen-isa-book-next,#deen-muhammad-book-next):not(:disabled) {background:var(--n-green);color:white}
+#prayer-learning .deen-lesson-nav button:not(:disabled):nth-child(2),#prophets :is(#deen-book-next,#deen-nuh-book-next,#deen-hud-book-next,#deen-salih-book-next,#deen-ibrahim-book-next,#deen-yusuf-book-next,#deen-shuayb-book-next,#deen-musa-book-next,#deen-dawud-book-next,#deen-sulayman-book-next,#deen-ayyub-book-next,#deen-yunus-book-next,#deen-zakariya-book-next,#deen-isa-book-next,#deen-muhammad-book-next):not(:disabled) {background:var(--n-green);color:white}
 #prayer-learning #deen-prayer-kids-quiz {border-top:3px solid #c7a048}
 #prayer-learning .deen-quiz-area {border:0;padding:0}
 #prayer-learning .deen-quiz-area h3 {padding:18px;font:600 1.16rem/1.5 var(--n-serif);color:var(--n-bright);border-radius:17px;background:var(--n-medallion) right -60px center/150px no-repeat,var(--n-panel)}
@@ -300,9 +300,9 @@ body .page :is(.deen-tasbih,.deen-routines,.deen-dhikr-reminders) {background:va
 #arabic #alphabet-grid {gap:8px}
 #arabic #alphabet-grid button {border-radius:13px;border:1px solid var(--n-line);background:var(--n-soft);color:var(--n-ink)}
 #arabic #alphabet-grid button[aria-pressed=true] {background:var(--n-green);color:var(--n-bright);border-color:#ceaa59}
-#prophets :is(#deen-adam-book,#deen-nuh-book,#deen-hud-book,#deen-salih-book,#deen-ibrahim-book,#deen-yusuf-book,#deen-musa-book,#deen-dawud-book,#deen-sulayman-book,#deen-ayyub-book,#deen-yunus-book,#deen-zakariya-book,#deen-isa-book,#deen-muhammad-book) {border-color:var(--n-line);padding:10px}
-#prophets :is(#deen-adam-book,#deen-nuh-book,#deen-hud-book,#deen-salih-book,#deen-ibrahim-book,#deen-yusuf-book,#deen-musa-book,#deen-dawud-book,#deen-sulayman-book,#deen-ayyub-book,#deen-yunus-book,#deen-zakariya-book,#deen-isa-book,#deen-muhammad-book)>summary {background:var(--n-panel);color:var(--n-bright);border-radius:14px;padding:15px;font:600 1.06rem/1.5 var(--n-serif)}
-#prophets :is(#deen-adam-book,#deen-nuh-book,#deen-hud-book,#deen-salih-book,#deen-ibrahim-book,#deen-yusuf-book,#deen-musa-book,#deen-dawud-book,#deen-sulayman-book,#deen-ayyub-book,#deen-yunus-book,#deen-zakariya-book,#deen-isa-book,#deen-muhammad-book)>summary::marker {color:var(--n-gold)}
+#prophets :is(#deen-adam-book,#deen-nuh-book,#deen-hud-book,#deen-salih-book,#deen-ibrahim-book,#deen-yusuf-book,#deen-shuayb-book,#deen-musa-book,#deen-dawud-book,#deen-sulayman-book,#deen-ayyub-book,#deen-yunus-book,#deen-zakariya-book,#deen-isa-book,#deen-muhammad-book) {border-color:var(--n-line);padding:10px}
+#prophets :is(#deen-adam-book,#deen-nuh-book,#deen-hud-book,#deen-salih-book,#deen-ibrahim-book,#deen-yusuf-book,#deen-shuayb-book,#deen-musa-book,#deen-dawud-book,#deen-sulayman-book,#deen-ayyub-book,#deen-yunus-book,#deen-zakariya-book,#deen-isa-book,#deen-muhammad-book)>summary {background:var(--n-panel);color:var(--n-bright);border-radius:14px;padding:15px;font:600 1.06rem/1.5 var(--n-serif)}
+#prophets :is(#deen-adam-book,#deen-nuh-book,#deen-hud-book,#deen-salih-book,#deen-ibrahim-book,#deen-yusuf-book,#deen-shuayb-book,#deen-musa-book,#deen-dawud-book,#deen-sulayman-book,#deen-ayyub-book,#deen-yunus-book,#deen-zakariya-book,#deen-isa-book,#deen-muhammad-book)>summary::marker {color:var(--n-gold)}
 #prophets .deen-prophet-art {border-radius:18px;border:1px solid #cba958}
 #prophets .deen-prophet-story,#prophets .deen-book-reflection {border:1px solid var(--n-line);border-inline-start:3px solid #caa24f;border-radius:15px;background:var(--n-soft)}
 #prophets .deen-book-body {font:500 1.08rem/1.85 var(--n-serif)}
