@@ -886,3 +886,36 @@ test('Youssouf book and its illustrations are part of the offline shell',async()
  for(const file of ['prophet-yusuf.mjs',...YUSUF_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
  for(const c of YUSUF_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
 });
+
+import {YUNUS_CHAPTERS,YUNUS_QUIZ,YUNUS_BOOK,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY} from '../prophet-yunus.mjs';
+test('Younous book is complete in five languages with bounded private progress',()=>{
+ assert.deepEqual(YUNUS_CHAPTERS.map(c=>c.id),['messenger', 'departure', 'ship', 'darkness', 'shore', 'people']);
+ const complete=o=>{assert.deepEqual(Object.keys(o).sort(),[...BOOK_LANGS].sort());for(const l of BOOK_LANGS)assert.ok(o[l].trim());assert.match(o.ar,/[\u0600-\u06ff]/)};
+ for(const c of YUNUS_CHAPTERS){for(const field of ['title','body','reflection'])complete(c[field]);assert.equal(c.image,`prophet-yunus-${c.id}.svg`)}
+ for(const field of [YUNUS_BOOK.name,YUNUS_BOOK.intro,YUNUS_BOOK.prayer.label])complete(field);
+ assert.equal(YUNUS_QUIZ.length,3);for(const q of YUNUS_QUIZ){complete(q.q);assert.equal(q.a.length,3);q.a.forEach(complete);assert.ok(q.a[q.correct])}
+ const reading={[MUSA_BOOK_KEY]:'3',[YUNUS_BOOK_KEY]:'5',[YUNUS_BOOK_SIZE_KEY]:'large'};
+ assert.deepEqual(collectQuranProgress(memoryStorage(reading)).reading,reading);
+ for(const bad of [{[YUNUS_BOOK_KEY]:'6'},{[YUNUS_BOOK_SIZE_KEY]:'huge'}])assert.throws(()=>restoreQuranProgress(memoryStorage(),{reading:bad}));
+});
+test('Younous references exist, match his Quranic passages and quote the pinned text exactly',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const quran=JSON.parse(await readFile(new URL('../tilawa-assets/quran.json',import.meta.url),'utf8'));
+ const verse=ref=>quran.find(v=>v.surah+':'+v.ayah===ref);
+ const passages={4:[163,163],6:[86,86],10:[98,98],21:[87,88],37:[139,148],68:[48,50]};
+ for(const c of YUNUS_CHAPTERS){
+  assert.equal(new Set(c.refs).size,c.refs.length);
+  for(const ref of c.refs){const [s,a]=ref.split(':').map(Number);assert.ok(verse(ref),ref);assert.ok(passages[s]&&a>=passages[s][0]&&a<=passages[s][1],ref)}
+ }
+ assert.ok(verse('21:87').text_uthmani.endsWith(' '+YUNUS_BOOK.prayer.text));assert.equal(YUNUS_BOOK.prayer.text.split(' ').length,9);
+ // The Quran names neither his town nor a whale: the book may not either.
+ assert.doesNotMatch(JSON.stringify(YUNUS_CHAPTERS),/Nin[ei]v|Ninova|نينوى|balein|whale|balina|\bWal\b/i);
+ const french=[];JSON.stringify([YUNUS_CHAPTERS,YUNUS_QUIZ,YUNUS_BOOK,PROPHET_STORIES],(key,value)=>{if(key==='fr')french.push(value);return value});
+ assert.doesNotMatch(french.join(' '),/\bYunus\b/);
+});
+test('Younous book and its illustrations are part of the offline shell',async()=>{
+ const {readFile,access}=await import('node:fs/promises');
+ const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
+ for(const file of ['prophet-yunus.mjs',...YUNUS_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
+ for(const c of YUNUS_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+});

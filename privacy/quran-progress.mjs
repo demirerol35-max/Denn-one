@@ -7,6 +7,7 @@ import {IBRAHIM_CHAPTERS,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY} from '../prophe
 import {MUSA_CHAPTERS,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY} from '../prophet-musa.mjs';
 import {ISA_CHAPTERS,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY} from '../prophet-isa.mjs';
 import {YUSUF_CHAPTERS,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY} from '../prophet-yusuf.mjs';
+import {YUNUS_CHAPTERS,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY} from '../prophet-yunus.mjs';
 const recitationKeys=new Set([HISTORY_KEY,REMOTE_DRAFT_KEY]);
 function sanitizeProgressEntry(key,value){
  if(key===DUA_FAVORITES_KEY)return sanitizeDuaFavorites(value);
@@ -17,7 +18,8 @@ function sanitizeProgressEntry(key,value){
  if(key===MUSA_BOOK_KEY&&String(normalizeBookPage(value,MUSA_CHAPTERS.length))!==value)throw Error('Invalid book page');
  if(key===ISA_BOOK_KEY&&String(normalizeBookPage(value,ISA_CHAPTERS.length))!==value)throw Error('Invalid book page');
  if(key===YUSUF_BOOK_KEY&&String(normalizeBookPage(value,YUSUF_CHAPTERS.length))!==value)throw Error('Invalid book page');
- if((key===PROPHET_BOOK_SIZE_KEY||key===NUH_BOOK_SIZE_KEY||key===IBRAHIM_BOOK_SIZE_KEY||key===MUSA_BOOK_SIZE_KEY||key===ISA_BOOK_SIZE_KEY||key===YUSUF_BOOK_SIZE_KEY)&&normalizeBookSize(value)!==value)throw Error('Invalid book text size');
+ if(key===YUNUS_BOOK_KEY&&String(normalizeBookPage(value,YUNUS_CHAPTERS.length))!==value)throw Error('Invalid book page');
+ if((key===PROPHET_BOOK_SIZE_KEY||key===NUH_BOOK_SIZE_KEY||key===IBRAHIM_BOOK_SIZE_KEY||key===MUSA_BOOK_SIZE_KEY||key===ISA_BOOK_SIZE_KEY||key===YUSUF_BOOK_SIZE_KEY||key===YUNUS_BOOK_SIZE_KEY)&&normalizeBookSize(value)!==value)throw Error('Invalid book text size');
  return value;
 }
 export const QURAN_PROGRESS_KEYS=Object.freeze([
@@ -28,7 +30,7 @@ export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-quran-follow','deen-quran-font','deen-quran-translation-language',
  'deen-quran-selected-surah','deen-quran-view-position','deen-quran-view',
  'deen-mushaf-layout','deen-mushaf-bookmarks-hafs','deen-mushaf-bookmarks-warsh',
- 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY
+ 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY
 ]);
 export function collectQuranProgress(storage){
  if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
