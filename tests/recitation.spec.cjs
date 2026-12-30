@@ -425,6 +425,27 @@ test('V187 model failure requests no audio, and failed local saving is reported'
   expect(await historyOf(page)).toEqual([]);
 });
 
+test('a damaged Hafiz archive survives a new attempt and saving resumes after restoration',async({page})=>{
+ await openPractice(page);await startMemory(page);
+ await emit(page,position(1,1));await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const key='deen-recitation-history-v1',before=await page.evaluate(k=>localStorage.getItem(k),key);
+ expect(JSON.parse(before).sessions).toHaveLength(1);
+ const damaged=JSON.stringify({...JSON.parse(before),sessions:[...JSON.parse(before).sessions,{id:'damaged'}]});
+ await startMemory(page);await emit(page,position(1,2));
+ await page.evaluate(({key,damaged})=>localStorage.setItem(key,damaged),{key,damaged});
+ await page.locator('#tilawa-stop').click();
+ await expect(page.locator('#tilawa-status')).toContainText('n’a pas pu être enregistré');
+ await expect(page.locator('#tilawa-try')).toBeEnabled();
+ expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(damaged);
+ await page.evaluate(({key,before})=>{localStorage.setItem(key,before);window.dispatchEvent(new StorageEvent('storage',{key}));},{key,before});
+ await startMemory(page);await emit(page,position(1,3));
+ await page.locator('#tilawa-stop').click();await expect(page.locator('#tilawa-try')).toBeEnabled();
+ const saved=await historyOf(page);
+ expect(saved).toHaveLength(2);expect(saved[0].id).toBe(JSON.parse(before).sessions[0].id);
+ expect(saved[1].recognized).toBe(1);
+});
+
 test('V187 microphone denial and range label follow language changes without a new request',async({page})=>{
   await openPractice(page);
   await page.locator('#tilawa-mode').selectOption('memorization');
