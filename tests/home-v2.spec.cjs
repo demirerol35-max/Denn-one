@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {prepareHomeBoundary}=require('./fixtures/home-test-clock.cjs');
 // Node 22 loads these synchronous ES modules via require; Playwright's dynamic
 // import transform can otherwise introduce CommonJS exports into ESM.
 
@@ -32,6 +33,12 @@ async function openHome(page,{language='fr',now='2026-12-04T10:59:58Z',offset=0,
  await page.goto('/vision.html');
  await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
  await expect(page.locator('#home-prayer-times .prayer-item')).toHaveCount(5);
+}
+async function openHomeBeforeBoundary(page,{now,ready=async()=>{}}){
+ await prepareHomeBoundary(page,now,async setupTime=>{
+  await openHome(page,{now:setupTime});
+  await ready();
+ });
 }
 test('old HTTP-cached core cannot hide the direct recitation shortcuts after a web update',async({page})=>{
  const errors=[],cores=[];
@@ -85,12 +92,13 @@ for(const language of ['fr','en','tr','de','ar'])test(`home, six universes and b
  expect(errors).toEqual([]);
 });
 test('name, next prayer, highlight and countdown switch at the prayer instant',async({page})=>{
- await openHome(page);await expect(page.locator('#home-next-prayer')).toContainText('Dhuhr');
+ // Deliberately consume longer than the old two-second setup window.
+ await openHomeBeforeBoundary(page,{now:'2026-12-04T10:59:58Z',ready:()=>page.clock.runFor(3500)});await expect(page.locator('#home-next-prayer')).toContainText('Dhuhr');
  await page.clock.runFor(3000);await expect(page.locator('#home-next-prayer')).toContainText('Asr');
  await expect(page.locator('#home-prayer-times .next')).toContainText('Asr');await expect(page.locator('#home-prayer-countdown')).toContainText('02:59:');
 });
 test('after Isha uses tomorrow actual Fajr',async({page})=>{
- await openHome(page,{now:'2026-12-04T17:59:58Z'});await page.clock.runFor(3000);
+ await openHomeBeforeBoundary(page,{now:'2026-12-04T17:59:58Z'});await expect(page.locator('#home-next-prayer')).toContainText('Isha');await page.clock.runFor(3000);
  await expect(page.locator('#home-next-prayer')).toContainText('Fajr demain');await expect(page.locator('#home-prayer-countdown')).toBeVisible();
 });
 for(const [now,occasion] of [['2027-02-08T12:00:00Z','ramadan'],['2027-03-09T12:00:00Z','eid-fitr'],['2027-05-16T12:00:00Z','eid-adha']])test(`configured calendar celebration: ${occasion}`,async({page})=>{
@@ -102,7 +110,7 @@ test('Friday Al-Kahf opens surah 18',async({page})=>{
  await openHome(page);await page.locator('#deen-occasion button').filter({hasText:'Al-Kahf'}).click();await expect(page.locator('#quran')).toBeVisible();await expect(page.locator('#surah')).toHaveValue('18');
 });
 test('local midnight updates Friday and Hijri date without a reload',async({page})=>{
- await openHome(page,{now:'2026-12-03T22:59:58Z'});await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','false');
+ await openHomeBeforeBoundary(page,{now:'2026-12-03T22:59:58Z',ready:()=>page.clock.runFor(3500)});await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','false');
  const before=await page.locator('#hijri-today').innerText();await page.clock.runFor(4000);
  await expect(page.locator('#deen-welcome')).toHaveAttribute('data-friday','true');await expect(page.locator('#hijri-today')).not.toHaveText(before);
 });
@@ -133,7 +141,7 @@ test('home resume opens saved Quran surah',async({page})=>{
 });
 
 test('visible daily card follows the shared catalogue, language and local midnight',async({page})=>{
- await openHome(page,{now:'2026-12-03T22:59:58Z'});
+ await openHomeBeforeBoundary(page,{now:'2026-12-03T22:59:58Z',ready:()=>expect(page.locator('#deen-daily-reflection p')).not.toBeEmpty()});
  const before=await page.locator('#deen-daily-reflection p').innerText();
  await page.clock.runFor(4000);
  await expect(page.locator('#deen-daily-reflection p')).not.toHaveText(before);
@@ -806,10 +814,12 @@ test('optional prayer journal stays local, supports previous days and clears onl
 });
 
 test('open prayer journal advances the current day at local midnight without carrying checkmarks',async({page})=>{
- await openHome(page,{now:'2026-12-13T22:59:50Z'});
- await page.locator('#deen-bottom-nav button').nth(1).click();
- const journal=page.locator('#deen-prayer-journal');await journal.locator('summary').click();
- await journal.locator('[data-prayer="isha"]').check();
+ const journal=page.locator('#deen-prayer-journal');
+ await openHomeBeforeBoundary(page,{now:'2026-12-13T22:59:50Z',ready:async()=>{
+  await page.locator('#deen-bottom-nav button').nth(1).click();
+  await journal.locator('summary').click();
+  await journal.locator('[data-prayer="isha"]').check();
+ }});
  await page.clock.runFor(35000);
  await expect(journal.locator('#deen-journal-date')).toHaveValue('2026-12-14');
  await expect(journal.locator('[data-prayer="isha"]')).not.toBeChecked();
@@ -838,9 +848,12 @@ test('fasting timetable uses the actual local prayer schedule and clears it on i
 });
 
 test('fasting timetable respects local timezone and switches from Suhoor to Iftar at Fajr',async({page})=>{
- await openHome(page,{now:'2026-12-13T04:59:58Z'});
- await page.locator('#deen-bottom-nav button').nth(1).click();
  const card=page.locator('#deen-fasting-times');
+ await openHomeBeforeBoundary(page,{now:'2026-12-13T04:59:58Z',ready:async()=>{
+  await page.locator('#deen-bottom-nav button').nth(1).click();
+  await expect(card).toHaveAttribute('data-available','true');
+  await page.clock.runFor(3500);
+ }});
  await expect(card.locator('#deen-fasting-next')).toContainText('Suhoor');
  await page.clock.runFor(3000);await expect(card.locator('#deen-fasting-next')).toContainText('Iftar');
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
@@ -964,7 +977,7 @@ test('family quiz opens local illustrated lessons and retries only missed questi
  await quiz.locator('#deen-kids-restart').click();await expect(quiz.locator('progress')).toHaveAttribute('max','20');
 });
 
-test('first prophet stories are local, translated and link to the exact internal Quran verse',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());const panel=page.locator('#deen-prophet-stories');await expect(panel).toHaveAttribute('open','');await expect(panel.locator('.deen-prophet-story')).toHaveCount(10);await expect(panel.locator('[data-prophet-id="nuh"] a')).toHaveAttribute('href','https://quran.com/11/37');const story=panel.locator('[data-prophet-id="adam"]');await expect(story.locator('a')).toHaveAttribute('href','https://quran.com/2/37');await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(story.locator('h3')).toHaveText('آدم عليه السلام');await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__storyReference=form.querySelector('input').value},{capture:true,once:true});});await story.locator('button').click();await expect(page.locator('#quran')).toBeVisible();expect(await page.evaluate(()=>window.__storyReference)).toBe('2:37');});
+test('first prophet stories are local, translated and link to the exact internal Quran verse',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());const panel=page.locator('#deen-prophet-stories');await expect(panel).toHaveAttribute('open','');await expect(panel.locator('.deen-prophet-story')).toHaveCount(11);await expect(panel.locator('[data-prophet-id="nuh"] a')).toHaveAttribute('href','https://quran.com/11/37');const story=panel.locator('[data-prophet-id="adam"]');await expect(story.locator('a')).toHaveAttribute('href','https://quran.com/2/37');await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(story.locator('h3')).toHaveText('آدم عليه السلام');await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__storyReference=form.querySelector('input').value},{capture:true,once:true});});await story.locator('button').click();await expect(page.locator('#quran')).toBeVisible();expect(await page.evaluate(()=>window.__storyReference)).toBe('2:37');});
 
 test('Adam illustrated book resumes local chapters and offers final quiz in five-language reader',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());const panel=page.locator('#deen-prophet-stories'),book=panel.locator('#deen-adam-book');await expect(panel).toHaveAttribute('open','');await book.locator(':scope > summary').click();await expect(book).toHaveAttribute('data-chapter','earth');await expect(book.locator('img')).toHaveAttribute('src','./prophet-adam-earth.svg');await expect.poll(()=>book.locator('img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);await book.locator('#deen-book-next').click();await expect(book).toHaveAttribute('data-chapter','knowledge');await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await expect(panel).toHaveAttribute('open','');await book.locator(':scope > summary').click();await expect(book).toHaveAttribute('data-chapter','knowledge');for(let i=0;i<4;i++)await book.locator('#deen-book-next').click();await expect(book).toHaveAttribute('data-chapter','guidance');await expect(book.locator('#deen-book-next')).toBeDisabled();await book.locator('[data-book-question="0"] [data-book-answer="0"]').click();await expect(book.locator('[data-book-question="0"] [role=status]')).toHaveText('Bonne réponse !');await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(book.locator(':scope > h3')).toHaveText('الحياة في الأرض');await book.locator('#deen-book-restart').click();await expect(book).toHaveAttribute('data-chapter','earth');});
 
@@ -973,7 +986,7 @@ test('Adam book contents, readable text sizes and Quranic supplication work acro
 test('Nuh illustrated book reads in five languages, keeps its own position and leaves Adam unchanged',async({page})=>{
  await page.setViewportSize({width:320,height:720});await openHome(page);
  const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
- const adam=page.locator('#deen-adam-book'),book=page.locator('#deen-nuh-book');await expect(page.locator('.deen-prophet-book')).toHaveCount(10);
+ const adam=page.locator('#deen-adam-book'),book=page.locator('#deen-nuh-book');await expect(page.locator('.deen-prophet-book')).toHaveCount(11);
  await adam.locator(':scope > summary').click();await adam.locator('#deen-book-next').click();await adam.locator(':scope > summary').click();
  await book.locator(':scope > summary').click();const ids=['call','patience','dignity','ark','boarding','flood','son','peace'];
  for(const [i,id] of ids.entries()){
@@ -1227,6 +1240,34 @@ test('Dawud illustrated book reads in five languages and keeps its own position'
  }
  await page.reload();await show();await book.locator(':scope > summary').click();
  await expect(book).toHaveAttribute('data-chapter','gratitude');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
+test('Ayyoub illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-ayyub-book');
+ await book.locator(':scope > summary').click();const ids=['servant', 'hardship', 'prayer', 'spring', 'family', 'patience'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-ayyub-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='prayer'});
+  if(i<5)await book.locator('#deen-ayyub-book-next').click();
+ }
+ await expect(book.locator('#deen-ayyub-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-ayyub-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="2"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-ayyub-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr', 'La patience d’Ayyoub'], ['en', 'The patience of Ayyub'], ['tr', 'Eyyub’un sabrı'], ['de', 'Die Geduld Ayyubs'], ['ar', 'صبر أيوب']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','patience');await expect(book).toHaveAttribute('data-text-size','xlarge');
  await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
 });
 
