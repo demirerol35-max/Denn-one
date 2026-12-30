@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Import direct des cinq livres et stabilisation du test audio Coran (30 décembre)
+
+- GitHub : [0618ea6](https://github.com/demirerol35-max/Denn-one/commit/0618ea602603af4990c997d4c6ed4017f9b3beb2), cache r78, dix workflows push verts (dont Home V2, Coran hors ligne et Android). Le commit 0f89d6a avait un échec Home V2, corrigé par 5da8578 dans la série Claude. Comparaison exacte : six commits en avance, zéro en retard ; fast-forward vérifié sur `review/hafiz-reference-navigation`, sans conflit ni modification de la branche Claude. Seize livres, dont Zakariya et Yahya, Salih, Hud, Chouayb et Ilyas. Relectures religieuse et linguistique et essai réel toujours nécessaires.
+- Test `tests/quran-reader.spec.cjs` : l'état textuel peut changer avant la résolution du démarrage du son. Attendre exactement un lecteur audio actif avec `expect.poll`, puis vérifier à nouveau exactement un après 300 ms pour refuser un deuxième démarrage tardif. Conserver toutes les assertions de pause, reprise, changement de sourate et zéro son intermédiaire. Aucun changement de code applicatif, cache r78 conservé.
+- 1313/1313 tests généraux (TZ Europe/Paris), syntaxe, 50 scénarios Playwright découverts, stamp/CSP, pont prières et verrou sécurité conformes. Trois tentatives du scénario navigateur ciblé bloquées au lancement (binaire Chromium absent) ; la validation réelle dépend du workflow GitHub sur le correctif. Aucune publication ou signature et aucune fusion main. Attendre les contrôles du nouveau commit avant le prochain push. Reprendre ensuite la protection du brouillon Hafiz en cas de référence indisponible et vérifier les nouveaux HEAD/cache de Claude avant tout import.
+
 ## Ayyoub et tests horaires Accueil — candidat de réunion (30 décembre)
 
 - Base commune distante [48076cc](https://github.com/demirerol35-max/Denn-one/commit/48076cc15b35ec411c09a4dfea890c47e60be317). Travail Hafiz local r72 préservé à 0b1fa989 (pas encore poussé), branche Claude [98cb15c](https://github.com/demirerol35-max/Denn-one/commit/98cb15c5997f5a9cdd2d99ebd80cea642c93f2eb), r71. Avant tout push, attendre les dix workflows verts de chacun des deux commits distants et contrôler les HEAD. Pousser la chaîne (correctif Hafiz puis vrai merge) uniquement sur review/hafiz-reference-navigation ; ne pas déplacer la branche Claude.

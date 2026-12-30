@@ -40,7 +40,13 @@ test('web pause, resume, speed, repeat cancellation and surah changes keep one p
  await openAudio(page);await page.locator('#quran-speed').selectOption('0.75');expect(await page.evaluate(()=>window.testSounds.at(-1).playbackRate)).toBe(.75);
  await page.locator('#recite-next').click();await expect(page.locator('#recite-state')).toContainText('Verset 2');
  await page.locator('#surah').selectOption('18');await expect(page.locator('#verses')).toHaveAttribute('aria-busy','false');expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(0);
- await page.locator('#quran-play-toggle').click();await expect(page.locator('#recite-state')).toContainText('18');expect(await page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length)).toBe(1);
+ await page.locator('#quran-play-toggle').click();await expect(page.locator('#recite-state')).toContainText('18');
+ const activeSounds=()=>page.evaluate(()=>window.testSounds.filter(a=>!a.paused).length);
+ // The status can render before asynchronous audio playback starts.
+ await expect.poll(activeSounds).toBe(1);
+ // Check again after queued playback callbacks can run: no delayed second player.
+ await page.waitForTimeout(300);
+ expect(await activeSounds()).toBe(1);
 });
 test('native bridge receives queue and controls without starting HTML audio',async({page})=>{
  await setup(page,{native:true});await page.locator('#quran-play-toggle').click();await expect.poll(()=>page.evaluate(()=>window.mediaCalls.filter(c=>c.type==='load').length)).toBe(1);
