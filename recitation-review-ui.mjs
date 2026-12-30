@@ -2,7 +2,7 @@ import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KE
 import {migrateHafizHistory,setSelfAssessment} from './hafiz-history-storage.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readTargetedPracticeRepeat,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction,readHafizHistoryReplayAction} from './hafiz-review-availability.mjs';
-import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
+import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,targetedControlState,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
 // exact full utterances route to the existing authored answer, with the
@@ -132,6 +132,22 @@ export function mountRecitationReview(doc=globalThis.document){
  function exerciseBusy(){
   const start=doc.getElementById('tilawa-try'),classicStop=doc.getElementById('practice-stop');
   return !start||start.disabled||doc.hidden||Boolean(classicStop&&!classicStop.disabled);
+ }
+ // No history reads or rerenders on each input event. Only the current
+ // form warning changes; comparison and focus remain intact.
+ function syncTargetedSettings(){
+  const warning=body.querySelector('[data-targeted-settings]');
+  if(!warning||!targetedPractice)return;
+  const value=id=>doc.getElementById(id)?.value;
+  const state=targetedControlState(targetedPractice.exercise,{surah:value('practice-surah'),mode:value('tilawa-mode'),
+   from:value('practice-jump-verse'),to:value('tilawa-last-verse'),prompt:value('deen-exam-prompt')},{busy:exerciseBusy()});
+  warning.dataset.targetedSettings=state;
+  warning.hidden=state!=='changed';
+  const text=state==='changed'?hafizTargetedText(language(),'settingsChanged'):'';
+  if(warning.textContent!==text)warning.textContent=text;
+  if(state==='changed'&&['reviewPlanReady','reviewExamReady','continuationReady'].includes(feedback?.[0])){
+   feedback=null;status.textContent='';
+  }
  }
  function closeNoorContexts(){
   for(const preview of body.querySelectorAll('[data-noor-context]')){
@@ -832,6 +848,10 @@ export function mountRecitationReview(doc=globalThis.document){
     }
     const result=add('p',followup.unavailable?guidanceUnavailable(language()):targetCopy(followup.outcome),box);
     result.dataset.targetedOutcome=followup.outcome??'unavailable';
+    if(!followup.unavailable){
+     const warning=add('p','',box);warning.dataset.targetedSettings='';warning.setAttribute('role','status');warning.hidden=true;
+     syncTargetedSettings();
+    }
     if(exercise.kind==='word')add('p',targetCopy('targetWord',exercise),box);
     if(followup.activity){
      const activity=followup.activity;
@@ -1594,6 +1614,10 @@ export function mountRecitationReview(doc=globalThis.document){
  panel.addEventListener('toggle',()=>{if(!panel.open){topic=null;body.replaceChildren();return;}if(panel.open){render();if(nativeBridge&&!nativeState)nativeSend('get');}});
  if(nativeBridge)win.addEventListener('focus',()=>{if(panel.open)nativeSend('get');});
  doc.getElementById('practice-surah')?.addEventListener('change',()=>{targetedPractice=null;if(panel.open)render();});
+ for(const id of ['tilawa-mode','deen-exam-prompt','practice-jump-verse','tilawa-last-verse']){
+  const control=doc.getElementById(id);
+  for(const event of ['input','change'])control?.addEventListener(event,syncTargetedSettings);
+ }
  // The chapter text is loaded asynchronously; refresh once its verse limit
  // or word tree changes, without observing the review panel itself.
  const liveStart=doc.getElementById('tilawa-try');

@@ -155,3 +155,32 @@ test('repreparing a target rejects unavailable history, a different loaded refer
  const result=attempt('new',{endedAt:now+500});
  assert.deepEqual(review.readTargetedPracticeRepeat(device([...rows,result]),prepared,options),prepared.exercise);
 });
+
+test('prepared control status distinguishes changed range, mode and cue without changing the saved comparison',()=>{
+ const prepared=begin(),exercise=prepared.exercise;
+ const settings={surah:'112',mode:'memorization',from:'2',to:'2',prompt:'start'};
+ const check=(patch={},target=exercise,busy=false)=>planner.targetedControlState(target,{...settings,...patch},{busy});
+ assert.equal(check(),'matching');
+ assert.equal(check({prompt:'continue'}),'matching','prompt is irrelevant to memorization');
+ for(const patch of [{surah:'1'},{mode:'reading'},{mode:'exam'},{from:'1'},{to:'3'},{from:''},{to:''}])assert.equal(check(patch),'changed');
+ assert.equal(check({mode:'reading'},exercise,true),'busy');
+ const transition=begin(flagged('skipped_passage'),'transition').exercise;
+ const cue={mode:'exam',from:'1',to:'2',prompt:'continue'};
+ assert.equal(check(cue,transition),'matching');
+ assert.equal(check({...cue,prompt:'start'},transition),'changed');
+ assert.equal(check({...cue,prompt:'random'},transition),'changed');
+ assert.equal(check({...cue,from:'2'},transition),'changed');
+ const exam={kind:'passage',surah,ayah:2,endAyah:2,mode:'exam',cueAyah:null};
+ assert.equal(check({mode:'exam'},exam),'matching');
+ assert.equal(check({mode:'exam',prompt:'random'},exam),'changed');
+ assert.equal(check({mode:'exam',prompt:'continue'},exam),'changed');
+ assert.equal(check({},null),'changed');
+});
+test('settings mismatch and waiting-history labels are distinct and available in all supported languages',()=>{
+ for(const lang of ['fr','en','tr','de','ar']){
+  const warning=planner.hafizTargetedText(lang,'settingsChanged');
+  const waiting=planner.hafizTargetedText(lang,'waiting');
+  assert.ok(warning.length>15&&!warning.includes('{'),lang);
+  assert.notEqual(warning,waiting,lang);
+ }
+});

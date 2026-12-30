@@ -2433,10 +2433,18 @@ test('Noor targeted practice tracks a new matching attempt without requesting au
  // Before the first attempt, changing the controls must not strand the
  // prepared comparison. Reprepare the exact original exercise manually.
  const repeat=follow.getByRole('button',{name:'Préparer à nouveau cet exercice'});
+ const settings=follow.locator('[data-targeted-settings]');
+ await expect(settings).toHaveAttribute('data-targeted-settings','matching');
+ await expect(settings).toBeHidden();
  await page.locator('#tilawa-mode').selectOption('reading');
  await page.locator('#practice-jump-verse').fill('3');
+ await expect(settings).toHaveAttribute('data-targeted-settings','changed');
+ await expect(settings).toBeVisible();
+ await expect(settings).toContainText('Les réglages actuels');
  await expect(repeat).toBeEnabled();
  await repeat.click();
+ await expect(settings).toHaveAttribute('data-targeted-settings','matching');
+ await expect(settings).toBeHidden();
  await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
  await expect(page.locator('#practice-jump-verse')).toHaveValue('2');
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('2');
@@ -2579,10 +2587,19 @@ test('Noor journal revalidates a stale choice and prepares the exact multi-verse
  await expect(page.locator('#tilawa-last-verse')).toHaveValue('3');
  await expect(follow.locator('[data-journal-baseline]')).toContainText('3 tentative(s)');
  await expect(follow.locator('[data-targeted-outcome]')).toHaveAttribute('data-targeted-outcome','waiting');
+ const settings=follow.locator('[data-targeted-settings]');
+ await expect(settings).toHaveAttribute('data-targeted-settings','matching');
+ await page.locator('#deen-exam-prompt').selectOption('start');
+ await expect(settings).toHaveAttribute('data-targeted-settings','changed');
+ await page.locator('#deen-exam-prompt').selectOption('continue');
+ await expect(settings).toHaveAttribute('data-targeted-settings','matching');
  await page.locator('#tilawa-mode').selectOption('memorization');
  await page.locator('#practice-jump-verse').fill('4');
  await page.locator('#tilawa-last-verse').fill('4');
+ await expect(settings).toBeVisible();
  await follow.getByRole('button',{name:'Préparer à nouveau cet exercice'}).click();
+ await expect(settings).toHaveAttribute('data-targeted-settings','matching');
+ await expect(settings).toBeHidden();
  await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
  await expect(page.locator('#deen-exam-prompt')).toHaveValue('continue');
  await expect(page.locator('#practice-jump-verse')).toHaveValue('1');
