@@ -68,10 +68,10 @@ async function pinnedBytes(load,size,{signal,idleTimeoutMs}){
 }
 // Prefer prepared local model data, then the pinned same-origin source.
 // Stream only the declared size; verify actual length and hash before parsing.
-export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fetcher=globalThis.fetch,cacheStorage=globalThis.caches,signal,idleTimeoutMs=30000,cryptoRef=globalThis.crypto}={}){
+export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fetcher=globalThis.fetch,cacheStorage=globalThis.caches,signal,idleTimeoutMs=30000,cryptoRef=globalThis.crypto,cachedOnly=false}={}){
  const base=new URL('./',baseURL);if(!['http:','https:'].includes(base.protocol))throw Error('origin');
  const options={signal,idleTimeoutMs:timeoutLimit(idleTimeoutMs),cryptoRef};
- const read=(path,size)=>pinnedBytes(readSignal=>fetcher(new URL(path,base),{signal:readSignal,credentials:'omit',redirect:'error'}),size,options);
+ const read=(path,size)=>pinnedBytes(readSignal=>cachedOnly?cacheStorage?.match(new URL(path,base).href):fetcher(new URL(path,base),{signal:readSignal,credentials:'omit',redirect:'error'}),size,options);
  checkActive(signal);
  const meta=await verify(await read('data/recitation-live-page-index.json',9078),INDEX_HASH,9078,options);checkActive(signal);
  const key='https://tilawa.models/'+MODEL.key;
@@ -82,6 +82,7 @@ export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fe
  }catch{}
  checkActive(signal);
  if(!reference){
+  if(cachedOnly)throw Error('unavailable');
   downloaded=await read('vendor/tilawa/v251/assets/'+MODEL.path,MODEL.bytes);
   reference=await verify(downloaded,MODEL.sha256,MODEL.bytes,options);
  }
@@ -102,6 +103,14 @@ export async function loadLiveHafsIndex({baseURL=globalThis.document?.baseURI,fe
   }catch{}
  }
  checkActive(signal);return index;
+}
+// Read only the already verified public Hafs assets; never prepare or repair
+// model storage on behalf of classic practice. Keep the SDK word boundaries.
+export async function loadCachedHafsPracticeSurah(surah,options={}){
+ if(!Number.isInteger(surah)||surah<1||surah>114)throw Error('invalid surah');
+ const index=await loadLiveHafsIndex({...options,cachedOnly:true});
+ const rows=Array.from({length:index.surahs[surah-1].count},(_,i)=>index.verse(surah,i+1));
+ return {verses:rows.map(row=>row.words.join(' ')),pages:rows.map(row=>row.page)};
 }
 // A reviewed manifest must additionally attest that its page boundaries match
 // this exact text index. Never infer compatibility from 604 pages alone.

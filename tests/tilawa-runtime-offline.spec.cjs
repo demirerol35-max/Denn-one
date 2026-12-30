@@ -134,6 +134,17 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  });
  expect(result).toMatchObject({model:'tilawa-v3-lite-c16-l256-int8',verifier:'tilawa-v5-word-microscope-int8',sdk:'function',loader:'function',type:'application/wasm',bytes:28312028,compiled:true,queryBlocked:true,networkBlocked:true});
  expect(result.digest).toBe(result.expected);
+ // This surah has never been fetched from the external practice API.
+ // The actual practice UI should use the pinned, prepared Hafs reference.
+ await offline.locator('.noor-quick button').first().click();
+ await expect(offline.locator('#self-training')).toBeVisible();
+ expect(await offline.evaluate(()=>localStorage.getItem('deen-practice-surah-114'))).toBeNull();
+ await offline.locator('#practice-surah').selectOption('114');
+ await expect(offline.locator('#practice-status')).toContainText(/Hafs/,{timeout:15000});
+ await expect(offline.locator('#practice-jump-verse')).toHaveAttribute('max','6');
+ await expect(offline.locator('#practice-page-count')).toContainText('604 / 604');
+ expect(await offline.evaluate(()=>Array.from({length:6},(_,i)=>window.deenTilawaWordCount(114,i+1)))).toEqual([4,2,2,4,5,3]);
+ expect(await offline.evaluate(()=>localStorage.getItem('deen-practice-surah-114'))).toBeNull();
  expect(referenceRequests).toBe(1);
  if(candidate)expect(await offline.evaluate(()=>window.__noorConnectViolations)).toEqual([]);
  // The page route must independently block the uncached probe; successful

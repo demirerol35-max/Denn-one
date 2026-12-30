@@ -172,3 +172,66 @@ test('structural validation precedes any cache write even after a simulated dige
   fetcher:async url=>new Response(url.pathname.includes('page-index')?meta:invalid)}),/Invalid Hafs sources/);
  assert.equal(opens,0);
 });
+
+// The prepared public reference must also support classic practice in an
+// uncached surah, without issuing any network request or mutating storage.
+const referenceBytes=readFileSync(new URL('../vendor/tilawa/v251/assets/reference/ref-v3.json',import.meta.url));
+const {loadCachedHafsPracticeSurah}=await import('../recitation-live-panel.mjs');
+function cachedPractice(overrides={}){
+ const calls=[],writes=[];
+ const cacheStorage={
+  match(url,options){calls.push([String(url),options?.cacheName]);return new Response(String(url).endsWith('/recitation-live-page-index.json')?meta:referenceBytes);},
+  open(){writes.push('open');throw Error('unexpected write');},...overrides
+ };
+ return {calls,writes,options:{...options,idleTimeoutMs:5000,cacheStorage,fetcher(){throw Error('unexpected network');}}};
+}
+test('prepared Hafs practice returns exact words and official pages for an unseen surah',async()=>{
+ const f=cachedPractice();
+ const actual=await loadCachedHafsPracticeSurah(114,f.options);
+ const rows=JSON.parse(referenceBytes).ayahs.filter(a=>a.s===114);
+ assert.deepEqual(actual,{verses:rows.map(a=>a.w.join(' ')),pages:Array(6).fill(604)});
+ assert.equal(f.calls.length,2);
+ assert.equal(f.calls[0][0],'https://example.test/data/recitation-live-page-index.json');
+ assert.equal(f.calls[1][0],'https://tilawa.models/reference/ref-v3.json');
+ assert.ok(f.calls[1][1]);assert.deepEqual(f.writes,[]);
+});
+test('cached practice rejects corrupt or absent reference without repairing via network',async()=>{
+ for(const bad of [undefined,new Uint8Array(referenceBytes.length)]){
+  const f=cachedPractice({match(url){return String(url).endsWith('/recitation-live-page-index.json')?new Response(meta):bad===undefined?undefined:new Response(bad);}});
+  await assert.rejects(loadCachedHafsPracticeSurah(114,f.options),/integrity|unavailable/);
+  assert.deepEqual(f.writes,[]);
+ }
+});
+test('corrupt or absent cached metadata cannot be used to assign page numbers',async()=>{
+ for(const bad of [undefined,new Uint8Array(meta.length)]){
+  let reads=0;
+  const f=cachedPractice({match(){reads++;return bad===undefined?undefined:new Response(bad);}});
+  await assert.rejects(loadCachedHafsPracticeSurah(114,f.options),/integrity|unavailable/);
+  assert.equal(reads,1);assert.deepEqual(f.writes,[]);
+ }
+});
+test('cached practice rejects invalid surah before storage access',async()=>{
+ const f=cachedPractice();
+ for(const n of [0,115,1.2,'114',NaN])await assert.rejects(loadCachedHafsPracticeSurah(n,f.options),/surah/);
+ assert.equal(f.calls.length,0);
+});
+test('aborting cached practice stops lookup before any later reference read',async()=>{
+ const controller=new AbortController();let reads=0,entered;
+ const started=new Promise(resolve=>{entered=resolve;});
+ const f=cachedPractice({match(){reads++;entered();return never();}});
+ const pending=loadCachedHafsPracticeSurah(114,{...f.options,signal:controller.signal});
+ // Attach the reject handler before abort to avoid an unhandled rejection.
+ const rejected=assert.rejects(pending,{name:'AbortError'});
+ await started;controller.abort();await rejected;
+ assert.equal(reads,1);
+});
+test('pinned Hafs words keep every classic practice coordinate intact',async()=>{
+ const {practiceVerse}=await import('../recitation-core.mjs');
+ const rows=JSON.parse(referenceBytes).ayahs;
+ assert.equal(rows.length,6236);
+ for(const {s,a,w} of rows){
+  const actual=practiceVerse(s,a,w.join(' '));
+  assert.deepEqual(actual.words.map(word=>word.trim()),w,`${s}:${a}`);
+  assert.equal(actual.prefix,'');
+ }
+});
