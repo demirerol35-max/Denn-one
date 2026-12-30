@@ -1307,7 +1307,12 @@ test('V174 discovery does not refresh on reconnect away from Home and refreshes 
 test('V176 successful private restore protects restored reading position through reload',async({page})=>{
  await page.addInitScript(()=>{
   if(sessionStorage.getItem('deen-test-restore-committed')){
-   sessionStorage.setItem('deen-test-position-after-reload',localStorage.getItem('deen-quran-view-position')||'missing');
+   // Capture restored values in the new document before application scripts
+   // can write a default reading position.
+   sessionStorage.setItem('deen-test-restore-after-reload',JSON.stringify({
+    position:localStorage.getItem('deen-quran-view-position'),
+    adamPage:localStorage.getItem('deen-prophet-adam-page-v1')
+   }));
    sessionStorage.removeItem('deen-test-restore-committed');
   }
   window.addEventListener('deen-private-restore-committed',()=>sessionStorage.setItem('deen-test-restore-committed','1'));
@@ -1318,13 +1323,27 @@ test('V176 successful private restore protects restored reading position through
  await panel.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
  const {encryptProgress}=require('../privacy/progress-backup.mjs'),pass='migration-test-password';
  const position=JSON.stringify({s:112,a:3});
+ await page.evaluate(()=>{
+  localStorage.setItem('deen-quran-view-position',JSON.stringify({s:112,a:1}));
+  localStorage.setItem('deen-prophet-adam-page-v1','1');
+ });
  const archive=await encryptProgress({reading:{'deen-quran-view-position':position,'deen-prophet-adam-page-v1':'4'}},pass);
  await panel.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(archive)});
  await panel.locator('input[type=password]').fill(pass);
  page.once('dialog',dialog=>dialog.accept());
- await panel.getByRole('button',{name:'Importer',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('deen-test-position-after-reload'))).toBe(position);
- expect(await page.evaluate(()=>localStorage.getItem('deen-prophet-adam-page-v1'))).toBe('4');
+ // Import deliberately calls location.reload(). Wait for the next document,
+ // not just the same URL or a polling evaluation in the outgoing context.
+ await Promise.all([
+  page.waitForEvent('domcontentloaded'),
+  panel.getByRole('button',{name:'Importer',exact:true}).click()
+ ]);
+ await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
+ const restored=await page.evaluate(()=>({
+  atStartup:JSON.parse(sessionStorage.getItem('deen-test-restore-after-reload')||'null'),
+  adamPage:localStorage.getItem('deen-prophet-adam-page-v1'),
+  pending:sessionStorage.getItem('deen-test-restore-committed')
+ }));
+ expect(restored).toEqual({atStartup:{position,adamPage:'4'},adamPage:'4',pending:null});
 });
 
 test('V178 official contact menu points to the dedicated support mailbox',async({page})=>{
