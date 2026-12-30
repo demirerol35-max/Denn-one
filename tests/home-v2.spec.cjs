@@ -98,7 +98,7 @@ test('name, next prayer, highlight and countdown switch at the prayer instant',a
  await expect(page.locator('#home-prayer-times .next')).toContainText('Asr');await expect(page.locator('#home-prayer-countdown')).toContainText('02:59:');
 });
 test('after Isha uses tomorrow actual Fajr',async({page})=>{
- await openHomeBeforeBoundary(page,{now:'2026-12-04T17:59:58Z'});await expect(page.locator('#home-next-prayer')).toContainText('Isha');await page.clock.runFor(3000);
+ await openHomeBeforeBoundary(page,{now:'2026-12-04T17:59:58Z'});await expect(page.locator('#home-next-prayer')).toContainText('Icha');await page.clock.runFor(3000);
  await expect(page.locator('#home-next-prayer')).toContainText('Fajr demain');await expect(page.locator('#home-prayer-countdown')).toBeVisible();
 });
 for(const [now,occasion] of [['2027-02-08T12:00:00Z','ramadan'],['2027-03-09T12:00:00Z','eid-fitr'],['2027-05-16T12:00:00Z','eid-adha']])test(`configured calendar celebration: ${occasion}`,async({page})=>{
