@@ -1,6 +1,7 @@
 import {mountProphetBook} from './prophet-book.mjs';
 import {NUH_BOOK} from './prophet-nuh.mjs';
 import {IBRAHIM_BOOK} from './prophet-ibrahim.mjs';
+import {YUSUF_BOOK} from './prophet-yusuf.mjs';
 import {MUSA_BOOK} from './prophet-musa.mjs';
 import {ISA_BOOK} from './prophet-isa.mjs';
 // Original short educational summaries of individual Quran verses, not full biographies or translations.
@@ -106,11 +107,11 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "yusuf",
     "ref": "12:90",
     "name": {
-      "fr": "Yusuf (Joseph)",
-      "en": "Yusuf (Joseph)",
-      "tr": "Yusuf",
-      "de": "Yusuf (Josef)",
-      "ar": "يوسف"
+      "fr": "Youssouf (Joseph), que la paix soit sur lui",
+      "en": "Yusuf (Joseph), peace be upon him",
+      "tr": "Yusuf (aleyhisselâm)",
+      "de": "Yusuf (Josef), Friede sei mit ihm",
+      "ar": "يوسف عليه السلام"
     },
     "title": {
       "fr": "La patience",
@@ -120,7 +121,7 @@ export const PROPHET_STORIES=Object.freeze([
       "ar": "الصبر"
     },
     "story": {
-      "fr": "Yusuf révéla son identité à ses frères. Il leur rappela les bienfaits d’Allah et la valeur de la piété et de la patience.",
+      "fr": "Youssouf révéla son identité à ses frères. Il leur rappela les bienfaits d’Allah et la valeur de la piété et de la patience.",
       "en": "Yusuf revealed his identity to his brothers. He reminded them of Allah’s blessings and the value of mindfulness and patience.",
       "tr": "Yusuf kardeşlerine kimliğini açıkladı. Allah’ın nimetlerini, takvanın ve sabrın değerini hatırlattı.",
       "de": "Yusuf gab sich seinen Brüdern zu erkennen. Er erinnerte an Allahs Wohltaten und den Wert von Gottesbewusstsein und Geduld.",
@@ -240,10 +241,10 @@ export function mountProphetStories(doc){
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
-  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','musa','isa'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','yusuf','musa','isa'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
    read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
    card.append(heading,topic,body,lesson,read,source);grid.append(card);
   }
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,ISA_BOOK);
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,ISA_BOOK);
 }

@@ -850,3 +850,39 @@ test('Issa book and its illustrations are part of the offline shell',async()=>{
  for(const file of ['prophet-isa.mjs',...ISA_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
  for(const c of ISA_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
 });
+
+import {YUSUF_CHAPTERS,YUSUF_QUIZ,YUSUF_BOOK,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY} from '../prophet-yusuf.mjs';
+test('Youssouf book is complete in five languages with bounded private progress',()=>{
+ assert.deepEqual(YUSUF_CHAPTERS.map(c=>c.id),['dream', 'well', 'egypt', 'honesty', 'prison', 'harvest', 'storehouses', 'brothers', 'hope', 'reunion']);
+ const complete=o=>{assert.deepEqual(Object.keys(o).sort(),[...BOOK_LANGS].sort());for(const l of BOOK_LANGS)assert.ok(o[l].trim());assert.match(o.ar,/[\u0600-\u06ff]/)};
+ for(const c of YUSUF_CHAPTERS){for(const field of ['title','body','reflection'])complete(c[field]);assert.equal(c.image,`prophet-yusuf-${c.id}.svg`)}
+ for(const field of [YUSUF_BOOK.name,YUSUF_BOOK.intro,YUSUF_BOOK.prayer.label])complete(field);
+ assert.equal(YUSUF_QUIZ.length,3);for(const q of YUSUF_QUIZ){complete(q.q);assert.equal(q.a.length,3);q.a.forEach(complete);assert.ok(q.a[q.correct])}
+ const reading={[MUSA_BOOK_KEY]:'3',[YUSUF_BOOK_KEY]:'9',[YUSUF_BOOK_SIZE_KEY]:'large'};
+ assert.deepEqual(collectQuranProgress(memoryStorage(reading)).reading,reading);
+ for(const bad of [{[YUSUF_BOOK_KEY]:'10'},{[YUSUF_BOOK_SIZE_KEY]:'huge'}])assert.throws(()=>restoreQuranProgress(memoryStorage(),{reading:bad}));
+});
+test('Youssouf references exist, match his Quranic passages and quote the pinned text exactly',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const quran=JSON.parse(await readFile(new URL('../tilawa-assets/quran.json',import.meta.url),'utf8'));
+ const verse=ref=>quran.find(v=>v.surah+':'+v.ayah===ref);
+ const passages={12:[3,101]};
+ for(const c of YUSUF_CHAPTERS){
+  assert.equal(new Set(c.refs).size,c.refs.length);
+  for(const ref of c.refs){const [s,a]=ref.split(':').map(Number);assert.ok(verse(ref),ref);assert.ok(passages[s]&&a>=passages[s][0]&&a<=passages[s][1],ref)}
+ }
+ assert.equal(verse('12:101').text_uthmani,'۞ '+YUSUF_BOOK.prayer.text);
+ // The surah names neither the brother, the master nor his wife: the book may not either.
+ assert.doesNotMatch(JSON.stringify(YUSUF_CHAPTERS),/Ben.?yamin|Benjamin|Bünyamin|Zul[ae][iy]kha|Züleyha|Suleika|Potiphar|بنيامين|زليخا/i);
+ // The child-protection message and "only to Allah" stay in every language.
+ const by=id=>YUSUF_CHAPTERS.find(c=>c.id===id),only={fr:'que pour Allah',en:'only to Allah',tr:'yalnızca Allah’a',de:'nur vor Allah',ar:'إلا لله'},no={fr:'dire non',en:'say no',tr:'hayır demeye',de:'Nein sagen',ar:'تقول لا'};
+ for(const l of BOOK_LANGS){assert.ok(by('reunion').reflection[l].includes(only[l]),l);assert.ok(by('honesty').reflection[l].includes(no[l]),l)}
+ const french=[];JSON.stringify([YUSUF_CHAPTERS,YUSUF_QUIZ,YUSUF_BOOK,PROPHET_STORIES],(key,value)=>{if(key==='fr')french.push(value);return value});
+ assert.doesNotMatch(french.join(' '),/\bYusuf\b/);
+});
+test('Youssouf book and its illustrations are part of the offline shell',async()=>{
+ const {readFile,access}=await import('node:fs/promises');
+ const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
+ for(const file of ['prophet-yusuf.mjs',...YUSUF_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
+ for(const c of YUSUF_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+});
