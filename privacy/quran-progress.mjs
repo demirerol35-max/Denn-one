@@ -13,6 +13,7 @@ import {SULAYMAN_CHAPTERS,SULAYMAN_BOOK_KEY,SULAYMAN_BOOK_SIZE_KEY} from '../pro
 import {DAWUD_CHAPTERS,DAWUD_BOOK_KEY,DAWUD_BOOK_SIZE_KEY} from '../prophet-dawud.mjs';
 import {AYYUB_CHAPTERS,AYYUB_BOOK_KEY,AYYUB_BOOK_SIZE_KEY} from '../prophet-ayyub.mjs';
 import {ZAKARIYA_CHAPTERS,ZAKARIYA_BOOK_KEY,ZAKARIYA_BOOK_SIZE_KEY} from '../prophet-zakariya.mjs';
+import {SALIH_CHAPTERS,SALIH_BOOK_KEY,SALIH_BOOK_SIZE_KEY} from '../prophet-salih.mjs';
 const recitationKeys=new Set([HISTORY_KEY,REMOTE_DRAFT_KEY]);
 function sanitizeProgressEntry(key,value){
  if(key===DUA_FAVORITES_KEY)return sanitizeDuaFavorites(value);
@@ -29,7 +30,8 @@ function sanitizeProgressEntry(key,value){
  if(key===DAWUD_BOOK_KEY&&String(normalizeBookPage(value,DAWUD_CHAPTERS.length))!==value)throw Error('Invalid book page');
  if(key===AYYUB_BOOK_KEY&&String(normalizeBookPage(value,AYYUB_CHAPTERS.length))!==value)throw Error('Invalid book page');
  if(key===ZAKARIYA_BOOK_KEY&&String(normalizeBookPage(value,ZAKARIYA_CHAPTERS.length))!==value)throw Error('Invalid book page');
- if((key===PROPHET_BOOK_SIZE_KEY||key===NUH_BOOK_SIZE_KEY||key===IBRAHIM_BOOK_SIZE_KEY||key===MUSA_BOOK_SIZE_KEY||key===ISA_BOOK_SIZE_KEY||key===YUSUF_BOOK_SIZE_KEY||key===YUNUS_BOOK_SIZE_KEY||key===MUHAMMAD_BOOK_SIZE_KEY||key===SULAYMAN_BOOK_SIZE_KEY||key===DAWUD_BOOK_SIZE_KEY||key===AYYUB_BOOK_SIZE_KEY||key===ZAKARIYA_BOOK_SIZE_KEY)&&normalizeBookSize(value)!==value)throw Error('Invalid book text size');
+ if(key===SALIH_BOOK_KEY&&String(normalizeBookPage(value,SALIH_CHAPTERS.length))!==value)throw Error('Invalid book page');
+ if((key===PROPHET_BOOK_SIZE_KEY||key===NUH_BOOK_SIZE_KEY||key===IBRAHIM_BOOK_SIZE_KEY||key===MUSA_BOOK_SIZE_KEY||key===ISA_BOOK_SIZE_KEY||key===YUSUF_BOOK_SIZE_KEY||key===YUNUS_BOOK_SIZE_KEY||key===MUHAMMAD_BOOK_SIZE_KEY||key===SULAYMAN_BOOK_SIZE_KEY||key===DAWUD_BOOK_SIZE_KEY||key===AYYUB_BOOK_SIZE_KEY||key===ZAKARIYA_BOOK_SIZE_KEY||key===SALIH_BOOK_SIZE_KEY)&&normalizeBookSize(value)!==value)throw Error('Invalid book text size');
  return value;
 }
 export const QURAN_PROGRESS_KEYS=Object.freeze([
@@ -40,7 +42,7 @@ export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-quran-follow','deen-quran-font','deen-quran-translation-language',
  'deen-quran-selected-surah','deen-quran-view-position','deen-quran-view',
  'deen-mushaf-layout','deen-mushaf-bookmarks-hafs','deen-mushaf-bookmarks-warsh',
- 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY,MUHAMMAD_BOOK_KEY,MUHAMMAD_BOOK_SIZE_KEY,SULAYMAN_BOOK_KEY,SULAYMAN_BOOK_SIZE_KEY,DAWUD_BOOK_KEY,DAWUD_BOOK_SIZE_KEY,AYYUB_BOOK_KEY,AYYUB_BOOK_SIZE_KEY,ZAKARIYA_BOOK_KEY,ZAKARIYA_BOOK_SIZE_KEY
+ 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY,MUHAMMAD_BOOK_KEY,MUHAMMAD_BOOK_SIZE_KEY,SULAYMAN_BOOK_KEY,SULAYMAN_BOOK_SIZE_KEY,DAWUD_BOOK_KEY,DAWUD_BOOK_SIZE_KEY,AYYUB_BOOK_KEY,AYYUB_BOOK_SIZE_KEY,ZAKARIYA_BOOK_KEY,ZAKARIYA_BOOK_SIZE_KEY,SALIH_BOOK_KEY,SALIH_BOOK_SIZE_KEY
 ]);
 export function collectQuranProgress(storage){
  if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
