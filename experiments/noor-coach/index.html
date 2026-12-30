@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self';connect-src 'self';base-uri 'none';form-action 'none'">
+<title>Noor AI · prototype</title>
+<link rel="icon" href="../../deen-one-icon.svg">
+<link rel="stylesheet" href="./coach.css">
+</head>
+<body>
+<div id="lab" aria-label="Laboratoire">
+ <label><span>Langue</span><select id="lang"><option value="fr">Français</option><option value="ar">العربية</option><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option></select></label>
+ <label><span>Élève fictif</span><select id="learner"><option value="regular">Régulier</option><option value="returning">Après une pause</option><option value="new">Débutant</option></select></label>
+ <label><span>Thème</span><select id="theme"><option value="light">Clair</option><option value="dark">Sombre</option></select></label>
+</div>
+<header><button id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title"></h1><span></span></header>
+<main id="log" role="log" aria-live="polite" tabindex="0"></main>
+<footer>
+ <form id="form" autocomplete="off"><input id="question" type="text" maxlength="160" enterkeyhint="send" autocapitalize="sentences"><button id="send" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-5 16-3-6z"/></svg></button></form>
+ <p id="local"></p>
+</footer>
+<script type="module" src="./page.mjs"></script>
+</body>
+</html>
