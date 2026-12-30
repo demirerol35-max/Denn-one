@@ -778,3 +778,37 @@ test('Ibrahim book and its illustrations are part of the offline shell',async()=
  for(const file of ['prophet-ibrahim.mjs',...IBRAHIM_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
  for(const c of IBRAHIM_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
 });
+
+import {MUSA_CHAPTERS,MUSA_QUIZ,MUSA_BOOK,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY} from '../prophet-musa.mjs';
+test('Musa book is complete in five languages with bounded private progress',()=>{
+ assert.deepEqual(MUSA_CHAPTERS.map(c=>c.id),['river','return','forgiveness','well','valley','mission','truth','sea','tablets','patience']);
+ const complete=o=>{assert.deepEqual(Object.keys(o).sort(),[...BOOK_LANGS].sort());for(const l of BOOK_LANGS)assert.ok(o[l].trim());assert.match(o.ar,/[\u0600-\u06ff]/)};
+ for(const c of MUSA_CHAPTERS){for(const field of ['title','body','reflection'])complete(c[field]);assert.equal(c.image,`prophet-musa-${c.id}.svg`)}
+ for(const field of [MUSA_BOOK.name,MUSA_BOOK.intro,MUSA_BOOK.prayer.label])complete(field);
+ assert.equal(MUSA_QUIZ.length,3);for(const q of MUSA_QUIZ){complete(q.q);assert.equal(q.a.length,3);q.a.forEach(complete);assert.ok(q.a[q.correct])}
+ const reading={[IBRAHIM_BOOK_KEY]:'3',[MUSA_BOOK_KEY]:'9',[MUSA_BOOK_SIZE_KEY]:'large'};
+ assert.deepEqual(collectQuranProgress(memoryStorage(reading)).reading,reading);
+ for(const bad of [{[MUSA_BOOK_KEY]:'10'},{[MUSA_BOOK_SIZE_KEY]:'huge'}])assert.throws(()=>restoreQuranProgress(memoryStorage(),{reading:bad}));
+});
+test('Musa references exist, match his Quranic passages and quote the pinned text exactly',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const quran=JSON.parse(await readFile(new URL('../tilawa-assets/quran.json',import.meta.url),'utf8'));
+ const verse=ref=>quran.find(v=>v.surah+':'+v.ayah===ref);
+ const passages={7:[103,155],10:[75,92],18:[60,82],20:[9,98],26:[10,68],28:[3,43]};
+ for(const c of MUSA_CHAPTERS){
+  assert.equal(new Set(c.refs).size,c.refs.length);
+  for(const ref of c.refs){const [s,a]=ref.split(':').map(Number);assert.ok(verse(ref),ref);assert.ok(passages[s]&&a>=passages[s][0]&&a<=passages[s][1],ref)}
+ }
+ const parts=MUSA_BOOK.prayer.text.split(' ۝ ');
+ assert.ok(verse('20:25').text_uthmani.endsWith(' '+parts[0]));
+ assert.deepEqual(parts.slice(1),['20:26','20:27','20:28'].map(ref=>verse(ref).text_uthmani));
+ // The Quran names neither the father in Madyan nor the servant of 18:65: the book may not either.
+ const all=JSON.stringify(MUSA_CHAPTERS);
+ assert.doesNotMatch(all,/Khidr|Khadir|Hızır|Chidr|الخضر|Shu.?a[iy]b|Şuayb|شعيب/i);
+});
+test('Musa book and its illustrations are part of the offline shell',async()=>{
+ const {readFile,access}=await import('node:fs/promises');
+ const worker=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
+ for(const file of ['prophet-musa.mjs',...MUSA_CHAPTERS.map(c=>c.image)]){await access(new URL('../'+file,import.meta.url));assert.equal(worker.split(`'./${file}'`).length-1,2,file)}
+ for(const c of MUSA_CHAPTERS)assert.doesNotMatch(await readFile(new URL('../'+c.image,import.meta.url),'utf8'),/<script|<image|href=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+});
