@@ -802,6 +802,9 @@ test('Musa references exist, match his Quranic passages and quote the pinned tex
  const parts=MUSA_BOOK.prayer.text.split(' ۝ ');
  assert.ok(verse('20:25').text_uthmani.endsWith(' '+parts[0]));
  assert.deepEqual(parts.slice(1),['20:26','20:27','20:28'].map(ref=>verse(ref).text_uthmani));
+ // French readers see "Moussa" everywhere; the other languages keep "Musa".
+ const french=[];JSON.stringify([MUSA_CHAPTERS,MUSA_QUIZ,MUSA_BOOK,PROPHET_STORIES],(key,value)=>{if(key==='fr')french.push(value);return value});
+ assert.doesNotMatch(french.join(' '),/\bMusa\b/);assert.match(MUSA_BOOK.name.fr,/^Moussa \(Moïse\)/);assert.match(MUSA_BOOK.name.en,/^Musa /);
  // The Quran names neither the father in Madyan nor the servant of 18:65: the book may not either.
  const all=JSON.stringify(MUSA_CHAPTERS);
  assert.doesNotMatch(all,/Khidr|Khadir|Hızır|Chidr|الخضر|Shu.?a[iy]b|Şuayb|شعيب/i);

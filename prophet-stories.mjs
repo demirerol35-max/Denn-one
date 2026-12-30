@@ -138,7 +138,7 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "musa",
     "ref": "20:25",
     "name": {
-      "fr": "Musa (Moïse), que la paix soit sur lui",
+      "fr": "Moussa (Moïse), que la paix soit sur lui",
       "en": "Musa (Moses), peace be upon him",
       "tr": "Musa (aleyhisselâm)",
       "de": "Musa (Mose), Friede sei mit ihm",
@@ -152,7 +152,7 @@ export const PROPHET_STORIES=Object.freeze([
       "ar": "طلب العون"
     },
     "story": {
-      "fr": "Musa demanda à Allah de lui ouvrir le cœur avant sa mission.",
+      "fr": "Moussa demanda à Allah de lui ouvrir le cœur avant sa mission.",
       "en": "Musa asked Allah to open his heart before his mission.",
       "tr": "Musa görevi öncesinde Allah’tan göğsüne ferahlık vermesini diledi.",
       "de": "Musa bat Allah vor seiner Aufgabe darum, sein Herz zu weiten.",
