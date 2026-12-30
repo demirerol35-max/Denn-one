@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Noor AI : étude et prototype isolé du coach (30 décembre) — à relire
+
+- Branche `review/claude-noor-ai-coach`, base exacte `a6d8103` (r84), jamais modifiée. Tout est dans `experiments/noor-coach/`, `tests/noor-coach-prototype.*` et [NOOR-COACH-2.md](NOOR-COACH-2.md). Aucun fichier de l'application, aucun numéro de cache, aucun module gelé touché. Ni fusion, ni publication, ni APK.
+- Résultat : 0 mauvais sujet sur 290 questions, 58,3 % de réponses directes (seuil de 85 % manqué), 93,5 % avec une confirmation. Aucun modèle génératif retenu.
+- Avant toute intégration : contrôle C écrit par ChatGPT ou des personnes parlant chaque langue sans lire `experiments/noor-coach/data/`, relecture humaine des cinq langues, essai sur téléphone modeste.
+
 ## « Récite toi-même » : refonte de la rubrique, r82 (30 décembre) — candidat à relire
 
 - Branche dédiée `review/claude-refonte-recite`, base exacte [2fac351](https://github.com/demirerol35-max/Denn-one/commit/2fac3512cb370c39d6add4f7c57f3a9e0857df6f) (r81). Refonte validée par Erol sur maquettes. Ni fusion, ni publication, ni APK. Relecture technique demandée à ChatGPT avant tout import.
