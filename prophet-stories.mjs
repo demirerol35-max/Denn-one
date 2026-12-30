@@ -1,4 +1,12 @@
 import {mountProphetBook} from './prophet-book.mjs';
+import {NUH_BOOK} from './prophet-nuh.mjs';
+import {IBRAHIM_BOOK} from './prophet-ibrahim.mjs';
+import {YUSUF_BOOK} from './prophet-yusuf.mjs';
+import {MUSA_BOOK} from './prophet-musa.mjs';
+import {SULAYMAN_BOOK} from './prophet-sulayman.mjs';
+import {YUNUS_BOOK} from './prophet-yunus.mjs';
+import {ISA_BOOK} from './prophet-isa.mjs';
+import {MUHAMMAD_BOOK} from './prophet-muhammad.mjs';
 // Original short educational summaries of individual Quran verses, not full biographies or translations.
 // Independent religious and pedagogical review remains required.
 export const PROPHET_STORIES=Object.freeze([
@@ -38,11 +46,11 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "nuh",
     "ref": "11:37",
     "name": {
-      "fr": "Nuh (Noé)",
-      "en": "Nuh (Noah)",
-      "tr": "Nuh",
-      "de": "Nuh (Noah)",
-      "ar": "نوح"
+      "fr": "Nuh (Noé), que la paix soit sur lui",
+      "en": "Nuh (Noah), peace be upon him",
+      "tr": "Nuh (aleyhisselâm)",
+      "de": "Nuh (Noah), Friede sei mit ihm",
+      "ar": "نوح عليه السلام"
     },
     "title": {
       "fr": "La confiance",
@@ -70,11 +78,11 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "ibrahim-ismail",
     "ref": "2:127",
     "name": {
-      "fr": "Ibrahim et Ismail",
-      "en": "Ibrahim and Ismail",
-      "tr": "İbrahim ve İsmail",
-      "de": "Ibrahim und Ismail",
-      "ar": "إبراهيم وإسماعيل"
+      "fr": "Ibrahim et Ismail, que la paix soit sur eux",
+      "en": "Ibrahim and Ismail, peace be upon them",
+      "tr": "İbrahim ve İsmail (aleyhimesselâm)",
+      "de": "Ibrahim und Ismail, Friede sei mit ihnen",
+      "ar": "إبراهيم وإسماعيل عليهما السلام"
     },
     "title": {
       "fr": "Faire le bien ensemble",
@@ -102,11 +110,11 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "yusuf",
     "ref": "12:90",
     "name": {
-      "fr": "Yusuf (Joseph)",
-      "en": "Yusuf (Joseph)",
-      "tr": "Yusuf",
-      "de": "Yusuf (Josef)",
-      "ar": "يوسف"
+      "fr": "Youssouf (Joseph), que la paix soit sur lui",
+      "en": "Yusuf (Joseph), peace be upon him",
+      "tr": "Yusuf (aleyhisselâm)",
+      "de": "Yusuf (Josef), Friede sei mit ihm",
+      "ar": "يوسف عليه السلام"
     },
     "title": {
       "fr": "La patience",
@@ -116,7 +124,7 @@ export const PROPHET_STORIES=Object.freeze([
       "ar": "الصبر"
     },
     "story": {
-      "fr": "Yusuf révéla son identité à ses frères. Il leur rappela les bienfaits d’Allah et la valeur de la piété et de la patience.",
+      "fr": "Youssouf révéla son identité à ses frères. Il leur rappela les bienfaits d’Allah et la valeur de la piété et de la patience.",
       "en": "Yusuf revealed his identity to his brothers. He reminded them of Allah’s blessings and the value of mindfulness and patience.",
       "tr": "Yusuf kardeşlerine kimliğini açıkladı. Allah’ın nimetlerini, takvanın ve sabrın değerini hatırlattı.",
       "de": "Yusuf gab sich seinen Brüdern zu erkennen. Er erinnerte an Allahs Wohltaten und den Wert von Gottesbewusstsein und Geduld.",
@@ -134,11 +142,11 @@ export const PROPHET_STORIES=Object.freeze([
     "id": "musa",
     "ref": "20:25",
     "name": {
-      "fr": "Musa (Moïse)",
-      "en": "Musa (Moses)",
-      "tr": "Musa",
-      "de": "Musa (Mose)",
-      "ar": "موسى"
+      "fr": "Moussa (Moïse), que la paix soit sur lui",
+      "en": "Musa (Moses), peace be upon him",
+      "tr": "Musa (aleyhisselâm)",
+      "de": "Musa (Mose), Friede sei mit ihm",
+      "ar": "موسى عليه السلام"
     },
     "title": {
       "fr": "Demander de l’aide",
@@ -148,7 +156,7 @@ export const PROPHET_STORIES=Object.freeze([
       "ar": "طلب العون"
     },
     "story": {
-      "fr": "Musa demanda à Allah de lui ouvrir le cœur avant sa mission.",
+      "fr": "Moussa demanda à Allah de lui ouvrir le cœur avant sa mission.",
       "en": "Musa asked Allah to open his heart before his mission.",
       "tr": "Musa görevi öncesinde Allah’tan göğsüne ferahlık vermesini diledi.",
       "de": "Musa bat Allah vor seiner Aufgabe darum, sein Herz zu weiten.",
@@ -163,14 +171,46 @@ export const PROPHET_STORIES=Object.freeze([
     }
   },
   {
+    "id": "sulayman",
+    "ref": "27:19",
+    "name": {
+      "fr": "Soulayman (Salomon), que la paix soit sur lui",
+      "en": "Sulayman (Solomon), peace be upon him",
+      "tr": "Süleyman (aleyhisselâm)",
+      "de": "Sulayman (Salomo), Friede sei mit ihm",
+      "ar": "سليمان عليه السلام"
+    },
+    "title": {
+      "fr": "La gratitude",
+      "en": "Gratitude",
+      "tr": "Şükür",
+      "de": "Dankbarkeit",
+      "ar": "الشكر"
+    },
+    "story": {
+      "fr": "Soulayman sourit en entendant une fourmi, puis demanda à Allah de l’aider à être reconnaissant.",
+      "en": "Sulayman smiled on hearing an ant, then asked Allah to help him be grateful.",
+      "tr": "Süleyman bir karıncayı duyunca gülümsedi ve Allah’tan şükretmesine yardım etmesini istedi.",
+      "de": "Sulayman lächelte, als er eine Ameise hörte, und bat Allah, ihm zur Dankbarkeit zu verhelfen.",
+      "ar": "تبسم سليمان من قول نملة، ثم سأل ربه أن يعينه على الشكر."
+    },
+    "lesson": {
+      "fr": "Plus je reçois, plus je peux remercier Allah.",
+      "en": "The more I receive, the more I can thank Allah.",
+      "tr": "Bana ne kadar çok nimet verilirse Allah’a o kadar çok şükredebilirim.",
+      "de": "Je mehr ich bekomme, desto mehr kann ich Allah danken.",
+      "ar": "كلما زادت النعم زاد شكري لله."
+    }
+  },
+  {
     "id": "yunus",
     "ref": "21:87",
     "name": {
-      "fr": "Yunus (Jonas)",
-      "en": "Yunus (Jonah)",
-      "tr": "Yunus",
-      "de": "Yunus (Jona)",
-      "ar": "يونس"
+      "fr": "Younous (Jonas), que la paix soit sur lui",
+      "en": "Yunus (Jonah), peace be upon him",
+      "tr": "Yunus (aleyhisselâm)",
+      "de": "Yunus (Jona), Friede sei mit ihm",
+      "ar": "يونس عليه السلام"
     },
     "title": {
       "fr": "L’invocation",
@@ -180,7 +220,7 @@ export const PROPHET_STORIES=Object.freeze([
       "ar": "الدعاء"
     },
     "story": {
-      "fr": "Dans les ténèbres, Yunus invoqua Allah, proclama Son unicité et reconnut son erreur.",
+      "fr": "Dans les ténèbres, Younous invoqua Allah, proclama Son unicité et reconnut son erreur.",
       "en": "In the darkness, Yunus called upon Allah, affirmed His oneness and acknowledged his mistake.",
       "tr": "Yunus karanlıklar içinde Allah’a dua etti, O’nun birliğini dile getirdi ve hatasını kabul etti.",
       "de": "In der Finsternis rief Yunus Allah an, bekannte Seine Einzigkeit und erkannte seinen Fehler an.",
@@ -193,6 +233,70 @@ export const PROPHET_STORIES=Object.freeze([
       "de": "Auch in schwierigen Momenten kann ich mich Allah zuwenden.",
       "ar": "حتى في الشدة أستطيع التوجه إلى الله."
     }
+  },
+  {
+    "id": "isa",
+    "ref": "19:30",
+    "name": {
+      "fr": "Issa (Jésus), que la paix soit sur lui",
+      "en": "Isa (Jesus), peace be upon him",
+      "tr": "İsa (aleyhisselâm)",
+      "de": "Isa (Jesus), Friede sei mit ihm",
+      "ar": "عيسى عليه السلام"
+    },
+    "title": {
+      "fr": "Serviteur d’Allah",
+      "en": "Servant of Allah",
+      "tr": "Allah’ın kulu",
+      "de": "Diener Allahs",
+      "ar": "عبد الله"
+    },
+    "story": {
+      "fr": "Au berceau, Issa dit qu’il était le serviteur d’Allah et un prophète.",
+      "en": "In the cradle, Isa said that he was the servant of Allah and a prophet.",
+      "tr": "İsa beşikteyken Allah’ın kulu ve peygamber olduğunu söyledi.",
+      "de": "In der Wiege sagte Isa, dass er der Diener Allahs und ein Prophet sei.",
+      "ar": "قال عيسى في المهد إنه عبد الله ونبي."
+    },
+    "lesson": {
+      "fr": "Je peux adorer Allah et être bon envers mes parents.",
+      "en": "I can worship Allah and be kind to my parents.",
+      "tr": "Allah’a kulluk edebilir ve anne babama iyi davranabilirim.",
+      "de": "Ich kann Allah dienen und gütig zu meinen Eltern sein.",
+      "ar": "أستطيع أن أعبد الله وأبر والدي."
+    }
+  },
+  {
+    "id": "muhammad",
+    "ref": "21:107",
+    "name": {
+      "fr": "Muhammad ﷺ",
+      "en": "Muhammad ﷺ",
+      "tr": "Muhammed ﷺ",
+      "de": "Muhammad ﷺ",
+      "ar": "محمد ﷺ"
+    },
+    "title": {
+      "fr": "La miséricorde",
+      "en": "Mercy",
+      "tr": "Rahmet",
+      "de": "Barmherzigkeit",
+      "ar": "الرحمة"
+    },
+    "story": {
+      "fr": "Allah envoya Muhammad ﷺ comme une miséricorde pour les mondes.",
+      "en": "Allah sent Muhammad ﷺ as a mercy to the worlds.",
+      "tr": "Allah, Muhammed’i ﷺ âlemlere rahmet olarak gönderdi.",
+      "de": "Allah sandte Muhammad ﷺ als Barmherzigkeit für die Welten.",
+      "ar": "أرسل الله محمدا ﷺ رحمة للعالمين."
+    },
+    "lesson": {
+      "fr": "Je peux être doux et miséricordieux avec les autres.",
+      "en": "I can be gentle and merciful to others.",
+      "tr": "Başkalarına karşı yumuşak ve merhametli olabilirim.",
+      "de": "Ich kann sanft und barmherzig zu anderen sein.",
+      "ar": "أستطيع أن أكون لطيفا رحيما بالآخرين."
+    }
   }
 ]);
 const labels={"title":{"fr":"Histoires des prophètes — premiers récits","en":"Stories of the prophets — first lessons","tr":"Peygamber kıssaları — ilk dersler","de":"Prophetengeschichten — erste Lektionen","ar":"قصص الأنبياء — دروس أولى"},"note":{"fr":"Courts résumés pédagogiques de versets, à découvrir en famille. Ils ne constituent pas des récits intégraux.","en":"Short educational summaries of verses to explore as a family. Not complete narratives.","tr":"Ailece okunabilecek kısa ayet özetleri; kıssaların tamamı değildir.","de":"Kurze pädagogische Verszusammenfassungen für Familien, keine vollständigen Erzählungen.","ar":"ملخصات تعليمية قصيرة للآيات تقرأ مع الأسرة، وليست القصص الكاملة."},"lesson":{"fr":"À retenir","en":"Takeaway","tr":"Hatırlayalım","de":"Merksatz","ar":"ما نتعلمه"},"read":{"fr":"Lire le verset dans Noor Al-Imene","en":"Read the verse in Noor Al-Imene","tr":"Ayeti Noor Al-Imene’da oku","de":"Vers in Noor Al-Imene lesen","ar":"اقرأ الآية في نور الإيمان"},"source":{"fr":"Source coranique","en":"Quran reference","tr":"Kur’an kaynağı","de":"Koranquelle","ar":"المرجع القرآني"},"unavailable":{"fr":"Lecteur indisponible actuellement.","en":"Reader currently unavailable.","tr":"Okuyucu şu anda kullanılamıyor.","de":"Leser derzeit nicht verfügbar.","ar":"القارئ غير متاح حاليا."}};
@@ -204,10 +308,10 @@ export function mountProphetStories(doc){
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
-  for(const item of PROPHET_STORIES.filter(story=>story.id==='adam')){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','yusuf','musa','sulayman','yunus','isa','muhammad'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
    read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
    card.append(heading,topic,body,lesson,read,source);grid.append(card);
   }
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,YUSUF_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,SULAYMAN_BOOK);mountProphetBook(doc,grid,YUNUS_BOOK);mountProphetBook(doc,grid,ISA_BOOK);mountProphetBook(doc,grid,MUHAMMAD_BOOK);
 }

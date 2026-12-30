@@ -964,11 +964,243 @@ test('family quiz opens local illustrated lessons and retries only missed questi
  await quiz.locator('#deen-kids-restart').click();await expect(quiz.locator('progress')).toHaveAttribute('max','20');
 });
 
-test('first prophet stories are local, translated and link to the exact internal Quran verse',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());const panel=page.locator('#deen-prophet-stories');await expect(panel).toHaveAttribute('open','');await expect(panel.locator('.deen-prophet-story')).toHaveCount(1);const story=panel.locator('[data-prophet-id="adam"]');await expect(story.locator('a')).toHaveAttribute('href','https://quran.com/2/37');await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(story.locator('h3')).toHaveText('آدم عليه السلام');await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__storyReference=form.querySelector('input').value},{capture:true,once:true});});await story.locator('button').click();await expect(page.locator('#quran')).toBeVisible();expect(await page.evaluate(()=>window.__storyReference)).toBe('2:37');});
+test('first prophet stories are local, translated and link to the exact internal Quran verse',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());const panel=page.locator('#deen-prophet-stories');await expect(panel).toHaveAttribute('open','');await expect(panel.locator('.deen-prophet-story')).toHaveCount(9);await expect(panel.locator('[data-prophet-id="nuh"] a')).toHaveAttribute('href','https://quran.com/11/37');const story=panel.locator('[data-prophet-id="adam"]');await expect(story.locator('a')).toHaveAttribute('href','https://quran.com/2/37');await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(story.locator('h3')).toHaveText('آدم عليه السلام');await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__storyReference=form.querySelector('input').value},{capture:true,once:true});});await story.locator('button').click();await expect(page.locator('#quran')).toBeVisible();expect(await page.evaluate(()=>window.__storyReference)).toBe('2:37');});
 
 test('Adam illustrated book resumes local chapters and offers final quiz in five-language reader',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());const panel=page.locator('#deen-prophet-stories'),book=panel.locator('#deen-adam-book');await expect(panel).toHaveAttribute('open','');await book.locator(':scope > summary').click();await expect(book).toHaveAttribute('data-chapter','earth');await expect(book.locator('img')).toHaveAttribute('src','./prophet-adam-earth.svg');await expect.poll(()=>book.locator('img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);await book.locator('#deen-book-next').click();await expect(book).toHaveAttribute('data-chapter','knowledge');await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await expect(panel).toHaveAttribute('open','');await book.locator(':scope > summary').click();await expect(book).toHaveAttribute('data-chapter','knowledge');for(let i=0;i<4;i++)await book.locator('#deen-book-next').click();await expect(book).toHaveAttribute('data-chapter','guidance');await expect(book.locator('#deen-book-next')).toBeDisabled();await book.locator('[data-book-question="0"] [data-book-answer="0"]').click();await expect(book.locator('[data-book-question="0"] [role=status]')).toHaveText('Bonne réponse !');await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(book.locator(':scope > h3')).toHaveText('الحياة في الأرض');await book.locator('#deen-book-restart').click();await expect(book).toHaveAttribute('data-chapter','earth');});
 
 test('Adam book contents, readable text sizes and Quranic supplication work across language and reload',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());const panel=page.locator('#deen-prophet-stories'),book=panel.locator('#deen-adam-book');await expect(panel).toHaveAttribute('open','');await book.locator(':scope > summary').click();await book.locator('#deen-book-contents').selectOption('4');await expect(book).toHaveAttribute('data-chapter','repentance');await expect(book.locator('.deen-book-supplication')).toBeVisible();await expect(book.locator('.deen-book-supplication p')).toContainText('رَبَّنَا ظَلَمْنَا');await book.locator('#deen-book-text-size').selectOption('xlarge');await expect(book).toHaveAttribute('data-text-size','xlarge');await book.locator('.deen-book-sources summary').click();await expect(book.locator('[data-book-ref="7:23"]')).toBeVisible();await page.reload();await page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await expect(panel).toHaveAttribute('open','');await book.locator(':scope > summary').click();await expect(book.locator('#deen-book-contents')).toHaveValue('4');await expect(book.locator('#deen-book-text-size')).toHaveValue('xlarge');await book.locator('#deen-book-contents').selectOption('0');await expect(book.locator('.deen-book-supplication')).toBeHidden();await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});await expect(book.locator('#deen-book-contents')).toHaveValue('0');await expect(book.locator('.deen-book-reflection strong')).toHaveText('نتأمل مع الأسرة');});
+
+test('Nuh illustrated book reads in five languages, keeps its own position and leaves Adam unchanged',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const adam=page.locator('#deen-adam-book'),book=page.locator('#deen-nuh-book');await expect(page.locator('.deen-prophet-book')).toHaveCount(9);
+ await adam.locator(':scope > summary').click();await adam.locator('#deen-book-next').click();await adam.locator(':scope > summary').click();
+ await book.locator(':scope > summary').click();const ids=['call','patience','dignity','ark','boarding','flood','son','peace'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-nuh-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='peace'});
+  if(i<7)await book.locator('#deen-nuh-book-next').click();
+ }
+ await expect(book.locator('#deen-nuh-book-next')).toBeDisabled();
+ await book.locator('[data-book-question="2"] [data-book-answer="0"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Relis le chapitre puis réessaie.');
+ await book.locator('[data-book-question="2"] [data-book-answer="1"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-nuh-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr','La paix après l’épreuve'],['en','Peace after the trial'],['tr','İmtihandan sonra selâmet'],['de','Frieden nach der Prüfung'],['ar','السلام بعد الابتلاء']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','peace');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(adam).toHaveAttribute('data-chapter','knowledge');await expect(adam).toHaveAttribute('data-text-size','normal');
+ await page.evaluate(()=>{const form=document.getElementById('quran-reference-search');form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__bookReference=form.querySelector('input').value},{capture:true,once:true})});
+ await book.locator('.deen-book-sources summary').click();await book.locator('[data-book-ref="11:44"]').click();
+ await expect(page.locator('#quran')).toBeVisible();expect(await page.evaluate(()=>window.__bookReference)).toBe('11:44');
+});
+
+test('Ibrahim illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-ibrahim-book');
+ await book.locator(':scope > summary').click();const ids=['sky','father','idols','fire','valley','trial','guests','house'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-ibrahim-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='house'});
+  if(i<7)await book.locator('#deen-ibrahim-book-next').click();
+ }
+ await expect(book.locator('#deen-ibrahim-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-ibrahim-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="2"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-ibrahim-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr','La Maison sacrée'],['en','The Sacred House'],['tr','Kutsal Ev'],['de','Das heilige Haus'],['ar','البيت الحرام']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','house');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
+
+test('Musa illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-musa-book');
+ await book.locator(':scope > summary').click();const ids=['river', 'return', 'forgiveness', 'well', 'valley', 'mission', 'truth', 'sea', 'tablets', 'patience'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-musa-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='mission'});
+  if(i<9)await book.locator('#deen-musa-book-next').click();
+ }
+ await expect(book.locator('#deen-musa-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-musa-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="1"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-musa-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr', 'Apprendre la patience'], ['en', 'Learning patience'], ['tr', 'Sabrı öğrenmek'], ['de', 'Geduld lernen'], ['ar', 'تعلم الصبر']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','patience');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
+
+test('Issa illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-isa-book');
+ await book.locator(':scope > summary').click();const ids=['maryam', 'news', 'palm', 'cradle', 'message', 'signs', 'helpers', 'table', 'raised', 'servant'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-isa-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='table'});
+  if(i<9)await book.locator('#deen-isa-book-next').click();
+ }
+ await expect(book.locator('#deen-isa-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-isa-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="0"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-isa-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr', 'Serviteur et messager'], ['en', 'Servant and messenger'], ['tr', 'Kul ve elçi'], ['de', 'Diener und Gesandter'], ['ar', 'عبد الله ورسوله']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','servant');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
+
+test('Youssouf illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-yusuf-book');
+ await book.locator(':scope > summary').click();const ids=['dream', 'well', 'egypt', 'honesty', 'prison', 'harvest', 'storehouses', 'brothers', 'hope', 'reunion'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-yusuf-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='reunion'});
+  if(i<9)await book.locator('#deen-yusuf-book-next').click();
+ }
+ await expect(book.locator('#deen-yusuf-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-yusuf-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="1"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-yusuf-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr', 'Le pardon et les retrouvailles'], ['en', 'Forgiveness and reunion'], ['tr', 'Bağışlama ve kavuşma'], ['de', 'Vergebung und Wiedersehen'], ['ar', 'العفو واللقاء']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','reunion');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
+
+test('Younous illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-yunus-book');
+ await book.locator(':scope > summary').click();const ids=['messenger', 'departure', 'ship', 'darkness', 'shore', 'people'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-yunus-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='darkness'});
+  if(i<5)await book.locator('#deen-yunus-book-next').click();
+ }
+ await expect(book.locator('#deen-yunus-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-yunus-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="2"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-yunus-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr', 'Un peuple qui crut'], ['en', 'A people who believed'], ['tr', 'İman eden bir kavim'], ['de', 'Ein Volk, das glaubte'], ['ar', 'قوم آمنوا']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','people');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
+
+test('Muhammad illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-muhammad-book');
+ await book.locator(':scope > summary').click();const ids=['orphan', 'read', 'call', 'patience', 'night', 'cave', 'medina', 'mercy', 'makkah', 'seal'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-muhammad-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='read'});
+  if(i<9)await book.locator('#deen-muhammad-book-next').click();
+ }
+ await expect(book.locator('#deen-muhammad-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-muhammad-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="2"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-muhammad-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr', 'Le dernier des prophètes'], ['en', 'The last of the prophets'], ['tr', 'Peygamberlerin sonuncusu'], ['de', 'Der letzte der Propheten'], ['ar', 'خاتم النبيين']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','seal');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
+
+test('Soulayman illustrated book reads in five languages and keeps its own position',async({page})=>{
+ await page.setViewportSize({width:320,height:720});await openHome(page);
+ const show=()=>page.evaluate(()=>document.querySelector('[data-tab="prophets"]').click());await show();
+ const nuh=page.locator('#deen-nuh-book'),book=page.locator('#deen-sulayman-book');
+ await book.locator(':scope > summary').click();const ids=['gifts', 'judgement', 'wind', 'ants', 'hoopoe', 'letter', 'throne', 'palace', 'staff'];
+ for(const [i,id] of ids.entries()){
+  await expect(book).toHaveAttribute('data-chapter',id);await expect(book.locator('img')).toHaveAttribute('src','./prophet-sulayman-'+id+'.svg');
+  await expect.poll(()=>book.locator('img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
+  await expect(book.locator('.deen-book-supplication')).toBeVisible({visible:id==='ants'});
+  if(i<8)await book.locator('#deen-sulayman-book-next').click();
+ }
+ await expect(book.locator('#deen-sulayman-book-next')).toBeDisabled();
+ // Navigation labels are never broken in the middle of a word.
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:720});
+  for(const id of ['prev','restart'])expect(await book.locator('#deen-sulayman-book-'+id).evaluate(b=>{const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),id+' at '+width).toBe(1);
+ }
+ await book.locator('[data-book-question="2"] [data-book-answer="2"]').click();await expect(book.locator('[data-book-question="2"] [role=status]')).toHaveText('Bonne réponse !');
+ await book.locator('#deen-sulayman-book-text-size').selectOption('xlarge');
+ for(const [lang,title] of [['fr', 'Le bâton de Soulayman'], ['en', 'Sulayman’s staff'], ['tr', 'Süleyman’ın asası'], ['de', 'Sulaymans Stab'], ['ar', 'منسأة سليمان']]){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'},lang);
+  await expect(book.locator(':scope > h3')).toHaveText(title);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.reload();await show();await book.locator(':scope > summary').click();
+ await expect(book).toHaveAttribute('data-chapter','staff');await expect(book).toHaveAttribute('data-text-size','xlarge');
+ await expect(nuh).toHaveAttribute('data-chapter','call');await expect(nuh).toHaveAttribute('data-text-size','normal');
+});
 
 test('private backup verifies encrypted file without restoring or changing local progress',async({page})=>{await openHome(page);await page.evaluate(()=>document.querySelector('[data-tab="quran"]').click());const panel=page.locator('#quran-private-backup');await expect(panel).toBeAttached();await panel.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});const {encryptProgress}=require('../privacy/progress-backup.mjs');const pass='migration-test-password';const encrypted=await encryptProgress({reading:{'deen-prophet-adam-page-v1':'4'}},pass);await page.evaluate(()=>localStorage.setItem('deen-prophet-adam-page-v1','1'));await panel.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(encrypted)});await panel.locator('input[type=password]').fill(pass);await panel.locator('#quran-backup-verify').click();await expect(panel.locator('[role=status]')).toContainText('Aucune donnée modifiée.');expect(await page.evaluate(()=>localStorage.getItem('deen-prophet-adam-page-v1'))).toBe('1');await expect(panel.locator('input[type=password]')).toHaveValue('');await panel.locator('input[type=password]').fill('incorrect-password');await panel.locator('#quran-backup-verify').click();await expect(panel.locator('[role=status]')).toContainText('Échec');expect(await page.evaluate(()=>localStorage.getItem('deen-prophet-adam-page-v1'))).toBe('1');});
 
@@ -1266,7 +1498,7 @@ test('V183 independent learning pages restore from direct URLs and preserve navi
  await page.locator('#deen-bottom-nav button').last().click();await page.locator('#deen-drawer-groups [data-menu-route="prophets"]').click();
  await expect(page.locator('#prophets')).toBeVisible();await expect(page.locator('#deen-prophet-stories')).toHaveAttribute('open','');await expect(page.locator('#prayer-learning')).toBeHidden();
  await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl'});
- await expect(page.locator('#deen-prophets-page-title')).toHaveText('قصص الأنبياء — آدم عليه السلام');
+ await expect(page.locator('#deen-prophets-page-title')).toHaveText('قصص الأنبياء عليهم السلام');
  await page.locator('#deen-page-back').click();await expect(page.locator('#prayer-learning')).toBeVisible();
  await expect(page.locator('#deen-prayer-learning-page-title')).toHaveText('تعلم الصلاة والوضوء');
 });
