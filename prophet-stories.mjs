@@ -2,6 +2,7 @@ import {mountProphetBook} from './prophet-book.mjs';
 import {NUH_BOOK} from './prophet-nuh.mjs';
 import {IBRAHIM_BOOK} from './prophet-ibrahim.mjs';
 import {MUSA_BOOK} from './prophet-musa.mjs';
+import {ISA_BOOK} from './prophet-isa.mjs';
 // Original short educational summaries of individual Quran verses, not full biographies or translations.
 // Independent religious and pedagogical review remains required.
 export const PROPHET_STORIES=Object.freeze([
@@ -196,6 +197,38 @@ export const PROPHET_STORIES=Object.freeze([
       "de": "Auch in schwierigen Momenten kann ich mich Allah zuwenden.",
       "ar": "حتى في الشدة أستطيع التوجه إلى الله."
     }
+  },
+  {
+    "id": "isa",
+    "ref": "19:30",
+    "name": {
+      "fr": "Issa (Jésus), que la paix soit sur lui",
+      "en": "Isa (Jesus), peace be upon him",
+      "tr": "İsa (aleyhisselâm)",
+      "de": "Isa (Jesus), Friede sei mit ihm",
+      "ar": "عيسى عليه السلام"
+    },
+    "title": {
+      "fr": "Serviteur d’Allah",
+      "en": "Servant of Allah",
+      "tr": "Allah’ın kulu",
+      "de": "Diener Allahs",
+      "ar": "عبد الله"
+    },
+    "story": {
+      "fr": "Au berceau, Issa dit qu’il était le serviteur d’Allah et un prophète.",
+      "en": "In the cradle, Isa said that he was the servant of Allah and a prophet.",
+      "tr": "İsa beşikteyken Allah’ın kulu ve peygamber olduğunu söyledi.",
+      "de": "In der Wiege sagte Isa, dass er der Diener Allahs und ein Prophet sei.",
+      "ar": "قال عيسى في المهد إنه عبد الله ونبي."
+    },
+    "lesson": {
+      "fr": "Je peux adorer Allah et être bon envers mes parents.",
+      "en": "I can worship Allah and be kind to my parents.",
+      "tr": "Allah’a kulluk edebilir ve anne babama iyi davranabilirim.",
+      "de": "Ich kann Allah dienen und gütig zu meinen Eltern sein.",
+      "ar": "أستطيع أن أعبد الله وأبر والدي."
+    }
   }
 ]);
 const labels={"title":{"fr":"Histoires des prophètes — premiers récits","en":"Stories of the prophets — first lessons","tr":"Peygamber kıssaları — ilk dersler","de":"Prophetengeschichten — erste Lektionen","ar":"قصص الأنبياء — دروس أولى"},"note":{"fr":"Courts résumés pédagogiques de versets, à découvrir en famille. Ils ne constituent pas des récits intégraux.","en":"Short educational summaries of verses to explore as a family. Not complete narratives.","tr":"Ailece okunabilecek kısa ayet özetleri; kıssaların tamamı değildir.","de":"Kurze pädagogische Verszusammenfassungen für Familien, keine vollständigen Erzählungen.","ar":"ملخصات تعليمية قصيرة للآيات تقرأ مع الأسرة، وليست القصص الكاملة."},"lesson":{"fr":"À retenir","en":"Takeaway","tr":"Hatırlayalım","de":"Merksatz","ar":"ما نتعلمه"},"read":{"fr":"Lire le verset dans Noor Al-Imene","en":"Read the verse in Noor Al-Imene","tr":"Ayeti Noor Al-Imene’da oku","de":"Vers in Noor Al-Imene lesen","ar":"اقرأ الآية في نور الإيمان"},"source":{"fr":"Source coranique","en":"Quran reference","tr":"Kur’an kaynağı","de":"Koranquelle","ar":"المرجع القرآني"},"unavailable":{"fr":"Lecteur indisponible actuellement.","en":"Reader currently unavailable.","tr":"Okuyucu şu anda kullanılamıyor.","de":"Leser derzeit nicht verfügbar.","ar":"القارئ غير متاح حاليا."}};
@@ -207,10 +240,10 @@ export function mountProphetStories(doc){
  function render(){
   const lang=doc.documentElement.lang.split('-')[0],loc=o=>o[lang]||o.fr;
   title.textContent=loc(labels.title);note.textContent=loc(labels.note);grid.replaceChildren();status.textContent='';
-  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','musa'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
+  for(const item of PROPHET_STORIES.filter(story=>['adam','nuh','ibrahim-ismail','musa','isa'].includes(story.id))){const card=el('article','deen-prophet-story'),heading=el('h3'),topic=el('strong'),body=el('p'),lesson=el('p'),read=el('button','outline'),source=el('a');card.dataset.prophetId=item.id;heading.textContent=loc(item.name);topic.textContent=loc(item.title);body.textContent=loc(item.story);lesson.textContent=loc(labels.lesson)+' : '+loc(item.lesson);read.type='button';read.textContent=loc(labels.read);read.dataset.storyRef=item.ref;source.href='https://quran.com/'+item.ref.replace(':','/');source.target='_blank';source.rel='noopener noreferrer';source.textContent=loc(labels.source)+' · '+item.ref;
    read.onclick=()=>{const form=doc.getElementById('quran-reference-search'),input=form?.querySelector('input'),submit=form?.querySelector('button[type=submit]'),tab=doc.querySelector('[data-tab="quran"]');if(!input||!submit||submit.disabled||!tab){status.textContent=loc(labels.unavailable);return}tab.click();for(let p=form.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.value=item.ref;form.requestSubmit(submit)};
    card.append(heading,topic,body,lesson,read,source);grid.append(card);
   }
  }
- new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);
+ new MutationObserver(render).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});render();mountProphetBook(doc,grid);mountProphetBook(doc,grid,NUH_BOOK);mountProphetBook(doc,grid,IBRAHIM_BOOK);mountProphetBook(doc,grid,MUSA_BOOK);mountProphetBook(doc,grid,ISA_BOOK);
 }
