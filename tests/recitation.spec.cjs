@@ -84,6 +84,57 @@ test('classical practice aligns Al-Fatiha standard transcription while preservin
   expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
 });
 
+test('classic drafts survive reload, missing reference and explicit retry without opening the microphone',async({page})=>{
+  await openPractice(page);
+  const draft112={start:1,text:'قل هو الله أحد'};
+  const draft113={start:2,text:'من شر ما خلق'};
+  await page.evaluate(({draft112,draft113})=>{
+    const el=document.getElementById('practice-transcript');
+    el.value=draft112.text;el.dispatchEvent(new Event('input',{bubbles:true}));
+    localStorage.setItem('deen-practice-draft-113',JSON.stringify(draft113));
+  },{draft112,draft113});
+  const readDraft=n=>page.evaluate(n=>JSON.parse(localStorage.getItem('deen-practice-draft-'+n)),n);
+  expect(await readDraft(112)).toEqual(draft112);
+  await page.reload();
+  await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+  await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);
+  await expect(page.locator('#practice-transcript')).toHaveValue(draft112.text);
+  expect(await readDraft(112)).toEqual(draft112);
+
+  const falaq=['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِنْ شَرِّ مَا خَلَقَ','وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ'];
+  let available=false,requests=0;
+  await page.route('**/v1/surah/113/ar.alafasy',route=>{
+    requests++;
+    return available?route.fulfill({json:{code:200,data:{ayahs:falaq.map((text,i)=>({text,page:604,numberInSurah:i+1}))}}}):route.abort('internetdisconnected');
+  });
+  const retry=page.locator('#practice-retry-reference');
+  await page.locator('#practice-surah').selectOption('113');
+  await expect(retry).toBeVisible();
+  expect(await readDraft(113)).toEqual(draft113);
+  expect(await readDraft(112)).toEqual(draft112);
+  await expect(page.locator('#practice-jump-verse')).toHaveAttribute('max','0');
+  await expect(page.locator('#practice-page-count')).toHaveText('—');
+  await expect(page.locator('#practice-current-verse')).toHaveText('—');
+  await expect(page.locator('#practice-meter')).toHaveAttribute('aria-valuenow','0');
+  await expect(page.locator('#practice-page .practice-word')).toHaveCount(0);
+  for(const id of ['practice-start','practice-reset','practice-transcript','practice-jump-button','practice-prev-page','practice-next-page','practice-prev-page-bottom','practice-next-page-bottom'])await expect(page.locator('#'+id)).toBeDisabled();
+
+  const beforeRetry=requests;
+  await retry.click();
+  await expect.poll(()=>requests).toBeGreaterThan(beforeRetry);
+  await expect(retry).toBeVisible();
+  expect(await readDraft(113)).toEqual(draft113);
+  available=true;
+  await retry.click();
+  await expect(retry).toBeHidden();
+  await expect(page.locator('#practice-jump-verse')).toHaveAttribute('max','5');
+  await expect(page.locator('#practice-transcript')).toHaveValue(draft113.text);
+  await expect(page.locator('#practice-reset')).toBeEnabled();
+  await expect(page.locator('#practice-transcript')).toBeEnabled();
+  expect(await readDraft(113)).toEqual(draft113);
+  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
+
 test('only locked words reveal individually; uncertain positions do not move the highlight', async ({ page }) => {
   await openPractice(page); await startMemory(page);
   await emit(page, position(1, 1));
