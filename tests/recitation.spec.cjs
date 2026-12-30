@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const openAllTools=require('./fixtures/recite-tools.cjs');
 const tilawa = require('./fixtures/tilawa.cjs');
 const verses = ['قُلْ هُوَ اللَّهُ أَحَدٌ', 'اللَّهُ الصَّمَدُ', 'لَمْ يَلِدْ وَلَمْ يُولَدْ', 'وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ'];
 async function openPractice(page,source=verses,sdk=tilawa) {
@@ -30,7 +31,7 @@ async function openPractice(page,source=verses,sdk=tilawa) {
     return route.continue();
   });
   await page.goto('/vision.html');
-  await page.locator('[data-tab="self-training"]').first().evaluate(b => b.click());
+  await page.locator('[data-tab="self-training"]').first().evaluate(b => b.click());await openAllTools(page);
   await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);
 }
 async function startMemory(page) {
@@ -144,7 +145,7 @@ test('classic drafts survive reload, missing reference and explicit retry withou
   const readDraft=n=>page.evaluate(n=>JSON.parse(localStorage.getItem('deen-practice-draft-'+n)),n);
   expect(await readDraft(112)).toEqual(draft112);
   await page.reload();
-  await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+  await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);
   await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);
   await expect(page.locator('#practice-transcript')).toHaveValue(draft112.text);
   expect(await readDraft(112)).toEqual(draft112);
@@ -336,7 +337,7 @@ test('saved protected assignment can be resumed after reload without retaining i
  const saved=await page.evaluate(()=>localStorage.getItem('deen-remote-assignment-v1'));
  expect(JSON.parse(saved).encrypted).toBe(true);expect(saved).not.toContain(key);
  await page.reload();
- await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);
  await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);
  await panel.locator('summary').click();
  await page.locator('#deen-remote-draft-restore').click();
@@ -396,11 +397,16 @@ test('V187 Back stops Tilawa, saves once and never resumes on return', async ({p
   await openPractice(page);
   await startMemory(page);
   await emit(page, position(1,1));
+  // Back now closes one screen of the section; it still interrupts and frees
+  // the microphone, and neither Forward nor leaving the section resumes it.
   await page.locator('#deen-page-back').click();
-  await expect(page.locator('#home')).toBeVisible();
+  await expect(page.locator('#self-training')).not.toHaveAttribute('data-recite-view','all');
   await expect.poll(() => page.evaluate(() => window.tilawaFixture.stopped)).toBe(1);
-  await page.evaluate(() => history.forward());
+  await page.evaluate(() => window.show('home',true));
+  await expect(page.locator('#home')).toBeVisible();
+  await page.evaluate(() => history.back());
   await expect(page.locator('#self-training')).toBeVisible();
+  await page.locator('#recite-open-all').click();
   await expect(page.locator('#tilawa-try')).toBeEnabled();
   await expect(page.locator('#tilawa-status')).toContainText('interrompue');
   await emit(page, position(1,2));
@@ -416,6 +422,7 @@ test('V187 cancellation during model loading cannot replace the next microphone'
   await page.evaluate(() => window.show('home',true));
   await expect(page.locator('#tilawa-try')).toBeEnabled();
   await page.evaluate(() => {window.tilawaFixture.delayCreate=false; window.show('self-training',true)});
+  await openAllTools(page);
   // Canceling the UI does not cancel an in-flight SDK factory. Until its
   // late engine has actually been freed, a second model must not be built.
   await page.locator('#tilawa-try').click();
@@ -499,6 +506,9 @@ test('V187 Back also stops classic speech recognition exactly once', async ({pag
   await page.locator('#practice-start').evaluate(b=>b.click());
   expect(await page.evaluate(()=>window.classicCalls)).toEqual(['start']);
   await page.locator('#deen-page-back').click();
+  await expect(page.locator('#self-training')).not.toHaveAttribute('data-recite-view','all');
+  expect(await page.evaluate(()=>window.classicCalls)).toEqual(['start','stop']);
+  await page.evaluate(()=>window.show('home',true));
   await expect(page.locator('#home')).toBeVisible();
   expect(await page.evaluate(()=>window.classicCalls)).toEqual(['start','stop']);
 });
@@ -2046,7 +2056,7 @@ test('interrupting by leaving, hiding the document or checking resources never l
   await startMemory(page);
   await page.evaluate(()=>window.show('home',true));
   await expect.poll(async()=>(await engineCounts(page)).disposed).toBe(1);
-  await page.evaluate(()=>window.show('self-training',true));
+  await page.evaluate(()=>window.show('self-training',true));await openAllTools(page);
   for(const [created,leave] of [
     [2,()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;}],
     [3,()=>document.getElementById('tilawa-check-cache').click()]
@@ -2098,7 +2108,7 @@ test('idle engine disposal timeout blocks a second model and allows a manual ret
   await expect(page.locator('#tilawa-try')).toBeEnabled();
   await page.evaluate(()=>window.show('home',true));
   await expect.poll(()=>page.evaluate(()=>typeof window.tilawaFixture.releaseDispose)).toBe('function');
-  await page.evaluate(()=>window.show('self-training',true));
+  await page.evaluate(()=>window.show('self-training',true));await openAllTools(page);
   await page.locator('#tilawa-try').click();
   await expect(page.locator('#tilawa-status')).toContainText('Le moteur vocal précédent n’est pas encore libéré');
   await expect(page.locator('#tilawa-try')).toBeEnabled();

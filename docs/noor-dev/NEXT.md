@@ -2,6 +2,17 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## « Récite toi-même » : refonte de la rubrique, r82 (30 décembre) — candidat à relire
+
+- Branche dédiée `review/claude-refonte-recite`, base exacte [2fac351](https://github.com/demirerol35-max/Denn-one/commit/2fac3512cb370c39d6add4f7c57f3a9e0857df6f) (r81). Refonte validée par Erol sur maquettes. Ni fusion, ni publication, ni APK. Relecture technique demandée à ChatGPT avant tout import.
+- Principe : `recitation-shell.mjs` est une couche de présentation. Les contrôles d'origine gardent leur nœud, leur identifiant et leurs gestionnaires ; chaque écran (`data-recite-view`) n'en montre qu'une partie. Capture, comparaison coranique, modèles, seuils, vendor/tilawa et clés de stockage existantes inchangés. Seule nouvelle clé : `noor-recite-mic-v1` (choix du micro).
+- Hors de cette couche : `recitation-review-ui.mjs` (repères `data-review-help`, conteneur `#deen-review-due`, événement `noor-exercise-prepared`), `spiritual-progress.mjs` (ouvre l'onglet Parcours), `vision.html` (événement `noor-recite-interrupt` ; compteur de mots du micro classique traduit dans les cinq langues, il était toujours en français).
+- Changement de comportement voulu : Retour pendant une écoute ferme un écran au lieu de quitter la rubrique. Le micro est libéré et la séance reste « interrompue », comme avant.
+- Accès de secours : Réglages > Avancé > « Tous les outils sur une page » affiche l'ancienne page complète. Les scénarios existants y passent par de vrais boutons (`tests/fixtures/recite-tools.cjs`) ; ils vérifient donc les anciens contrôles, et `tests/recitation-shell.spec.cjs` les nouveaux écrans. Réécrits : l'ancien accueil à trois modes et les deux scénarios Retour V187.
+- « Apprendre » et « M'évaluer » masquent toujours le texte par principe ; « Lire avec suivi », le micro classique et la récitation libre le gardent visible.
+- Preuves locales : microphones, reconnaissance et événements simulés, Chromium seulement. Pas de téléphone réel, de voix réelle, de WebKit ni d'Android natif. Les neuf échecs locaux de `prayer-location` / `android-reminders` sont identiques sur 2fac351. Traductions AR/TR/DE/EN à faire relire.
+- Prochaine action : relecture ChatGPT, essai sur téléphone, puis import éventuel avec un cache strictement supérieur aux caches réels.
+
 ## Hafiz : isti‘adha et quiz du verset suivant (30 décembre)
 
 - Base distante exacte [66c86de](https://github.com/demirerol35-max/Denn-one/commit/66c86de6eb3b9d2dee357165ee147d7a69a2edbc), cache r80 : neuf workflows push verts, dont [régression complète](https://github.com/demirerol35-max/Denn-one/actions/runs/52771525054), [récitation](https://github.com/demirerol35-max/Denn-one/actions/runs/52771524633) et [Android](https://github.com/demirerol35-max/Denn-one/actions/runs/52771524825). Relecture indépendante de Claude : 1328/1328 Node et 131/131 navigateur sur r80 ; anomalie ancienne lorsque l’isti‘adha précède la basmala. Branche des livres inchangée (0618ea6). Aucun changement de main ou publication.

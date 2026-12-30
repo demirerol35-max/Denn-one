@@ -510,7 +510,7 @@ test.describe('cross-feature voice engine isolation with simulated SDKs',()=>{
  const search=page.locator('#quran-recitation-search'),practice=page.locator('#tilawa-try');
  await listenForSearch(page);await page.evaluate(()=>{window.delaySearchDispose=true;});
  await search.click();await expect.poll(()=>page.evaluate(()=>typeof window.releaseSearchDispose)).toBe('function');await expect(search).toHaveAttribute('aria-pressed','false');
- await page.evaluate(()=>window.show('self-training',true));await page.locator('#practice-surah').selectOption('112');await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);await expect(practice).toBeEnabled();
+ await page.evaluate(()=>window.show('self-training',true));await require('./fixtures/recite-tools.cjs')(page);await page.locator('#practice-surah').selectOption('112');await expect(page.locator('#practice-page .practice-word')).toHaveCount(15);await expect(practice).toBeEnabled();
  await practice.click();await expect(page.locator('#tilawa-status')).toContainText('Le moteur vocal précédent n’est pas encore libéré');await expect(practice).toBeEnabled();
  expect(pinnedRequests,'the pinned SDK import must use the test fixture, not the offline cache').toBe(1);
  expect(await page.evaluate(()=>window.tilawaFixture.created)).toBe(0);expect(await liveTracks(page)).toBe(0);

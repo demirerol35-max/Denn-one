@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const openAllTools=require('./fixtures/recite-tools.cjs');
 const {createHash}=require('node:crypto');
 const {writeFileSync}=require('node:fs');
 // Test-only tiny coloured image; no Quran artwork or editorial claim.
@@ -36,7 +37,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
   window.DeenOneNativeMic={onmessage:null,postMessage(raw){const q=JSON.parse(raw),state=window.tilawaFixture;const result={id:q.id,session:q.session,ok:true};if(q.type==='start'){state.nativeStarts++;stopped=false;frames=0;result.rate=16000;}if(q.type==='read'){result.done=stopped||state.forceNativeDone===true;result.pcm=!result.done&&frames++===0?'AACAAA==':'';}if(q.type==='stop'||q.type==='cancel'){stopped=true;state.nativeStopped=true;}queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(result)}));}};
  });
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});return graphicRoute(route,url)||route.continue();});
- await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);
  const toggle=page.locator('#noor-live-toggle');await expect(toggle).not.toBeChecked();await toggle.check();await expect(page.locator('#noor-live-search')).toBeEnabled({timeout:20000});
  await page.locator('#noor-live-search').fill('Al-Baqara 255');
  await expect(page.locator('#noor-live-results button')).toHaveCount(1);await expect(page.locator('#noor-live-results button')).toHaveAttribute('data-reference','2:255');await expect(page.locator('#noor-live-results .noor-search-preview')).not.toBeEmpty();
@@ -318,7 +319,7 @@ test('graphical page rejects unreviewed compatibility and corrupt bytes, while t
  let compatible=false,corrupt=false;
  await page.addInitScript(()=>{sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');});
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();return graphicRoute(route,url,{compatible,corrupt})||route.continue();});
- await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await page.locator('#noor-live-toggle').check();
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);await page.locator('#noor-live-toggle').check();
  const toggle=page.locator('#noor-live-graphic-toggle'),graphic=page.locator('#noor-live-graphic'),status=page.locator('#noor-live-graphic-status');
  await expect(toggle).toBeEnabled({timeout:20000});await toggle.check();
  await expect(status).toContainText('non validée');await expect(toggle).not.toBeChecked();await expect(graphic).toBeHidden();
@@ -340,7 +341,7 @@ test('graphical page rejects unreviewed compatibility and corrupt bytes, while t
 test('multilingual named verse search and keyboard navigation select exact words without changing recognition',async({page})=>{
  await page.addInitScript(()=>{sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr');});
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
- await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await page.locator('#noor-live-toggle').check();
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);await page.locator('#noor-live-toggle').check();
  const search=page.locator('#noor-live-search');await expect(search).toBeEnabled({timeout:20000});
  await search.fill('Felak 3');await expect(page.locator('#noor-live-results button')).toHaveAttribute('data-reference','113:3');
  await search.press('ArrowDown');await expect(page.locator('#noor-live-results button')).toBeFocused();await page.locator('#noor-live-results button').press('Enter');
@@ -413,7 +414,7 @@ test('immersive book opens while searching, reveals the real detected page and d
   if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs')){modelRequested=true;await modelGate;return route.fulfill({body:tilawa,contentType:'application/javascript'});}
   return route.continue();
  });
- await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);
  await page.locator('#noor-live-toggle').check();const immersive=page.locator('#noor-live-immersive-toggle');
  await expect(immersive).toBeEnabled({timeout:20000});await expect(immersive).not.toBeChecked();await immersive.check();
  // Idle presentation: no inactive stop, search comes before display
@@ -578,7 +579,7 @@ test('lightweight mode shows only real followed verses, cancels graphic work and
  });
  let graphicRequests=0;
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.endsWith('/vendor/tilawa/v251/tilawa.mjs'))return route.fulfill({body:tilawa,contentType:'application/javascript'});if(url.pathname.includes('/mushaf-assets/hafs/'))graphicRequests++;return graphicRoute(route,url)||route.continue();});
- await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+ await page.goto('/vision.html');await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);
  await page.locator('#noor-live-toggle').check();const light=page.locator('#noor-live-lightweight-toggle'),immersive=page.locator('#noor-live-immersive-toggle'),graphic=page.locator('#noor-live-graphic-toggle');
  await expect(light).toBeEnabled({timeout:20000});await expect(light).not.toBeChecked();
  const search=page.locator('#noor-live-search'),textPage=page.locator('#noor-live-page'),words=textPage.locator('.noor-live-word');
@@ -618,7 +619,7 @@ test('lightweight presentation preference survives reload in both directions wit
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();if(url.pathname.includes('/mushaf-assets/hafs/'))graphicRequests++;return graphicRoute(route,url)||route.continue();});
  const light=page.locator('#noor-live-lightweight-toggle'),graphic=page.locator('#noor-live-graphic-toggle'),immersive=page.locator('#noor-live-immersive-toggle');
  const openPanel=async()=>{
-  await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());
+  await page.locator('[data-tab="self-training"]').first().evaluate(b=>b.click());await openAllTools(page);
   await page.locator('#noor-live-toggle').check();await expect(light).toBeEnabled({timeout:20000});
  };
  await page.goto('/vision.html');await openPanel();await expect(light).not.toBeChecked();
@@ -662,41 +663,30 @@ test('direct recitation entry requires one explicit start and opens free Mushaf 
  await expect(quick).toBeEnabled();
  await expect(quick).toBeInViewport();
  await expect(quick).toContainText('Commencer à réciter');
- // The first viewport must contain the choices and whole start button,
- // without the legacy blank header or duplicate shortcuts ahead of them.
+ // The first viewport must contain the microphone, both microphone choices and
+ // the three destinations, without the legacy header ahead of them.
  const landingGeometry=()=>page.evaluate(()=>{
-  const welcome=document.querySelector('#noor-quick-recite');
-  const box=welcome.getBoundingClientRect(),legacy=document.querySelector('#self-training .practice-head').getBoundingClientRect();
   const toolbar=document.querySelector('#deen-page-toolbar').getBoundingClientRect(),nav=document.querySelector('#deen-bottom-nav').getBoundingClientRect();
-  const start=document.querySelector('#noor-quick-start').getBoundingClientRect();
-  const settings=document.querySelector('#noor-quick-options').getBoundingClientRect();
-  const shortcuts=document.querySelector('#self-training .noor-jumps');
-  const visible=(r)=>r.top>=Math.max(0,toolbar.bottom)-1&&r.bottom<=Math.min(nav.top,innerHeight)+1&&r.left>=0&&r.right<=innerWidth+1;
-  return {collapsed:legacy.height<=2,ordered:Boolean(welcome.compareDocumentPosition(shortcuts)&Node.DOCUMENT_POSITION_FOLLOWING),choices:[...welcome.querySelectorAll('.noor-quick-mode')].every(b=>visible(b.getBoundingClientRect())),start:visible(start),settings:visible(settings)};
+  const visible=id=>{const r=document.getElementById(id).getBoundingClientRect();return r.height>=44&&r.top>=Math.max(0,toolbar.bottom)-1&&r.bottom<=Math.min(nav.top,innerHeight)+1&&r.left>=0&&r.right<=innerWidth+1;};
+  return {legacy:document.querySelector('#self-training .practice-head').getBoundingClientRect().height,start:visible('noor-quick-start'),microphones:visible('recite-mic-noor')&&visible('recite-mic-classic'),tiles:visible('recite-go-memorize')&&visible('recite-go-today')&&visible('recite-go-reports')};
  });
- await expect.poll(landingGeometry).toEqual({collapsed:true,ordered:true,choices:true,start:true,settings:true});
+ await expect.poll(landingGeometry).toEqual({legacy:0,start:true,microphones:true,tiles:true});
  await page.screenshot({path:testInfo.outputPath('noor-visual-07-nouvel-accueil.png'),animations:'disabled'});
  await page.setViewportSize({width:360,height:780});
- await expect.poll(landingGeometry).toEqual({collapsed:true,ordered:true,choices:true,start:true,settings:true});
+ await expect.poll(landingGeometry).toEqual({legacy:0,start:true,microphones:true,tiles:true});
  await page.setViewportSize({width:390,height:844});
- await expect(page.locator('#noor-quick-status')).toContainText('Prêt à réciter');
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(0);
  await expect(page.locator('#noor-quick-stop')).toBeHidden();
- await expect(page.locator('#noor-quick-summary')).toBeHidden();
- const modes=page.locator('#noor-quick-modes [data-mode]');
- await expect(modes).toHaveCount(3);
- await expect(modes.filter({hasText:'Réciter'})).toHaveAttribute('aria-pressed','true');
- await modes.filter({hasText:'Mémoriser'}).click();
- await expect(quick).toContainText('Choisir mes versets');
- await quick.click();
+ // The three former modes are now direct destinations; none opens the microphone.
+ await page.locator('#recite-go-memorize').click();
  await expect(page.locator('#tilawa-mode')).toHaveValue('memorization');
- await expect(page.locator('#practice-surah')).toBeFocused();
- await modes.filter({hasText:'Réviser'}).click();
- await expect(quick).toContainText('Voir mes révisions');
- await quick.click();
+ await expect(page.locator('#practice-surah')).toBeVisible();
+ await page.locator('#deen-page-back').click();
+ await page.locator('#recite-go-today').click();
  await expect(page.locator('#deen-review-plan')).toHaveAttribute('open','');
+ await page.locator('#deen-page-back').click();
+ await expect(quick).toBeInViewport();
  expect(await page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(0);
- await modes.filter({hasText:'Réciter'}).click();
  await expect(quick).toContainText('Commencer à réciter');
  await quick.click();
  await expect(page.locator('#noor-live-toggle')).toBeChecked();
@@ -709,11 +699,14 @@ test('direct recitation entry requires one explicit start and opens free Mushaf 
  await expect(quick).toBeEnabled();
  await expect(dialog).not.toHaveAttribute('open','');
  await expect(page.locator('#noor-quick-stop')).toBeHidden();
- await expect(page.locator('#noor-quick-summary')).toBeVisible();
+ await expect(page.locator('#recite-result')).toBeVisible();
+ await expect(page.locator('#noor-live-summary')).toBeVisible();
  await expect(page.locator('#noor-live-immersive-toggle')).not.toBeChecked();
  expect(await page.evaluate(()=>({nativeStarts:window.tilawaFixture.nativeStarts,webMic:window.tilawaFixture.requested}))).toEqual({nativeStarts:1,webMic:0});
- await page.locator('#noor-quick-options').click();
- await expect(page.locator('#tilawa-mode')).toBeFocused();
+ await page.locator('#recite-result-home').click();
+ await expect(quick).toBeInViewport();
+ await openAllTools(page);
+ await expect(page.locator('#tilawa-mode')).toBeVisible();
  await expect(page.locator('#tilawa-mode option[value="memorization"]')).toHaveCount(1);
 });
 

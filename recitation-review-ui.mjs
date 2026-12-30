@@ -214,6 +214,8 @@ export function mountRecitationReview(doc=globalThis.document){
   const hadTarget=Boolean(targetedPractice);targetedPractice=nextTarget;
   say(continuation?'continuationReady':row.adaptive?'adaptiveExamReady':row.hafiz?'hafizReady':exam?'reviewExamReady':'reviewPlanReady');
   if(hadTarget||nextTarget)render();
+  // Presentation only: lets the shell show the prepared exercise.
+  doc.dispatchEvent?.(new win.Event('noor-exercise-prepared'));
   return true;
  }
  function prepareTarget(entry,kind){
@@ -363,7 +365,7 @@ export function mountRecitationReview(doc=globalThis.document){
    add('strong',practiceCopy('title'),box);
    add('p',practiceCopy('recorded',activity),box);
    add('p',practiceCopy('remaining',activity),box);
-   add('small',practiceCopy('limit'),box);
+   add('small',practiceCopy('limit'),box).dataset.reviewHelp='';
   }
   function addRecentPractice(parent,week){
    if(!week.recent)return;
@@ -375,9 +377,9 @@ export function mountRecitationReview(doc=globalThis.document){
    const note=week.practiceLimit!==null?'pace':week.recent.possiblyIncomplete?'sampleIncomplete':
     week.recent.successDays<3?'sampleShort':null;
    if(note)add('p',weekCopy(note,{...week.recent,limit:week.practiceLimit}),box);
-   add('small',practiceCopy('limit'),box);
+   add('small',practiceCopy('limit'),box).dataset.reviewHelp='';
   }
-  add('p',tr('reviewPlanHelp'));
+  add('p',tr('reviewPlanHelp')).dataset.reviewHelp='';
   let sessions=[];try{sessions=readHistory(win.localStorage);}catch{}
   const rows=reviewPlan(sessions,scope==='current'?{surah:loadedSurah()}:{}),exams=examProgress(sessions);
 
@@ -406,7 +408,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const training=add('div','');training.id='deen-daily-training';
   training.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:8px 0';
   add('h3',tr('trainingTitle'),training);
-  add('p',tr('trainingHelp'),training);
+  add('p',tr('trainingHelp'),training).dataset.reviewHelp='';
   const durationLabel=add('label',timeCopy('duration'),training);
   durationLabel.htmlFor='deen-hafiz-duration';
   const duration=doc.createElement('select');duration.id='deen-hafiz-duration';
@@ -438,7 +440,7 @@ export function mountRecitationReview(doc=globalThis.document){
    add('p',tr('dailyVerseGoalCount',trainingPlan),training);
    addActivity(training,trainingPlan.activity);
    addPace(training,trainingPlan.pace,trainingPlan.paceDeferred);
-   add('p',timeCopy('intro'),training);
+   add('p',timeCopy('intro'),training).dataset.reviewHelp='';
    const summary=add('p',timeCopy('summary',{used:trainingPlan.estimatedMinutes,budget:trainingPlan.budgetMinutes}),training);
    summary.id='deen-hafiz-duration-summary';
    if(!trainingPlan.tasks.length){
@@ -467,7 +469,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const globalTraining=add('div','');globalTraining.id='deen-global-training';
   globalTraining.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:8px 0';
   add('h3',tr('globalTrainingTitle'),globalTraining);
-  add('p',tr('globalTrainingHelp'),globalTraining);
+  add('p',tr('globalTrainingHelp'),globalTraining).dataset.reviewHelp='';
   const reminderSettings=add('div','',globalTraining);reminderSettings.id='deen-training-reminder-settings';
   reminderSettings.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('reminderTitle'),reminderSettings);
@@ -569,7 +571,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const coach=add('div','');coach.id='deen-recitation-coach';
   coach.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('coachTitle'),coach);
-  add('p',tr('coachHelp'),coach);
+  add('p',tr('coachHelp'),coach).dataset.reviewHelp='';
   const getCoach=()=>{
    const {surah,counts}=dailySuggestion();
    try{return readPersonalCoach(win.localStorage,{surah,counts});}catch{return {unavailable:true};}
@@ -594,7 +596,7 @@ export function mountRecitationReview(doc=globalThis.document){
 
   const noor=add('div','',coach);noor.id='deen-noor-coach';
   noor.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:12px 0';
-  add('h3',tr('noorCoachTitle'),noor);add('p',tr('noorCoachHelp'),noor);
+  add('h3',tr('noorCoachTitle'),noor);add('p',tr('noorCoachHelp'),noor).dataset.reviewHelp='';
   // Typed questions are routed locally to authored answers only. No chat or network.
   const questions=add('div','',noor);questions.id='noor-questions';
   const ask=add('p',tr('noorQuestion'),questions);ask.id='noor-question-label';
@@ -945,7 +947,7 @@ export function mountRecitationReview(doc=globalThis.document){
   const tracking=add('div','');tracking.id='deen-tracking-progress';
   tracking.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('trackingTitle'),tracking);
-  add('p',tr('trackingHelp'),tracking);
+  add('p',tr('trackingHelp'),tracking).dataset.reviewHelp='';
   const diagnostics=trackingProgress(sessions,{surah:loadedSurah()});
   if(diagnostics?.sessions){
    add('p',tr('trackingCounts',diagnostics),tracking);
@@ -1034,17 +1036,17 @@ export function mountRecitationReview(doc=globalThis.document){
   const hafiz=add('div','');hafiz.id='deen-hafiz-path';
   hafiz.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('hafizTitle'),hafiz);
-  add('p',tr('hafizHelp'),hafiz);
-  add('p',tr('hafizStorage'),hafiz);
+  add('p',tr('hafizHelp'),hafiz).dataset.reviewHelp='';
+  add('p',tr('hafizStorage'),hafiz).dataset.reviewHelp='';
   const hafizCalendar=add('div','',hafiz);hafizCalendar.id='noor-hafiz-week';
   add('h4',weekCopy('title'),hafizCalendar);
   if(!weekly||weekly.unavailable)add('p',spacedUnavailable(language()),hafizCalendar);
   else{
    add('p',weekCopy('goal',weekly),hafizCalendar);
    addRecentPractice(hafizCalendar,weekly);
-   add('p',tr('noorWeekScope'),hafizCalendar);
+   add('p',tr('noorWeekScope'),hafizCalendar).dataset.reviewHelp='';
    if(weekly.pending){add('p',spacedPendingText(language(),weekly.pending),hafizCalendar);addReferenceShortcut(hafizCalendar);}
-   if(weekly.canEstimate)add('p',weekCopy('intro'),hafizCalendar);
+   if(weekly.canEstimate)add('p',weekCopy('intro'),hafizCalendar).dataset.reviewHelp='';
    else add('p',weekCopy('incomplete'),hafizCalendar);
    const fmt=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',month:'short'});
 
@@ -1324,7 +1326,7 @@ export function mountRecitationReview(doc=globalThis.document){
    add('p',tr('hafizOverviewChapters',global),overview);
    if(global.pending)add('p',tr('hafizOverviewPending',global),overview);
    if(global.unavailable)add('p',tr('saveFailed'),overview);
-   add('p',tr('hafizOverviewNote'),overview);
+   add('p',tr('hafizOverviewNote'),overview).dataset.reviewHelp='';
    const summary=add('p',dashboardCopy('summary',dashboard.summary),overview);summary.dataset.hafizDashboardSummary='';
    add('small',dashboardCopy('note'),overview);
    const selectedCheck=dashboard.rows.find(row=>row.surah===loadedSurah()&&row.reference==='loaded'&&row.referenceCheck);
@@ -1410,8 +1412,8 @@ export function mountRecitationReview(doc=globalThis.document){
   const spaced=add('div','');spaced.id='deen-spaced-review';
   spaced.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('spacedTitle'),spaced);
-  add('p',tr('spacedHelp'),spaced);
-  add('p',tr('spacedDurable'),spaced);
+  add('p',tr('spacedHelp'),spaced).dataset.reviewHelp='';
+  add('p',tr('spacedDurable'),spaced).dataset.reviewHelp='';
   const renderedReference=loadedReference(),scheduledView=getSpacedSchedule(renderedReference);
   const scheduled=scheduledView?.selected;
   if(scheduledView){
@@ -1458,10 +1460,10 @@ export function mountRecitationReview(doc=globalThis.document){
   progress.setAttribute('aria-label',tr('dailyVerseGoalTitle'));progress.style.width='100%';goal.append(progress);
   add('p',tr('dailyVerseGoalCount',daily),goal);
   if(daily.reached)add('p',tr('dailyVerseGoalReached'),goal);
-  add('p',tr('dailyVerseGoalHelp'),goal);
+  add('p',tr('dailyVerseGoalHelp'),goal).dataset.reviewHelp='';
   const suggestion=add('div','',goal);suggestion.id='deen-daily-verse-suggestion';
   const next=add('button',tr('dailyNextVerse'),suggestion);next.type='button';next.className='outline';next.dataset.reviewFocus='daily-next';
-  add('p',tr('dailyNextHelp'),suggestion);
+  add('p',tr('dailyNextHelp'),suggestion).dataset.reviewHelp='';
   const chapter=dailySuggestion().progress;
   if(chapter){
    const chapterSummary=add('p',tr('dailySurahCount',chapter),suggestion);chapterSummary.id='deen-daily-surah-count';
@@ -1540,14 +1542,14 @@ export function mountRecitationReview(doc=globalThis.document){
    bar.setAttribute('aria-label',dateFormat.format(day.date));line.append(bar);
    add('span',numberFormat.format(day.done)+' / '+numberFormat.format(target),line);
   }
-  add('p',tr('weeklyVerseNote',{target}),calendar);
+  add('p',tr('weeklyVerseNote',{target}),calendar).dataset.reviewHelp='';
   const summary=add('div','');summary.id='deen-exam-progress';
   summary.style.cssText='border-block:1px solid #b89a56;padding:8px 0;margin:8px 0';
   add('h3',tr('examProgressTitle'),summary);
   add('p',tr('examProgressCounts',exams),summary);
   if(exams.average!==null)add('p',tr('examProgressScores',exams),summary);
   else add('p',tr('examProgressEmpty'),summary);
-  add('p',tr('examProgressNote'),summary);
+  add('p',tr('examProgressNote'),summary).dataset.reviewHelp='';
   const adaptive=add('div','',summary);adaptive.id='deen-adaptive-exam';
   adaptive.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('adaptiveExamTitle'),adaptive);
@@ -1576,8 +1578,8 @@ export function mountRecitationReview(doc=globalThis.document){
   const transitions=add('div','',summary);transitions.id='deen-continuation-progress';
   transitions.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('transitionTitle'),transitions);
-  add('p',tr('transitionHelp'),transitions);
-  add('p',tr('transitionDurable'),transitions);
+  add('p',tr('transitionHelp'),transitions).dataset.reviewHelp='';
+  add('p',tr('transitionDurable'),transitions).dataset.reviewHelp='';
   const transitionData=()=>{
    const {surah,counts}=dailySuggestion();
    try{return readContinuationProgress(win.localStorage,{surah,counts});}catch{return {attempts:0,assessed:0,clean:0,average:null,latest:null,priorities:[]};}
@@ -1598,13 +1600,14 @@ export function mountRecitationReview(doc=globalThis.document){
     prepare({...current,endAyah:current.ayah,adaptive:true},true);
    });
   }
-  const filterLabel=add('label',tr('reviewScopeLabel'));
-  const filter=doc.createElement('select');filter.id='deen-review-scope';filter.dataset.reviewFocus='scope';filterLabel.htmlFor=filter.id;body.append(filter);
+  const due=add('div','');due.id='deen-review-due';
+  const filterLabel=add('label',tr('reviewScopeLabel'),due);
+  const filter=doc.createElement('select');filter.id='deen-review-scope';filter.dataset.reviewFocus='scope';filterLabel.htmlFor=filter.id;due.append(filter);
   for(const [value,key] of [['all','reviewScopeAll'],['current','reviewScopeCurrent']]){const option=doc.createElement('option');option.value=value;option.textContent=tr(key,{surah:loadedSurah()});filter.append(option);}
   filter.value=scope;filter.addEventListener('change',()=>{scope=filter.value;render();});
-  if(!rows.length)add('p',tr(scope==='current'?'reviewScopeEmpty':'reviewPlanEmpty'));
+  if(!rows.length)add('p',tr(scope==='current'?'reviewScopeEmpty':'reviewPlanEmpty'),due);
   if(rows.length){
-   const randomButton=add('button',tr('reviewExamRandom'));randomButton.type='button';randomButton.className='outline';randomButton.dataset.reviewFocus='random-exam';
+   const randomButton=add('button',tr('reviewExamRandom'),due);randomButton.type='button';randomButton.className='outline';randomButton.dataset.reviewFocus='random-exam';
    randomButton.addEventListener('click',()=>{
     if(exerciseBusy()){say('reviewPlanBusy');return;}
     const selector=doc.getElementById('practice-surah'),first=doc.getElementById('practice-jump-verse');
@@ -1617,7 +1620,7 @@ export function mountRecitationReview(doc=globalThis.document){
    });
   }
   for(const row of rows){
-   const item=add('div','');item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
+   const item=add('div','',due);item.style.cssText='border-top:1px solid #b89a56;padding:8px 0';
    add('p',tr('reviewPlanRow',row),item);
    const button=add('button',tr('reviewPlanPrepare'),item);button.type='button';button.className='outline';button.dataset.reviewFocus='verse-'+row.surah+'-'+row.ayah;
    button.addEventListener('click',()=>prepare(row));

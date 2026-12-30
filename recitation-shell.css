@@ -1,0 +1,240 @@
+/* « Récite toi-même » : one short screen at a time. Uses the app's own
+   emerald and gold variables, so themes and palettes keep applying. */
+#self-training [data-recite-off],#self-training [data-recite-own] [hidden],#self-training .recite-badge[hidden],.recite-gear[hidden]{display:none!important}
+.recite-icon{display:inline-grid;place-items:center;flex:none}
+.recite-icon svg{inline-size:24px;block-size:24px;display:block}
+[dir=rtl] #self-training :is(.recite-row,.recite-line,#noor-coach-open)>.recite-icon:last-child svg{transform:scaleX(-1)}
+
+/* Toolbar: Back, title, settings. */
+#deen-page-toolbar .recite-gear{flex:none;inline-size:44px;block-size:44px;min-block-size:44px;padding:0;display:grid;place-items:center;border:1px solid #dfbf764d;border-radius:50%;background:#ffffff0b;color:var(--n-gold)}
+#deen-page-toolbar .recite-gear svg{inline-size:22px;block-size:22px}
+#deen-page-toolbar:has(.recite-gear:not([hidden]))::after{display:none!important}
+#deen-page-name:focus{outline:none}
+
+/* Shared pieces */
+#self-training .recite-screen{min-inline-size:0}
+#self-training :is(.recite-screen,.recite-card) h3{margin:14px 0 8px;font:700 1.08rem/1.35 var(--n-serif);color:var(--n-ink)}
+#self-training .recite-card{background:var(--n-card);color:var(--n-ink);border:1px solid var(--n-line);border-radius:18px;padding:6px 16px;margin-block:12px;max-inline-size:none}
+#self-training .recite-card h3{margin:8px 0}
+#self-training .recite-small{font-size:.9rem;line-height:1.5;color:var(--n-muted);margin:10px 0}
+#self-training .recite-gold{display:flex;align-items:center;justify-content:center;gap:10px;inline-size:100%;min-block-size:56px;margin:12px 0 0;padding:10px 16px;border:0;border-radius:16px;background:#e8c974;color:#052f1c;line-height:1.3;font-weight:700;font-size:1.06rem}
+#self-training .recite-gold:active{background:#f5dc9a}
+#self-training .recite-line{display:flex;align-items:center;gap:10px;inline-size:100%;min-block-size:50px;margin:0;padding:10px 0;border:0;border-block-start:1px solid var(--n-line);border-radius:0;background:transparent;color:var(--n-ink);font-size:1rem;text-align:start}
+#self-training .recite-card>.recite-line:first-child{border-block-start:0}
+#self-training .recite-line::after{content:'';margin-inline-start:auto;margin-inline-end:4px;inline-size:8px;block-size:8px;flex:none;border-block-start:2px solid var(--n-gilt);border-inline-end:2px solid var(--n-gilt);transform:rotate(45deg)}
+[dir=rtl] #self-training .recite-line::after{transform:rotate(-45deg)}
+#self-training :is(.recite-gold,.recite-line,.recite-row,.recite-tile,.recite-tab,.recite-square,.recite-chips button,.recite-font button):focus-visible{outline:3px solid var(--n-gilt);outline-offset:2px}
+
+/* Home: a single large microphone. */
+#self-training:not([data-recite-view=all]) :is(#noor-quick-title,#noor-quick-modes,#noor-quick-options,#noor-quick-summary){display:none!important}
+#self-training[data-recite-view=home] #noor-quick-recite{display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 12px;padding:18px 16px 12px;text-align:center;border:1px solid #b79956;border-radius:24px;background:var(--n-medallion) center -34px/250px no-repeat,var(--n-panel);background-blend-mode:soft-light,normal;box-shadow:none}
+#self-training[data-recite-view=home] #noor-quick-start:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;inline-size:auto;padding:0;border:0;border-radius:20px;background:transparent;color:#fff2c6;font:700 1.45rem/1.3 var(--n-serif)}
+#noor-quick-start>.recite-icon{display:none}
+#self-training[data-recite-view=home] #noor-quick-start>.recite-icon{display:grid;inline-size:120px;block-size:120px;box-sizing:border-box;border:6px solid #fff4d8;border-radius:50%;background:#e8c974;color:#052f1c}
+#self-training[data-recite-view=home] #noor-quick-start>.recite-icon svg{inline-size:56px;block-size:56px}
+#self-training[data-recite-view=home] #noor-quick-start>span[aria-hidden]:not(.recite-icon){display:none}
+#self-training .recite-hint{margin:0;color:#fff9eb;font-size:1rem}
+#self-training[data-recite-view=home] :is(#noor-quick-status,#noor-quick-privacy){display:none}
+#self-training[data-recite-view=home] #recite-mic-label{align-self:stretch;margin:4px 0 -2px;text-align:start;color:#dfeadf;font-size:.9rem}
+#self-training .recite-mics{align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #47705b;border-radius:16px;background:#03251a}
+#self-training .recite-mics .recite-mic{display:flex;align-items:center;justify-content:center;gap:6px;min-block-size:46px;margin:0;padding:6px 8px;border:0;border-radius:12px;background:transparent;color:#fff9eb;font-size:.95rem;font-weight:600}
+#self-training .recite-mics .recite-mic[aria-checked=true]{background:#fff4d8;color:#052f1c}
+#self-training .recite-mic .recite-icon{color:#116043}
+#self-training .recite-mic .recite-icon svg{inline-size:18px;block-size:18px;stroke-width:2.6}
+#self-training .recite-mic[aria-checked=false] .recite-icon{display:none}
+#self-training #noor-quick-recite .recite-pick:not([hidden]){align-self:stretch;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;color:#fff9eb;font-size:1rem}
+#self-training .recite-pick select{flex:1;min-inline-size:0;min-block-size:48px;border:1px solid #b79956;border-radius:12px;background:#03251a;color:#fff9eb;font-weight:600}
+#self-training .recite-foot:not([hidden]){align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px;min-block-size:44px}
+#self-training .recite-ready{color:#dfeadf;font-size:.9rem;line-height:1.35;text-align:start}
+#self-training .recite-foot .recite-link{flex:none;max-inline-size:52%;padding:6px 0;margin:0;border:0;background:transparent;color:#f5dc9a;font-size:.95rem;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#self-training .recite-mic-message{margin:0;color:#ffe1b7;font-size:.95rem;line-height:1.45}
+#self-training .recite-mic-message:empty,#self-training .recite-form-message:empty{display:none}
+#self-training[data-recite-view=home] #noor-quick-links{display:contents}
+#self-training[data-recite-view=home] #noor-quick-offline{color:#f5dc9a}
+#self-training:not([data-recite-view=all]) #noor-quick-offline,#self-training[data-recite-view=home][data-recite-mic=classic] .recite-foot{display:none!important}
+#self-training :is(.recite-row,#noor-coach-open){display:flex;align-items:center;gap:12px;inline-size:100%;min-block-size:64px;margin:0;padding:10px 14px;border:1px solid var(--n-line);border-radius:18px;background:var(--n-card);color:var(--n-ink);text-align:start}
+#self-training .recite-row>.recite-icon:first-child{inline-size:42px;block-size:42px;border-radius:12px;background:var(--n-soft);color:var(--n-accent)}
+#self-training .recite-row>.recite-icon:last-child,#self-training #noor-coach-open>.recite-icon:last-child{color:var(--n-gilt)}
+#self-training .recite-row-text{flex:1;min-inline-size:0;display:grid;gap:1px}
+#self-training .recite-row-text strong{font-size:1rem;font-weight:600}
+#self-training .recite-row-text span{font-size:.9rem;color:var(--n-muted)}
+#self-training .recite-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:12px}
+#self-training .recite-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-block-size:98px;margin:0;padding:10px 4px;border:1px solid var(--n-line);border-radius:18px;background:var(--n-card);color:var(--n-ink);font-size:.98rem;font-weight:600;overflow-wrap:anywhere}
+#self-training .recite-tile .recite-icon{color:var(--n-accent)}
+#self-training .recite-tile .recite-icon svg{inline-size:30px;block-size:30px}
+#self-training .recite-badge{position:absolute;inset-block-start:8px;inset-inline-end:8px;min-inline-size:24px;block-size:24px;padding-inline:6px;box-sizing:border-box;border-radius:12px;background:#805815;color:#fff;font-size:.88rem;font-weight:700;line-height:24px;text-align:center}
+#self-training:not([data-recite-view=all]) .noor-jumps{display:block;margin:0 0 12px}
+#self-training:not([data-recite-view=all]) .noor-jumps>:not(#noor-coach-open){display:none}
+#self-training:not([data-recite-view=all]) #noor-coach-open{display:grid;grid-template-columns:42px minmax(0,1fr) 24px;column-gap:12px;font:600 1rem/1.4 system-ui,sans-serif;font-family:inherit;row-gap:0}
+#self-training #noor-coach-open>.recite-icon:first-child{grid-row:1/3;inline-size:42px;block-size:42px;border-radius:12px;background:var(--n-soft);color:var(--n-accent)}
+#self-training #noor-coach-open small{grid-column:2;grid-row:2;font-size:.9rem;font-weight:400;line-height:1.4;color:var(--n-muted)}
+#self-training #noor-coach-open>.recite-icon:last-child{grid-column:3;grid-row:1/3}
+#self-training[data-recite-view=all] #noor-coach-open :is(.recite-icon,small){display:none}
+#self-training[data-recite-view=all] :is(.recite-hint,.recite-mics,.recite-pick,.recite-foot,.recite-mic-message,#recite-mic-label){display:none!important}
+
+/* Memorise */
+#self-training[data-recite-view=memorize] .practice-controls{padding:0;border:0;margin:0 0 10px;background:transparent}
+#self-training[data-recite-view=memorize] .practice-controls>:not(:first-child){display:none!important}
+#self-training[data-recite-view=memorize] #practice-surah{border-color:#b79956;min-block-size:50px;font-weight:600}
+#self-training[data-recite-view=memorize] #practice-status{font-size:.88rem;margin:0 0 8px}
+#self-training .recite-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#self-training :is(.recite-range label,.recite-prompt):not([hidden]){display:grid;gap:4px;font-size:.9rem;color:var(--n-muted)}
+#self-training .recite-range input{inline-size:100%;min-block-size:48px;border-color:#b79956;text-align:center;font-weight:600;font-size:1.1rem}
+#self-training .recite-prompt{margin-block-start:10px}
+#self-training .recite-prompt select{inline-size:100%}
+#self-training .recite-choices{display:grid;gap:8px}
+#self-training .recite-choice{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-block-size:60px;box-sizing:border-box;padding:8px 14px;border:1px solid var(--n-line);border-radius:16px;background:var(--n-card);color:var(--n-ink)}
+#self-training .recite-choice:has(input:checked){border:2px solid var(--n-accent);background:var(--n-soft);padding:7px 13px}
+#self-training .recite-choice input{inline-size:22px;block-size:22px;margin:0;flex:none}
+#self-training .recite-choice>span{display:grid;min-inline-size:0}
+#self-training .recite-choice strong{font-weight:600}
+#self-training .recite-choice small{font-size:.88rem;color:var(--n-muted)}
+#self-training .recite-notice{margin:4px 0 10px;padding:12px 14px;border:1px solid #b79956;border-radius:14px;background:var(--n-soft);color:var(--n-ink);line-height:1.45}
+#self-training .recite-form-message{margin:10px 0 0;color:var(--n-gilt);font-weight:600;line-height:1.45}
+#self-training #recite-begin{position:sticky;inset-block-end:calc(74px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 4px 16px #052f1c33}
+#self-training #recite-open-similar{border-block-start:0;margin-block-start:6px}
+
+/* Listening: the Quran text fills the screen between status and controls. */
+body.noor-recite-listening #deen-bottom-nav,body.noor-recite-listening>header{display:none!important}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]):not([hidden]){display:flex;flex-direction:column;gap:8px;block-size:calc(100dvh - 70px);min-block-size:340px!important;inline-size:100%;box-sizing:border-box}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) .deen-practice{flex:none;inline-size:100%}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]){padding-block:0;margin-block:0}
+body.noor-recite-listening,body.noor-recite-listening .main{padding-block-end:0!important}
+#self-training #recite-live{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block-start:8px;font-size:.95rem}
+#self-training .recite-live-status{margin:0;font-weight:600;color:var(--n-accent);line-height:1.35}
+#self-training .recite-live-status::before{content:'';display:inline-block;inline-size:11px;block-size:11px;border-radius:50%;background:currentColor;margin-inline-end:8px}
+#self-training .recite-live-mic{flex:none;color:var(--n-muted)}
+#self-training[data-recite-view=listen] #deen-recite-engine{flex:none;max-block-size:26dvh;overflow:auto;margin:0;padding:0!important;border:0!important;background:transparent}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) .practice-mushaf{flex:1 1 0;min-block-size:0;display:flex;flex-direction:column;margin:0;padding:12px 14px;border:1px solid #b79956;border-radius:18px;box-shadow:inset 0 0 0 5px #fffdf4,inset 0 0 0 6px #d5bd85}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) .practice-mushaf>*{flex:none;margin-block:0}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) .practice-mushaf>#practice-page{flex:1 1 0;min-block-size:0;overflow-y:auto;overscroll-behavior:contain;margin-block:6px}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) .practice-paper-page{min-block-size:0;min-height:0}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) :is(.practice-legend,.practice-page-nav-bottom,.practice-follow-toggle,#deen-mushaf-focus,#practice-page~*,.practice-mushaf>div:has(>#deen-mushaf-focus)){display:none!important}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]):not([data-recite-tray]) :is(.practice-jump,.practice-page-nav,#practice-return-reading){display:none!important}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) .practice-mushaf-head{padding-block-end:6px;font-size:.88rem}
+#self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]) .practice-meter{margin-block-start:6px}
+#self-training[data-recite-view=listen] :is(#practice-progress,.practice-meter,#practice-live-feedback){display:none!important}
+#self-training[data-recite-view=listen-classic] #practice-status{display:none!important}
+#self-training #recite-actions{flex:none;padding-block-end:max(8px,env(safe-area-inset-bottom))}
+#self-training .recite-bar{display:flex;gap:10px}
+#self-training .recite-bar .recite-gold{flex:1;margin:0;min-block-size:58px}
+#self-training .recite-square{flex:none;display:grid;place-items:center;inline-size:58px;min-block-size:58px;margin:0;padding:0;border:1px solid #b79956;border-radius:16px;background:var(--n-card);color:var(--n-ink);font-size:1.15rem;font-weight:700}
+#self-training .recite-tray:not([hidden]){margin-block-end:8px;padding:4px 14px;border:1px solid var(--n-line);border-radius:16px;background:var(--n-card)}
+#self-training .recite-font{display:flex;align-items:center;gap:8px;min-block-size:54px}
+#self-training .recite-font span{flex:1}
+#self-training .recite-font button{inline-size:48px;min-block-size:44px;margin:0;padding:0;border:1px solid #b79956;border-radius:12px;background:var(--n-soft);color:var(--n-ink);font-weight:700}
+#self-training .recite-font-value{min-inline-size:2ch;text-align:center;color:var(--n-muted)}
+#self-training .recite-switch{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;min-block-size:50px;border-block-start:1px solid var(--n-line);color:var(--n-ink)}
+#self-training .recite-switch input{appearance:none;flex:none;position:relative;inline-size:48px;block-size:28px;min-block-size:28px;margin:0;border:0;border-radius:14px;background:#7b8c81;cursor:pointer}
+#self-training .recite-switch input::before{content:'';position:absolute;inset-block-start:3px;inset-inline-start:3px;inline-size:22px;block-size:22px;border-radius:50%;background:#fff}
+#self-training .recite-switch input:checked{background:#116043}
+#self-training .recite-switch input:checked::before{inset-inline-start:23px}
+#self-training[data-recite-tray] .practice-page-nav button{padding:6px 8px;font-size:.8rem}
+#self-training[data-recite-tray] .practice-page-nav{flex-wrap:nowrap}
+/* Whole Quran with the Noor microphone: status and stop above the open book. */
+#self-training[data-recite-view=listen-free] #noor-quick-recite{margin:4px 0 12px;text-align:center}
+#self-training[data-recite-view=listen-free] :is(.recite-hint,.recite-mics,.recite-pick,.recite-foot,#recite-mic-label,#noor-quick-links){display:none!important}
+#self-training:is([data-recite-view=listen-free],[data-recite-view=result-free],[data-recite-view=mushaf]) #deen-recite-engine{margin:0;padding:0!important;border:0!important;background:transparent}
+#self-training:is([data-recite-view=listen-free],[data-recite-view=mushaf]) #noor-live-mushaf{margin-block-start:0}
+#self-training[data-recite-view=result-free] #noor-live-mushaf>:not(#noor-live-summary,h3){display:none!important}
+
+/* Result */
+#self-training .recite-panel{display:flex;flex-direction:column;align-items:center;gap:4px;margin-block:4px 12px;padding:18px;border:1px solid #b79956;border-radius:22px;background:var(--n-panel);color:#fff9eb;text-align:center}
+#self-training .recite-panel p{margin:0;color:inherit;line-height:1.45}
+#self-training .recite-panel strong{font:700 1.4rem/1.35 var(--n-serif);color:#fff2c6}
+#self-training .recite-panel .recite-icon{inline-size:52px;block-size:52px;border-radius:50%;background:#e8c974;color:#052f1c}
+#self-training:is([data-recite-view=result],[data-recite-view=result-classic]) .practice-mushaf>:not(.practice-mushaf-head,#practice-page,.practice-legend){display:none!important}
+#self-training:is([data-recite-view=result],[data-recite-view=result-classic]) .practice-paper-page{min-height:0}
+#self-training[data-recite-view=result] #deen-recite-engine{padding:0!important;border:0!important;background:transparent;margin:0}
+#self-training #recite-retry{margin-block-end:12px}
+#self-training #recite-result-links{margin-block-start:12px}
+#self-training:is([data-recite-view=result-classic],[data-recite-view=transcript]) .practice-details{border-color:var(--n-line);background:var(--n-card)}
+
+
+/* Review tabs and time */
+#self-training #recite-review-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0 12px;padding:4px;border-radius:14px;background:var(--n-soft)}
+#self-training .recite-tab{min-block-size:44px;margin:0;padding:6px 4px;border:0;border-radius:11px;background:transparent;color:var(--n-ink);font-size:.95rem;font-weight:600}
+#self-training .recite-tab[aria-current=page]{background:var(--n-green);color:var(--n-bright)}
+#self-training #recite-time .recite-small{margin:0 0 6px}
+#self-training .recite-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-block-end:12px}
+#self-training .recite-chips button{min-block-size:44px;margin:0;padding:4px;border:1px solid var(--n-line);border-radius:12px;background:var(--n-card);color:var(--n-ink);font-size:.95rem;font-weight:600}
+#self-training .recite-chips button[aria-pressed=true]{background:#116043;border-color:#116043;color:#fff}
+
+/* The review panel is one existing component; each screen shows its part. */
+#self-training:not([data-recite-view=all]) #deen-review-plan{border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important;background:transparent}
+#self-training:not([data-recite-view=all]) :is(#deen-review-plan,#deen-remote-exams,#deen-study-history)>summary{display:none}
+#self-training[data-recite-view=today] #deen-review-plan>div>:not(#deen-daily-training,#deen-global-training),
+#self-training[data-recite-view=calendar] #deen-review-plan>div>:not(#deen-hafiz-path,#deen-spaced-review),
+#self-training[data-recite-view=path] #deen-review-plan>div>:not(#deen-hafiz-path),
+#self-training[data-recite-view=reports] #deen-review-plan>div>:not(#deen-weekly-verse-progress),
+#self-training[data-recite-view=words] #deen-review-plan>div>:not(#deen-review-due),
+#self-training:is([data-recite-view=exams],[data-recite-view=links]) #deen-review-plan>div>:not(#deen-exam-progress),
+#self-training[data-recite-view=hafiz] #deen-review-plan>div>:not(#deen-hafiz-path),
+#self-training:is([data-recite-view=quality],[data-recite-view=diagnostic]) #deen-review-plan>div>:not(#deen-tracking-progress),
+#self-training[data-recite-view=noor] #deen-review-plan>div>:not(#deen-recitation-coach),
+#self-training[data-recite-view=similar] #deen-review-plan>div>:not(#deen-similar-verses),
+#self-training[data-recite-view=goal] #deen-review-plan>div>:not(#deen-daily-verse-goal),
+#self-training[data-recite-view=reminder] #deen-review-plan>div>:not(#deen-global-training),
+#self-training:is([data-recite-view=result],[data-recite-view=result-free],[data-recite-view=result-classic]) #deen-review-plan>div>:not(#deen-recitation-coach),
+#self-training:is([data-recite-view=result],[data-recite-view=result-free],[data-recite-view=result-classic]) #deen-recitation-coach>:not(#deen-noor-coach),
+#self-training:is([data-recite-view=result],[data-recite-view=result-free],[data-recite-view=result-classic]) #deen-noor-coach>:not(#deen-noor-assessment),
+#self-training[data-recite-view=today] #deen-training-reminder-settings,
+#self-training[data-recite-view=reminder] #deen-global-training>:not(#deen-training-reminder-settings),
+#self-training[data-recite-view=calendar] #deen-hafiz-path>:not(#noor-hafiz-week,#deen-hafiz-daily-reviews),
+#self-training[data-recite-view=path] #deen-hafiz-path>:is(#noor-hafiz-week,#deen-hafiz-daily-reviews),
+#self-training[data-recite-view=hafiz] #deen-hafiz-path>:not(#deen-hafiz-chapter-history,#deen-hafiz-daily-reviews),
+#self-training[data-recite-view=exams] #deen-continuation-progress,
+#self-training[data-recite-view=links] #deen-exam-progress>:not(#deen-continuation-progress),
+#self-training[data-recite-view=quality] :is(#deen-beta-diagnostic,#deen-beta-trace),
+#self-training[data-recite-view=diagnostic] #deen-tracking-progress>:not(#deen-beta-diagnostic,#deen-beta-trace){display:none!important}
+#self-training:not([data-recite-view=all]) #deen-review-plan>div>div{border:1px solid var(--n-line)!important;border-radius:18px!important;background:var(--n-card);padding:14px 16px!important;margin:0 0 12px!important}
+#self-training:is([data-recite-view=result],[data-recite-view=result-free],[data-recite-view=result-classic]) #deen-review-plan>div>div:not(:has(#deen-noor-assessment)){display:none!important}
+#self-training:not([data-recite-view=all]) #deen-noor-coach{border:0!important;padding:0!important;margin:0!important}
+#self-training:not([data-recite-view=all]) #deen-review-plan :is(h3,h4){font-family:var(--n-serif);margin-block:4px 8px}
+#self-training:not([data-recite-view=all]) #deen-review-plan>p{line-height:1.45}
+#self-training:not([data-recite-view=all]) #deen-review-plan>p:empty{display:none}
+#self-training[data-recite-view=today] :is([for=deen-hafiz-duration],#deen-hafiz-duration){display:none}
+/* First recommended exercise = the main action. */
+#self-training[data-recite-view=today] :nth-child(1 of :has(>button[data-review-focus^="training-"],>button[data-review-focus^="global-"])):not(#deen-global-training,#deen-daily-training,#deen-daily-training:has(button[data-review-focus^="training-"])~#deen-global-training *,#deen-review-plan:has(#deen-daily-training button[data-review-focus^="training-"]) #deen-global-training *){border:1px solid #b79956!important;border-radius:18px;padding:14px!important;background:var(--n-panel);color:#fff9eb;margin-block:8px}
+#self-training[data-recite-view=today] :nth-child(1 of :has(>button[data-review-focus^="training-"],>button[data-review-focus^="global-"])):not(#deen-global-training,#deen-daily-training,#deen-daily-training:has(button[data-review-focus^="training-"])~#deen-global-training *,#deen-review-plan:has(#deen-daily-training button[data-review-focus^="training-"]) #deen-global-training *) :is(p,small){color:inherit!important}
+#self-training[data-recite-view=today] :nth-child(1 of :has(>button[data-review-focus^="training-"],>button[data-review-focus^="global-"])):not(#deen-global-training,#deen-daily-training,#deen-daily-training:has(button[data-review-focus^="training-"])~#deen-global-training *,#deen-review-plan:has(#deen-daily-training button[data-review-focus^="training-"]) #deen-global-training *)>button{background:#e8c974;color:#052f1c;border:0;font-weight:700;inline-size:100%;min-block-size:50px;margin-block-start:8px;border-radius:14px}
+#self-training:not([data-recite-view=all]) #deen-recite-engine:has(>#tilawa-prepare-model){max-inline-size:none}
+@media(max-height:560px){
+ #self-training:is([data-recite-view=listen],[data-recite-view=listen-classic]):not([hidden]){min-block-size:0!important;block-size:calc(100dvh - 64px)}
+ #self-training .recite-bar .recite-gold,#self-training .recite-square{min-block-size:46px}
+}
+@media(max-width:350px){#self-training .recite-tile{font-size:.86rem}}
+@media(min-width:740px){#self-training #recite-begin{inset-block-end:16px}}
+/* Long explanations stay one tap away; nothing is removed. */
+#self-training:not([data-recite-view=all],[data-recite-help]) :is([data-review-help],#noor-typed-help){display:none!important}
+#self-training .recite-explain-toggle{min-block-size:44px;margin:0;padding:6px 0;border:0;background:transparent;color:var(--n-accent);font-size:.95rem;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#self-training:not([data-recite-view=all],[data-recite-view=transcript]) #practice-status:has(+#practice-retry-reference[hidden]){display:none!important}
+body.noor-recite-listening footer{display:none!important}
+/* Noor AI: today's advice first, then the questions as plain rows. */
+#self-training[data-recite-view=noor] #deen-noor-coach{display:flex;flex-direction:column}
+#self-training[data-recite-view=noor] #noor-questions{order:2;margin-block-start:14px}
+#self-training[data-recite-view=noor] #noor-questions [role=group]>button{text-align:start;background:var(--n-card);border:1px solid var(--n-line);border-radius:14px;padding:12px 14px;min-block-size:52px;font-weight:500;color:var(--n-ink)}
+#self-training[data-recite-view=noor] #noor-questions [role=group]>button[aria-pressed=true]{background:var(--n-green);color:var(--n-bright)}
+#self-training[data-recite-view=noor] #deen-noor-coach>button.outline{background:#e8c974;color:#052f1c;border:0;border-radius:16px;min-block-size:54px;font-weight:700}
+#self-training[data-recite-view=offline] #tilawa-stop:disabled{display:none}
+#self-training[data-recite-view=offline] #deen-recite-engine button{inline-size:100%;margin-block:6px;min-block-size:50px;border-radius:14px}
+#self-training[data-recite-view=transcript] :is(#practice-start,#practice-stop){display:none}
+#self-training:is([data-recite-view=transcript],[data-recite-view=device]) .practice-details>summary{display:none}
+#self-training:not([data-recite-view=all]) :is(#deen-remote-exams,#deen-study-history,.practice-details:not(#deen-review-plan)){border:1px solid var(--n-line)!important;border-radius:18px!important;background:var(--n-card)}
+#recite-help-card ol{padding-inline-start:1.4em;line-height:1.6}
+#self-training:not([data-recite-view=all]) #deen-hafiz-path>:first-child{border-block-start:0!important}
+#self-training:is([data-recite-view=hafiz],[data-recite-view=links],[data-recite-view=diagnostic],[data-recite-view=reminder]) #deen-review-plan>div>div>*{border-block-start:0!important}
+/* While listening, reading preferences stay in Settings: only the page shows. */
+#self-training[data-recite-view=listen-free] #deen-recite-engine>#noor-live-mushaf>:is(h3,.noor-live-note,#noor-live-search-label,#noor-live-search,#noor-live-results,#noor-live-immersive-label,#noor-live-lightweight-label,#noor-live-lightweight-hint,#noor-live-graphic-label,#noor-live-scroll-label),
+#self-training[data-recite-view=listen-free] #deen-recite-engine>#noor-live-mushaf:has(>#noor-live-page:empty){display:none!important}
+#self-training[data-recite-view=listen] #deen-recite-engine:not(:has(>:not([data-recite-off],[hidden],dialog,style,script,:empty))){display:none}
+@media(max-width:380px){#self-training .recite-tile{font-size:.88rem;hyphens:none;letter-spacing:-.01em}}
+/* Short screens: the options stay on one line so the Quran text keeps its room. */
+@media(max-height:760px){
+ #self-training[data-recite-tray] :is(.practice-mushaf-head,.practice-meter,#practice-live-feedback){display:none!important}
+ #self-training .recite-tray:not([hidden]){display:flex;align-items:center;gap:12px;padding:2px 10px}
+ #self-training .recite-tray .recite-font>span:first-child{display:none}
+ #self-training .recite-tray .recite-font span{flex:none}
+ #self-training .recite-tray .recite-switch{flex:1;border:0;font-size:.85rem;line-height:1.25}
+ #self-training[data-recite-tray] .practice-mushaf>#practice-page{margin-block:0}
+}

@@ -67,6 +67,7 @@ export function mountProgress(){
    let target;
    for(const id of parents){target=document.getElementById(id);if(target)target.open=true;}
    if(route==='self-training'&&target){
+    document.dispatchEvent(new CustomEvent('noor-recite-open',{detail:{view:'path'}}));
     const focusPath=()=>jump(document.getElementById('deen-hafiz-path')||target);
     if(document.getElementById('deen-hafiz-path'))focusPath();
     else target.addEventListener('toggle',focusPath,{once:true});

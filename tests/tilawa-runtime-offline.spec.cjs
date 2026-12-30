@@ -106,6 +106,7 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  // a non-cooperative API bridge while retaining the actual prepared cache.
  await page.locator('.noor-quick button').first().click();
  await expect(page.locator('#self-training')).toBeVisible();
+ await page.locator('#recite-go-memorize').click();
  await page.evaluate(()=>{
   const original=window.fetch;
   window.__noorRestoreApiFetch=()=>{window.fetch=original;};
@@ -163,6 +164,7 @@ test('prepared Tilawa runtime survives a fresh document with the network disable
  // The actual practice UI should use the pinned, prepared Hafs reference.
  await offline.locator('.noor-quick button').first().click();
  await expect(offline.locator('#self-training')).toBeVisible();
+ await offline.locator('#recite-go-memorize').click();
  expect(await offline.evaluate(()=>localStorage.getItem('deen-practice-surah-114'))).toBeNull();
  await offline.locator('#practice-surah').selectOption('114');
  await expect(offline.locator('#practice-status')).toContainText(/Hafs/,{timeout:15000});
