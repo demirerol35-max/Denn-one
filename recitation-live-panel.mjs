@@ -181,8 +181,13 @@ export function createLiveWordScroller(){
   const viewportTop=bounds.top+viewport.clientTop;
   const top=Math.max(viewportTop,clip?.top??-Infinity),bottom=Math.min(viewportTop+height,clip?.bottom??Infinity);
   if(![top,bottom,rect.top,rect.bottom].every(Number.isFinite)||bottom<=top||rect.bottom<=rect.top)return false;
-  if(lastWord===word&&lastWidth===width&&lastHeight===height&&lastTop===top&&lastBottom===bottom)return false;
-  lastWord=word;lastWidth=width;lastHeight=height;lastTop=top;lastBottom=bottom;
+  // Compare the clipping bounds in the text viewport's coordinates.
+  // An outer page scroll or a layout shift moves all absolute rectangles
+  // together; it must not rearm the same word and fight manual text scrolling.
+  // A real resize or change of relative visual clipping still refits it.
+  const relativeTop=top-viewportTop,relativeBottom=bottom-viewportTop;
+  if(lastWord===word&&lastWidth===width&&lastHeight===height&&lastTop===relativeTop&&lastBottom===relativeBottom)return false;
+  lastWord=word;lastWidth=width;lastHeight=height;lastTop=relativeTop;lastBottom=relativeBottom;
   const available=bottom-top,wordHeight=rect.bottom-rect.top;
   const margin=Math.min(12,Math.max(0,(available-wordHeight)/2));
   let delta=0;
