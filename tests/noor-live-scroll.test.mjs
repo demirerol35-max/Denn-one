@@ -102,3 +102,38 @@ test('changing visual clipping refits the same word even if the CSS viewport did
  assert.equal(scroller.update({...state,clip:{top:0,bottom:300},readingBand:true}),true);
  assert.ok(word.getBoundingClientRect().bottom<=300);
 });
+
+test('moving the outer page by 18 pixels cannot rearm tracking of an unchanged word',()=>{
+ const {scroller,state,viewport,word,other}=fixture();
+ let displacement=0;
+ viewport.getBoundingClientRect=()=>({top:100+displacement,bottom:204+displacement});
+ for(const node of [word,other])node.getBoundingClientRect=()=>({top:node.top+displacement-viewport.scrollTop,bottom:node.bottom+displacement-viewport.scrollTop});
+ assert.equal(scroller.update(state),true);
+ assert.equal(viewport.scrollTop,85);
+ // The reader scrolls the text back; a layout shift or manual movement
+ // of the app must not make a duplicate recognition fight that choice.
+ viewport.scrollTop=0;displacement=-18;
+ assert.equal(scroller.update(state),false);
+ assert.equal(viewport.scrollTop,0);
+ // A genuinely different recognized word is still eligible for following.
+ other.top=450;other.bottom=480;
+ assert.equal(scroller.update({...state,word:other}),true);
+ assert.ok(viewport.scrollTop>0);
+});
+
+test('moving the viewport and clipping frame together is not a change to the immersive reading area',()=>{
+ const {scroller,state,viewport,word}=fixture();
+ let displacement=0;
+ viewport.clientHeight=500;
+ word.top=440;word.bottom=470;
+ viewport.getBoundingClientRect=()=>({top:100+displacement,bottom:604+displacement});
+ word.getBoundingClientRect=()=>({top:word.top+displacement-viewport.scrollTop,bottom:word.bottom+displacement-viewport.scrollTop});
+ const currentClip=()=>({top:100+displacement,bottom:500+displacement});
+ assert.equal(scroller.update({...state,clip:currentClip(),readingBand:true}),true);
+ viewport.scrollTop=0;displacement=-18;
+ assert.equal(scroller.update({...state,clip:currentClip(),readingBand:true}),false);
+ assert.equal(viewport.scrollTop,0);
+ // An actual reduction of the visual reading frame must refit the word.
+ assert.equal(scroller.update({...state,clip:{top:100+displacement,bottom:300+displacement},readingBand:true}),true);
+ assert.ok(word.getBoundingClientRect().bottom<=300+displacement);
+});

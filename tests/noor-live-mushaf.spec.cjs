@@ -63,6 +63,10 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await expect(locate).not.toContainText('mot');
  await emit(position(2,255,2,102));await expect(cursor).toHaveAttribute('data-location','2:255:2');
  await emit(position(2,255,1,103));await expect(cursor).toHaveAttribute('data-state','review');
+ // Manual Locate deliberately uses smooth scroll unless motion is reduced.
+ // Focus can settle before that animation, so do not measure auto-follow
+ // against a baseline with a pending explicit navigation animation.
+ await page.emulateMedia({reducedMotion:'reduce'});
  await locate.click();await expect(cursor).toBeFocused();
  await test.step('Track visible words without moving focus',async()=>{
  // Opt-in tracking scrolls the text viewport, not the outer app or focus.
@@ -72,13 +76,32 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await textViewport.evaluate(el=>{el.style.maxHeight='96px';el.scrollTop=0;});
  const lastWord=await textViewport.locator('.noor-live-word').last().getAttribute('data-location');
  const [endSurah,endAyah,endWord]=lastWord.split(':').map(Number);
- const beforeScroll=await page.evaluate(()=>({focus:document.activeElement?.id,outer:window.scrollY}));
+ // Exercise automatic following with ordinary motion restored; settle font
+ // loading and the deliberately resized test viewport before measuring.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const readingPosition=()=>page.evaluate(async()=>{
+  await document.fonts.ready;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  return {focus:document.activeElement?.id,outer:window.scrollY};
+ });
+ const beforeScroll=await readingPosition();
  await emit(position(endSurah,endAyah,endWord,104));
  await expect.poll(()=>textViewport.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  await expect(cursor).toHaveAttribute('data-location',lastWord);
- expect(await page.evaluate(()=>({focus:document.activeElement?.id,outer:window.scrollY}))).toEqual(beforeScroll);
+ expect(await readingPosition()).toEqual(beforeScroll);
  await textViewport.evaluate(el=>{el.scrollTop=0;});
+ // Simulate the 18-pixel shift reported in the independent review. This
+ // explicit outer movement is allowed; a repeated lock must not reset the
+ // reader's inner scroll or move the outer page/focus again.
+ const manualOuter=await page.evaluate(()=>{
+  const before=window.scrollY;
+  window.scrollTo({top:before-18,behavior:'instant'});
+  return {before,after:window.scrollY};
+ });
+ expect(manualOuter.before-manualOuter.after).toBe(18);
+ const shiftedBaseline=await readingPosition();
  await emit(position(endSurah,endAyah,endWord,105));
+ expect(await readingPosition()).toEqual(shiftedBaseline);
  expect(await textViewport.evaluate(el=>el.scrollTop)).toBe(0);
  await emit({...position(endSurah,endAyah,endWord,106),hold:true});
  await expect(cursor).toHaveCount(0);
