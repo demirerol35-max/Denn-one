@@ -18,6 +18,8 @@ early buffer and about reopening the microphone.
    and wiped at once; the engine only receives 100 ms blocks. An engine call has
    4 s to answer, 1.5 s once stopped or replaced. After that nothing more is
    asked of that engine. Worst case held: 1.9 MB at 16 kHz.
+   Closing is one step: `end()` once, then `dispose()` once. If either fails or
+   hangs, or if the session still says it is active, the reading returns null.
 3. **Engine reuse** (`RecitationCapture`). The engine is kept only if every
    second session ended and was disposed without failure, and says it is ended.
 4. **Slow start** (`NativeFrameQueue`, Android). Loading blocks the page in one
@@ -60,7 +62,24 @@ Whole app, simulated Android microphone, Yusuf after a basmala:
 | ×4 | overflow, basmala and 12:1 lost, « Séance terminée » | nothing lost |
 | ×4.5, older APK | – | stops with the new message |
 
+## Candidate for a private signed APK
+
+- Source: this branch, a direct descendant of `review/duas-audio-v86` (r85
+  `97a7e20`). Only that branch can sign (`android-ci.yml`, job `tested-apk`),
+  after both emulators and without running repository code.
+- Steps, only once Erol agrees: check that `review/duas-audio-v86` is still
+  `97a7e20`, move it forward to the approved commit without a merge commit, wait
+  for the workflow, take the artifact `deen-one-android-tested`, compare
+  `validation.json` (commit, `persistent-test`, version code above 1001043) and
+  `SHA256SUMS`. It installs over the version in place and keeps its data.
+- The repository is public, so its workflow artifacts are too: any signed-in GitHub
+  user can download them for 90 days. "Private" describes the signing key, not access.
+- `review/android-notifications-r85` is not included.
+
 ## Limits
+
+- Already present in r85: `recitation.spec.cjs:249` fails now and then because the test
+  clicks before the surah is loaded; the app answers with its usual message.
 
 - No real phone. At ×6 the engine itself cannot follow; the session does not
   finish cleanly and says so.
