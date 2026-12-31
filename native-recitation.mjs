@@ -26,16 +26,16 @@ export const NATIVE_DRAIN_TIMEOUT_MS=6000;
 // queue holds four seconds; bound that stalled job as well as stop().
 export const NATIVE_INFERENCE_TIMEOUT_MS=4500;
 // The microphone may open while the engine is still loading, so that the first
-// words are not lost. Frames wait here, in RAM only, in order. Before the
-// engine is ready only the latest seconds are kept; afterwards nothing is ever
-// dropped: a phone that cannot catch up stops with the usual explicit error.
-export const EARLY_AUDIO_MS=20000;
-const EARLY_CATCH_UP_MS=30000;
+// words are not lost. Frames wait here, in RAM only, in order, and are never
+// dropped in silence: an engine that is not ready in time ends the session with
+// "start-lost", a phone that cannot catch up afterwards with "overrun".
+export const EARLY_AUDIO_MS=30000;
+const EARLY_CATCH_UP_MS=40000;
 export class EarlyNativeAudio{
- #frames=[];#ms=0;#after=0;#session=null;#catching=false;#closed=false;#failure=null;#done=Promise.resolve();
+ #frames=[];#ms=0;#after=0;#lost=false;#session=null;#catching=false;#closed=false;#failure=null;#done=Promise.resolve();
  get pending(){return this.#catching||this.#frames.length>0;}
  // The microphone has been read normally for two seconds since the engine is
- // ready: an overrun is then a phone that is too slow, not the loading.
+ // ready: missing audio is then a phone that is too slow, not the loading.
  get steady(){return this.#after>2000;}
  get pendingMs(){return this.#ms;}
  pushAudio(samples,rate){
@@ -45,13 +45,14 @@ export class EarlyNativeAudio{
   if(this.#session&&!this.steady)this.#after+=ms;
   if(this.#session&&!this.#catching)return this.#session.pushAudio(samples,rate);
   this.#frames.push({samples,rate,ms});this.#ms+=ms;
-  if(!this.#session)while(this.#ms>EARLY_AUDIO_MS)this.#forget();
-  else if(this.#ms>EARLY_CATCH_UP_MS){this.#failure=nativeFailure('overrun');this.clear();return Promise.reject(this.#failure);}
+  // A hundredth of a millisecond absorbs the rounding of odd frame lengths.
+  if(this.#ms>(this.#session?EARLY_CATCH_UP_MS:EARLY_AUDIO_MS)+.01){
+   this.#failure=nativeFailure(this.#session?'overrun':'start-lost');this.clear();return Promise.reject(this.#failure);
+  }
   return Promise.resolve();
  }
- #forget(){const frame=this.#frames.shift();this.#ms=this.#frames.length?this.#ms-frame.ms:0;frame.samples.fill(0);}
  attach(session,{onError=()=>{},inferenceTimeoutMs=NATIVE_INFERENCE_TIMEOUT_MS}={}){
-  if(this.#closed||this.#session)return;
+  if(this.#closed||this.#failure||this.#session)return;
   this.#session=session;
   if(!this.#frames.length)return;
   this.#catching=true;
@@ -70,12 +71,20 @@ export class EarlyNativeAudio{
    }finally{this.#catching=false;}
   })();
  }
- // Settles once every waiting frame reached the engine; false if some did not.
- async settled(){await this.#done;return !this.#failure;}
- clear(){while(this.#frames.length)this.#forget();this.#ms=0;}
+ // Settles once every waiting frame reached the engine; false if some did not,
+ // including when listening stops before the engine is ready.
+ async settled(){await this.#done;return !this.#failure&&!this.#lost&&!this.#frames.length;}
+ clear(){
+  if(this.#frames.length)this.#lost=true;
+  for(const frame of this.#frames.splice(0))frame.samples.fill(0);
+  this.#ms=0;
+ }
  close(){this.#closed=true;this.clear();}
 }
-export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20,drainTimeoutMs=NATIVE_DRAIN_TIMEOUT_MS,inferenceTimeoutMs=NATIVE_INFERENCE_TIMEOUT_MS}={}){
+// `early`: the engine is still loading and may keep the page from reading for
+// many seconds. The bridge then holds up to thirty seconds of PCM instead of
+// four, until the page reports that it reads in real time again.
+export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,early=false,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20,drainTimeoutMs=NATIVE_DRAIN_TIMEOUT_MS,inferenceTimeoutMs=NATIVE_INFERENCE_TIMEOUT_MS}={}){
  const inferenceDeadline=Number.isFinite(inferenceTimeoutMs)&&inferenceTimeoutMs>0?Math.min(NATIVE_INFERENCE_TIMEOUT_MS,inferenceTimeoutMs):NATIVE_INFERENCE_TIMEOUT_MS;
  if(!nativeRecitationAvailable(bridge)||typeof session?.pushAudio!=='function')throw nativeFailure('setup');
  if(signal?.aborted)throw nativeFailure('inactive');
@@ -89,13 +98,13 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   if(value.ok===true)job.resolve(value);else job.reject(nativeFailure(value.error||'setup'));
  };
  bridge.onmessage=receive;
- function rpc(type){
+ function rpc(type,extra){
   if(closed)return Promise.reject(nativeFailure('inactive'));
   const id=++sequence;
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{pending.delete(id);reject(nativeFailure('timeout'));},timeoutMs);
    pending.set(id,{resolve,reject,timer});
-   try{bridge.postMessage(JSON.stringify({type,id,session:token}));}
+   try{bridge.postMessage(JSON.stringify({type,id,session:token,...extra}));}
    catch{clearTimeout(timer);pending.delete(id);reject(nativeFailure('setup'));}
   });
  }
@@ -136,7 +145,7 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   for(let retry=0;;retry++){
    if(signal?.aborted)throw nativeFailure('inactive');
    try{
-    opened=await Promise.race([rpc('start'),startupCancelled]);
+    opened=await Promise.race([rpc('start',early?{early:true}:undefined),startupCancelled]);
     break;
    }catch(error){
     if(signal?.aborted)throw nativeFailure('inactive');
@@ -148,6 +157,7 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
   if(signal?.aborted||!opened){void requestStop();throw nativeFailure('inactive');}
   if(opened.rate!==16000)throw nativeFailure('setup');
   started=true;
+  let roomy=early&&opened.early===true;
   // One read may overlap the single ongoing inference. This removes the
   // bridge round-trip from the processing critical path without growing an
   // unbounded JS PCM queue. The native four-second queue still detects a
@@ -196,7 +206,11 @@ export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,
       onLevel(10*Math.log10(sum/samples.length+1e-12));
       prefetch();
       await pushWithDeadline(samples);
-     }else await new Promise(resolve=>setTimeout(resolve,pollMs));
+     }else{
+      // Nothing left to read and nothing waiting: back to the usual limit.
+      if(roomy&&session.steady===true&&!session.pending){roomy=false;void rpc('live').catch(()=>{});}
+      await new Promise(resolve=>setTimeout(resolve,pollMs));
+     }
     }
    }catch(error){reportFailure(error);}
   })();

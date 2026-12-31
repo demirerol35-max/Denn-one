@@ -9,6 +9,16 @@ const SLOW_INPUT_TEXT=Object.freeze({
  ar:"لا تستطيع معالجة الصوت مواكبة التلاوة. توقفت الجلسة وقد يكون التقرير ناقصًا. أغلق التطبيقات الأخرى ثم أعد المحاولة.",
 });
 export const micTooSlowText=lang=>Object.hasOwn(SLOW_INPUT_TEXT,lang)?SLOW_INPUT_TEXT[lang]:SLOW_INPUT_TEXT.fr;
+// The engine was not ready in time and the first words are gone: say so, and
+// never present what follows as a complete recitation.
+const START_LOST_TEXT=Object.freeze({
+ fr:"Le début de ta récitation n’a pas pu être entendu : le moteur a mis trop de temps à démarrer. Recommence depuis le début.",
+ en:"The beginning of your recitation could not be heard: the engine took too long to start. Please start again from the beginning.",
+ tr:"Tilavetinin başı duyulamadı: motorun başlaması çok uzun sürdü. Lütfen baştan yeniden başla.",
+ de:"Der Anfang deiner Rezitation konnte nicht gehört werden: Die Spracherkennung brauchte zu lange zum Starten. Bitte beginne noch einmal von vorn.",
+ ar:"تعذّر سماع بداية تلاوتك لأن المحرك استغرق وقتًا طويلًا في البدء. أعد التلاوة من البداية.",
+});
+export const startLostText=lang=>Object.hasOwn(START_LOST_TEXT,lang)?START_LOST_TEXT[lang]:START_LOST_TEXT.fr;
 const ENGINE_RELEASE_TEXT=Object.freeze({
  fr:"Le moteur vocal précédent n’est pas encore libéré. Réessaie dans un instant. Si le message persiste, ferme complètement puis rouvre l’application.",
  en:"The previous speech engine has not been released. Try again shortly. If this continues, fully close and reopen the app.",
@@ -373,9 +383,18 @@ export class RecitationCapture {
     };
   }
 
+  // Audio that was said but never analysed, and why; undefined if none was.
+  audioLoss(error){
+    const code=error?.nativeCode;
+    if(code==='start-lost'||(code==='overrun'&&this.early&&!this.early.steady)){
+      // The next attempts of this page load the engine first.
+      loadBlocksInput=true;return 'startLost';
+    }
+    return ['overrun','drain-timeout','inference-timeout'].includes(code)?'micTooSlow':undefined;
+  }
   nativeInterruption(error,onInterrupted){
     if(this.signal.aborted)return;
-    const key=['overrun','drain-timeout','inference-timeout'].includes(error?.nativeCode)?'micTooSlow':undefined;
+    const key=this.audioLoss(error);
     if(key)this.failureKey=key;
     onInterrupted(key);
   }
@@ -383,7 +402,7 @@ export class RecitationCapture {
     this.inputStarting=true;
     try{
       const monitor=inputLevelMonitor(key=>{if(!this.signal.aborted)this.onInputLevel?.(key);},100);
-      const mic=await startNativeRecitation({bridge:this.nativeBridge,session,signal:this.signal,onError,onLevel:monitor});
+      const mic=await startNativeRecitation({bridge:this.nativeBridge,session,signal:this.signal,early:session===this.early,onError,onLevel:monitor});
       if(this.signal.aborted){await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);return false;}
       this.mic=mic;return true;
     }catch(error){
@@ -400,19 +419,7 @@ export class RecitationCapture {
     if(!this.canListenEarly()||this.signal.aborted||this.mic||this.session)return false;
     this.failureKey=null;
     const early=this.early=new EarlyNativeAudio();
-    const interrupted=error=>this.nativeInterruption(error,onInterrupted);
-    return this.openNative(early,error=>{
-      if(error?.nativeCode!=='overrun'||early.steady||this.signal.aborted){interrupted(error);return;}
-      // Loading kept this slow page from reading the recorder for more than
-      // four seconds. Start the input again, once, on the same attempt; the
-      // next attempts of this page load the engine first.
-      loadBlocksInput=true;
-      const mic=this.mic;this.mic=null;early.clear();
-      this.reopening=(async()=>{
-        await boundedCleanup(()=>mic?.stop(),this.cleanupTimeoutMs);
-        if(!this.signal.aborted)await this.openNative(early,interrupted);
-      })().catch(interrupted);
-    });
+    return this.openNative(early,error=>this.nativeInterruption(error,onInterrupted));
   }
 
   async listen(onInterrupted, devices = navigator.mediaDevices, Context = globalThis.AudioContext) {
@@ -421,8 +428,7 @@ export class RecitationCapture {
     if(this.usesNativeInput()){
       // Opened early: hand over what was said while the engine was loading.
       if(this.early){
-        if(this.reopening)await this.reopening;
-        if(this.signal.aborted||!this.mic)return false;
+        if(!this.mic)return false;
         this.early.attach(this.session,{onError:error=>this.nativeInterruption(error,onInterrupted)});
         return true;
       }
@@ -545,12 +551,11 @@ export class RecitationCapture {
     // subscriber attached until the last confirmed events have been delivered.
     let flushed=true;
     const wait=action=>boundedCleanup(action,this.cleanupTimeoutMs);
-    if(this.reopening)await wait(()=>this.reopening);
     const drainMs=this.usesNativeInput()?NATIVE_DRAIN_TIMEOUT_MS+500:
       this.cleanupTimeoutMs===2000?Math.max(2000,Math.min(6000,(this.pendingBrowserMs||0)*1.5+500)):this.cleanupTimeoutMs;
     if(this.mic)flushed=await boundedCleanup(async()=>{
       try{await this.mic.stop();}catch(error){
-        if(['overrun','drain-timeout','inference-timeout'].includes(error?.nativeCode))this.failureKey='micTooSlow';
+        const key=this.audioLoss(error);if(key)this.failureKey=key;
         throw error;
       }
     },drainMs);
@@ -584,6 +589,6 @@ export class RecitationCapture {
       this.engine=this.session=this.mic=this.unsubscribe=null;
       await this.engineKeeper.dispose(engine,this.cleanupTimeoutMs);
     }else await wait(()=>this.engine?.dispose());
-    return flushed&&!this.browserInferenceFailed&&this.failureKey!=='micTooSlow';
+    return flushed&&!this.browserInferenceFailed&&!['micTooSlow','startLost'].includes(this.failureKey);
   }
 }

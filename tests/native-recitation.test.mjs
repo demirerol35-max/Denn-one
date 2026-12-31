@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {decodeNativePcm,startNativeRecitation} from '../native-recitation.mjs';
+import {decodeNativePcm,startNativeRecitation,EarlyNativeAudio,EARLY_AUDIO_MS} from '../native-recitation.mjs';
 import {RecitationCapture} from '../recitation-capture.mjs';
 
 const pcm=Buffer.from([0,128,255,255,0,0,1,0,255,127]).toString('base64');
@@ -260,15 +260,16 @@ test('native inference deadline is reported as a partial mic-too-slow session, n
 
 // Opening the microphone before the engine is ready.
 const frame=value=>Buffer.from(new Uint8Array(new Int16Array(1600).fill(value).buffer)).toString('base64');
-function talking(){
- const ops=[];let n=0,stopped=false,failNext=null;
+function talking({room=false}={}){
+ const ops=[],asked=[];let quiet=false,n=0,stopped=false,failNext=null;
  const bridge={onmessage:null,postMessage(raw){const req=JSON.parse(raw);ops.push(req.type);
   const send=data=>setTimeout(()=>bridge.onmessage?.({data:JSON.stringify({id:req.id,session:req.session,ok:true,...data})}),0);
-  if(req.type==='start'){stopped=false;send({rate:16000});}
-  if(req.type==='read'){if(failNext){const error=failNext;failNext=null;send({ok:false,error});}else send(stopped?{pcm:'',done:true}:{pcm:frame(++n),done:false});}
+  if(req.type==='start'){asked.push(req.early===true);stopped=false;send({rate:16000,...(room?{early:req.early===true}:{})});}
+  if(req.type==='read'){if(failNext){const error=failNext;failNext=null;send({ok:false,error});}else send(stopped?{pcm:'',done:true}:quiet?{pcm:'',done:false}:{pcm:frame(++n),done:false});}
   if(['stop','cancel'].includes(req.type)){stopped=true;send({});}
+  if(req.type==='live')send({});
  }};
- return {bridge,ops,said:()=>n,fail:error=>{failNext=error;}};
+ return {bridge,ops,asked,said:()=>n,pause:()=>{quiet=true;},fail:error=>{failNext=error;}};
 }
 const until=async ok=>{for(let i=0;i<2000&&!ok();i++)await new Promise(r=>setTimeout(r,1));assert.ok(ok());};
 const listener=(task=async()=>{})=>{const heard=[];return {heard,state:'active',async pushAudio(a,rate){assert.equal(rate,16000);heard.push(Math.round(a[0]*32768));await task();},async end(){this.state='ended';},dispose(){}};};
@@ -287,17 +288,43 @@ test('stopping before the engine is ready wipes the waiting audio and frees the 
  await closing;assert.ok(t.ops.includes('stop'));assert.equal(t.bridge.onmessage,null);
  await assert.rejects(early.pushAudio(new Float32Array(1600),16000));
 });
-test('waiting audio is bounded: latest 20 seconds before the engine, explicit error afterwards',async()=>{
- const {EarlyNativeAudio,EARLY_AUDIO_MS}=await import('../native-recitation.mjs');
+test('21 seconds said before the engine is ready all reach it, in order',async()=>{
+ const e=new EarlyNativeAudio(),heard=[];
+ for(let i=0;i<21;i++)await e.pushAudio(new Float32Array(16000).fill(i+1),16000);
+ e.attach({async pushAudio(a){heard.push(a[0]);}});assert.equal(await e.settled(),true);
+ assert.deepEqual(heard,Array.from({length:21},(_,i)=>i+1));assert.equal(e.pendingMs,0);
+});
+test('waiting audio is bounded and never dropped in silence, before the engine or while catching up',async()=>{
  const e=new EarlyNativeAudio(),first=new Float32Array(16000).fill(1);void e.pushAudio(first,16000);
- for(let i=0;i<30;i++)await e.pushAudio(new Float32Array(16000).fill(.5),16000);
- assert.equal(e.pendingMs,EARLY_AUDIO_MS);assert.ok(first.every(x=>x===0),'forgotten audio is wiped');
- const errors=[],gate=Promise.withResolvers();e.attach({pushAudio:()=>gate.promise},{onError:x=>errors.push(x.nativeCode)});
- let failure;for(let i=0;i<20&&!failure;i++)await e.pushAudio(new Float32Array(16000),16000).catch(x=>{failure=x.nativeCode;});
- assert.equal(failure,'overrun');assert.equal(e.pendingMs,0);gate.resolve();assert.equal(await e.settled(),false);
- const hung=new EarlyNativeAudio();await hung.pushAudio(new Float32Array(1600),16000);
+ for(let i=1;i<EARLY_AUDIO_MS/1000;i++)await e.pushAudio(new Float32Array(16000),16000);
+ assert.ok(first.every(x=>x===1));
+ await assert.rejects(e.pushAudio(new Float32Array(160),16000),{nativeCode:'start-lost'});
+ assert.ok(first.every(x=>x===0));assert.equal(e.pendingMs,0);assert.equal(await e.settled(),false);
+ await assert.rejects(e.pushAudio(new Float32Array(160),16000),{nativeCode:'start-lost'},'it does not start again halfway');
+ e.attach({pushAudio:assert.fail});assert.equal(await e.settled(),false);
+ const late=new EarlyNativeAudio(),gate=Promise.withResolvers();for(let i=0;i<30;i++)await late.pushAudio(new Float32Array(16000),16000);
+ late.attach({pushAudio:()=>gate.promise});
+ let failure;for(let i=0;i<20&&!failure;i++)await late.pushAudio(new Float32Array(16000),16000).catch(x=>{failure=x.nativeCode;});
+ assert.equal(failure,'overrun');assert.equal(late.pendingMs,0);gate.resolve();assert.equal(await late.settled(),false);
+ const errors=[],hung=new EarlyNativeAudio();await hung.pushAudio(new Float32Array(1600),16000);
  hung.attach({pushAudio:()=>new Promise(()=>{})},{onError:x=>errors.push(x.nativeCode),inferenceTimeoutMs:20});
  assert.equal(await hung.settled(),false);assert.deepEqual(errors,['inference-timeout']);
+});
+test('stopping while words still wait for the engine is never reported as a complete session',async()=>{
+ const t=talking(),c=new RecitationCapture({nativeBridge:t.bridge});
+ await c.listenEarly(assert.fail);await until(()=>c.early.pendingMs>300);assert.equal(await c.close(),false);
+ // Same when the session exists but has not been given to the microphone yet.
+ const u=talking(),d=new RecitationCapture({nativeBridge:u.bridge});await d.listenEarly(assert.fail);await until(()=>d.early.pendingMs>300);
+ d.session=listener();assert.equal(await d.close(),false);assert.equal(d.session.heard.length,0);
+});
+test('the bridge is asked for more room only while the engine loads, then goes back to its usual limit',async()=>{
+ const t=talking({room:true}),c=new RecitationCapture({nativeBridge:t.bridge}),s=listener();
+ await c.listenEarly(assert.fail);assert.deepEqual(t.asked,[true]);await until(()=>t.said()>5);assert.ok(!t.ops.includes('live'));
+ c.session=s;await c.listen(assert.fail,{getUserMedia:assert.fail},class{});
+ await until(()=>s.heard.length>45);t.pause();await until(()=>t.ops.includes('live'));
+ assert.equal(await c.close(),true);assert.equal(t.ops.filter(x=>x==='live').length,1);
+ const plain=talking({room:true}),d=new RecitationCapture({nativeBridge:plain.bridge});d.session=listener();
+ await d.listen(assert.fail,{getUserMedia:assert.fail},class{});assert.deepEqual(plain.asked,[false]);await d.close();
 });
 test('early opening keeps the permission errors and is reserved to the native microphone',async()=>{
  const f=fixture({startError:'permission'}),c=new RecitationCapture({nativeBridge:f.bridge});
@@ -305,15 +332,17 @@ test('early opening keeps the permission errors and is reserved to the native mi
  assert.equal(await new RecitationCapture({nativeBridge:null}).listenEarly(assert.fail),false);
 });
 // Last: it changes what this page (this test file) does next.
-test('a page too busy to read the early microphone reopens it once on the same attempt, before or after the engine is ready',async()=>{
- const fresh=async()=>(await import('../recitation-capture.mjs?slow='+Math.random())).RecitationCapture;
+test('a start that could not be heard ends the session with its own message; the next attempt loads the engine first',async()=>{
+ const slow=async()=>import('../recitation-capture.mjs?slow='+Math.random());
  for(const ready of [false,true]){
-  const Capture=await fresh(),t=talking(),c=new Capture({nativeBridge:t.bridge}),s=listener();
-  assert.equal(c.canListenEarly(),true);await c.listenEarly(assert.fail);await until(()=>t.said()>2);
-  if(ready){t.fail('overrun');c.session=s;c.early.attach(s,{onError:assert.fail});}else{t.fail('overrun');await until(()=>c.reopening);c.session=s;}
-  await until(()=>c.reopening);assert.equal(await c.listen(assert.fail,{getUserMedia:assert.fail},class{}),true);
-  await until(()=>s.heard.length>6);assert.equal(c.failureKey,null);
-  assert.equal(t.ops.filter(x=>x==='start').length,2);assert.equal(await c.close(),true);assert.equal(t.bridge.onmessage,null);
-  assert.equal(new Capture({nativeBridge:t.bridge}).canListenEarly(),false,'the next attempts load the engine first');
+  const {RecitationCapture:Capture}=await slow(),t=talking(),c=new Capture({nativeBridge:t.bridge}),told=Promise.withResolvers();
+  assert.equal(c.canListenEarly(),true);await c.listenEarly(told.resolve);await until(()=>t.said()>2);
+  if(ready){c.session=listener();c.early.attach(c.session);}
+  t.fail('overrun');assert.equal(await told.promise,'startLost');assert.equal(await c.close(),false);
+  assert.equal(c.failureKey,'startLost');assert.equal(c.engineReusable(true),false);
+  assert.equal(t.ops.filter(x=>x==='start').length,1);assert.equal(t.bridge.onmessage,null);
+  assert.equal(new Capture({nativeBridge:t.bridge}).canListenEarly(),false);
  }
+ const {startLostText}=await slow(),all=['fr','en','tr','de','ar'].map(startLostText);
+ assert.equal(new Set(all).size,5);assert.equal(startLostText('constructor'),all[0]);
 });
