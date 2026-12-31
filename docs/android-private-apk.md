@@ -7,8 +7,8 @@ L'APK signé n'est plus déposé dans les artefacts publics de GitHub Actions. I
 1. `private-draft` crée un brouillon qui ne contient qu'un fichier témoin sans valeur, puis vérifie avec le droit d'écriture que ce fichier est bien là.
 2. `witness-check` (lecture seule) essaie de l'atteindre sans connexion, avec le jeton du contrôle limité à la lecture et avec un second compte GitHub limité à la lecture : page du brouillon, lien direct, liste, détails et téléchargement par l'API. Seule la réponse 404 compte comme un refus. Redirection, limite de débit, panne ou jeton absent arrêtent tout.
 3. Le contrôle attend l'approbation du propriétaire (environnement `noor-apk-prive`). Avant d'approuver, ouvrir les adresses indiquées dans un navigateur connecté au second compte : GitHub doit répondre 404.
-4. `tested-apk` vérifie que l'approbation enregistrée pour cette exécution vient du propriétaire et que le brouillon n'a pas changé, signe avec le certificat actuel (étape inchangée), puis dépose l'APK et ses preuves.
-5. `private-check` refait les mêmes essais sur l'APK.
+4. `tested-apk` vérifie que le propriétaire a donné une **nouvelle** approbation pendant cette tentative et que le brouillon n'a pas changé, signe avec le certificat actuel (étape inchangée), puis dépose l'APK et ses preuves. GitHub n'indique pas à quelle tentative appartient une approbation : `private-draft` compte donc celles déjà présentes, et il doit y en avoir exactement une de plus, celle du propriétaire.
+5. `private-check` (lecture seule) refait les mêmes essais sur l'APK. Un brouillon supprimé répond aussi 404 : ce contrôle négatif ne suffit pas. `delivery-proof` relit ensuite le brouillon avec le droit d'écriture, nécessaire pour le voir : même numéro, même nom, toujours brouillon, mêmes numéros de fichiers, et contenu identique aux empreintes prises au dépôt. Lui seul annonce la réussite. Il n'envoie que des lectures et n'utilise ni action ni fichier du dépôt.
 6. En cas de refus, d'échec ou d'annulation, `withdraw` supprime le brouillon portant le nom exact `noor-prive-<exécution>-<tentative>`, et lui seul, même si sa création a été coupée. L'absence doit être lue trois fois de suite. Sinon le contrôle échoue avec une alerte « Brouillon à vérifier » ; `withdraw-alert` la répète si le retrait lui-même n'a pas pu finir.
 
 Pour relancer après un retrait, utiliser **Re-run all jobs**. « Re-run failed jobs » est refusé, car le brouillon appartiendrait à une autre tentative.
@@ -41,7 +41,7 @@ Avec le compte propriétaire, ouvrir Releases, le brouillon `noor-prive-…`, pu
 - Une annulation forcée (« force cancel ») ou une panne de GitHub peut empêcher tout job de retrait ou d'alerte. Le brouillon reste alors privé ; vérifier la page Releases. La livraison suivante signale les brouillons restants.
 - Un jeton d'API n'est pas une session de navigateur : c'est la raison du contrôle manuel avant l'approbation.
 - Tout compte ou application ayant le droit d'écriture sur le dépôt voit le brouillon. Le propriétaire peut les lister dans Settings → Collaborators et Settings → GitHub Apps.
-- Entre le dépôt de l'APK et la fin de `private-check`, la confidentialité repose sur la preuve obtenue avec le témoin.
+- Entre le dépôt de l'APK et la fin de `private-check`, la confidentialité repose sur la preuve obtenue avec le témoin. `delivery-proof` décrit l'état du brouillon à la fin de l'exécution, pas après.
 - `noor-android-ci-only` reste un artefact public pendant 7 jours. Il n'est pas signé avec le certificat de l'application.
 - `android-upgrade.yml` cherche toujours les artefacts `deen-one-android-tested`. Il ne verra pas les APK livrés en privé.
 - Les tests locaux utilisent un faux GitHub. La confidentialité réelle n'est démontrée que par l'exécution du contrôle.

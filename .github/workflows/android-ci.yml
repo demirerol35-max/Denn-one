@@ -285,7 +285,8 @@ jobs:
   # Private delivery, in this order: a draft release holding only a worthless
   # witness file, proof that nobody without write access can read it, approval by
   # the owner, signature, delivery into the same draft, second proof on the real
-  # files. Any doubt stops the chain and withdraws the draft of this run only.
+  # files, then proof that these very files are still there: a deleted draft is
+  # refused to everyone too. Any doubt stops the chain and withdraws the draft of this run only.
   private-draft:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86' && needs.signing-settings.outputs.enabled == 'true'
     needs: [android, media-device, signing-settings]
@@ -293,10 +294,12 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     outputs:
       attempt: ${{ steps.draft.outputs.attempt }}
       release_id: ${{ steps.draft.outputs.release_id }}
       draft_url: ${{ steps.draft.outputs.draft_url }}
+      approvals: ${{ steps.draft.outputs.approvals }}
       witness: ${{ steps.draft.outputs.witness }}
       witness_sha: ${{ steps.draft.outputs.witness_sha }}
     steps:
@@ -318,6 +321,11 @@ jobs:
           }
           trap finish EXIT
           echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          # GitHub does not say to which attempt an approval belongs. Count them now,
+          # before this attempt can be approved: exactly one more must follow.
+          approvals="$(call "$api/actions/runs/$GITHUB_RUN_ID/approvals" | jq -c --arg owner "$GITHUB_REPOSITORY_OWNER" '[.[]|select(any(.environments[];.name=="noor-apk-prive"))]|[length,(map(select(.state=="approved" and (.user.login|ascii_downcase)==($owner|ascii_downcase)))|length)]')"
+          [[ "$approvals" =~ ^\[[0-9]+,[0-9]+\]$ ]]
+          echo "approvals=$approvals" >> "$GITHUB_OUTPUT"
           left="$(call "$api/releases?per_page=100" | jq -r '[.[]|select(.tag_name|startswith("noor-prive-"))|.tag_name]|join(", ")')"
           [[ -z "$left" ]] || echo "::warning::Earlier private deliveries still present: $left. Delete them by hand once they are no longer needed."
           jq -n --arg tag "$TAG" --arg sha "$GITHUB_SHA" '{tag_name:$tag,name:$tag,draft:true,prerelease:true,body:("Livraison privée. Ne jamais publier ce brouillon.\nCommit : "+$sha)}' > "$dir/request"
@@ -394,11 +402,13 @@ jobs:
       actions: read
     outputs:
       files: ${{ steps.deliver.outputs.files }}
+      hashes: ${{ steps.deliver.outputs.hashes }}
     steps:
       - name: Confirm the owner's approval and the unchanged draft
         env:
           DRAFT_TOKEN: ${{ github.token }}
           DRAFT_ATTEMPT: ${{ needs.private-draft.outputs.attempt }}
+          APPROVALS: ${{ needs.private-draft.outputs.approvals }}
           RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
           WITNESS: ${{ needs.private-draft.outputs.witness }}
           WITNESS_SHA: ${{ needs.private-draft.outputs.witness_sha }}
@@ -407,8 +417,10 @@ jobs:
           api="${API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"
           call() { curl --silent --show-error --fail --max-time 120 -H @<(printf 'Authorization: Bearer %s\n' "$DRAFT_TOKEN") "$@"; }
           [[ "$DRAFT_ATTEMPT" == "$GITHUB_RUN_ATTEMPT" ]] || { echo '::error::The draft belongs to another attempt. Use Re-run all jobs.'; exit 1; }
-          # An environment deleted while waiting would be recreated without any rule.
-          call "$api/actions/runs/$GITHUB_RUN_ID/approvals" | jq -e --arg owner "$GITHUB_REPOSITORY_OWNER" '[.[]|select(any(.environments[];.name=="noor-apk-prive"))]|length>0 and all(.[];.state=="approved" and (.user.login|ascii_downcase)==($owner|ascii_downcase))' > /dev/null || { echo '::error::No approval by the owner is recorded for this run.'; exit 1; }
+          # An environment deleted while waiting would be recreated without any rule,
+          # and an approval of an earlier attempt must not count for this one.
+          [[ "$APPROVALS" =~ ^\[[0-9]+,[0-9]+\]$ ]] || { echo '::error::Earlier approvals were not counted.'; exit 1; }
+          call "$api/actions/runs/$GITHUB_RUN_ID/approvals" | jq -e --arg owner "$GITHUB_REPOSITORY_OWNER" --argjson before "$APPROVALS" '[.[]|select(any(.environments[];.name=="noor-apk-prive"))]|[length,(map(select(.state=="approved" and (.user.login|ascii_downcase)==($owner|ascii_downcase)))|length)]==[$before[0]+1,$before[1]+1]' > /dev/null || { echo '::error::No new approval by the owner is recorded for this attempt.'; exit 1; }
           state="$(call "$api/releases/$RELEASE_ID" | jq -c '{draft,files:[.assets[]|{id,name,url:.browser_download_url}]}')"
           [[ "$state" == "{\"draft\":true,\"files\":$WITNESS}" ]] || { echo '::error::The draft changed since the check.'; exit 1; }
           sha="$(call --location -H 'Accept: application/octet-stream' "$api/releases/assets/$(jq -r '.[0].id' <<< "$WITNESS")" | sha256sum | cut -d' ' -f1)"
@@ -518,6 +530,7 @@ jobs:
         env:
           DRAFT_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
+          WITNESS_SHA: ${{ needs.private-draft.outputs.witness_sha }}
         run: |
           set -euo pipefail
           api="${API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"
@@ -533,9 +546,13 @@ jobs:
           call -X POST -H 'Content-Type: application/vnd.android.package-archive' --data-binary @app-debug.apk "$uploads/releases/$RELEASE_ID/assets?name=app-debug.apk" > "$RUNNER_TEMP/asset.json"
           is_draft
           call --location -H 'Accept: application/octet-stream' "$api/releases/assets/$(jq -r '.id' "$RUNNER_TEMP/asset.json")" | cmp - app-debug.apk
+          sha() { sha256sum < "$1" | cut -d' ' -f1; }
+          echo "hashes=$(jq -cn --arg w "$WITNESS_SHA" --arg p "$(sha provenance.zip)" --arg a "$(sha app-debug.apk)" '{"temoin.txt":$w,"provenance.zip":$p,"app-debug.apk":$a}')" >> "$GITHUB_OUTPUT"
           echo "files=$(call "$api/releases/$RELEASE_ID" | jq -c '[.assets[]|{id,name,url:.browser_download_url}]')" >> "$GITHUB_OUTPUT"
 
   private-check:
+    # Negative proof only, without write access: it cannot tell a refused file
+    # from a deleted one. delivery-proof settles that afterwards.
     needs: [private-draft, tested-apk]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -558,14 +575,56 @@ jobs:
           set -euo pipefail
           [[ "$(jq -c '[.[].name]|sort' <<< "$ASSETS")" == '["app-debug.apk","provenance.zip","temoin.txt"]' ]]
           bash scripts/check-private-draft.sh
+
+  delivery-proof:
+    # Seeing a draft requires the write permission. This job runs no action and
+    # no file of the repository, and sends read requests only. The same release
+    # and file numbers were read at delivery: found again here, unchanged, they
+    # existed during the whole negative proof.
+    needs: [private-draft, tested-apk, private-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Prove that the checked files are still in the private draft
+        env:
+          DRAFT_TOKEN: ${{ github.token }}
+          DRAFT_ATTEMPT: ${{ needs.private-draft.outputs.attempt }}
+          DRAFT_URL: ${{ needs.private-draft.outputs.draft_url }}
+          RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
+          FILES: ${{ needs.tested-apk.outputs.files }}
+          HASHES: ${{ needs.tested-apk.outputs.hashes }}
+        run: |
+          set -euo pipefail
+          api="${API:-https://api.github.com}/repos/$GITHUB_REPOSITORY/releases"
+          refuse() { echo "::error::Delivery not proven: $1."; exit 1; }
+          call() { curl --silent --show-error --fail --max-time 600 --retry 3 -H 'Cache-Control: no-cache' -H @<(printf 'Authorization: Bearer %s\n' "$DRAFT_TOKEN") "$@"; }
+          same_draft() {
+            local now
+            now="$(call "$api/$RELEASE_ID" | jq -c '{id,tag_name,draft,html_url,files:[.assets[]|{id,name,url:.browser_download_url}]}')" || refuse 'the draft cannot be read, it may have been deleted'
+            jq -e --argjson id "$RELEASE_ID" --arg tag "noor-prive-$GITHUB_RUN_NUMBER-$DRAFT_ATTEMPT" --arg url "$DRAFT_URL" --argjson files "$FILES" \
+              '.draft==true and .id==$id and .tag_name==$tag and .html_url==$url and (.files|sort_by(.id))==($files|sort_by(.id))' <<< "$now" > /dev/null || refuse 'the draft changed'
+          }
+          [[ -n "$DRAFT_ATTEMPT" && "$DRAFT_ATTEMPT" == "$GITHUB_RUN_ATTEMPT" ]] || refuse 'the draft belongs to another attempt, use Re-run all jobs'
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]] || refuse 'invalid draft number'
+          jq -en --argjson files "$FILES" --argjson hashes "$HASHES" '["app-debug.apk","provenance.zip","temoin.txt"]|.==($files|map(.name)|sort) and .==($hashes|keys) and ($hashes|all(.[];test("^[0-9a-f]{64}$")))' > /dev/null || refuse 'incomplete list of files'
+          same_draft
+          while IFS=$'\t' read -r id name sha; do
+            actual="$(call --location -H 'Accept: application/octet-stream' "$api/assets/$id" | sha256sum | cut -d' ' -f1)" || refuse "$name cannot be read"
+            [[ "$actual" == "$sha" ]] || refuse "$name changed"
+            echo "present, intact: $name"
+          done < <(jq -rn --argjson files "$FILES" --argjson hashes "$HASHES" '$files[]|[.id,.name,$hashes[.name]]|@tsv')
+          same_draft
+          echo 'Confidentiality and delivery demonstrated.'
           printf 'APK signé disponible pour le propriétaire seulement : %s\n' "$DRAFT_URL" >> "$GITHUB_STEP_SUMMARY"
 
   withdraw:
     # Refusal, failure or cancellation anywhere above, even while the draft was
     # being created. Only the release of this exact run and attempt is touched;
     # earlier APKs, artifacts and drafts never are.
-    if: always() && needs.private-draft.result != 'skipped' && needs.private-check.result != 'success'
-    needs: [private-draft, witness-check, tested-apk, private-check]
+    if: always() && needs.private-draft.result != 'skipped' && needs.delivery-proof.result != 'success'
+    needs: [private-draft, witness-check, tested-apk, private-check, delivery-proof]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -620,8 +679,8 @@ jobs:
   withdraw-alert:
     # Second voice when the withdrawal itself failed, was cancelled or timed out.
     # A failed run also triggers the owner's usual GitHub notification.
-    if: always() && needs.private-draft.result != 'skipped' && needs.private-check.result != 'success' && needs.withdraw.result != 'success'
-    needs: [private-draft, private-check, withdraw]
+    if: always() && needs.private-draft.result != 'skipped' && needs.delivery-proof.result != 'success' && needs.withdraw.result != 'success'
+    needs: [private-draft, delivery-proof, withdraw]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

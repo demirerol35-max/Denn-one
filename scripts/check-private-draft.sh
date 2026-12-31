@@ -3,6 +3,8 @@
 # visitor, by the workflow's read-only token, or by a second GitHub account that
 # only has read access. Anything other than a clear refusal is a failure: a
 # timeout, a rate limit, a redirect or a missing token proves nothing.
+# It cannot tell a refused file from a deleted one. The workflow proves with the
+# write permission, before and after, that the same files are there.
 # Read-only: this script never creates, changes, publishes or deletes anything.
 set -euo pipefail
 API="${API:-https://api.github.com}" WEB="${WEB:-https://github.com}"
@@ -78,4 +80,4 @@ for ((round = 1; round <= ROUNDS; round++)); do
     done < <(jq -r '.[]|[.id,.name,.url]|@tsv' <<< "$ASSETS")
   done
 done
-echo 'Confidentiality demonstrated for the three identities.'
+echo 'Refused to the three identities. A deleted draft would be refused too: the presence of the files must be proven separately.'
