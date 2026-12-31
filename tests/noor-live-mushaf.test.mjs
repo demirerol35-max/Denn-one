@@ -797,7 +797,7 @@ test('recovery bookmark follows a mixed route and survives manual navigation wit
  [ref(2,255),ref(112,1),ref(113,1),last].forEach((p,i)=>m.accept(pos(p,i+1)));
  m.accept(pos(last,10,{state:'lost'}));m.browse(42);
  m.accept(pos(ref(112,1),1510,{spanHold:true}));
- m.accept(err('confirmed',1600,ref(112,1,2)));
+ m.accept(err('confirmed',1400,ref(112,1,2))); // before the voice was lost for good
  const snapshot=m.recoveryBookmark();assert.deepEqual(snapshot,last);
  snapshot.word=99;assert.deepEqual(m.recoveryBookmark(),last);
  assert.equal(m.page,42);assert.equal(m.position,null);assert.equal(m.trackingAdvice(),null);
@@ -1131,4 +1131,18 @@ test('Yusuf 12:1-2 is followed although the engine withholds it to the end, ambi
  assert.equal(run(yusuf(.1)).latestVerse,null);
  assert.equal(run(yusuf(0).map(e=>({...e,hold:'start'}))).latestVerse,null);
  assert.equal(run([held(ref(1,2),ref(1,2,3),1000),held(ref(1,2),ref(1,2,4),2000)]).latestVerse,null);
+});
+test('leaving a passage raises no alert about words never reached, a real skip is still reported',()=>{
+ const read=(m,s,a,t)=>{for(let w=1;w<=spokenIdx.verse(s,a).words.length;w++)m.accept(fit(ref(s,a),ref(s,a,w),t+=300));return t;};
+ const flag=(errorClass,t,word)=>err('confirmed',t,word,{id:errorClass+t,errorClass});
+ const start=()=>{const m=new LiveMushaf(spokenIdx);return [m,read(m,2,255,0)];};
+ // Al-Fatiha follows: the engine compared it with 2:256 and beyond.
+ let [m,t]=start();m.accept(flag('wrong_word',t+100,ref(2,256,2)));m.accept(flag('wrong_word',t+4000,ref(2,261,6)));m.accept(flag('skipped_passage',t+4000,ref(2,256,1)));
+ m.accept(fit(ref(1,2),ref(1,3,1),t+9000));m.accept(flag('omitted_word',t+9000,ref(1,2)));m.accept(fit(ref(1,2),ref(1,3,2),t+9500));
+ assert.deepEqual(m.issues(),[]);assert.equal(m.wordState(2,256,2),'unseen');
+ // A mistake made in the new passage itself is reported as before.
+ m.accept(flag('wrong_word',t+9600,ref(1,3,2)));assert.equal(m.wordState(1,3,2),'review');
+ // Two verses skipped, then the reading goes on: that alert stays.
+ [m,t]=start();m.accept(flag('skipped_passage',t+4000,ref(2,256,1)));assert.equal(m.issues().length,0);
+ m.accept(fit(ref(2,258),ref(2,258,3),t+5000));assert.deepEqual(m.issues().map(x=>x.errorClass),['skipped_passage']);
 });

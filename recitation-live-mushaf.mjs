@@ -42,6 +42,7 @@ const MAX_TECHNICAL_COUNT=100000;
 // is painted as recognised only once the recitation continues from it.
 // 0.08 and 0.25 are the pinned tracker's own lock and basmala limits.
 const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,HELD_ERROR=.06,HELD_MARGIN=4,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
+const MAX_WAITING=200,SKIP_VERSES=3,SILENT_MS=1500;
 const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
 
 function soundDistance(a,b){
@@ -178,6 +179,8 @@ export class LiveMushaf {
   #heard=new Map();
   #passageSince=0;
   #held=null;
+  #waiting=[];
+  #opened=null;
   #reviewIndex=null;
   #uncertainSince=null;
   #lastDirect=null;
@@ -189,7 +192,7 @@ export class LiveMushaf {
   #recent=[];
   #weak=new Set();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#held=null;this.#passageSince=0;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#held=null;this.#passageSince=0;this.#waiting=[];this.#opened=null;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -556,7 +559,8 @@ export class LiveMushaf {
         const k=posKey(loc);this.#proof.delete(k);this.#weak.delete(k);
         if(this.#pending){for(const list of ['earlier','between'])this.#pending[list]=this.#pending[list].filter(x=>posKey(x)!==k);if(posKey(this.#pending.word)===k)this.#pending=null;}
       }
-      this.#weigh(p,candidate,e);
+      const previous=this.#pending;this.#weigh(p,candidate,e);
+      if(this.#pending!==previous)this.#settle(previous,p);
       this.#recordTechnicalLock(p,e.timeMs,withdrawn.length);
       this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.provisional=null;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       this.recordDetection(p);
@@ -566,6 +570,50 @@ export class LiveMushaf {
        !['confirmed','resolved','uncertain'].includes(e.state)||
        typeof e.id!=='string'||!e.id||e.id.length>160)return false;
     const loc=this.index.location(e.location);if(!loc)return false;
+    if(this.#unsettled(e,loc)){
+      if(this.#waiting.length<MAX_WAITING)this.#waiting.push(e);
+      return false;
+    }
+    return this.#review(e,loc);
+  }
+  // While the reader moves to another passage, the engine keeps comparing
+  // with the old one and reports mistakes in words never reached. A flag
+  // ahead of a voice it has lost waits until the recitation gets there.
+  #unsettled(e,loc){
+    const last=this.#pending;
+    if(!last||this.errorOwners.has(e.id)||this.errorOwners.size>=10000||!this.attempts.has(loc.surah))return false;
+    const at=this.index.ordinal(loc),silent=e.timeMs-last.timeMs>SILENT_MS;
+    return this.#waiting.some(x=>x.id===e.id)||(silent&&(loc.surah!==last.word.surah||at>this.index.ordinal(last.word)))||
+      (this.#opened&&e.errorClass==='omitted_word'&&at>=this.#opened.from&&at<this.#opened.to);
+  }
+  // After each position: keep what the recitation has passed, drop what
+  // belongs to a passage it has left. A few verses ahead is a skip to report.
+  #settle(previous,p){
+    const last=this.#pending;if(!last)return;
+    const to=this.index.ordinal(p),moved=previous&&previous.start!==last.start&&last.start;
+    let from=-1;
+    if(moved){
+      const old=this.index.ordinal(previous.word),start=this.index.ordinal(this.#place(last.start));
+      const ahead=start>old&&p.surah===previous.word.surah&&p.ayah-previous.word.ayah<=SKIP_VERSES;
+      const follows=start===old+1||(start<=old&&to>=old-OPENING_WORDS);
+      if(!ahead&&!follows){
+        from=start;this.#opened={from:start,to};
+        for(const [id,flag] of this.openFlags){
+          const at=this.index.ordinal(flag.location);
+          if(flag.location.surah===previous.word.surah&&(at<start||at>to)&&(at>old||flag.timeMs>=previous.timeMs-SILENT_MS)){this.openFlags.delete(id);this.#reviewIndex=null;}
+        }
+      }
+    }
+    const waiting=this.#waiting;this.#waiting=[];
+    for(const e of waiting){
+      const loc=this.index.location(e.location),at=this.index.ordinal(loc);
+      if(this.#opened&&e.errorClass==='omitted_word'&&at>=this.#opened.from&&at<this.#opened.to)continue;
+      if(loc.surah===p.surah&&at<=to&&at>=from)this.#review(e,loc);
+      else if(from<0)this.#waiting.push(e);
+    }
+  }
+  #place(k){const [surah,ayah,word]=k.split(':').map(Number);return {surah,ayah,word};}
+  #review(e,loc){
     const owner=posKey(loc)+':'+e.errorClass,previous=this.errorOwners.get(e.id);
     if(previous&&previous!==owner)return false;
     const attempt=this.attempts.get(loc.surah);
