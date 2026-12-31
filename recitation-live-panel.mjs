@@ -390,7 +390,7 @@ const immersiveCopy={
 // A closed/unlocked search never presents a guessed Quran page. Once a
 // direct accepted lock exists, even loss of tracking retains its real page.
 export function liveImmersiveStage(open,active,latestVerse){
- return open&&active?(latestVerse?'reading':'searching'):null; // a chosen chapter counts as known
+ return open&&active?(latestVerse?'reading':'searching'):null; // so do a chosen chapter and a probable opening
 }
 // Move the existing view, not a second reader or a second microphone. Native
 // dialog semantics keep the background inert and offer a keyboard exit.
@@ -597,7 +597,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
 
  const motionAllowed=()=>!lightToggle.checked&&document.documentElement.dataset.motion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function renderImmersion(){
-  const stage=liveImmersiveStage(immersiveView.isOpen(),active||opening,live?.latestVerse||live?.declared);
+  const stage=liveImmersiveStage(immersiveView.isOpen(),active||opening,live?.latestVerse||live?.declared||live?.probable);
   const acquired=root.dataset.immersiveStage==='searching'&&stage==='reading';
   if(stage)root.dataset.immersiveStage=stage;else delete root.dataset.immersiveStage;
   root.toggleAttribute('data-opening',opening);
@@ -693,7 +693,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  };
  function render(){if(!live)return;
   const firstImmersiveLock=renderImmersion(),immersive=immersiveView.isOpen(),autoScroll=scrollToggle.checked||immersive;
-  const w=words(),n=live.page,scope=liveTextScope(index,{lightweight:lightToggle.checked,active,following:live.follow,page:n,latestVerse:live.latestVerse});
+  const w=words(),n=live.page,scope=liveTextScope(index,{lightweight:lightToggle.checked,active,following:live.follow,page:n,latestVerse:live.latestVerse||live.probable});
   root.toggleAttribute('data-lightweight',lightToggle.checked);page.dataset.textScope=scope.kind;
   nav.hidden=page.hidden=scope.kind==='waiting';
   discard.hidden=active||lastFinishStatus===null;renderLocator();renderTrackingAdvice();pageLabel.textContent=scope.kind==='waiting'?'':`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];

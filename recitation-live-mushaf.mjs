@@ -42,7 +42,7 @@ const MAX_TECHNICAL_COUNT=100000;
 // is painted as recognised only once the recitation continues from it.
 // 0.08 and 0.25 are the pinned tracker's own lock and basmala limits.
 const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,HELD_ERROR=.06,HELD_MARGIN=4,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
-const MAX_WAITING=200,SKIP_VERSES=3,SILENT_MS=1500;
+const MAX_READINGS=6,MAX_WAITING=200,SKIP_VERSES=3,SILENT_MS=1500;
 const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
 
 function soundDistance(a,b){
@@ -192,7 +192,7 @@ export class LiveMushaf {
   #recent=[];
   #weak=new Set();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#held=null;this.#passageSince=0;this.#waiting=[];this.#opened=null;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=this.probable=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#held=null;this.#passageSince=0;this.#waiting=[];this.#opened=null;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -247,15 +247,25 @@ export class LiveMushaf {
     if(this.index.nearestRival(from,to-1,need)<need)return false;
     this.#held={from,to,margin:need};return true;
   }
-  // In a chosen chapter the engine places the voice from the first word but
-  // may keep that span on hold. Follow it as a position only: no word is
-  // recognised, coloured or reported before an accepted lock.
-  #locateDeclared(e){
+  // Before an accepted lock, show where the voice probably is, as a gold
+  // position only: no word is recognised, coloured green or reported. Either
+  // the engine follows one place and still withholds it, or a single one of
+  // its few proposals opens a verse (people begin at a verse). A tie, as between
+  // Ayat al-Kursi and 3:2, shows nothing. A chosen chapter admits no other.
+  #locate(e){
     this.provisional=null;
-    if(!this.declared||this.latestVerse||e.state!=='locked'||e.hold||!e.spanHold||e.observed?.length!==1)return;
-    const {word,confidence,per}=e.observed[0],p=this.index.location(word);
-    if(p?.surah!==this.declared||!(confidence>=PROOF_CONFIDENCE&&confidence<=1)||!(per<=PROOF_ERROR))return;
-    this.provisional=p;if(this.follow)this.page=this.index.verse(p.surah,p.ayah).page;
+    if(e.hold||!Array.isArray(e.observed)||e.state==='lost'||e.observed.length>MAX_READINGS)return;
+    const fits=e.observed.filter(c=>c.confidence>=PROOF_CONFIDENCE&&c.confidence<=1&&c.per<=PROOF_ERROR&&this.index.location(c.word));
+    let found=null;
+    if(e.state==='locked')found=e.spanHold&&e.observed.length===1?fits[0]:null;
+    else{
+      const opening=fits.filter(c=>{const s=this.index.location(c.span?.start);return s?.word===1&&(!this.declared||s.surah===this.declared);});
+      if(opening.length===1)found=opening[0];
+    }
+    const p=found&&this.index.location(found.word);
+    if(!p||(this.declared&&p.surah!==this.declared))return;
+    this.provisional=p;
+    if(!this.latestVerse){this.probable={surah:p.surah,ayah:p.ayah};if(this.follow)this.page=this.index.verse(p.surah,p.ayah).page;}
   }
   #credit(p,kind){
     const k=posKey(p);this.#weak.delete(k);
@@ -514,7 +524,7 @@ export class LiveMushaf {
       if(this.#unmistakable(e)){const {spanHold:_,...settled}=e;e=settled;}
       if(e.state!=='locked'||e.hold||e.spanHold){
         this.#remember(e);
-        this.#locateDeclared(e);
+        this.#locate(e);
         this.lastTime=e.timeMs;this.state='searching';this.position=null;
         this.#incrementTechnical('uncertainEvents');
         if(e.timeMs>MAX_AUDIO_MS)this.#uncertainSince=null;
@@ -562,7 +572,7 @@ export class LiveMushaf {
       const previous=this.#pending;this.#weigh(p,candidate,e);
       if(this.#pending!==previous)this.#settle(previous,p);
       this.#recordTechnicalLock(p,e.timeMs,withdrawn.length);
-      this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.provisional=null;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
+      this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.provisional=this.probable=null;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       this.recordDetection(p);
       return true;
     }

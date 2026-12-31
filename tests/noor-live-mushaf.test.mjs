@@ -1020,8 +1020,7 @@ test('a chosen chapter opens its page without claiming any detection, and never 
 });
 test('a chosen chapter is followed from the first word as a position, green only after the lock',()=>{
  const m=new LiveMushaf(idx),held=(word,timeMs,extra={})=>span(ref(113,1),word,timeMs,{spanHold:true,...extra});
- m.accept(held(ref(113,1,1),1));assert.equal(m.wordState(113,1,1),'unseen');
- m.discardSession();m.declare(113);
+ m.declare(113);
  m.accept(held(ref(113,1,1),1));assert.equal(m.wordState(113,1,1),'current');
  m.accept(held(ref(113,1,2),2));assert.equal(m.wordState(113,1,2),'current');assert.equal(m.wordState(113,1,1),'unseen');
  assert.equal(m.latestVerse,null);assert.deepEqual(m.sessionSummary().runs,[]);assert.deepEqual(m.evidenceSummary(),{direct:0,retro:0,unconfirmed:0,verses:[]});
@@ -1145,4 +1144,17 @@ test('leaving a passage raises no alert about words never reached, a real skip i
  // Two verses skipped, then the reading goes on: that alert stays.
  [m,t]=start();m.accept(flag('skipped_passage',t+4000,ref(2,256,1)));assert.equal(m.issues().length,0);
  m.accept(fit(ref(2,258),ref(2,258,3),t+5000));assert.deepEqual(m.issues().map(x=>x.errorClass),['skipped_passage']);
+});
+test('free recitation: a probable opening is only a gold position, and a tie shows nothing',()=>{
+ const said=(list,t)=>pos(ref(1,1),t,{state:'ambiguous',expected:null,observed:list.map(([from,word])=>({word,confidence:.5,cost:0,per:0,span:{start:from,end:word}}))});
+ const m=new LiveMushaf(spokenIdx);
+ m.accept(said([[ref(1,1),ref(1,1,2)],[ref(11,41,4),ref(11,41,5)],[ref(27,30,5),ref(27,30,6)]],1500));
+ assert.equal(m.wordState(1,1,2),'current');assert.equal(m.wordState(1,1,1),'unseen');assert.equal(m.page,1);
+ assert.equal(m.latestVerse,null);assert.deepEqual(m.sessionSummary().runs,[]);assert.deepEqual(m.evidenceSummary(),{direct:0,retro:0,unconfirmed:0,verses:[]});
+ // Ayat al-Kursi and 3:2 share their first seven words.
+ const tie=new LiveMushaf(spokenIdx);tie.accept(said([[ref(2,255),ref(2,255,3)],[ref(3,2),ref(3,2,3)]],1500));
+ assert.equal(tie.provisional,null);assert.equal(tie.probable,null);assert.equal(tie.page,1);
+ // Too many readings: one of them opening a verse says nothing.
+ const vague=new LiveMushaf(spokenIdx);vague.accept(said([[ref(1,1),ref(1,1)],...[2,3,4,5,6,7].map(a=>[ref(2,a,2),ref(2,a,2)])],1000));assert.equal(vague.provisional,null);
+ m.accept(fit(ref(112,1),ref(112,1,3),7000));assert.equal(m.probable,null);assert.equal(m.page,604);assert.equal(m.wordState(1,1,2),'unseen');
 });
