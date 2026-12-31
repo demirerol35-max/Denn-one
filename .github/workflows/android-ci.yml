@@ -22,6 +22,7 @@ on:
       - 'scripts/package-web-beta.py'
       - 'scripts/android-prepare-device-tests.sh'
       - 'scripts/setup-android-test-signing.sh'
+      - 'scripts/check-private-draft.sh'
       - 'tests/android-test-signing.sh'
       - '.github/workflows/android-ci.yml'
   pull_request:
@@ -45,6 +46,7 @@ on:
       - 'scripts/package-web-beta.py'
       - 'scripts/android-prepare-device-tests.sh'
       - 'scripts/setup-android-test-signing.sh'
+      - 'scripts/check-private-draft.sh'
       - 'tests/android-test-signing.sh'
       - '.github/workflows/android-ci.yml'
   workflow_dispatch:
@@ -55,7 +57,9 @@ jobs:
   signing-settings:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'
     runs-on: ubuntu-latest
-    permissions: {}
+    # Read the approval rule of the private APK environment, nothing else.
+    permissions:
+      actions: read
     outputs:
       enabled: ${{ steps.signing.outputs.enabled }}
     steps:
@@ -64,6 +68,8 @@ jobs:
         env:
           HAS_KEY: ${{ secrets.NOOR_TEST_KEYSTORE_B64 != '' }}
           HAS_PIN: ${{ vars.NOOR_TEST_CERT_SHA256 != '' }}
+          HAS_READER: ${{ secrets.NOOR_READER_TOKEN != '' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ "$HAS_KEY" = false && "$HAS_PIN" = false ]]; then
@@ -80,6 +86,16 @@ jobs:
             fi
             exit 1
           }
+          # The signed APK is delivered privately or not at all.
+          if [[ "$HAS_READER" != true ]]; then
+            echo "::error::Missing Actions secret NOOR_READER_TOKEN (second account, read access only). See docs/android-private-apk.md."
+            exit 1
+          fi
+          reviewers="$(gh api "repos/$GITHUB_REPOSITORY/environments/noor-apk-prive" --jq '[.protection_rules[]|select(.type=="required_reviewers")|.reviewers[]]|length')" || reviewers=0
+          if [[ ! "$reviewers" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Environment noor-apk-prive must require an approval. See docs/android-private-apk.md."
+            exit 1
+          fi
           echo 'Both test signing settings are present. Certificate validation follows the device tests.'
           echo 'enabled=true' >> "$GITHUB_OUTPUT"
 
@@ -258,15 +274,125 @@ jobs:
             android/app/build/outputs/connected_android_test_additional_output/**/screens/*.png
           if-no-files-found: warn
 
-  tested-apk:
-    # Only this job may sign a distributable test APK. No checkout or Gradle
-    # runs in this job. Never expose the test key to a PR or to build scripts.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'
+  # Private delivery, in this order: a draft release holding only a worthless
+  # witness file, proof that nobody without write access can read it, approval by
+  # the owner, signature, delivery into the same draft, second proof on the real
+  # files. Any doubt stops the chain and withdraws the draft of this run only.
+  private-draft:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86' && needs.signing-settings.outputs.enabled == 'true'
     needs: [android, media-device, signing-settings]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+      draft_url: ${{ steps.draft.outputs.draft_url }}
+      witness: ${{ steps.draft.outputs.witness }}
+      witness_sha: ${{ steps.draft.outputs.witness_sha }}
+    steps:
+      - name: Create the draft with a witness file only
+        id: draft
+        env:
+          DRAFT_TOKEN: ${{ github.token }}
+          TAG: noor-prive-${{ github.run_number }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          umask 077
+          api="${API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"
+          uploads="${UPLOADS:-https://uploads.github.com}/repos/$GITHUB_REPOSITORY"
+          dir="$(mktemp -d)" id='' done=false
+          call() { curl --silent --show-error --fail --max-time 120 -H @<(printf 'Authorization: Bearer %s\n' "$DRAFT_TOKEN") -H 'X-GitHub-Api-Version: 2022-11-28' "$@"; }
+          finish() {
+            if [[ "$done" != true && -n "$id" ]]; then call -X DELETE "$api/releases/$id" || echo "::error::Draft $id must be deleted by hand."; fi
+            rm -rf -- "$dir"
+          }
+          trap finish EXIT
+          jq -n --arg tag "$TAG" --arg sha "$GITHUB_SHA" '{tag_name:$tag,name:$tag,draft:true,prerelease:true,body:("Livraison privée. Ne jamais publier ce brouillon.\nCommit : "+$sha)}' > "$dir/request"
+          call -X POST -H 'Accept: application/vnd.github+json' --data-binary @"$dir/request" "$api/releases" > "$dir/release"
+          id="$(jq -r '.id' "$dir/release")"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+          [[ "$(jq -r '.draft' "$dir/release")" == true ]]
+          { echo 'Fichier témoin sans valeur.'; head -c 32 /dev/urandom | sha256sum; } > "$dir/temoin.txt"
+          call -X POST -H 'Content-Type: text/plain' --data-binary @"$dir/temoin.txt" "$uploads/releases/$id/assets?name=temoin.txt" > "$dir/asset"
+          # A refusal only means something if the file is really there.
+          asset="$(jq -r '.id' "$dir/asset")"
+          [[ "$asset" =~ ^[0-9]+$ ]]
+          call --location -H 'Accept: application/octet-stream' "$api/releases/assets/$asset" | cmp - "$dir/temoin.txt"
+          call "$api/releases/$id" > "$dir/release"
+          [[ "$(jq -r '.draft' "$dir/release")" == true ]]
+          {
+            echo "draft_url=$(jq -r '.html_url' "$dir/release")"
+            echo "witness=$(jq -c '[.assets[]|{id,name,url:.browser_download_url}]' "$dir/release")"
+            echo "witness_sha=$(sha256sum < "$dir/temoin.txt" | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+          done=true
+
+  witness-check:
+    needs: private-draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prove that the witness file cannot be read
+        env:
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
+          DRAFT_URL: ${{ needs.private-draft.outputs.draft_url }}
+          ASSETS: ${{ needs.private-draft.outputs.witness }}
+          READ_TOKEN: ${{ github.token }}
+          READER_TOKEN: ${{ secrets.NOOR_READER_TOKEN }}
+        run: bash scripts/check-private-draft.sh
+      - name: Ask for the browser check before the approval
+        env:
+          DRAFT_URL: ${{ needs.private-draft.outputs.draft_url }}
+          ASSETS: ${{ needs.private-draft.outputs.witness }}
+        run: |
+          {
+            echo '### À vérifier avant d’approuver la signature'
+            echo '1. Connecté avec le second compte (lecture seule), ouvrir ces deux adresses : GitHub doit répondre 404.'
+            echo '2. Connecté avec le compte propriétaire, le fichier témoin doit se télécharger.'
+            echo '3. Si un seul résultat diffère, refuser : rien ne sera signé et le brouillon sera supprimé.'
+            echo
+            echo "- $DRAFT_URL"
+            jq -r '.[]|"- "+.url' <<< "$ASSETS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  tested-apk:
+    # Only this job may sign a distributable test APK. No checkout or Gradle
+    # runs in this job. Never expose the test key to a PR or to build scripts.
+    # Signature and delivery share one job because passing the signed file to
+    # another job would need a public artifact. The write token is given to the
+    # two delivery steps only, never to the signing step or to an action.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'
+    needs: [android, media-device, signing-settings, private-draft, witness-check]
+    environment: noor-apk-prive
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      files: ${{ steps.deliver.outputs.files }}
+    steps:
+      - name: Confirm that the approved draft is unchanged
+        env:
+          DRAFT_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
+          WITNESS: ${{ needs.private-draft.outputs.witness }}
+          WITNESS_SHA: ${{ needs.private-draft.outputs.witness_sha }}
+        run: |
+          set -euo pipefail
+          api="${API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"
+          call() { curl --silent --show-error --fail --max-time 120 -H @<(printf 'Authorization: Bearer %s\n' "$DRAFT_TOKEN") "$@"; }
+          state="$(call "$api/releases/$RELEASE_ID" | jq -c '{draft,files:[.assets[]|{id,name,url:.browser_download_url}]}')"
+          [[ "$state" == "{\"draft\":true,\"files\":$WITNESS}" ]] || { echo '::error::The draft changed since the check.'; exit 1; }
+          sha="$(call --location -H 'Accept: application/octet-stream' "$api/releases/assets/$(jq -r '.[0].id' <<< "$WITNESS")" | sha256sum | cut -d' ' -f1)"
+          [[ "$sha" == "$WITNESS_SHA" ]] || { echo '::error::The witness file changed.'; exit 1; }
       - uses: actions/download-artifact@v4
         with:
           name: noor-android-ci-only
@@ -280,6 +406,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          token: ''
       - name: Locate Android signing tools
         run: |
           set -euo pipefail
@@ -358,23 +485,84 @@ jobs:
               'checks': ['Android unit tests', 'Android lint', 'Android API 35 and 36 instrumentation'],
               'remaining': ['Separate web workflow results', 'Physical device acceptance', 'Independent religious review'],
               'targetSdk': 36,
-              'distribution': 'Private test signing identity. Public CI artifact, not a store release.',
+              'distribution': 'Private test signing identity. Private draft release, not a store release.',
               'signingMode': info.get('Signing mode', 'unknown'),
               'signingCertificateSha256': info.get('Signing certificate SHA-256'),
               'updateCompatibility': 'Same certificate and non-decreasing versionCode required; existing ephemeral-key installations may require migration'
           }
           Path('validation.json').write_text(json.dumps(manifest, indent=2) + '\n')
           PY
-      - name: Preserve tested APK and provenance
+      - name: Deliver into the private draft
+        id: deliver
         if: needs.signing-settings.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
+        env:
+          DRAFT_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          api="${API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"
+          uploads="${UPLOADS:-https://uploads.github.com}/repos/$GITHUB_REPOSITORY"
+          call() { curl --silent --show-error --fail --max-time 600 -H @<(printf 'Authorization: Bearer %s\n' "$DRAFT_TOKEN") "$@"; }
+          is_draft() { [[ "$(call "$api/releases/$RELEASE_ID" | jq -r '.draft')" == true ]] || { echo '::error::The release is no longer a draft.'; exit 1; }; }
+          cd tested-apk
+          sha256sum --check SHA256SUMS
+          zip -q provenance.zip build-info.txt apk-signature.txt validation.json SHA256SUMS
+          is_draft
+          call -X POST -H 'Content-Type: application/zip' --data-binary @provenance.zip "$uploads/releases/$RELEASE_ID/assets?name=provenance.zip" > /dev/null
+          is_draft
+          call -X POST -H 'Content-Type: application/vnd.android.package-archive' --data-binary @app-debug.apk "$uploads/releases/$RELEASE_ID/assets?name=app-debug.apk" > "$RUNNER_TEMP/asset.json"
+          is_draft
+          call --location -H 'Accept: application/octet-stream' "$api/releases/assets/$(jq -r '.id' "$RUNNER_TEMP/asset.json")" | cmp - app-debug.apk
+          echo "files=$(call "$api/releases/$RELEASE_ID" | jq -c '[.assets[]|{id,name,url:.browser_download_url}]')" >> "$GITHUB_OUTPUT"
+
+  private-check:
+    needs: [private-draft, tested-apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: deen-one-android-tested
-          path: |
-            tested-apk/app-debug.apk
-            tested-apk/build-info.txt
-            tested-apk/apk-signature.txt
-            tested-apk/validation.json
-            tested-apk/SHA256SUMS
-          if-no-files-found: error
-          retention-days: 90
+          persist-credentials: false
+      - name: Prove that the signed APK cannot be read
+        env:
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
+          DRAFT_URL: ${{ needs.private-draft.outputs.draft_url }}
+          ASSETS: ${{ needs.tested-apk.outputs.files }}
+          READ_TOKEN: ${{ github.token }}
+          READER_TOKEN: ${{ secrets.NOOR_READER_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(jq -c '[.[].name]|sort' <<< "$ASSETS")" == '["app-debug.apk","provenance.zip","temoin.txt"]' ]]
+          bash scripts/check-private-draft.sh
+          printf 'APK signé disponible pour le propriétaire seulement : %s\n' "$DRAFT_URL" >> "$GITHUB_STEP_SUMMARY"
+
+  withdraw:
+    # Refusal, failure or cancellation anywhere above. Only the release created
+    # by this run is touched; earlier APKs and artifacts never are.
+    if: always() && needs.private-draft.outputs.release_id != '' && needs.private-check.result != 'success'
+    needs: [private-draft, witness-check, tested-apk, private-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the draft of this run
+        env:
+          DRAFT_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.private-draft.outputs.release_id }}
+          TAG: noor-prive-${{ github.run_number }}-
+        run: |
+          set -euo pipefail
+          url="${API:-https://api.github.com}/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          body="$(mktemp)"
+          call() { curl --silent --show-error --max-time 60 --retry 4 --retry-delay 5 -o "$body" -w '%{http_code}' -H @<(printf 'Authorization: Bearer %s\n' "$DRAFT_TOKEN") "$@"; }
+          code="$(call "$url")"
+          if [[ "$code" != 404 ]]; then
+            [[ "$code" == 200 && "$(jq -r '.tag_name' "$body")" == "$TAG"* ]] || { echo "::error::Draft $RELEASE_ID must be deleted by hand."; exit 1; }
+            call -X DELETE "$url" > /dev/null
+            [[ "$(call "$url")" == 404 ]] || { echo "::error::Draft $RELEASE_ID must be deleted by hand."; exit 1; }
+          fi
+          echo 'Brouillon supprimé : aucun APK livré.' >> "$GITHUB_STEP_SUMMARY"

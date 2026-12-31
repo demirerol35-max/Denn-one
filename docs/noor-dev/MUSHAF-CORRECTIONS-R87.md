@@ -68,12 +68,8 @@ Whole app, simulated Android microphone, Yusuf after a basmala:
   `97a7e20`). Only that branch can sign (`android-ci.yml`, job `tested-apk`),
   after both emulators and without running repository code.
 - Steps, only once Erol agrees: check that `review/duas-audio-v86` is still
-  `97a7e20`, move it forward to the approved commit without a merge commit, wait
-  for the workflow, take the artifact `deen-one-android-tested`, compare
-  `validation.json` (commit, `persistent-test`, version code above 1001043) and
-  `SHA256SUMS`. It installs over the version in place and keeps its data.
-- The repository is public, so its workflow artifacts are too: any signed-in GitHub
-  user can download them for 90 days. "Private" describes the signing key, not access.
+  `97a7e20`, move it forward to the approved commit without a merge commit, then
+  follow `docs/android-private-apk.md`. The version code must be above 1001043.
 - `review/android-notifications-r85` is not included.
 
 ## Limits

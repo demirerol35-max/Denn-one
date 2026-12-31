@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Livraison privée de l'APK (31 décembre) — à auditer avant toute signature
+
+- Branche dédiée `review/claude-apk-brouillon-prive`, base exacte r87 [5353f82](https://github.com/demirerol35-max/Denn-one/commit/5353f82). Seuls le contrôle Android, un script, un test et la documentation changent. Branche de signature intacte, aucune signature lancée, aucun ancien APK supprimé.
+- Fonctionnement, préparation et limites : [android-private-apk.md](../android-private-apk.md).
+- Reste à faire : audit indépendant par ChatGPT, réglages du propriétaire (second compte, secret, environnement), accord final d'Erol.
+
 ## Corrections r87 (31 décembre) — candidat à relire
 
 - Branche dédiée `review/claude-mushaf-corrections-r87`, base exacte r86 [feba65e](https://github.com/demirerol35-max/Denn-one/commit/feba65e). Ni fusion, ni publication, ni APK distribué.
