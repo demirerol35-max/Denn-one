@@ -169,7 +169,7 @@ test('all distinct review targets are reachable in bounded groups, and page clam
 });
 
 test('resume following during acquisition returns to last accepted page without inventing a lock',()=>{
- const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),100));m.browse(604);
+ const m=new LiveMushaf(idx);m.accept(pos(ref(2,255),99));m.accept(pos(ref(2,255),100));m.browse(604);
  m.accept(pos(ref(113,1),200,{state:'lost'}));assert.equal(m.position,null);assert.equal(m.page,604);
  m.resumeFollow();assert.equal(m.page,42);assert.equal(m.state,'searching');assert.equal(m.wordState(2,255,1),'tracked');
  assert.equal(m.browseTarget,null);assert.equal(m.follow,true);
@@ -192,7 +192,8 @@ test('after listening stops, return to last detected page is manual and does not
  const m=new LiveMushaf(idx);m.accept(pos(ref(113,1),100));m.position=null;m.state='idle';
  const report=m.sessionSummary();m.browse(42);m.resumeFollow();
  assert.equal(m.page,604);assert.equal(m.position,null);assert.equal(m.state,'idle');
- assert.equal(m.wordState(113,1,1),'tracked');assert.deepEqual(m.sessionSummary(),report);
+ // One isolated detection is reported, but is not proof enough to colour a word.
+ assert.equal(m.wordState(113,1,1),'unseen');assert.equal(m.evidenceSummary().unconfirmed,1);assert.deepEqual(m.sessionSummary(),report);
 });
 
 test('reviewing observed run endpoints preserves chronological detections, flags and tracker state',()=>{
@@ -369,14 +370,14 @@ test('withdrawal removes all retained occurrences but a valid re-detection creat
  assert.deepEqual(m.sessionSummary().runs,[{surah:113,first:1,last:1},{surah:2,first:255,last:255}]);
  assert.equal(m.wordState(2,255,1),'current');assert.equal(m.reportPointCount,2);
  // A different direct word keeps its verse in the run after one withdrawal.
- m.accept(pos(ref(2,255,2),5));m.accept(pos(ref(1,1),6,{withdrawn:[a]}));
+ m.accept(pos(ref(2,255,2),5));m.accept(pos(ref(2,255,3),5.5));m.accept(pos(ref(1,1),6,{withdrawn:[a]}));
  assert.deepEqual(m.sessionSummary().runs,[{surah:113,first:1,last:1},{surah:2,first:255,last:255},{surah:1,first:1,last:1}]);
  assert.equal(m.wordState(2,255,1),'unseen');assert.equal(m.wordState(2,255,2),'tracked');
 });
 
 test('stale held or non-V3 callbacks cannot remove accepted report evidence',()=>{
  const m=new LiveMushaf(idx),a=ref(2,255);
- m.accept(pos(a,100));
+ m.accept(pos(a,99));m.accept(pos(a,100));
  assert.equal(m.accept(pos(ref(113,1),90,{withdrawn:[a]})),false);
  m.accept(pos(ref(113,1),101,{hold:true,withdrawn:[a]}));
  m.accept(pos(ref(113,1),102,{v:2,withdrawn:[a]}));
@@ -473,7 +474,7 @@ test('indexed word alerts retain duplicate and class semantics through correctio
 
 test('unconfirmed callbacks after acquisition cannot reserve an id across chapter changes',()=>{
  const m=new LiveMushaf(idx),a=ref(2,255),b=ref(113,1);
- assert.ok(m.accept(pos(a,100)));
+ assert.ok(m.accept(pos(a,99)));assert.ok(m.accept(pos(a,100)));
  assert.equal(m.accept(err('uncertain',101,a)),false);
  assert.equal(m.errorOwners.size,0);
  assert.ok(m.accept(pos(b,102)));
@@ -673,7 +674,7 @@ test('measured acquisition ends at the actual lock, not the earlier guidance thr
 
 test('mixed four-surah route keeps a genuine Al-Ikhlas detection after transient coordinate withdrawal',()=>{
  const m=new LiveMushaf(idx),a=ref(2,255),ikhlas=ref(112,1,2),falaq=ref(113,1),transient=ref(112,1),fatiha=ref(1,1);
- for(const [word,time] of [[a,100],[ikhlas,180],[falaq,200],[transient,260]])assert.ok(m.accept(pos(word,time)));
+ for(const [word,time] of [[a,100],[ikhlas,180],[ikhlas,181],[falaq,200],[transient,260]])assert.ok(m.accept(pos(word,time)));
  assert.ok(m.accept(pos(fatiha,300,{relocated:true,withdrawn:[transient]})));
  assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:255,last:255},{surah:112,first:1,last:1},{surah:113,first:1,last:1},{surah:1,first:1,last:1}]);
  assert.equal(m.wordState(112,1,1),'unseen');assert.equal(m.wordState(112,1,2),'tracked');
@@ -764,9 +765,13 @@ test('a loss and complete withdrawal do not reset opening credit, a fresh sessio
  assert.ok(m.accept(openingLock(c,5,{hold:true})));
  assert.equal(m.accept(pos(c,6,{observed:[]})),false);
  assert.ok(m.accept(openingLock(c,7)));
- assert.equal(m.wordState(113,1,1),'tracked');
- assert.equal(m.wordState(113,1,2),'tracked');
+ assert.equal(m.wordState(113,1,1),'unseen');
  assert.equal(m.wordState(113,1,3),'current');
+ // The next word confirms the whole opening; its first words stay distinct.
+ m.accept(pos(ref(113,1,4),8));
+ assert.equal(m.wordState(113,1,1),'retro');
+ assert.equal(m.wordState(113,1,2),'retro');
+ assert.equal(m.wordState(113,1,3),'tracked');
 });
 test('opening evidence stays bounded even when the first event lacks a reference version',()=>{
  const m=new LiveMushaf(idx);
@@ -954,4 +959,57 @@ test('Arabic repeated letters stay distinct in name matching and common words re
   assert.equal(real.search(q)[0]?.surah,s,q);
   assert.equal(real.search(q)[0]?.kind,'surah',q);
  }
+});
+
+const span=(from,word,timeMs,extra={})=>pos(word,timeMs,{expected:word,observed:[{word,confidence:.9,cost:0,per:0,span:{start:from,end:word}}],...extra});
+const heard=(words,timeMs)=>pos(ref(1,1),timeMs,{state:'ambiguous',observed:[ref(1,1,words),ref(27,30,4)].map(word=>({word,confidence:.5,cost:0,per:0,span:{start:{...word,word:1},end:word}}))});
+test('a word is coloured only once the recitation continues from it',()=>{
+ const m=new LiveMushaf(idx);
+ m.accept(pos(ref(112,1,1),1));m.accept(pos(ref(112,1,2),2));
+ assert.equal(m.wordState(112,1,1),'tracked');assert.equal(m.wordState(112,1,2),'current');
+ // Skipped words stay plain; a long jump does not support the word it left.
+ m.accept(pos(ref(112,1,4),3));assert.equal(m.wordState(112,1,3),'unseen');
+ m.accept(pos(ref(2,255,1),4));assert.equal(m.wordState(112,1,4),'unseen');
+ assert.deepEqual(m.evidenceSummary(),{direct:2,retro:0,unconfirmed:2,verses:[]});
+});
+test('a wrong first word abandoned by the engine is never coloured, even through a zero-fit word',()=>{
+ const m=new LiveMushaf(idx);m.declare(1);
+ for(const [word,time,confidence] of [[ref(1,1,4),1,.9],[ref(1,2,1),2,.71],[ref(1,2,2),3,.004],[ref(112,2,2),4,.9],[ref(112,3,1),5,.9]])
+  m.accept(pos(word,time,{observed:[{word,confidence}]}));
+ assert.equal(m.wordState(1,1,4),'tracked');assert.equal(m.wordState(1,2,1),'unseen');assert.equal(m.wordState(1,2,2),'unseen');assert.equal(m.wordState(112,2,2),'tracked');
+});
+test('the last word of a chapter is confirmed by the opening of another one',()=>{
+ const m=new LiveMushaf(idx);m.accept(pos(ref(112,4,4),1));m.accept(pos(ref(113,1,3),2));
+ assert.equal(m.wordState(112,4,4),'tracked');
+});
+test('al-Fatiha: the basmala is credited afterwards, only with every piece of evidence',()=>{
+ const run=(steps,m=new LiveMushaf(idx))=>{for(const e of steps)m.accept(e);return m;},basmala=m=>[1,2,3,4].map(w=>m.wordState(1,1,w)).join();
+ const relocated={from:ref(1,2),to:ref(1,2)};
+ const m=run([heard(3,1000),heard(4,2000),span(ref(1,2),ref(1,3),8000,{relocated})]);
+ assert.equal(basmala(m),'unseen,unseen,unseen,unseen');
+ m.accept(pos(ref(1,3,2),9000));
+ assert.equal(basmala(m),'retro,retro,retro,retro');assert.equal(m.wordState(1,2,4),'retro');assert.equal(m.wordState(1,3,1),'tracked');
+ assert.deepEqual(m.evidenceSummary(),{direct:1,retro:8,unconfirmed:1,verses:[{surah:1,ayah:1},{surah:1,ayah:2}]});
+ const none='unseen,unseen,unseen,unseen';
+ assert.equal(basmala(run([heard(2,1000),span(ref(1,2),ref(1,3),8000),pos(ref(1,3,2),9000)])),'retro,retro,unseen,unseen');
+ for(const steps of [
+  [span(ref(1,2),ref(1,3),8000),pos(ref(1,3,2),9000)],
+  [heard(4,1000),span(ref(112,1),ref(112,1,3),8000),pos(ref(112,1,4),9000),pos(ref(1,2),10000),pos(ref(1,2,2),11000)],
+  [heard(4,1000),span(ref(1,2),ref(1,3),22000),pos(ref(1,3,2),23000)],
+  [heard(4,1000),span(ref(1,3),ref(1,3,2),8000),pos(ref(1,3,3),9000)]])assert.equal(basmala(run(steps)),none);
+});
+test('opening words need a good fit, an exact span and no withdrawal',()=>{
+ for(const change of [e=>{e.observed[0].per=.3;},e=>{delete e.observed[0].per;},e=>{e.observed[0].span.end=ref(113,1,4);},e=>{e.withdrawn=[ref(113,1)];},e=>{e.relocated={from:ref(113,1),to:ref(2,1)};}]){
+  const m=new LiveMushaf(idx),e=span(ref(113,1),ref(113,1,3),1);change(e);m.accept(e);m.accept(pos(ref(113,1,4),2));
+  assert.equal(m.wordState(113,1,1),'unseen');assert.equal(m.wordState(113,1,3),'tracked');
+ }
+});
+test('a chosen chapter opens its page without claiming any detection, and never replaces one',()=>{
+ for(let surah=1;surah<=114;surah++){
+  const m=new LiveMushaf(idx);assert.ok(m.declare(surah));assert.equal(m.page,idx.verse(surah,1).page);
+  assert.equal(m.wordState(surah,1,1),'unseen');assert.equal(m.position,null);assert.equal(m.latestVerse,null);assert.deepEqual(m.sessionSummary().runs,[]);
+ }
+ const m=new LiveMushaf(idx);for(const bad of [0,115,1.5,'1',null])assert.equal(m.declare(bad),false);
+ m.accept(pos(ref(113,1),1));assert.equal(m.declare(1),false);assert.equal(m.page,604);
+ m.reset();assert.equal(m.declared,null);
 });

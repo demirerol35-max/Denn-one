@@ -38,6 +38,10 @@ export const MAX_SESSION_OBSERVATIONS=8192;
 // explicit global free-reading position callbacks, never a wall-clock timer.
 const ACQUISITION_GUIDANCE_MS=4000,RECOVERY_GUIDANCE_MS=1500,MAX_AUDIO_MS=86400000;
 const MAX_TECHNICAL_COUNT=100000;
+// Display evidence, stricter than the engine and never fed back to it. A word
+// is painted as recognised only once the recitation continues from it.
+// 0.08 and 0.25 are the pinned tracker's own lock and basmala limits.
+const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,OPENING_WORDS=12,BASMALA_MEMORY_MS=20000;
 const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
 
 export class HafsPageIndex {
@@ -48,12 +52,12 @@ export class HafsPageIndex {
       return {id:s[0],count:s[1],arabic:s[2],name:s[3],searchNames:[...new Set([s[2],s[3],...(NAME_ALIASES[s[0]]||[])].flatMap(nameVariants))]};
     });
     this.ayahs=[];this.byAyah=new Map();this.byPage=Array.from({length:604},()=>[]);
-    let n=0;
+    let n=0,words=0;
     for(const s of this.surahs)for(let a=1;a<=s.count;a++){
       const r=reference.ayahs[n];
       if(r?.s!==s.id||r.a!==a||!Array.isArray(r.w)||!r.w.length||r.w.some(w=>typeof w!=='string'||!w.trim()))throw Error('Invalid reference order');
-      const item={surah:s.id,ayah:a,words:Object.freeze([...r.w]),ordinal:n++,text:searchText(r.w.join(' '))};
-      this.ayahs.push(item);this.byAyah.set(key(s.id,a),item);
+      const item={surah:s.id,ayah:a,start:words,words:Object.freeze([...r.w]),ordinal:n++,text:searchText(r.w.join(' '))};
+      words+=item.words.length;this.ayahs.push(item);this.byAyah.set(key(s.id,a),item);
     }
     if(n!==6236)throw Error('Invalid verse count');
     const starts=(entries,label)=>entries.map((coords,i)=>{
@@ -130,8 +134,12 @@ export class LiveMushaf {
   #withdrawalTimes=new Map();
   #technical=emptyTechnical();
   #reviewLimited=false;
+  #proof=new Map();
+  #pending=null;
+  #basmala=null;
+  #weak=new Set();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=null;this.#proof.clear();this.#weak.clear();this.#pending=this.#basmala=null;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -142,6 +150,78 @@ export class LiveMushaf {
     this.follow=true;this.browseTarget=null;
     // A previous page is only a navigation anchor, never a current lock.
     if(this.lastDetectedPage!==null)this.page=this.lastDetectedPage;
+  }
+  // The learner chose this chapter: show its first page at once. It is an
+  // announcement, not a detection: no position, no word state, no report run.
+  declare(surah){
+    const verse=exactInt(surah,1,114)?this.index.verse(surah,1):null;
+    if(!verse||this.latestVerse)return false;
+    this.declared=surah;this.follow=true;this.browseTarget=null;this.page=verse.page;return true;
+  }
+  // The pinned tracker reports al-Fatiha's basmala only as one of several
+  // equal candidates: it also opens other chapters. Remember how far it was
+  // heard; it is credited only if al-Fatiha itself is then recognised.
+  #hearBasmala(e){
+    if(this.latestVerse||!Array.isArray(e.observed))return;
+    for(const c of e.observed.slice(0,64)){
+      const w=this.index.location(c?.word),start=this.index.location(c?.span?.start);
+      if(w?.surah!==1||w.ayah!==1||start?.surah!==1||start.ayah!==1||start.word!==1||
+         !(c.confidence>=PROOF_CONFIDENCE)||!(c.per<=PROOF_ERROR))continue;
+      this.#basmala={word:Math.max(w.word,this.#basmala?.word??0),timeMs:e.timeMs};
+    }
+  }
+  #credit(p,kind){
+    const k=posKey(p);this.#weak.delete(k);
+    if(kind==='direct'||!this.#proof.has(k))this.#proof.set(k,kind);
+  }
+  #confirmPending(){
+    const last=this.#pending;if(!last||last.done)return;
+    for(const p of last.earlier)this.#credit(p,'retro');
+    this.#credit(last.word,'direct');last.done=true;
+  }
+  // Does the recitation go on from the pending word? Next words, a repeat
+  // nearby, or the next chapter after the last word. A jump elsewhere is not
+  // a continuation: the engine is then correcting itself.
+  #continues(p){
+    const last=this.#pending.word,a=this.index.verse(last.surah,last.ayah),b=this.index.verse(p.surah,p.ayah);
+    const step=b.start+p.word-(a.start+last.word);
+    if(p.surah===last.surah)return step>=0?step<=PROOF_STEP:b.ordinal>=a.ordinal-1;
+    return last.ayah===this.index.surahs[last.surah-1].count&&last.word===a.words.length&&p.ayah===1;
+  }
+  // Words the engine aligned before its first usable lock. It names their
+  // exact span; an opening in mid-verse may start on a part of a word.
+  #openingWords(p,candidate,e){
+    const start=this.index.location(candidate.span?.start),end=this.index.location(candidate.span?.end);
+    const moved=e.relocated&&this.index.location(e.relocated.to);
+    if(!start||!end||posKey(end)!==posKey(p)||start.surah!==p.surah||!(candidate.per<=PROOF_ERROR)||
+       (Array.isArray(e.withdrawn)&&e.withdrawn.length)||(e.relocated&&(!moved||posKey(moved)!==posKey(start))))return [];
+    const words=[];
+    for(let ayah=start.ayah;ayah<=p.ayah;ayah++){
+      const last=ayah===p.ayah?p.word-1:this.index.verse(p.surah,ayah).words.length;
+      for(let word=ayah===start.ayah?start.word+(start.word>1):1;word<=last;word++)words.push({surah:p.surah,ayah,word});
+      if(words.length>=OPENING_WORDS)return [];
+    }
+    if(start.surah===1&&start.ayah===2&&start.word===1&&this.#basmala&&e.timeMs-this.#basmala.timeMs<=BASMALA_MEMORY_MS)
+      for(let word=1;word<=this.#basmala.word;word++)words.push({surah:1,ayah:1,word});
+    return words;
+  }
+  #weigh(p,candidate,e,first){
+    if(candidate.confidence<PROOF_CONFIDENCE){if(!this.#proof.has(posKey(p)))this.#weak.add(posKey(p));return;}
+    if(this.#pending&&this.#continues(p))this.#confirmPending();
+    const words=first?this.#openingWords(p,candidate,e):[];
+    this.#pending={word:p,earlier:words,done:false};
+    if(!this.#proof.has(posKey(p)))this.#weak.add(posKey(p));
+  }
+  // Session counts for the report. Not a score: 'unconfirmed' words were
+  // located once, but nothing that followed supported them.
+  evidenceSummary(){
+    const count={direct:0,retro:0,unconfirmed:this.#weak.size},verses=new Map();
+    for(const [k,kind] of this.#proof){
+      count[kind]++;
+      if(kind==='retro'){const [surah,ayah]=k.split(':').map(Number);verses.set(key(surah,ayah),{surah,ayah});}
+    }
+    const order=v=>this.index.verse(v.surah,v.ayah).ordinal;
+    return {...count,verses:[...verses.values()].sort((a,b)=>order(a)-order(b))};
   }
   attempt(s){if(!this.attempts.has(s))this.attempts.set(s,new RecitationAttempt({surah:s,counts:this.index.counts[s-1],mode:'reading',traceEnabled:false}));return this.attempts.get(s);}
   // Keep only unique directly observed word coordinates and their first/last
@@ -248,6 +328,7 @@ export class LiveMushaf {
     if(e.type==='position'){
       if(!['locked','lost','ambiguous','acquiring'].includes(e.state)||e.timeMs<this.lastTime)return false;
       if(e.state!=='locked'||e.hold||e.spanHold){
+        this.#hearBasmala(e);
         this.lastTime=e.timeMs;this.state='searching';this.position=null;
         this.#incrementTechnical('uncertainEvents');
         if(e.timeMs>MAX_AUDIO_MS)this.#uncertainSince=null;
@@ -268,7 +349,7 @@ export class LiveMushaf {
       const event=this.latestVerse&&candidate.span
         ? {...e,observed:[{...candidate,span:undefined}]} : e;
       if(!current.position(event))return false;
-      const withdrawn=[...current.positionWithdrawals];
+      const withdrawn=[...current.positionWithdrawals],first=!this.latestVerse;
       // A V3 withdrawal may refer to an earlier chapter. Group by owner,
       // update each existing attempt once, and use only deletions actually
       // acknowledged by the existing core, not raw coordinate guesses.
@@ -288,6 +369,11 @@ export class LiveMushaf {
       }
       this.withdrawReportPoints(withdrawn);
       this.#reconcileWithdrawals(withdrawn,e.timeMs);
+      for(const loc of withdrawn){
+        const k=posKey(loc);this.#proof.delete(k);this.#weak.delete(k);
+        if(this.#pending){this.#pending.earlier=this.#pending.earlier.filter(x=>posKey(x)!==k);if(posKey(this.#pending.word)===k)this.#pending=null;}
+      }
+      this.#weigh(p,candidate,e,first);
       this.#recordTechnicalLock(p,e.timeMs,withdrawn.length);
       this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       this.recordDetection(p);
@@ -331,10 +417,11 @@ export class LiveMushaf {
     return true;
   }
   wordState(s,a,w){
-    const attempt=this.attempts.get(s),loc={surah:s,ayah:a,word:w};
+    const loc={surah:s,ayah:a,word:w};
     if(this.#reviewSnapshot().words.has(posKey(loc)))return 'review';
     if(this.position&&posKey(this.position)===posKey(loc))return 'current';
-    return attempt?.recognized.has(`${a}:${w}`)?'tracked':'unseen';
+    const proof=this.#proof.get(posKey(loc));
+    return proof?(proof==='retro'?'retro':'tracked'):'unseen';
   }
   issues(){return [...this.openFlags.values()];}
   // Collapse duplicate engine flags only for display. Keep the underlying
