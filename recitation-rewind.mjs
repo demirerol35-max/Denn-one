@@ -108,7 +108,7 @@ export class RecitationRewind {
     const rate=this.#rate,events=[],began=this.now(),slice=Math.round(rate*SLICE_MS/1000);
     const length=(job.audio=this.#cut(job.fromMs,job.toMs))?.length;
     if(!length)return null;
-    let session,unsubscribe,healthy=false;
+    let session,unsubscribe,healthy=false,complete=false;
     try{
       session=this.#engine.startMemorization(job.passage,{pronunciation:false});
       unsubscribe=session.subscribe(e=>{if(!job.cancelled&&(e?.type==='position'||e?.type==='checker')&&events.length<2000)events.push(e);});
@@ -123,19 +123,22 @@ export class RecitationRewind {
         const block=Float32Array.from(job.audio.subarray(i,i+slice),v=>v/32768);
         if(!await this.#call(()=>session.pushAudio(block,rate),this.callMs,job)){healthy=false;return null;}
       }
-      if(!await this.#call(()=>session.end(),this.callMs,job)){healthy=false;return null;}
-      return job.cancelled?null:events;
+      complete=true;
     }finally{
-      // Only a session that ended and was disposed without any failure proves
-      // that the engine is free again.
-      try{unsubscribe?.();}catch{}
-      if(session){
-        if(!['ended','disposed'].includes(session.state)&&!await this.#call(()=>session.end(),this.endMs))healthy=false;
-        if(!['ended','disposed'].includes(session.state))healthy=false;
-        try{session.dispose();}catch{healthy=false;}
-      }
+      if(session&&!await this.#release(session,unsubscribe,job,complete?this.callMs:this.endMs))healthy=false;
       if(!healthy)this.#clean=false;
     }
+    return healthy&&!job.cancelled?events:null;
+  }
+  // The only place that closes a second session: end() once, then dispose()
+  // once. True only if both succeeded and the session says it is over; without
+  // that the engine is not free and the events are not to be trusted.
+  async #release(session,unsubscribe,job,ms){
+    const over=()=>['ended','disposed'].includes(session.state);
+    let released=over()||await this.#call(()=>session.end(),ms,job);
+    released&&=over();
+    try{unsubscribe?.();}catch{}
+    return await this.#call(()=>session.dispose(),this.endMs)&&released;
   }
   #wipe(){this.#samples?.fill(0);this.#samples=null;}
   // Wipes all audio at once. Settles in bounded time: true if the engine is

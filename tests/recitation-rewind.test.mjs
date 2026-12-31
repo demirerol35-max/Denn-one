@@ -131,3 +131,27 @@ test('the engine is never kept when the second session failed to end or to be di
   assert.equal(keeper.take(),kept?e:null,name);await keeper.release();
  }
 });
+test('a second session is asked to end only once, even when end never answers, fails or changes nothing',async()=>{
+ for(const [name,end] of [['hangs',never],['fails',async()=>{throw Error('end');}],['stays active',async()=>{}],['ends',null]]){
+  for(const stopped of [false,true]){
+   const e=engine(),s=live(),r=new RecitationRewind({engine:e,session:s,...quick}),start=e.startMemorization;let ends=0;await spoken(s,3);
+   e.startMemorization=(...a)=>{const x=start(...a),own=x.end;x.end=()=>{ends++;return end?end():own.call(x);};return x;};
+   const reading=r.read(passage);
+   if(stopped){await until(()=>e.heard.length===1);await r.close();}
+   await reading;await r.close();await new Promise(ok=>setTimeout(ok,50));
+   assert.equal(ends,1,name+(stopped?', stopped midway':''));assert.equal(e.sessions[0].state,'disposed',name);
+  }
+ }
+});
+test('events are returned only when the second session is known to be closed',async()=>{
+ const crash=()=>{throw Error('dispose');},active=async function(){this.emit?.({type:'position'});};
+ for(const [name,broken] of [['still active after end',{end:active}],['dispose fails',{dispose:crash}],['both',{end:active,dispose:crash}],
+  ['dispose rejects',{dispose:async()=>{throw Error('dispose');}}],['dispose never answers',{dispose:never}]]){
+  const e=engine(),s=live(),r=new RecitationRewind({engine:e,session:s,...quick}),start=e.startMemorization;await spoken(s,3);
+  e.startMemorization=(...a)=>Object.assign(start(...a),broken);
+  assert.equal(await r.read(passage),null,name);assert.equal(e.heard.length,20,'the whole passage had been read');
+  assert.equal(await r.read(passage),null);assert.equal(e.sessions.length,1,'no other reading on that engine');assert.equal(await r.close(),false,name);
+ }
+ const e=engine(),s=live(),r=new RecitationRewind({engine:e,session:s});await spoken(s,3);
+ assert.deepEqual(await r.read(passage),[{type:'position',n:20}]);assert.ok(await r.read(passage),'a healthy engine may read again');assert.equal(await r.close(),true);
+});
