@@ -10,7 +10,7 @@ import {RECITE_COPY,RECITE_LANGUAGES} from './recitation-shell-copy.mjs';
 export const RECITE_MIC_KEY='noor-recite-mic-v1';
 // view -> title key. Every view except the transient ones is a history entry.
 export const RECITE_VIEWS=Object.freeze({
- home:'home',memorize:'memorize',similar:'similar',today:'review',calendar:'review',path:'review',
+ home:'home',surah:'pickSurah',memorize:'memorize',similar:'similar',today:'review',calendar:'review',path:'review',
  reports:'reports',sessions:'sessions',words:'words',exams:'exams',links:'links',hafiz:'hafiz',quality:'quality',
  transcript:'transcript',remote:'remote',noor:'noor',settings:'settings',offline:'offline',device:'device',
  mushaf:'mushaf',goal:'goal',reminder:'reminder',diagnostic:'diagnostic',about:'about',help:'help',
@@ -64,7 +64,14 @@ export function mountRecitationShell(doc=globalThis.document){
  const freeToggle=()=>$('noor-live-toggle');
  const setFree=on=>{const f=freeToggle();if(f&&f.checked!==on&&!f.disabled){f.checked=on;change(f);}};
  const setMode=value=>{const m=$('tilawa-mode');if(m.value!==value){m.value=value;change(m);}};
- const chapterName=n=>[...selector.options].find(o=>Number(o.value)===n)?.textContent.trim()||String(n);
+ // Names come from the verified local index, so the choice of a chapter does
+ // not depend on the network. Until it is read, the practice list is used.
+ let names=null;
+ async function loadNames(){
+  if(names)return;
+  try{names=await (await import('./recitation-live-panel.mjs')).loadChapterNames();render();}catch{}
+ }
+ const chapterName=n=>names?.[n-1]?n+' — '+names[n-1][lang()==='ar'?'arabic':'latin']:[...selector.options].find(o=>Number(o.value)===n)?.textContent.trim()||String(n);
  const history_=()=>{try{return readHistory(win.localStorage);}catch{return [];}};
  const loadedReference=()=>{
   const surah=Number(selector.value),n=Number($('practice-jump-verse').max);
@@ -117,7 +124,7 @@ export function mountRecitationShell(doc=globalThis.document){
  const pick=el('label',null,'recite-pick'),pickName=el('span',pick,null,'surah'),mirror=el('select',pick);mirror.id='recite-home-surah';pickName.id='recite-pick-label';
  mirror.addEventListener('change',()=>{if(selector.disabled)return syncSurah();selector.value=mirror.value;change(selector);});
  const foot=el('div',null,'recite-foot'),ready=el('span',foot,'recite-ready');ready.id='recite-ready';
- button(foot,'recite-link','pickSurah',()=>{setExercise('reading');go('memorize');}).id='recite-pick-surah';
+ button(foot,'recite-link','pickSurah',()=>{go('surah');void loadNames();}).id='recite-pick-surah';
  const micMessage=el('p',null,'recite-mic-message');micMessage.id='recite-mic-message';micMessage.setAttribute('role','status');
  $('noor-quick-privacy').after(micLabel,segment,pick,foot,micMessage);
  const own=(id,...views)=>{const n=el('section',null,'recite-screen');n.id=id;n.dataset.reciteIn=views.join(' ');n.dataset.reciteOwn='';return n;};
@@ -134,6 +141,16 @@ export function mountRecitationShell(doc=globalThis.document){
  if(coach){coach.prepend(icon('spark'));el('small',coach,null,'noorSub');coach.append(icon('go'));
   // The original handler opens the panel and moves the focus to Noor AI.
   coach.addEventListener('click',()=>{if(view!=='all')go('noor');},true);}
+
+ // --- One chosen chapter, followed from its first word --------------------
+ const chosen=own('recite-surah','surah');chosen.classList.add('recite-card');home.after(chosen);
+ el('p',chosen,null,'surahIntro');
+ const surahLabel=el('label',chosen,'recite-pick'),surahName=el('span',surahLabel,null,'surah'),surahList=el('select',surahLabel);
+ surahList.id='recite-surah-list';surahName.id='recite-surah-label';surahLabel.htmlFor=surahList.id;
+ const surahBegin=button(chosen,'recite-gold','begin',()=>quickNoor(Number(surahList.value)),'mic');surahBegin.id='recite-surah-begin';
+ const surahMessage=el('p',chosen,'recite-form-message');surahMessage.id='recite-surah-message';surahMessage.setAttribute('role','status');
+ el('p',chosen,'recite-small','surahNote');
+ button(chosen,'recite-line','surahVerses',()=>{selector.value=surahList.value;change(selector);setExercise('reading');go('memorize');}).id='recite-surah-verses';
 
  // --- Memorise -------------------------------------------------------------
  const passageTitle=own('recite-passage','memorize');selector.closest('.practice-controls').before(passageTitle);
@@ -231,10 +248,11 @@ export function mountRecitationShell(doc=globalThis.document){
   if(visible&&!visible.checked){visible.checked=true;change(visible);}
   setFree(false);classicStart.click();
  }
- function quickNoor(){
+ function quickNoor(surah=null){
+  if(surah)quickStart.dataset.surah=String(surah);
   const reading=doc.querySelector('#noor-quick-modes [data-mode="reading"]');
   if(reading?.getAttribute('aria-pressed')!=='true')reading?.click();
-  quickStart.dataset.reciteNoor='1';try{quickStart.click();}finally{delete quickStart.dataset.reciteNoor;}
+  quickStart.dataset.reciteNoor='1';try{quickStart.click();}finally{delete quickStart.dataset.reciteNoor;delete quickStart.dataset.surah;}
  }
  // The big microphone keeps its original handler for Noor. For the classic
  // microphone the same single tap reaches the original classic start button.
@@ -307,7 +325,7 @@ export function mountRecitationShell(doc=globalThis.document){
  async function restart(){
   const last=result.attempt;if(!last)return goHome();
   if(last.classic){$('practice-reset').click();startClassic(text=>{resultDetail.textContent=text;});return;}
-  if(last.free){quickNoor();return;}
+  if(last.free){quickNoor(last.surah);return;}
   const s=last.session;if(s)void preparePassage({surah:s.surah,from:s.from,to:s.to,mode:s.mode==='teacher'?'exam':s.mode},true);else goHome();
  }
 
@@ -374,6 +392,12 @@ export function mountRecitationShell(doc=globalThis.document){
   if(mirror.options.length!==selector.options.length||mirror.options[0]?.textContent!==selector.options[0]?.textContent)
    mirror.replaceChildren(...[...selector.options].map(o=>{const n=doc.createElement('option');n.value=o.value;n.textContent=o.textContent;return n;}));
   mirror.value=selector.value;mirror.disabled=selector.disabled;
+  const nameKey=(names?lang():'list')+selector.options.length+selector.options[0]?.textContent;
+  if(surahList.dataset.names!==nameKey){
+   surahList.dataset.names=nameKey;
+   const kept=surahList.value||selector.value;
+   surahList.replaceChildren(...[...selector.options].map(o=>{const n=doc.createElement('option');n.value=o.value;n.textContent=chapterName(Number(o.value));return n;}));surahList.value=kept;
+  }
  }
  function syncSettings(){
   for(const o of root.querySelectorAll('.recite-font-value'))o.textContent=num(Number($('practice-font-size').value));
@@ -410,7 +434,7 @@ export function mountRecitationShell(doc=globalThis.document){
  // voice also uses the stop button and must stay on its own screen.
  function track(classic){
   if(root.hidden||busy())return;
-  attempt={classic,free:!classic&&Boolean(freeToggle()?.checked)&&$('tilawa-mode').value==='reading',origin:view,at:Date.now(),active:false};
+  attempt={classic,free:!classic&&Boolean(freeToggle()?.checked)&&$('tilawa-mode').value==='reading',surah:Number(quickStart.dataset.surah)||null,origin:view,at:Date.now(),active:false};
   const mine=attempt;win.setTimeout(()=>{sync();if(attempt===mine&&!mine.active)attempt=null;});
  }
  start.addEventListener('click',()=>track(false),true);
@@ -424,13 +448,13 @@ export function mountRecitationShell(doc=globalThis.document){
    if(root.hidden||done.left||view==='all'){render();return;}
    done.session=done.classic||done.free?null:savedSessionSince(history_(),done.at);
    const heard=done.classic?$('practice-transcript').value.trim():done.free?!($('noor-live-summary')?.hidden??true):done.session;
-   if(!heard){render();const text=(done.classic?$('practice-status'):$('tilawa-status')).textContent;if(view==='memorize')setFormMessage(text);else if(view==='home')micMessage.textContent=text;return;}
+   if(!heard){render();const text=(done.classic?$('practice-status'):$('tilawa-status')).textContent;if(view==='memorize')setFormMessage(text);else if(view==='home')micMessage.textContent=text;else if(view==='surah')surahMessage.textContent=text;return;}
    result.attempt=done;showResult(done);go('result',{replace:view==='result'});
   }
  }
  function showResult(done){
   const s=done.session;
-  resultPassage.textContent=s?passage(s.surah,s.from,s.to):done.classic?chapterName(Number(selector.value)):t('freePassage');
+  resultPassage.textContent=s?passage(s.surah,s.from,s.to):done.classic?chapterName(Number(selector.value)):done.surah?chapterName(done.surah):t('freePassage');
   const seconds=s?Math.round(s.durationMs/1000):0;
   resultDetail.textContent=s?t('followed',{n:s.recognized,total:s.total,time:t('duration',{m:Math.floor(seconds/60),s:seconds%60})}):done.classic?$('practice-progress').textContent:t('freeDetail');
   const issue=s?.errors.find(e=>e.state==='confirmed'&&e.disputed!==true);

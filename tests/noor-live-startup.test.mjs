@@ -118,7 +118,11 @@ test('quick entry selects free reading only on explicit start, and does not crea
  ctx.capture=null;ctx.start.disabled=true;handler();assert.equal(starts,0);
  ctx.start.disabled=false;handler();
  assert.equal(starts,1);assert.equal(modeChanges,1);
- assert.equal(ctx.start.dataset.quickRecite,undefined);
+ assert.equal(ctx.start.dataset.quickRecite,undefined);assert.equal(ctx.start.dataset.quickSurah,undefined);
+ // A chapter is passed on for this one start only.
+ let passed;const click=ctx.start.click;ctx.start.click=function(){passed=this.dataset.quickSurah;return click.call(this);};
+ ctx.quickStart.dataset={surah:'112'};handler();assert.equal(passed,'112');assert.equal(ctx.start.dataset.quickSurah,undefined);
+ ctx.quickStart.dataset={};handler();assert.equal(passed,undefined);starts=1;
  ctx.quickMode='memorization';handler();assert.equal(starts,1);assert.equal(ctx.freeToggle.checked,false);assert.equal(ctx.tilawaMode.value,'memorization');assert.deepEqual(focused,['surah']);
  ctx.quickMode='review';handler();assert.equal(starts,1);assert.equal(ctx.studyPanel.open,true);assert.deepEqual(focused,['surah','study']);
  const plan={open:false,querySelector(){return {id:'plan'};}};ctx.document.getElementById=()=>plan;handler();assert.equal(plan.open,true);assert.equal(starts,1);assert.deepEqual(focused,['surah','study','plan']);

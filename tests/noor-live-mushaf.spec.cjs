@@ -229,7 +229,8 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await expect(page.locator('#noor-live-page-number')).toContainText('604 / 604');
  await expect(page.locator('[data-location="112:1:1"]')).toBeFocused();
  await expect(page.locator('[data-location="112:1:1"]')).toHaveAttribute('data-state','unseen');
- await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','tracked');
+ // Located once, then left for another chapter: reported, never coloured.
+ await expect(page.locator('[data-location="112:1:2"]')).toHaveAttribute('data-state','unseen');
  await page.locator('#noor-live-summary-runs button[data-run="2"]').click();
  await expect(page.locator('[data-location="113:1:1"]')).toBeFocused();
  await expect(page.locator('[data-location="113:1:1"]')).not.toHaveAttribute('data-state','current');
@@ -488,7 +489,9 @@ test('immersive book opens while searching, reveals the real detected page and d
  await expect(dialog).toHaveAttribute('open','');await expect(root).toHaveAttribute('data-immersive-stage','searching');
  await expect(page.locator('#noor-live-state')).toContainText('Récitez maintenant');
  await expect(book).toBeVisible();await expect(textPage).toBeHidden();await expect(page.locator('#noor-live-page-number')).toBeHidden();
- await page.emulateMedia({reducedMotion:'reduce'});await expect(book.locator('.noor-live-book-leaf')).toHaveCSS('animation-name','none');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:843});await page.setViewportSize({width:390,height:844});
+ // Reduced motion: one still page of the real text, no turning leaf.
+ await expect(book.locator('.noor-book-leaf-turn')).toHaveCount(0);await expect(book.locator('.noor-book-text')).not.toBeEmpty();
  const searchGeometry=()=>dialog.evaluate(el=>{
   const frame=el.getBoundingClientRect(),book=el.querySelector('#noor-live-book-opening').getBoundingClientRect();
   const state=el.querySelector('#noor-live-state').getBoundingClientRect(),stop=el.querySelector('#noor-live-immersive-stop').getBoundingClientRect();
@@ -766,8 +769,11 @@ test('cancel an unacknowledged Android start, then retry only the previous-recor
  await expect(start).toBeEnabled();
  await start.click();
  await expect.poll(()=>page.evaluate(()=>window.tilawaFixture.nativeStarts)).toBe(1);
+ // The book is already open, but never invites to recite before the microphone.
+ await expect(dialog).toHaveAttribute('open','');await expect(page.locator('#noor-live-mushaf')).toHaveAttribute('data-opening','');
+ await expect(page.locator('#noor-live-state')).not.toContainText('Récitez maintenant');
+ await page.locator('#noor-live-immersive-stop').click();
  await expect(dialog).not.toHaveAttribute('open','');
- await stop.click();
  await expect(start).toBeEnabled();
  await expect.poll(()=>page.evaluate(()=>window.DeenOneNativeMic.onmessage===null),{timeout:1500}).toBe(true);
  expect(await page.evaluate(()=>window.tilawaFixture.nativeCancels)).toBe(1);

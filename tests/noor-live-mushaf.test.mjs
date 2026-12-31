@@ -976,7 +976,8 @@ test('a wrong first word abandoned by the engine is never coloured, even through
  const m=new LiveMushaf(idx);m.declare(1);
  for(const [word,time,confidence] of [[ref(1,1,4),1,.9],[ref(1,2,1),2,.71],[ref(1,2,2),3,.004],[ref(112,2,2),4,.9],[ref(112,3,1),5,.9]])
   m.accept(pos(word,time,{observed:[{word,confidence}]}));
- assert.equal(m.wordState(1,1,4),'tracked');assert.equal(m.wordState(1,2,1),'unseen');assert.equal(m.wordState(1,2,2),'unseen');assert.equal(m.wordState(112,2,2),'tracked');
+ // The other chapter is confirmed: the few shared words lose their colour too.
+ assert.equal(m.wordState(1,1,4),'unseen');assert.equal(m.wordState(1,2,1),'unseen');assert.equal(m.wordState(1,2,2),'unseen');assert.equal(m.wordState(112,2,2),'tracked');
 });
 test('the last word of a chapter is confirmed by the opening of another one',()=>{
  const m=new LiveMushaf(idx);m.accept(pos(ref(112,4,4),1));m.accept(pos(ref(113,1,3),2));
@@ -1012,4 +1013,23 @@ test('a chosen chapter opens its page without claiming any detection, and never 
  const m=new LiveMushaf(idx);for(const bad of [0,115,1.5,'1',null])assert.equal(m.declare(bad),false);
  m.accept(pos(ref(113,1),1));assert.equal(m.declare(1),false);assert.equal(m.page,604);
  m.reset();assert.equal(m.declared,null);
+});
+test('a chosen chapter is followed from the first word as a position, green only after the lock',()=>{
+ const m=new LiveMushaf(idx),held=(word,timeMs,extra={})=>span(ref(113,1),word,timeMs,{spanHold:true,...extra});
+ m.accept(held(ref(113,1,1),1));assert.equal(m.wordState(113,1,1),'unseen');
+ m.discardSession();m.declare(113);
+ m.accept(held(ref(113,1,1),1));assert.equal(m.wordState(113,1,1),'current');
+ m.accept(held(ref(113,1,2),2));assert.equal(m.wordState(113,1,2),'current');assert.equal(m.wordState(113,1,1),'unseen');
+ assert.equal(m.latestVerse,null);assert.deepEqual(m.sessionSummary().runs,[]);assert.deepEqual(m.evidenceSummary(),{direct:0,retro:0,unconfirmed:0,verses:[]});
+ m.accept(held(ref(112,1,2),3));assert.equal(m.provisional,null);
+ m.accept(held(ref(113,1,3),4,{hold:true}));assert.equal(m.provisional,null);
+ m.accept(held(ref(113,1,3),5));assert.deepEqual(m.provisional,ref(113,1,3));
+ m.accept(span(ref(113,1),ref(113,1,4),6));m.accept(pos(ref(113,2,1),7));
+ assert.equal(m.provisional,null);assert.deepEqual([1,2,3,4].map(w=>m.wordState(113,1,w)),['retro','retro','retro','tracked']);
+});
+test('a chosen chapter that was really recited keeps its words when another follows',()=>{
+ const m=new LiveMushaf(idx);m.declare(112);let t=0;
+ for(const [ayah,verse] of [1,2,3,4].entries())for(let w=1;w<=idx.verse(112,verse).words.length;w++)m.accept(pos(ref(112,ayah+1,w),++t));
+ for(let w=1;w<=4;w++)m.accept(pos(ref(113,1,w),++t));
+ assert.equal(m.wordState(112,1,1),'tracked');assert.equal(m.wordState(112,4,4),'tracked');assert.equal(m.wordState(113,1,1),'tracked');
 });

@@ -139,7 +139,7 @@ export class LiveMushaf {
   #basmala=null;
   #weak=new Set();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=null;this.#proof.clear();this.#weak.clear();this.#pending=this.#basmala=null;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#weak.clear();this.#pending=this.#basmala=null;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -170,6 +170,16 @@ export class LiveMushaf {
       this.#basmala={word:Math.max(w.word,this.#basmala?.word??0),timeMs:e.timeMs};
     }
   }
+  // In a chosen chapter the engine places the voice from the first word but
+  // may keep that span on hold. Follow it as a position only: no word is
+  // recognised, coloured or reported before an accepted lock.
+  #locateDeclared(e){
+    this.provisional=null;
+    if(!this.declared||this.latestVerse||e.state!=='locked'||e.hold||!e.spanHold||e.observed?.length!==1)return;
+    const {word,confidence,per}=e.observed[0],p=this.index.location(word);
+    if(p?.surah!==this.declared||!(confidence>=PROOF_CONFIDENCE&&confidence<=1)||!(per<=PROOF_ERROR))return;
+    this.provisional=p;if(this.follow)this.page=this.index.verse(p.surah,p.ayah).page;
+  }
   #credit(p,kind){
     const k=posKey(p);this.#weak.delete(k);
     if(kind==='direct'||!this.#proof.has(k))this.#proof.set(k,kind);
@@ -178,6 +188,17 @@ export class LiveMushaf {
     const last=this.#pending;if(!last||last.done)return;
     for(const p of last.earlier)this.#credit(p,'retro');
     this.#credit(last.word,'direct');last.done=true;
+    if(this.declared&&last.word.surah!==this.declared&&!(last.word.surah===1&&last.word.ayah===1))this.#leaveDeclared();
+  }
+  // Another chapter was confirmed. If only a few words of the chosen one had
+  // matched and its end was never reached, the choice was simply wrong: the
+  // shared words belong to the other text, so they lose their colour.
+  #leaveDeclared(){
+    const surah=this.declared,ayah=this.index.surahs[surah-1].count,end=posKey({surah,ayah,word:this.index.verse(surah,ayah).words.length});
+    const words=[...this.#proof.keys()].filter(k=>k.startsWith(surah+':'));
+    this.declared=null;
+    if(words.length>OPENING_WORDS||words.includes(end))return;
+    for(const k of words){this.#proof.delete(k);this.#weak.add(k);}
   }
   // Does the recitation go on from the pending word? Next words, a repeat
   // nearby, or the next chapter after the last word. A jump elsewhere is not
@@ -329,6 +350,7 @@ export class LiveMushaf {
       if(!['locked','lost','ambiguous','acquiring'].includes(e.state)||e.timeMs<this.lastTime)return false;
       if(e.state!=='locked'||e.hold||e.spanHold){
         this.#hearBasmala(e);
+        this.#locateDeclared(e);
         this.lastTime=e.timeMs;this.state='searching';this.position=null;
         this.#incrementTechnical('uncertainEvents');
         if(e.timeMs>MAX_AUDIO_MS)this.#uncertainSince=null;
@@ -375,7 +397,7 @@ export class LiveMushaf {
       }
       this.#weigh(p,candidate,e,first);
       this.#recordTechnicalLock(p,e.timeMs,withdrawn.length);
-      this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
+      this.lastTime=e.timeMs;this.#uncertainSince=null;this.position=p;this.provisional=null;this.state='locked';this.lastDetectedPage=this.index.verse(p.surah,p.ayah).page;if(this.follow)this.page=this.lastDetectedPage;
       this.recordDetection(p);
       return true;
     }
@@ -419,7 +441,8 @@ export class LiveMushaf {
   wordState(s,a,w){
     const loc={surah:s,ayah:a,word:w};
     if(this.#reviewSnapshot().words.has(posKey(loc)))return 'review';
-    if(this.position&&posKey(this.position)===posKey(loc))return 'current';
+    const here=this.position||this.provisional;
+    if(here&&posKey(here)===posKey(loc))return 'current';
     const proof=this.#proof.get(posKey(loc));
     return proof?(proof==='retro'?'retro':'tracked'):'unseen';
   }

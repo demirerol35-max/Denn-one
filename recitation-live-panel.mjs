@@ -1,6 +1,7 @@
 // In-app, opt-in free recitation view. Microphone and session ownership belong
 // exclusively to the existing vision.html Tilawa controller.
 import {HafsPageIndex,LiveMushaf} from './recitation-live-mushaf.mjs';
+import {copyLivePage,createLeafingBook,createWordCursor,turnLivePage,writePage} from './recitation-live-book.mjs';
 import {MODEL_CACHE,MODEL_RESOURCES} from './recitation-v251-prep.mjs';
 import {mushafSwipeDirection,loadMushafManifest,loadVerifiedMushafPage} from './mushaf.mjs';
 const INDEX_HASH='6fb95dd3f1efac75cb188a95ceb8cc41629a2e91c60d6ff6791e49dd4c7c0b65';
@@ -65,6 +66,13 @@ async function pinnedBytes(load,size,{signal,idleTimeoutMs}){
   try{reader?.releaseLock();}catch{}
   signal?.removeEventListener('abort',cancel);
  }
+}
+// Chapter names alone, from the same pinned local index: small enough to list
+// the 114 choices before any reference or model is prepared.
+export async function loadChapterNames({baseURL=globalThis.document?.baseURI,fetcher=globalThis.fetch,cryptoRef=globalThis.crypto}={}){
+ const url=new URL('data/recitation-live-page-index.json',new URL('./',baseURL)),options={idleTimeoutMs:30000,cryptoRef};
+ const bytes=await pinnedBytes(signal=>fetcher(url,{signal,credentials:'omit',redirect:'error'}),9078,options);
+ return (await verify(bytes,INDEX_HASH,9078,options)).surahs.map(([id,,arabic,latin])=>({id,arabic,latin}));
 }
 // Prefer prepared local model data, then the pinned same-origin source.
 // Stream only the declared size; verify actual length and hash before parsing.
@@ -229,6 +237,14 @@ const summaryCopy={
  de:['Zusammenfassung','Vom System erkannte Suren, in Reihenfolge','Keine Sure mit ausreichender Sicherheit erkannt.','Erkennungen des Systems können korrigiert werden. Dies ist weder eine Bewertung noch eine Tadschwid-Prüfung. Keine Audiospeicherung.','Verbleibende Prüfhinweise','Weitere Erkennungen werden nicht angezeigt.','Hören unterbrochen','Zusammenfassung ausblenden'],
  ar:['ملخص الاستماع','السور التي تعرف عليها النظام بالترتيب','لم يتعرف النظام على سورة بدرجة كافية من اليقين.','قد تُصحح النتائج التي تعرف عليها النظام. هذا ليس تقييمًا للدرجات أو التجويد. لا يتم الاحتفاظ بالصوت.','تنبيهات متبقية للمراجعة','مواضع أخرى تم التعرف عليها غير معروضة.','توقف الاستماع','إخفاء الملخص']
 };
+// Live and retrospective recognition are different evidence: never one total.
+const evidenceCopy={
+ fr:['Mots reconnus en direct','Mots reconnus après coup','Mots repérés sans confirmation, laissés sans couleur','Après coup : le moteur a d’abord entendu ces mots, puis identifié le passage. Ils sont soulignés en pointillé dans le texte.'],
+ en:['Words recognized live','Words recognized afterwards','Words located without confirmation, left uncolored','Afterwards: the engine heard these words first, then identified the passage. They have a dotted underline in the text.'],
+ tr:['Canlı tanınan kelimeler','Sonradan tanınan kelimeler','Doğrulanmadan bulunan, renksiz bırakılan kelimeler','Sonradan: motor önce bu kelimeleri duydu, sonra bölümü belirledi. Metinde noktalı altı çizili gösterilirler.'],
+ de:['Live erkannte Wörter','Nachträglich erkannte Wörter','Ohne Bestätigung gefundene Wörter, nicht eingefärbt','Nachträglich: Das System hat diese Wörter zuerst gehört und danach die Stelle bestimmt. Im Text sind sie gepunktet unterstrichen.'],
+ ar:['كلمات تم التعرف عليها مباشرة','كلمات تم التعرف عليها لاحقًا','كلمات حُدِّد موضعها دون تأكيد وتُركت بلا لون','لاحقًا: سمع النظام هذه الكلمات أولًا ثم حدَّد الموضع. تظهر في النص بخط منقط تحتها.']
+};
 const bookmarkCopy={
  fr:'Retrouver le dernier mot détecté avant la perte du suivi',
  en:'Find the last word detected before tracking was lost',
@@ -374,7 +390,7 @@ const immersiveCopy={
 // A closed/unlocked search never presents a guessed Quran page. Once a
 // direct accepted lock exists, even loss of tracking retains its real page.
 export function liveImmersiveStage(open,active,latestVerse){
- return open&&active?(latestVerse?'reading':'searching'):null;
+ return open&&active?(latestVerse?'reading':'searching'):null; // a chosen chapter counts as known
 }
 // Move the existing view, not a second reader or a second microphone. Native
 // dialog semantics keep the background inert and offer a keyboard exit.
@@ -419,10 +435,10 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const minimize=el('button','noor-live-minimize',immersiveActions),immersiveStop=el('button','noor-live-immersive-stop',immersiveActions);minimize.type=immersiveStop.type='button';
  const announcement=el('p','noor-live-state',root);announcement.setAttribute('role','status');
  const recoveryHint=el('p','noor-live-recovery',root);recoveryHint.hidden=true;recoveryHint.setAttribute('role','status');recoveryHint.setAttribute('aria-atomic','true');
- const openingBook=el('div','noor-live-book-opening',root);openingBook.hidden=true;openingBook.setAttribute('aria-hidden','true');el('span',null,openingBook).className='noor-live-book-leaf';
+ const openingBook=el('div','noor-live-book-opening',root);openingBook.hidden=true;openingBook.setAttribute('aria-hidden','true');const leafing=createLeafingBook(openingBook,{motionAllowed:()=>motionAllowed()});
  const retry=el('button','noor-live-retry',root);retry.type='button';retry.hidden=true;
  const nav=el('div','noor-live-nav',root);nav.dir='ltr';const previous=el('button','noor-live-prev',nav);previous.type='button';previous.textContent='→';const pageLabel=el('strong','noor-live-page-number',nav);const next=el('button','noor-live-next',nav);next.type='button';next.textContent='←';
- const locate=el('button','noor-live-locate',root);locate.type='button';locate.hidden=true;
+ const locate=el('button','noor-live-locate',nav);pageLabel.before(locate);locate.type='button';locate.hidden=true;
  const locateLabel=el('span',null,locate),locateRef=el('bdi',null,locate);locateRef.dir='ltr';
  const locateWord=el('span',null,locate);
  const graphicLabel=el('label','noor-live-graphic-label',root);const graphicToggle=el('input','noor-live-graphic-toggle',graphicLabel);graphicToggle.type='checkbox';graphicToggle.disabled=true;const graphicTitle=el('span',null,graphicLabel);
@@ -430,7 +446,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const graphic=el('figure','noor-live-graphic',root);graphic.hidden=true;const graphicCaption=el('figcaption',null,graphic);
  const textTitle=el('h4','noor-live-text-title',root);textTitle.hidden=true;
  const scrollLabel=el('label','noor-live-scroll-label',root);const scrollToggle=el('input','noor-live-auto-scroll',scrollLabel);scrollToggle.type='checkbox';scrollToggle.disabled=true;scrollToggle.setAttribute('aria-controls','noor-live-page');const scrollTitle=el('span',null,scrollLabel);
- const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';const wordScroller=createLiveWordScroller();
+ const page=el('div','noor-live-page',root);page.dir='rtl';page.lang='ar';const wordScroller=createLiveWordScroller(),cursor=createWordCursor(page);
  const follow=el('button','noor-live-follow',root);follow.type='button';const issues=el('section','noor-live-issues',root);issues.hidden=true;issues.setAttribute('aria-labelledby','noor-live-issues-title');const issueTitle=el('h4','noor-live-issues-title',issues),issueList=el('ul','noor-live-issue-list',issues),issueRange=el('p','noor-live-issue-range',issues),issueNav=el('div','noor-live-issue-nav',issues),issuePrevious=el('button','noor-live-issue-prev',issueNav),issueNext=el('button','noor-live-issue-next',issueNav);issuePrevious.type=issueNext.type='button';issueRange.setAttribute('role','status');
  const summary=el('section','noor-live-summary',root);summary.hidden=true;summary.setAttribute('aria-labelledby','noor-live-summary-title');
  const discard=el('button','noor-live-discard',root);discard.type='button';discard.hidden=true;
@@ -439,13 +455,14 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const summaryTitle=el('h4','noor-live-summary-title',summary),summaryStatus=el('p','noor-live-summary-status',summary),summaryDetected=el('p',null,summary);
  const summaryRuns=el('ol','noor-live-summary-runs',summary),summaryOther=el('p',null,summary),summaryReview=el('p','noor-live-summary-review',summary),summaryNote=el('p',null,summary);
  const summaryOutcome=el('div','noor-live-review-outcome',summary);summaryOutcome.hidden=true;summary.insertBefore(summaryOutcome,summaryNote);
+ const summaryEvidence=el('div','noor-live-evidence',summary);summaryEvidence.hidden=true;summary.insertBefore(summaryEvidence,summaryOther);
  summaryNote.className='noor-live-note';const hideSummary=el('button','noor-live-summary-hide',summary);hideSummary.type='button';
  const guide=el('div','noor-live-guide',summary);guide.className='noor-live-summary-actions';
  summary.insertBefore(guide,summaryNote);
  const back=el('button','noor-live-guide-back',guide),currentPoint=el('button','noor-live-guide-current',guide),forward=el('button','noor-live-guide-next',guide);
  back.type=currentPoint.type=forward.type='button';
  summaryReview.setAttribute('aria-live','polite');
- let report=null,outcomeReport=null,offset=-1;
+ let report=null,outcomeReport=null,evidenceReport=null,offset=-1;
  function stepReview(target){
   if(active||!report)return;
   const hit=live.browseReview(target);if(!hit)return;
@@ -503,6 +520,21 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   if(outcome.resolved||outcome.uncertain){const note=el('p',null,summaryOutcome);note.className='noor-live-note';note.textContent=copy[2];}
   if(outcome.limited){const note=el('p',null,summaryOutcome);note.className='noor-live-note';note.textContent=copy[3];}
  }
+ function renderEvidence(){
+  const e=evidenceReport,lang=language(),copy=evidenceCopy[lang]||evidenceCopy.fr;
+  summaryEvidence.replaceChildren();summaryEvidence.hidden=!e||!(e.direct||e.retro||e.unconfirmed);
+  if(summaryEvidence.hidden)return;
+  for(const [i,key] of ['direct','retro','unconfirmed'].entries()){
+   if(key==='unconfirmed'&&!e[key])continue;
+   const row=el('p',null,summaryEvidence);row.append(copy[i]+' : ');
+   const value=el('bdi',null,row);value.dataset.evidence=key;value.textContent=e[key].toLocaleString(lang);
+   if(key==='retro'&&e.verses.length){
+    const from=e.verses[0],to=e.verses.at(-1),range=el('bdi',null,row);range.dir='ltr';range.dataset.evidence='verses';
+    range.before(' · ');range.textContent=from.surah+':'+from.ayah+(to===from?'':' → '+to.surah+':'+to.ayah);
+   }
+  }
+  if(e.retro){const note=el('p',null,summaryEvidence);note.className='noor-live-note';note.textContent=copy[3];}
+ }
  function renderSummary(){
   summary.hidden=!report;if(!report)return;
   const lang=document.documentElement.lang.split('-')[0],c=summaryCopy[lang]||summaryCopy.fr,revisit=revisitCopy[lang]||revisitCopy.fr;
@@ -524,7 +556,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
    }
 
   }
-  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderCoach();renderOutcome();renderTechnical();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
+  summaryOther.hidden=!report.omitted;summaryOther.textContent=c[5];renderCoach();renderEvidence();renderOutcome();renderTechnical();summaryNote.textContent=c[3];hideSummary.textContent=c[7];
  }
  function renderCoach(){
   const lang=language();
@@ -552,23 +584,29 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   };
 
  }
- function clearSummary(){recoveryPoint=null;bookmark.hidden=true;bookmark.replaceChildren();outcomeReport=null;summaryOutcome.hidden=true;summaryOutcome.replaceChildren();technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
+ function clearSummary(){evidenceReport=null;summaryEvidence.hidden=true;summaryEvidence.replaceChildren();recoveryPoint=null;bookmark.hidden=true;bookmark.replaceChildren();outcomeReport=null;summaryOutcome.hidden=true;summaryOutcome.replaceChildren();technicalReport=null;diagnostic.open=false;diagnostic.hidden=true;diagnosticList.replaceChildren();offset=-1;guide.hidden=true;currentPoint.textContent='';summaryReview.textContent='';report=null;summaryRuns.replaceChildren();coachAction.onclick=null;coachText.textContent=coachMethod.textContent=coachAction.textContent='';delete coach.dataset.kind;summary.hidden=true;}
  hideSummary.onclick=clearSummary;
 
  let live,index,loading,loadController,active=false,status=7,lastFinishStatus=null,rendered=0,renderedScope='',nodes=[],animation,touch,visible=false;
  let reviewSignature='',reviewPage=1,temporaryImmersion=false;
+ // Between the tap and a confirmed microphone: the book is open, nothing listens yet.
+ let opening=false,turning=null,declaredShown=false;
  const language=()=>document.documentElement.lang.split('-')[0];
  const words=()=>copy[language()]||copy.fr,graphics=()=>graphicCopy[language()]||graphicCopy.fr;
  const readyNow={fr:'Récitez maintenant · Recherche du passage…',en:'Recite now · finding the passage…',tr:'Şimdi okuyun · bölüm aranıyor…',de:'Jetzt rezitieren · Abschnitt wird gesucht…',ar:'اتلُ الآن · جارٍ تحديد الموضع…'};
 
  const motionAllowed=()=>!lightToggle.checked&&document.documentElement.dataset.motion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function renderImmersion(){
-  const stage=liveImmersiveStage(immersiveView.isOpen(),active,live?.latestVerse);
+  const stage=liveImmersiveStage(immersiveView.isOpen(),active||opening,live?.latestVerse||live?.declared);
   const acquired=root.dataset.immersiveStage==='searching'&&stage==='reading';
   if(stage)root.dataset.immersiveStage=stage;else delete root.dataset.immersiveStage;
-  immersiveActions.hidden=!stage;openingBook.hidden=stage!=='searching';
+  root.toggleAttribute('data-opening',opening);
+  immersiveActions.hidden=!stage;
+  const shown=stage==='searching'?null:leafing.stop();
+  openingBook.hidden=stage!=='searching';
+  if(stage==='searching')leafing.start(index);
   expand.hidden=!active||!visible||Boolean(stage)||!immersiveToggle.checked||lightToggle.checked||immersiveLabel.hidden;
-  return acquired;
+  return acquired?shown||true:null;
  }
  function leaveImmersion(restoreFocus=false){
   if(!immersiveView.isOpen()&&root.parentNode!==dialog)return;
@@ -578,10 +616,10 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  // Enlarge during the same capture. A manually browsed page is not the
  // detected passage: deliberately resume following before displaying it.
  function enterImmersion(){
-  if(!active||!visible||!live||lightToggle.checked||!immersiveToggle.checked||immersiveLabel.hidden||immersiveView.isOpen())return false;
+  if(!(active||opening)||!visible||!live||lightToggle.checked||!immersiveToggle.checked||immersiveLabel.hidden||immersiveView.isOpen())return false;
   if(!immersiveView.open())return false;
   live.resumeFollow();closeSearch();wordScroller.reset();
-  if(!live.latestVerse)graphicReader.clear();
+  if(!live.latestVerse&&!live.declared)graphicReader.clear();
   say(live.state==='locked'?10:9);render();minimize.focus({preventScroll:true});
   return true;
  }
@@ -589,7 +627,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  dialog.addEventListener('cancel',e=>{e.preventDefault();leaveImmersion(true);});
  dialog.addEventListener('close',()=>{if(!dialog.open&&root.parentNode===dialog)leaveImmersion(true);});
  immersiveStop.onclick=()=>{
-  if(!active||!immersiveView.isOpen()||immersiveStop.disabled)return;
+  if(!(active||opening)||!immersiveView.isOpen()||immersiveStop.disabled)return;
   immersiveStop.disabled=true;onStop?.();
  };
 
@@ -615,7 +653,15 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  }
  function refreshGraphic(){if(visible&&live&&!lightToggle.checked&&graphicToggle.checked&&root.dataset.immersiveStage!=='searching')void graphicReader.show(live.page);}
 
- function say(i){status=i;const text=i===9&&active&&!live?.latestVerse?(readyNow[language()]||readyNow.fr):words()[i];if(announcement.textContent!==text)announcement.textContent=text;}
+ function say(i){
+  status=i;const ready=readyNow[language()]||readyNow.fr;
+  // Before the microphone is confirmed, repeat the capture owner's own
+  // status (permission, download, setup). Never invite to recite early.
+  const text=opening?anchor.textContent:i===9&&active&&!live?.latestVerse?
+   (live?.declared?ready.split(' · ')[0]+' · '+chapterName(live.declared):ready):words()[i];
+ if(announcement.textContent!==text)announcement.textContent=text;}
+ const chapterName=n=>language()==='ar'?index.surahs[n-1].arabic:index.surahs[n-1].name;
+ new MutationObserver(()=>{if(opening)say(status);}).observe(anchor,{childList:true,characterData:true,subtree:true});
  function renderTrackingAdvice(){
   const kind=active&&visible?live?.trackingAdvice()?.kind:null;
   const message=kind?(recoveryCopy[language()]||recoveryCopy.fr)[kind]:'';
@@ -628,7 +674,8 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   locate.hidden=!ref;
   const labels=locateCopy[language()]||locateCopy.fr;
   const chapter=ref&&index.surahs[ref.surah-1];
-  const name=chapter&&(language()==='ar'?chapter.arabic:chapter.name);
+  const name=chapter&&chapterName(chapter.id);
+  locate.dir=language()==='ar'?'rtl':'ltr';
   const immersiveLocked=Boolean(p&&root.dataset.immersiveStage==='reading'&&name);
   const parts=ref?[immersiveLocked?name:labels[p?0:1],ref.surah+':'+ref.ayah,p?labels[2]+' '+p.word:'']:['','',''];
   if(ref)locate.setAttribute('aria-label',[labels[p?0:1],name,parts[1],parts[2]].filter(Boolean).join(' · '));
@@ -650,18 +697,24 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   root.toggleAttribute('data-lightweight',lightToggle.checked);page.dataset.textScope=scope.kind;
   nav.hidden=page.hidden=scope.kind==='waiting';
   discard.hidden=active||lastFinishStatus===null;renderLocator();renderTrackingAdvice();pageLabel.textContent=scope.kind==='waiting'?'':`${w[3]} ${n} / 604`;previous.disabled=n===1;next.disabled=n===604;follow.disabled=live.follow;follow.textContent=!live.position&&live.lastDetectedPage!==null?(returnCopy[language()]||returnCopy.fr):w[6];
-  if(scope.key!==renderedScope){const old=rendered;rendered=n;renderedScope=scope.key;const fragment=document.createDocumentFragment();nodes=[];let chapter=0;
-   for(const verse of scope.verses){if(verse.surah!==chapter){chapter=verse.surah;const h=el('h4',null,fragment);h.textContent=index.surahs[chapter-1].arabic;}
-    for(const [i,text] of verse.words.entries()){const span=el('span',null,fragment);span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});fragment.append(' ');}
-    const marker=el('small',null,fragment);marker.className='noor-live-marker';marker.textContent=`﴿${verse.ayah.toLocaleString('ar-EG')}﴾ `;}
-   animation?.cancel();page.replaceChildren(fragment);if(autoScroll||lightToggle.checked)page.scrollTop=0;
-   if(old&&old!==n&&visible&&(!scrollToggle.checked||immersive)&&root.dataset.immersiveStage!=='searching'&&motionAllowed()&&typeof page.animate==='function')animation=page.animate(autoScroll&&live.follow?[{opacity:.7},{opacity:1}]:[{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:immersive?200:190,easing:'ease-out'});
+  if(scope.key!==renderedScope){
+   const old=rendered,seen=immersive&&root.dataset.immersiveStage==='reading'&&visible&&motionAllowed();
+   const former=seen&&old&&old!==n&&page.childNodes.length&&!firstImmersiveLock?copyLivePage(page):null;
+   rendered=n;renderedScope=scope.key;nodes=[];
+   const fragment=writePage(document,index,scope.verses,(verse,i,text)=>{
+    const span=document.createElement('span');span.className='noor-live-word';span.textContent=text;span.dataset.location=`${verse.surah}:${verse.ayah}:${i+1}`;
+    nodes.push({span,s:verse.surah,a:verse.ayah,w:i+1});return span;
+   });
+   animation?.cancel();turning?.cancel();turning=null;page.replaceChildren(fragment);if(autoScroll||lightToggle.checked)page.scrollTop=0;
+   if(former)turning=turnLivePage(page,former,{forward:n>old});
+   else if(old&&old!==n&&visible&&!scrollToggle.checked&&!immersive&&motionAllowed()&&typeof page.animate==='function')animation=page.animate([{transform:`perspective(900px) rotateY(${n>old?-23:23}deg)`,opacity:.55},{transform:'perspective(900px) rotateY(0deg)',opacity:1}],{duration:190,easing:'ease-out'});
   }
-  if(firstImmersiveLock&&motionAllowed()&&typeof page.animate==='function'){animation?.cancel();animation=page.animate([{opacity:.65},{opacity:1}],{duration:220,easing:'ease-out'});}
+  // The last leafed sheet turns over the real page, already in place below.
+  if(firstImmersiveLock?.node&&motionAllowed()){turning?.cancel();turning=turnLivePage(page,firstImmersiveLock.node,{forward:true});}
   refreshGraphic();
   let currentWord=null;
   for(const {span,s,a,w} of nodes){
-   const p=live.position,current=p?.surah===s&&p.ayah===a&&p.word===w;
+   const p=live.position||live.provisional,current=p?.surah===s&&p.ayah===a&&p.word===w;
    const state=live.wordState(s,a,w);
    if(span.dataset.state!==state)span.dataset.state=state;
    if(current)currentWord=span;
@@ -669,6 +722,13 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
    if(!current&&span.hasAttribute('aria-current'))span.removeAttribute('aria-current');
    span.toggleAttribute('data-search-target',live.browseTarget?.surah===s&&live.browseTarget.ayah===a);
   }
+  // A chosen chapter may start low on its page: show its first word, without
+  // marking it, until the engine locates the voice.
+  if(live.declared&&!live.latestVerse&&!declaredShown&&page.clientHeight&&root.dataset.immersiveStage){
+   const first=nodes.find(x=>x.s===live.declared&&x.a===1&&x.w===1)?.span;
+   declaredShown=true;if(first)page.scrollTop=Math.max(0,first.offsetTop-page.clientHeight*.22);
+  }
+  cursor.move(currentWord,motionAllowed());
   renderReviews();
   updateWordScroll(currentWord);
  }
@@ -687,7 +747,8 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  // taking focus, restarting the capture or overriding an ordinary scroll.
  if(typeof ResizeObserver==='function'){
   const resizeObserver=new ResizeObserver(()=>{
-   if(immersiveView.isOpen())updateWordScroll(page.querySelector('[aria-current="location"]'));
+   const word=page.querySelector('[aria-current="location"]');cursor.move(word,false);
+   if(immersiveView.isOpen())updateWordScroll(word);
   });
   resizeObserver.observe(page);
  }
@@ -783,7 +844,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   visible=Boolean(value);root.hidden=!visible;
   if(visible){void ensure().then(refreshGraphic).catch(()=>{});}
   else{
-   leaveImmersion();
+   if(opening)cancelOpening();leaveImmersion();
    if(loadController){loadController.abort();loadController=null;loading=null;}
    wordScroller.reset();graphicReader.clear();
    if(!active&&lastFinishStatus!==null)discardStoppedSession();else clearSummary();
@@ -797,18 +858,38 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   try{await waitFor(ensure,signal);}catch(error){if(signal?.aborted)return false;throw error;}
   return !signal?.aborted&&visible;
  }
- async function begin(signal,{preferImmersion=false}={}){
+ // The direct recitation action requests immersion for this session only.
+ // Never override the explicit lightweight setting or unsupported dialogs.
+ function requestImmersion(wanted){
+  temporaryImmersion=wanted&&!lightToggle.checked&&!immersiveLabel.hidden&&!immersiveToggle.checked;
+  if(temporaryImmersion)immersiveToggle.checked=true;
+ }
+ function newSession(surah){declaredShown=false;clearSummary();live.discardSession();reviewPage=1;lastFinishStatus=null;immersiveStop.disabled=false;if(surah)live.declare(surah);}
+ // Open the book as soon as it is asked for. Presentation only: no capture,
+ // and the owner's status, errors and Stop button stay in view.
+ function open({surah=null}={}){
+  if(!live||active||opening||!visible)return false;
+  newSession(surah);opening=true;requestImmersion(true);
+  if(!enterImmersion()){cancelOpening();return false;}
+  return true;
+ }
+ function cancelOpening(){
+  if(!opening)return;
+  opening=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;}
+  live.discardSession();say(8);render();
+ }
+ async function begin(signal,{preferImmersion=false,surah=null}={}){
   if(!index&&!await prepare(signal))return false;
   if(signal?.aborted||!visible)return false;
-  clearSummary();live.discardSession();reviewPage=1;active=true;lastFinishStatus=null;immersiveStop.disabled=false;
-  // The direct recitation action requests immersion for this session only.
-  // Never override the explicit lightweight setting or unsupported dialogs.
-  temporaryImmersion=preferImmersion&&!lightToggle.checked&&!immersiveLabel.hidden&&!immersiveToggle.checked;
-  if(temporaryImmersion)immersiveToggle.checked=true;
+  if(opening){
+   // Already on screen, or deliberately minimized meanwhile: keep it so.
+   opening=false;active=true;say(9);render();return true;
+  }
+  newSession(surah);active=true;requestImmersion(preferImmersion);
   if(!enterImmersion()){say(9);render();}return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
- function finish(interrupted=false){if(!live||!active)return;active=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;renderImmersion();}if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
+ function finish(interrupted=false){if(opening){cancelOpening();return;}if(!live||!active)return;active=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;renderImmersion();}if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();evidenceReport=live.evidenceSummary();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=live.provisional=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  // This opt-in affects presentation only and never restarts capture. Release
  // a previously requested image and unselect both heavyweight options rather
  // than re-enabling them unexpectedly when the learner returns to normal.
@@ -829,5 +910,5 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  follow.onclick=()=>{if(!live)return;live.resumeFollow();say(active?(live.state==='locked'?10:9):(lastFinishStatus??8));render();};
  for(const surface of [page,graphic]){surface.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});surface.addEventListener('touchcancel',()=>touch=null);surface.addEventListener('touchend',e=>{const t=touch;touch=null;if(!t||e.touches.length||!e.changedTouches.length)return;const dir=mushafSwipeDirection(e.changedTouches[0].clientX-t[0],e.changedTouches[0].clientY-t[1]);if(dir==='next')next.click();else if(dir==='previous')previous.click();},{passive:true});}
  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});translate();
- return {setVisible,prepare,begin,accept,finish};
+ return {setVisible,prepare,open,begin,accept,finish,chapterName:n=>index?chapterName(n):'',verseCount:n=>index?.surahs[n-1]?.count??0};
 }

@@ -36,6 +36,6 @@ test('the shell is presentation only: no audio, network or recognition of its ow
  assert.deepEqual(source.match(/innerHTML='[^']*'\+ICONS\[name\]/g)?.length,source.match(/innerHTML/g).length);
  assert.deepEqual([...source.matchAll(/localStorage\.setItem\((\w+)/g)].map(m=>m[1]),['RECITE_MIC_KEY']);
  const worker=read('service-worker.js'),page=read('vision.html');
- for(const file of ['recitation-shell.mjs','recitation-shell-copy.mjs','recitation-shell.css'])assert.ok(worker.includes("'./"+file),file);
+ for(const file of ['recitation-live-book.mjs','recitation-shell.mjs','recitation-shell-copy.mjs','recitation-shell.css'])assert.ok(worker.includes("'./"+file),file);
  assert.ok(page.includes('./recitation-shell.css')&&page.includes('./recitation-shell.mjs'));
 });
