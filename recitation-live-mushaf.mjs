@@ -181,6 +181,7 @@ export class LiveMushaf {
   #held=null;
   #waiting=[];
   #opened=null;
+  #rewind=null;
   #reviewIndex=null;
   #uncertainSince=null;
   #lastDirect=null;
@@ -192,7 +193,7 @@ export class LiveMushaf {
   #recent=[];
   #weak=new Set();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=this.probable=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#held=null;this.#passageSince=0;this.#waiting=[];this.#opened=null;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=this.probable=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#held=null;this.#passageSince=0;this.#waiting=[];this.#opened=this.#rewind=null;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -276,7 +277,59 @@ export class LiveMushaf {
     for(const p of last.earlier)this.#credit(p,'retro');
     for(const p of last.between)this.#credit(p,'direct');
     this.#credit(last.word,'direct');last.done=true;
+    if(last.arrival)this.#askRewind(last);
     if(this.declared&&last.word.surah!==this.declared&&!(last.word.surah===1&&last.word.ayah===1))this.#leaveDeclared();
+  }
+  // A passage has just been confirmed, but words said before the engine could
+  // name it are still unproven: ask for a second reading of those seconds.
+  #askRewind({word,arrival,timeMs}){
+    const start=this.index.coordinate(arrival.from),to=this.index.ordinal(word);
+    // A verse opened on its first word needs nothing before it, except that
+    // al-Fatiha counts its basmala.
+    const first=start.surah===1?{surah:1,ayah:1,word:1}:{...start,word:1},from=this.index.ordinal(first);
+    let missing=false;
+    for(let n=from;n<to&&!missing;n++)missing=!this.#proof.has(posKey(this.index.coordinate(n)));
+    if(missing)this.#rewind={surah:start.surah,fromAyah:first.ayah,toAyah:word.ayah,fromMs:arrival.since,toMs:timeMs,to};
+  }
+  // Read once by the panel, which owns neither the audio nor the engine.
+  takeRewind(){const request=this.#rewind;this.#rewind=null;return request;}
+  // Result of that second reading: the engine's own events for the passage it
+  // was pointed at. Being told where to look is not a proof, so each word must
+  // still be matched on its own, and any doubt raised there leaves it plain.
+  acceptRewind(request,events){
+    if(!request||!Array.isArray(events))return 0;
+    const {surah,fromAyah,to:end,toMs}=request,proven=new Set(),doubts=new Map();
+    let last=null,reached=-1;
+    for(const e of events){
+      if(e?.type==='checker'){
+        const loc=this.index.location(e.location);
+        if(loc&&['wrong_word','omitted_word'].includes(e.errorClass)){if(e.state==='resolved')doubts.delete(e.id);else doubts.set(e.id,this.index.ordinal(loc));}
+        continue;
+      }
+      if(e?.type!=='position'||e.state!=='locked'||e.hold||e.relocated||e.observed?.length!==1)continue;
+      const {word,span,confidence,per}=e.observed[0],p=this.index.location(word),start=this.index.location(span?.start);
+      if(!p||!start||p.surah!==surah||start.surah!==surah||!(confidence>=PROOF_CONFIDENCE)||!(per<=PROOF_ERROR))continue;
+      const from=this.index.ordinal(start),to=this.index.ordinal(p),total=per*this.index.soundsBetween(from,to);
+      if(to<from)continue;
+      if(last?.from===from){
+        if(to>last.to){
+          if(to-last.to<=PROOF_STEP&&!(this.#echoed(last.to)&&total-last.total>.5))proven.add(last.to);
+          this.#prove(last.to+1,to-1,Math.max(0,total-last.total),proven,false);
+        }
+      }else this.#prove(from,to-1,total,proven);
+      last={from,to,total};reached=Math.max(reached,to);
+    }
+    // It must lead to the very place the live recitation was confirmed at.
+    if(reached<end-PROOF_STEP)return 0;
+    for(const n of doubts.values())proven.delete(n);
+    const lowest=this.index.verse(surah,fromAyah).start;let added=0;
+    for(const n of proven){
+      if(n<lowest||n>=end)continue;
+      const p=this.index.coordinate(n),k=posKey(p);
+      if(this.#proof.has(k)||(this.#withdrawalTimes.get(k)??-1)>=toMs)continue;
+      this.#credit(p,'retro');added++;
+    }
+    return added;
   }
   // Another chapter was confirmed. If only a few words of the chosen one had
   // matched and its end was never reached, the choice was simply wrong: the
@@ -400,7 +453,8 @@ export class LiveMushaf {
     this.#recent=[...this.#recent.slice(1-OPENING_WORDS),{word:p,fresh:!this.#proof.has(posKey(p))}];
     const words=!last||start!==last.start?this.#openingWords(p,candidate,e):[];
     const measured=from&&!e.relocated,total=measured?candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p)):null;
-    this.#pending={word:p,earlier:words,between,done:false,start,timeMs:e.timeMs,total,
+    const arrival=start&&(!last||(start!==last.start&&!(last.done&&this.index.ordinal(from)===this.index.ordinal(last.word)+1)))?{from:this.index.ordinal(from),since:last?.timeMs??0}:null;
+    this.#pending={word:p,earlier:words,between,arrival:arrival||(last&&!last.done&&start===last.start?last.arrival:null),done:false,start,timeMs:e.timeMs,total,
       added:measured&&last&&start===last.start&&last.edits!==null?total-last.edits:0,
       edits:from&&!e.relocated?Math.max(0,candidate.per*(this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-this.index.soundsBetween(this.index.ordinal(p),this.index.ordinal(p)))):null};
     if(!last||start!==last.start){this.#heard.clear();this.#passageSince=e.timeMs;}

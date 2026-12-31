@@ -1158,3 +1158,26 @@ test('free recitation: a probable opening is only a gold position, and a tie sho
  const vague=new LiveMushaf(spokenIdx);vague.accept(said([[ref(1,1),ref(1,1)],...[2,3,4,5,6,7].map(a=>[ref(2,a,2),ref(2,a,2)])],1000));assert.equal(vague.provisional,null);
  m.accept(fit(ref(112,1),ref(112,1,3),7000));assert.equal(m.probable,null);assert.equal(m.page,604);assert.equal(m.wordState(1,1,2),'unseen');
 });
+test('a second reading fills only words it proves by itself, before the lock, never artificially',()=>{
+ // Al-Fatiha opened after another surah: its beginning was never proven live.
+ const start=()=>{const m=new LiveMushaf(spokenIdx);
+  for(let w=1;w<=4;w++)m.accept(fit(ref(112,1),ref(112,1,w),w*400));
+  m.accept(fit(ref(1,2,3),ref(1,3,1),12000,.2));m.accept(fit(ref(1,2,3),ref(1,3,2),12600,.2));
+  return [m,m.takeRewind()];};
+ const replay=()=>[[1,1],[1,2],[1,3],[1,4],[2,1],[2,2],[2,3],[2,4],[3,1],[3,2]].map(([a,w],i)=>fit(ref(1,1),ref(1,a,w),500+i*500));
+ let [m,request]=start();
+ assert.deepEqual([request.surah,request.fromAyah,request.toAyah,request.fromMs],[1,1,3,1600]);assert.equal(m.takeRewind(),null,'asked once');
+ assert.equal(states(m,1,1),'....');
+ m.acceptRewind(request,replay());assert.equal(states(m,1,1)+' '+states(m,1,2),'RRRR RRRR');
+ // The basmala was not said: the engine starts later and nothing is claimed.
+ [m,request]=start();m.acceptRewind(request,replay().slice(4).map(e=>({...e,observed:[{...e.observed[0],span:{start:ref(1,2),end:e.observed[0].word}}]})));
+ assert.equal(states(m,1,1),'....');assert.equal(states(m,1,2),'RRRR');
+ // A reading that never reaches the confirmed place proves nothing at all.
+ [m,request]=start();assert.equal(m.acceptRewind(request,replay().slice(0,4)),0);assert.equal(states(m,1,1),'....');
+ // A word the engine doubts, or a poor match, stays plain.
+ [m,request]=start();m.acceptRewind(request,[...replay(),err('confirmed',4000,ref(1,1,3))]);assert.equal(states(m,1,1),'RR.R');
+ [m,request]=start();assert.equal(m.acceptRewind(request,replay().map(e=>({...e,observed:[{...e.observed[0],per:.3}]}))),0);
+ // Words read again are recognised, never counted as followed live; no alert is added.
+ assert.deepEqual(m.issues(),[]);
+ [m,request]=start();m.discardSession();assert.equal(m.takeRewind(),null);
+});

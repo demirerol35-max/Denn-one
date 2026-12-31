@@ -1,4 +1,5 @@
 import {nativeRecitationAvailable,startNativeRecitation,NATIVE_DRAIN_TIMEOUT_MS} from './native-recitation.mjs';
+import {RecitationRewind} from './recitation-rewind.mjs';
 
 // Transport-only wording: keep the frozen Noor AI candidate dictionary intact.
 const SLOW_INPUT_TEXT=Object.freeze({
@@ -290,6 +291,13 @@ export class RecitationCapture {
     return true;
   }
 
+  // Free recitation only: keep the last seconds in RAM so that the opening
+  // words can be read again once the passage is known. Call before listen().
+  rememberAudio(){
+    if(this.signal.aborted||this.rewind||typeof this.session?.pushAudio!=='function'||typeof this.engine?.startMemorization!=='function')return;
+    this.rewind=new RecitationRewind({engine:this.engine,session:this.session});
+  }
+
   // Screen Wake Lock is optional and must never delay or prevent capture.
   // A grant arriving after close belongs to this owner and is released at once.
   keepScreenAwake(){
@@ -473,6 +481,7 @@ export class RecitationCapture {
     if (!this.closing) {
       this.startupEvents.length=0;
       this.controller.abort();
+      this.rewound=this.rewind?.close(); // wipes the remembered audio at once
       this.releaseScreen();
       this.closing = this.drain();
     }
@@ -508,8 +517,10 @@ export class RecitationCapture {
     if(!['ended','disposed'].includes(this.session?.state)) {
       if(!await wait(()=>this.session?.end()))flushed=false;
     }
+    // A second reading may still hold the engine for one short slice.
+    const rewound=await wait(()=>this.rewound);
     // Decide before disposal hides the final session state.
-    let reusable=this.engineReusable(flushed);
+    let reusable=rewound&&this.engineReusable(flushed);
     try { this.unsubscribe?.(); } catch {}
     try { this.session?.dispose(); } catch {reusable=false;}
     if(reusable){

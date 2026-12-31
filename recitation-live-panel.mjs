@@ -889,6 +889,9 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   if(!enterImmersion()){say(9);render();}return true;
  }
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
+ // The capture owner holds the audio: hand it the request, take back events.
+ function takeRewind(){return active&&live?live.takeRewind():null;}
+ function acceptRewind(request,events){if(active&&live?.acceptRewind(request,events))render();}
  function finish(interrupted=false){if(opening){cancelOpening();return;}if(!live||!active)return;active=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;renderImmersion();}if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();evidenceReport=live.evidenceSummary();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=live.provisional=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  // This opt-in affects presentation only and never restarts capture. Release
  // a previously requested image and unselect both heavyweight options rather
@@ -910,5 +913,5 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  follow.onclick=()=>{if(!live)return;live.resumeFollow();say(active?(live.state==='locked'?10:9):(lastFinishStatus??8));render();};
  for(const surface of [page,graphic]){surface.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});surface.addEventListener('touchcancel',()=>touch=null);surface.addEventListener('touchend',e=>{const t=touch;touch=null;if(!t||e.touches.length||!e.changedTouches.length)return;const dir=mushafSwipeDirection(e.changedTouches[0].clientX-t[0],e.changedTouches[0].clientY-t[1]);if(dir==='next')next.click();else if(dir==='previous')previous.click();},{passive:true});}
  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});translate();
- return {setVisible,prepare,open,begin,accept,finish,chapterName:n=>index?chapterName(n):'',verseCount:n=>index?.surahs[n-1]?.count??0};
+ return {setVisible,prepare,open,begin,accept,takeRewind,acceptRewind,finish,chapterName:n=>index?chapterName(n):'',verseCount:n=>index?.surahs[n-1]?.count??0};
 }
