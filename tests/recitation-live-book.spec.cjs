@@ -143,6 +143,12 @@ for(const lang of ['fr','ar','tr','en','de'])test('choice, search and report are
  const fit=()=>page.evaluate(()=>{const d=document.querySelector('#noor-live-immersive').getBoundingClientRect();
   return ['prev','next','minimize','immersive-stop','locate'].every(id=>{const r=document.querySelector('#noor-live-'+id).getBoundingClientRect();return r.height>=43&&r.left>=d.left-1&&r.right<=d.right+1&&r.bottom<=d.bottom+1;});});
  await expect.poll(fit).toBe(true);
+ // The longest names and numbers must not move the text being recited.
+ const heights=await page.evaluate(async()=>{const out=new Set();let t=200;
+  for(let i=1;i<=114;i++){window.tilawaFixture.emit({type:'position',v:1,referenceVersion:'ref-v3',timeMs:t+=10,state:'locked',observed:[{word:{surah:i,ayah:3,word:1},confidence:.9}]});
+   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));out.add(document.querySelector('#noor-live-nav').offsetHeight);}
+  return [...out];});
+ expect(heights).toHaveLength(1);
  await page.locator('#noor-live-immersive-stop').click();await expect(page.locator('#noor-live-evidence')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);
 });

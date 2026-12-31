@@ -8,7 +8,7 @@ Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les wor
 - Livre plein écran dès l'appui, vrais versets pendant le feuilletage, arrêt sur la page donnée par le moteur, repère doré mot à mot, vert seulement avec preuve, bilan direct / après coup / sans confirmation, choix parmi les 114 sourates.
 - Tilawa, corpus, seuils et données enregistrées inchangés. Détail, preuves, limites et liste de contrôle S25 Ultra : [MUSHAF-IMMERSIF-R85.md](MUSHAF-IMMERSIF-R85.md).
 - Reste à faire : relecture ChatGPT, essai réel sur S25 Ultra, relecture TR/DE/EN/AR ; masquage des barres Android (natif) non inclus.
-- Constat hors mission : deux tests navigateur « Hafiz seven-day » échouent aussi sur r84 dans cet environnement ; non modifiés.
+- Constat hors mission : deux tests navigateur « Hafiz seven-day » échouent dans l'environnement local, r84 comprise, mais réussissent sur GitHub ; non modifiés.
 
 ## « Récite toi-même » : refonte de la rubrique, r82 (30 décembre) — candidat à relire
 

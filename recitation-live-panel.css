@@ -94,7 +94,12 @@
 .noor-live-cursor{position:absolute;inset:0 auto auto 0;z-index:-1;box-sizing:border-box;pointer-events:none;border-radius:6px;background:#f6e3a4;box-shadow:0 0 0 1.5px #b08a35}
 .noor-live-cursor[data-glide=true]{transition:transform .15s ease-out,width .15s ease-out}
 #noor-live-page .noor-live-word[data-state="current"]{background:none;color:#3b2d08;outline:0}
-#noor-live-nav #noor-live-locate{inline-size:auto;flex:1 1 auto;margin:0}
+/* A new word never changes the height above the text: own row in the page,
+   one line everywhere (only an over-long chapter name is shortened). */
+#noor-live-nav{flex-wrap:wrap}
+#noor-live-nav #noor-live-locate{order:3;flex:1 0 100%;box-sizing:border-box;min-inline-size:0;margin:0;flex-wrap:nowrap;white-space:nowrap}
+#noor-live-locate>*{flex:0 0 auto}
+#noor-live-locate>:first-child{flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
 #noor-live-evidence bdi{color:#e4c57f;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.noor-live-word,.noor-live-cursor{transition:none!important}}
 html[data-motion=reduced] :is(.noor-live-word,.noor-live-cursor){transition:none!important}
@@ -307,3 +312,4 @@ html[data-motion=reduced] :is(.noor-live-word,.noor-live-cursor){transition:none
 #noor-live-immersive #noor-live-nav:has(#noor-live-locate[hidden]) #noor-live-page-number{grid-row:1/3;align-self:center;font-size:1rem}
 #noor-live-immersive #noor-live-immersive-actions{margin-block-start:6px;border:0;background:transparent;padding:0}
 #noor-live-immersive #noor-live-minimize{flex:0 1 auto}
+@media(max-width:380px){#noor-live-mushaf #noor-live-nav #noor-live-locate{gap:4px 6px;padding-inline:5px;font-size:.84rem}}
