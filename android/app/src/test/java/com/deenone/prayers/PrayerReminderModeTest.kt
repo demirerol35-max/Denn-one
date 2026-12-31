@@ -20,6 +20,14 @@ class PrayerReminderModeTest {
             assertEquals(2, PrayerReminderMode.resolve(mode, true))
         }
     }
+    @Test fun deliveryChannelsFollowModeWithoutFallbackForDisabledOrInvalidModes() {
+        assertEquals(PrayerReminderMode.SOUND_CHANNEL, PrayerReminderMode.channelId(1))
+        assertEquals(PrayerReminderMode.SOUND_CHANNEL, PrayerReminderMode.channelId(2))
+        assertEquals(PrayerReminderMode.VIBRATION_CHANNEL, PrayerReminderMode.channelId(3))
+        assertEquals(null, PrayerReminderMode.channelId(4))
+        assertEquals(null, PrayerReminderMode.channelId(0))
+        assertEquals(null, PrayerReminderMode.channelId(5))
+    }
     @Test fun fiveCanonicalPrayersInOrder() {
         assertEquals(listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"), PrayerReminderMode.prayers)
     }

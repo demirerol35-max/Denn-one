@@ -34,3 +34,16 @@ test('ordinary sound test is not a request to enable or play full Adhan',()=>{
   assert.match(body,/\.notify\(TEST_NOTIFICATION_ID, notification\)/);
   assert.doesNotMatch(body,/setEnabled|scheduleDay|scheduleWeek|startForegroundService|AdhanPlaybackService/);
 });
+
+test('actual delivery selects the configured channel, not the ordinary test channel',()=>{
+  const alarm=read(android+'PrayerAlarms.kt');
+  const receiver=alarm.split('class PrayerAlarmReceiver')[1];
+  assert.match(receiver,/val mode = PrayerReminderMode\.mode\(context, prayer\)/);
+  assert.match(receiver,/if \(mode == 4\) return/);
+  assert.match(receiver,/notificationsAllowed\(context, mode\)/);
+  assert.match(receiver,/if \(!PrayerAlarms\.notifyPrayer\(context, prayer, mode\)\) return/);
+  assert.match(alarm,/val channel = PrayerReminderMode\.channelId\(mode\) \?: return false/);
+  assert.match(alarm,/NotificationChannel\(PrayerReminderMode\.VIBRATION_CHANNEL,/);
+  assert.match(native,/\.put\("delivery", PrayerNotificationDiagnostics\.deliveryState\(this\)\)/);
+  assert.match(web,/const rawDelivery=data\?\.delivery/);
+});

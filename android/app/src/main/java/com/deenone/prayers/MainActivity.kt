@@ -338,7 +338,7 @@ class MainActivity : Activity() {
                     "enable" -> {
                         // Do not repeatedly request consent when reminders are already active.
                         if (PrayerScheduleCoordinator.isEnabled(this) &&
-                            PrayerAlarms.notificationsAllowed(this)) {
+                            PrayerAlarms.appNotificationsAllowed(this)) {
                             refreshReminderStatusInWebView()
                         } else if (!reminderDialogOpen) {
                             reminderDialogOpen = true
@@ -352,7 +352,7 @@ class MainActivity : Activity() {
                                     notificationConsentPending = true
                                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequestCode)
                                 } else {
-                                    if (PrayerAlarms.notificationsAllowed(this)) {
+                                    if (PrayerAlarms.appNotificationsAllowed(this)) {
                                         PrayerScheduleCoordinator.setEnabled(this, true)
                                         offerExactAlarmPermission()
                                     } else {
@@ -482,6 +482,7 @@ class MainActivity : Activity() {
                                 val edit = prefs.edit()
                                 PrayerReminderMode.prayers.forEachIndexed { i, prayer -> edit.putInt("mode_" + prayer, choices[i].selectedItemPosition) }
                                 edit.apply()
+                                refreshReminderStatusInWebView()
                             }.setNegativeButton(words[7], null).show()
                         true
                     }
@@ -688,6 +689,7 @@ class MainActivity : Activity() {
                         .put("exactAlarmsAllowed", PrayerAlarms.exactAlarmsAllowed(this))
                         .put("soundControlsAvailable", true)
                         .put("sound", PrayerNotificationDiagnostics.soundState(this))
+                        .put("delivery", PrayerNotificationDiagnostics.deliveryState(this))
                         .toString()
                 )
             }
@@ -769,7 +771,7 @@ class MainActivity : Activity() {
 
     private fun offerFirstRunNotificationConsent() {
         if (Build.VERSION.SDK_INT < 33 ||
-            PrayerAlarms.notificationsAllowed(this)) return
+            PrayerAlarms.appNotificationsAllowed(this)) return
         val prefs = getSharedPreferences("deen_native_prayers", MODE_PRIVATE)
         if (prefs.getBoolean("notification_onboarding_shown", false)) return
         AlertDialog.Builder(this)
@@ -890,7 +892,7 @@ class MainActivity : Activity() {
         if (requestCode == notificationRequestCode) {
             if (notificationConsentPending) {
                 if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED &&
-                    PrayerAlarms.notificationsAllowed(this)) {
+                    PrayerAlarms.appNotificationsAllowed(this)) {
                     PrayerScheduleCoordinator.setEnabled(this, true)
                     offerExactAlarmPermission()
                 } else {

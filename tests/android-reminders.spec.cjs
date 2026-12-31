@@ -202,3 +202,25 @@ test('Android widgets receive the existing Hijri offset on startup, changes and 
   await expect.poll(async()=>(await offsets()).at(-1)).toBe(0);
   expect((await offsets()).every(x=>Number.isInteger(x)&&Math.abs(x)<=2)).toBe(true);
 });
+
+test('blocked ordinary channel does not describe permitted vibration reminders as globally blocked', async ({page}) => {
+  await showNativeState(page,{...nativeState,notificationPermissionGranted:false,
+    delivery:{appAllowed:true,configuredCount:2,blockedCount:0,ordinaryTestAllowed:false}});
+  await expect(page.locator('#deen-android-reminders-state')).toContainText('Rappels Android activés');
+  await expect(page.locator('#deen-android-reminders-test')).toBeDisabled();
+  await expect(page.locator('#deen-android-reminders-sound')).toBeEnabled();
+  await expect(page.locator('#deen-android-reminders')).toContainText('L’adhan complet peut être joué en arrière-plan');
+});
+
+test('native delivery diagnostics distinguish partially blocked, fully blocked and disabled prayers', async ({page}) => {
+  await showNativeState(page,{...nativeState,delivery:{appAllowed:true,configuredCount:3,blockedCount:1,ordinaryTestAllowed:true}});
+  await expect(page.locator('#deen-android-reminders-state')).toContainText('Certaines prières sont bloquées');
+  for(const [delivery,message] of [
+    [{appAllowed:true,configuredCount:3,blockedCount:3,ordinaryTestAllowed:false},'bloquent tous les rappels'],
+    [{appAllowed:true,configuredCount:0,blockedCount:0,ordinaryTestAllowed:true},'Toutes les prières sont désactivées'],
+    [{appAllowed:false,configuredCount:3,blockedCount:3,ordinaryTestAllowed:false},'Rappels bloqués']
+  ]){
+    await page.evaluate(state=>window.DeenOneAndroid.onmessage({data:JSON.stringify(state)}),{...nativeState,delivery});
+    await expect(page.locator('#deen-android-reminders-state')).toContainText(message);
+  }
+});

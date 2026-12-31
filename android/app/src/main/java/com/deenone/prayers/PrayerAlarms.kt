@@ -20,7 +20,7 @@ import java.time.LocalTime
  * Pass validated API prayer times and the API timezone; do not use device timezone.
  */
 object PrayerAlarms {
-    internal const val CHANNEL = "deen_prayer_reminders"
+    internal const val CHANNEL = PrayerReminderMode.SOUND_CHANNEL
     private val prayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
     fun scheduleDay(
@@ -101,6 +101,20 @@ object PrayerAlarms {
                 vibrationPattern = longArrayOf(0L, 250L, 150L, 250L)
             }
         )
+        val vibrationName = when (localized.resources.configuration.locales[0].language) {
+            "tr" -> "Namaz · Titreşim"
+            "de" -> "Gebete · Vibration"
+            "ar" -> "الصلاة · اهتزاز"
+            "en" -> "Prayers · Vibration"
+            else -> "Prières · Vibration"
+        }
+        manager.createNotificationChannel(
+            NotificationChannel(PrayerReminderMode.VIBRATION_CHANNEL, vibrationName, NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0L, 250L, 150L, 250L)
+            }
+        )
     }
 
     fun exactAlarmsAllowed(context: Context): Boolean =
@@ -153,19 +167,28 @@ object PrayerAlarms {
         }
     }
 
-    fun notificationsAllowed(context: Context): Boolean {
+    fun appNotificationsAllowed(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
-        val manager = context.getSystemService(NotificationManager::class.java)
-        if (!manager.areNotificationsEnabled()) return false
-        val channel = manager.getNotificationChannel(CHANNEL)
-        return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+        return context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
     }
 
-    internal fun notifyPrayer(context: Context, prayer: String) {
-        if (!notificationsAllowed(context)) return
+    // The standard sound test continues to use the ordinary channel. Delivery
+    // uses the channel selected independently for each prayer.
+    fun notificationsAllowed(context: Context, mode: Int = 1): Boolean {
+        val channel = PrayerReminderMode.channelId(mode) ?: return false
+        if (!appNotificationsAllowed(context)) return false
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return manager.getNotificationChannel(channel)?.importance?.let {
+            it != NotificationManager.IMPORTANCE_NONE
+        } == true
+    }
+
+    internal fun notifyPrayer(context: Context, prayer: String, mode: Int): Boolean {
+        val channel = PrayerReminderMode.channelId(mode) ?: return false
         ensureChannel(context)
+        if (!notificationsAllowed(context, mode)) return false
         val openApp = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).apply {
@@ -180,17 +203,7 @@ object PrayerAlarms {
             "Asr" -> localized.getString(R.string.prayer_asr)
             "Maghrib" -> localized.getString(R.string.prayer_maghrib)
             "Isha" -> localized.getString(R.string.prayer_isha)
-            else -> return
-        }
-        val mode = PrayerReminderMode.mode(context, prayer)
-        if (mode == 4) return
-        val channel = if (mode == 3) "deen_prayer_vibration" else CHANNEL
-        if (mode == 3) {
-            val vibration = NotificationChannel(channel, "Noor Al-Imene · Vibration", NotificationManager.IMPORTANCE_HIGH)
-            vibration.setSound(null, null)
-            vibration.enableVibration(true)
-            vibration.vibrationPattern = longArrayOf(0, 250, 150, 250)
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(vibration)
+            else -> return false
         }
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.deen_one_notification)
@@ -206,9 +219,11 @@ object PrayerAlarms {
         try {
             context.getSystemService(NotificationManager::class.java)
                 .notify(prayer.hashCode(), notification)
-            ReminderHistory.add(context, "notification", prayer)
+            runCatching { ReminderHistory.add(context, "notification", prayer) }
+            return true
         } catch (_: SecurityException) {
             // Android revoked permission while the reminder was being delivered.
+            return false
         }
     }
 }
@@ -233,11 +248,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         // A clock adjustment or an early delivery must never announce a prayer
         // before its scheduled instant, even by a millisecond.
         if (!PrayerAlarmTiming.isDue(expectedAt, System.currentTimeMillis())) return
-        if (!PrayerAlarms.notificationsAllowed(context)) { ReminderHistory.add(context, "blocked", prayer); return }
+        val mode = PrayerReminderMode.mode(context, prayer)
+        if (mode == 4) return
+        PrayerAlarms.ensureChannel(context)
+        if (!PrayerAlarms.notificationsAllowed(context, mode)) { ReminderHistory.add(context, "blocked", prayer); return }
         if (!PrayerScheduleCoordinator.claimDelivery(context, prayer, expectedAt)) return
         ReminderHistory.add(context, "alarm", prayer + " · " + ((System.currentTimeMillis() - expectedAt) / 1000) + " s")
-        PrayerAlarms.notifyPrayer(context, prayer)
-        if (PrayerReminderMode.mode(context, prayer) == 2 &&
+        if (!PrayerAlarms.notifyPrayer(context, prayer, mode)) return
+        if (mode == 2 &&
             System.currentTimeMillis() - expectedAt <= 120_000L) {
             val audio = context.getSystemService(android.media.AudioManager::class.java)
             val manager = context.getSystemService(NotificationManager::class.java)

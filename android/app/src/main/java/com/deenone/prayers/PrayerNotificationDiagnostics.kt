@@ -40,6 +40,15 @@ internal object PrayerNotificationDiagnostics {
             })
     }.getOrElse { JSONObject() }
 
+    fun deliveryState(context: Context): JSONObject = runCatching {
+        val modes = PrayerReminderMode.prayers.map { PrayerReminderMode.mode(context, it) }.filter { it != 4 }
+        JSONObject()
+            .put("appAllowed", PrayerAlarms.appNotificationsAllowed(context))
+            .put("configuredCount", modes.size)
+            .put("blockedCount", modes.count { !PrayerAlarms.notificationsAllowed(context, it) })
+            .put("ordinaryTestAllowed", PrayerAlarms.notificationsAllowed(context))
+    }.getOrElse { JSONObject() }
+
     // Only the explicit test button calls this. It never schedules a prayer,
     // changes consent, starts media playback or bypasses Android sound settings.
     @Synchronized
@@ -69,6 +78,14 @@ internal object PrayerNotificationDiagnostics {
 
     fun openSettings(activity: Activity): Boolean = runCatching {
         PrayerAlarms.ensureChannel(activity)
+        val vibrationBlocked = PrayerReminderMode.prayers.any {
+            PrayerReminderMode.mode(activity, it) == 3 && !PrayerAlarms.notificationsAllowed(activity, 3)
+        }
+        if (!PrayerAlarms.appNotificationsAllowed(activity) || vibrationBlocked) {
+            activity.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
+            return@runCatching true
+        }
         activity.startActivity(
             Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)

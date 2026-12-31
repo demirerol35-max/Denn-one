@@ -37,6 +37,13 @@
   de:{test:'Erinnerungston testen',settings:'Ton in Android einstellen',sent:'Testbenachrichtigung gesendet. Prüfe den Ton auf deinem Telefon.',failed:'Der Test konnte nicht gesendet werden. Prüfe die Android-Berechtigungen und versuche es erneut.',settingsFailed:'Öffne die Android-Einstellungen und dann die Benachrichtigungen von Noor Al-Imene.',waiting:'Testbenachrichtigung wird gesendet…',muted:'Der Erinnerungston ist in Android deaktiviert.',silent:'Das Telefon ist im Lautlosmodus.',vibrate:'Das Telefon ist im Vibrationsmodus.',volume:'Die Benachrichtigungslautstärke ist null.',dnd:'Nicht stören ist aktiviert und kann den Ton stummschalten.',ready:'Für Erinnerungen ist ein Android-Ton eingestellt.',legacy:'Öffne in den Android-Einstellungen die Benachrichtigungen von Noor Al-Imene und prüfe den Ton für „Gebetserinnerungen“.',adhan:'Die hier gewählte Adhan-Stimme wird nur bei aktiver App abgespielt. Erinnerungen im Hintergrund verwenden den Android-Ton.',blocked:'Erinnerungen blockiert: Erlaube Benachrichtigungen in Android.'},
   ar:{test:'اختبار صوت التذكير',settings:'ضبط الصوت في أندرويد',sent:'تم إرسال إشعار تجريبي. تحقق من الصوت على هاتفك.',failed:'تعذر إرسال الاختبار. تحقق من أذونات أندرويد وأعد المحاولة.',settingsFailed:'افتح إعدادات أندرويد ثم إشعارات Noor Al-Imene.',waiting:'جارٍ إرسال إشعار تجريبي…',muted:'صوت التذكيرات معطل في أندرويد.',silent:'الهاتف في الوضع الصامت.',vibrate:'الهاتف في وضع الاهتزاز.',volume:'مستوى صوت الإشعارات صفر.',dnd:'وضع عدم الإزعاج مفعل وقد يكتم الصوت.',ready:'تم ضبط صوت أندرويد للتذكيرات.',legacy:'في إعدادات أندرويد، افتح إشعارات Noor Al-Imene وتحقق من صوت «تذكيرات الصلاة».',adhan:'يعمل صوت الأذان المختار هنا فقط عندما يبقى التطبيق نشطاً. تستخدم تذكيرات الخلفية صوت أندرويد.',blocked:'التذكيرات محظورة: اسمح بالإشعارات في أندرويد.'}
  };
+ const deliveryWords={
+  fr:['Toutes les prières sont désactivées dans les réglages par prière.','Les catégories Android bloquent tous les rappels configurés.','Certaines prières sont bloquées par les catégories Android.','L’adhan complet peut être joué en arrière-plan si tu l’as choisi et qu’Android autorise la lecture. Le test ci-dessus vérifie uniquement le son de notification.'],
+  en:['All prayers are off in the per-prayer settings.','Android notification categories block all configured reminders.','Android notification categories block some prayers.','Full Adhan can play in the background if selected and Android allows playback. The test above checks only the notification sound.'],
+  tr:['Namaz ayarlarında tüm vakitler kapalı.','Android bildirim kategorileri ayarlanan tüm hatırlatmaları engelliyor.','Android bildirim kategorileri bazı vakitleri engelliyor.','Seçiliyse ve Android izin verirse tam ezan arka planda çalabilir. Yukarıdaki test yalnızca bildirim sesini kontrol eder.'],
+  de:['Alle Gebete sind in den Einstellungen pro Gebet deaktiviert.','Android-Benachrichtigungskategorien blockieren alle konfigurierten Erinnerungen.','Android-Benachrichtigungskategorien blockieren einige Gebete.','Der vollständige Adhan kann im Hintergrund abgespielt werden, wenn er gewählt ist und Android es zulässt. Der Test oben prüft nur den Benachrichtigungston.'],
+  ar:['تم إيقاف جميع الصلوات في إعدادات كل صلاة.','تحظر فئات إشعارات أندرويد جميع التذكيرات المضبوطة.','تحظر فئات إشعارات أندرويد بعض الصلوات.','يمكن تشغيل الأذان الكامل في الخلفية عند اختياره وإذا سمح أندرويد بالتشغيل. يختبر الزر أعلاه صوت الإشعار فقط.']
+ };
  let enabled=false,snapshot=null,lastResult=null,pendingTest=false,testAvailableAt=0,testTimer;
  const lang=()=>document.getElementById('app-language')?.value||localStorage.getItem('deen-app-language')||'fr';
  const labels=()=>translations[lang()]||translations.fr;
@@ -85,9 +92,18 @@
  }
  function render(){
   const t=labels(),w=words(),data=snapshot;
+  const rawDelivery=data?.delivery;
+  const delivery=rawDelivery&&typeof rawDelivery.appAllowed==='boolean'&&typeof rawDelivery.ordinaryTestAllowed==='boolean'&&
+   Number.isInteger(rawDelivery.configuredCount)&&rawDelivery.configuredCount>=0&&rawDelivery.configuredCount<=5&&
+   Number.isInteger(rawDelivery.blockedCount)&&rawDelivery.blockedCount>=0&&rawDelivery.blockedCount<=rawDelivery.configuredCount?rawDelivery:null;
+  const d=deliveryWords[lang()]||deliveryWords.fr;
   let text=data?(enabled?t[1]:t[2]):t[0];
   if(data){
-   if(enabled&&data.notificationPermissionGranted===false)text=w.blocked;
+   if(enabled){
+    if(delivery?.appAllowed===false||(!delivery&&data.notificationPermissionGranted===false))text=w.blocked;
+    else if(delivery?.configuredCount===0)text=d[0];
+    else if(delivery?.blockedCount>0)text=delivery.blockedCount===delivery.configuredCount?d[1]:text+' · '+d[2];
+   }
    if(!data.hasSchedule)text+=' · '+t[6];
    if(enabled&&data.exactAlarmsAllowed===false)text+=' · '+t[7];
   }
@@ -107,10 +123,10 @@
   for(const view of views){
    view.test.hidden=view.settings.hidden=!supported;
    view.test.textContent=w.test;view.settings.textContent=w.settings;
-   view.test.disabled=!data?.notificationPermissionGranted||pendingTest||Date.now()<testAvailableAt;
+   view.test.disabled=!(delivery?.ordinaryTestAllowed??data?.notificationPermissionGranted)||pendingTest||Date.now()<testAvailableAt;
    view.sound.textContent=diagnostics.join(' ');
    view.result.textContent=lastResult?w[lastResult]:'';
-   view.note.textContent=(supported?'':w.legacy+' ')+w.adhan;
+   view.note.textContent=(supported?'':w.legacy+' ')+(delivery?d[3]:w.adhan);
   }
  }
  bridge.onmessage=event=>{

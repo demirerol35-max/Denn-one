@@ -60,6 +60,38 @@ class PrayerNotificationDiagnosticsTest {
         }
     }
 
+    @Test fun vibrationAndDisabledModesUseTheirOwnDeliveryPolicy() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        if (Build.VERSION.SDK_INT >= 33) {
+            instrumentation.uiAutomation.executeShellCommand(
+                "pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS"
+            ).let { ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
+        }
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val prayer = "Asr"
+        val id = prayer.hashCode()
+        manager.cancel(id)
+        PrayerAlarms.ensureChannel(context)
+        try {
+            assertFalse(PrayerAlarms.notificationsAllowed(context, 4))
+            assertFalse(PrayerAlarms.notifyPrayer(context, prayer, 4))
+            assertNotNull(manager.getNotificationChannel(PrayerReminderMode.VIBRATION_CHANNEL))
+            assertTrue(PrayerAlarms.notificationsAllowed(context, 3))
+            assertTrue(PrayerAlarms.notifyPrayer(context, prayer, 3))
+            val deadline = SystemClock.elapsedRealtime() + 10_000L
+            var posted = manager.activeNotifications.firstOrNull { it.id == id }
+            while (posted == null && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(100)
+                posted = manager.activeNotifications.firstOrNull { it.id == id }
+            }
+            assertNotNull("Vibration prayer notification not posted", posted)
+            assertEquals(PrayerReminderMode.VIBRATION_CHANNEL, posted!!.notification.channelId)
+        } finally {
+            manager.cancel(id)
+        }
+    }
+
     @Test fun allFiveLanguagesClearlyIdentifyTheTest() {
         val messages = listOf("fr","en","tr","de","ar").map { PrayerNotificationDiagnostics.testText(it) }
         assertEquals(5, messages.toSet().size)
