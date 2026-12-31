@@ -1,5 +1,7 @@
 # r86 — First words and changes of passage
 
+Corrected by [r87](MUSHAF-CORRECTIONS-R87.md): early buffer, slow start, second reading.
+
 Branch `review/claude-mushaf-debut-r86`, from r85 `97a7e20`. Not merged, no APK.
 Tilawa (`vendor/tilawa`), its models, the recognition thresholds
 (`recitation-core.mjs`), the Quran reference, stored data, texts in five

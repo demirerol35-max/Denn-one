@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Corrections r87 (31 décembre) — candidat à relire
+
+- Branche dédiée `review/claude-mushaf-corrections-r87`, base exacte r86 [feba65e](https://github.com/demirerol35-max/Denn-one/commit/feba65e). Ni fusion, ni publication, ni APK distribué.
+- Trois défauts reproduits par ChatGPT corrigés (début perdu en silence, copies audio de la réécoute, réutilisation du moteur), démarrage lent, faux verts avec bruit. Détail et mesures : [MUSHAF-CORRECTIONS-R87.md](MUSHAF-CORRECTIONS-R87.md).
+- Attention à l'intégration : `review/android-notifications-r85` et la r86 portent le même nom de cache `v335-r86` ; en choisir un nouveau à la réunion.
+- Reste à faire : relecture ChatGPT, puis APK d'essai pour le S25 Ultra si Erol l'accepte.
+
 ## Premiers mots et changements de passage, r86 (31 décembre) — candidat à relire
 
 - Branche dédiée `review/claude-mushaf-debut-r86`, base exacte r85 [97a7e20](https://github.com/demirerol35-max/Denn-one/commit/97a7e20). Cinq solutions approuvées par Erol, qui a autorisé la modification des deux fichiers de capture. Ni fusion, ni publication, ni APK distribué.
