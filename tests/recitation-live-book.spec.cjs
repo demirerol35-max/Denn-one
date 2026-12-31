@@ -72,6 +72,16 @@ test('the book opens at the tap, turns real and complete pages, then settles on 
  await expect(page.locator('.noor-live-turn')).toHaveCount(0);await expect(book.locator('*')).toHaveCount(0);
  expect(errors).toEqual([]);
 });
+test('reduced motion shows one still, complete page at the best size, in both orientations',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});const {book}=await open(page);
+ await page.locator('#noor-quick-start').click();await expect(page.locator('#noor-live-state')).toContainText('Récitez maintenant');
+ for(const [size,count] of [[{width:412,height:891},1],[{width:891,height:412},2]]){
+  await page.setViewportSize(size);await expect(book.locator('.noor-book-sheet')).toHaveCount(count);
+  await expect.poll(()=>book.evaluate(el=>[...el.querySelectorAll('.noor-book-sheet')].every(s=>{
+   const text=s.firstChild,css=getComputedStyle(s),room=s.clientHeight-s.lastChild.offsetHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);return text.scrollHeight<=room+1&&parseFloat(getComputedStyle(text).fontSize)>=9&&text.scrollWidth<=text.clientWidth+1&&text.scrollHeight>room*.6;}))).toBe(true);
+ }
+ await page.waitForTimeout(1600);await expect(book.locator('.noor-book-leaf-turn')).toHaveCount(0);
+});
 test('automatic page turns never delay the word being followed; gold is not green',async({page})=>{
  const {emit}=await open(page);
  await page.locator('#noor-quick-start').click();await expect(page.locator('#noor-live-state')).toContainText('Récitez maintenant');

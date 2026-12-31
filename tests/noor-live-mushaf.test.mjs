@@ -1033,3 +1033,10 @@ test('a chosen chapter that was really recited keeps its words when another foll
  for(let w=1;w<=4;w++)m.accept(pos(ref(113,1,w),++t));
  assert.equal(m.wordState(112,1,1),'tracked');assert.equal(m.wordState(112,4,4),'tracked');assert.equal(m.wordState(113,1,1),'tracked');
 });
+test('leafing visits real right-hand pages, and a low landscape spread keeps to legible ones',async()=>{
+ const {leafedPage,spreadTurn}=await import('../recitation-live-book.mjs');const seen=new Set();
+ for(let turn=0;turn<302;turn++){const n=leafedPage(turn);assert.ok(n%2===1&&n>=1&&n<604);seen.add(n);}
+ assert.equal(seen.size,302);
+ const words=n=>idx.page(n).reduce((sum,v)=>sum+v.words.length,0);
+ for(let turn=0;turn<302;turn++){const n=leafedPage(spreadTurn(idx,turn));assert.ok(words(n)<=125&&words(n+1)<=125);}
+});

@@ -22,6 +22,14 @@ export function writePage(doc,index,verses,onWord=null){
 const PAGES=604,STEP=23,TURN_MS=950,REST_MS=420;
 // Always an odd (right-hand) page, moving forward through the whole Mushaf.
 export const leafedPage=turn=>((turn*STEP*2)%PAGES)+1;
+// The two pages of a landscape spread are low: leaf only through those whose
+// whole text stays legible there. Portrait can show every page.
+const SPREAD_WORDS=125;
+export function spreadTurn(index,turn){
+ const words=n=>index.page(n).reduce((sum,verse)=>sum+verse.words.length,0);
+ for(let i=0;i<PAGES;i++,turn++){const n=leafedPage(turn);if(words(n)<=SPREAD_WORDS&&words(n+1)<=SPREAD_WORDS)return turn;}
+ return 0;
+}
 // Largest size at which the whole page fits: a verse is never cut.
 export function fitText(text,room,{min=6,max=40}={}){
  let low=min,high=max;
@@ -53,6 +61,7 @@ export function createLeafingBook(host,{motionAllowed=()=>true}={}){
  function lay(){
   clear();if(!index||host.clientWidth<40||host.clientHeight<40)return false;
   spread=host.clientWidth>host.clientHeight*1.15;host.dataset.spread=String(spread);host.dataset.leafing=String(motionAllowed());
+  if(spread)turn=spreadTurn(index,turn);
   const n=leafedPage(turn);
   if(spread){right=place(n,'right');left=place(n+1,'left');}else left=place(n,'single');
   return true;
@@ -60,7 +69,8 @@ export function createLeafingBook(host,{motionAllowed=()=>true}={}){
  async function next(){
   if(!running||!left)return;
   if(!motionAllowed())return;
-  const n=leafedPage(++turn),side=spread?'left':'single';
+  turn=spread?spreadTurn(index,turn+1):turn+1;
+  const n=leafedPage(turn),side=spread?'left':'single';
   // Prepare the arriving page underneath first; the leaf then turns on the
   // compositor only (transform and opacity), without any layout per frame.
   const under=place(spread?n+1:n,side);host.prepend(under);

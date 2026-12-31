@@ -2,6 +2,14 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Mushaf immersif, r85 (31 décembre) — candidat à relire
+
+- Branche dédiée `review/claude-mushaf-immersif`, base exacte r84 [a6d8103](https://github.com/demirerol35-max/Denn-one/commit/a6d81030541b7d5d6c1d497d4f8a52bc2cf92770). Proposition approuvée par Erol. Ni fusion, ni publication, ni APK ; validation technique indépendante par ChatGPT avant livraison.
+- Livre plein écran dès l'appui, vrais versets pendant le feuilletage, arrêt sur la page donnée par le moteur, repère doré mot à mot, vert seulement avec preuve, bilan direct / après coup / sans confirmation, choix parmi les 114 sourates.
+- Tilawa, corpus, seuils et données enregistrées inchangés. Détail, preuves, limites et liste de contrôle S25 Ultra : [MUSHAF-IMMERSIF-R85.md](MUSHAF-IMMERSIF-R85.md).
+- Reste à faire : relecture ChatGPT, essai réel sur S25 Ultra, relecture TR/DE/EN/AR ; masquage des barres Android (natif) non inclus.
+- Constat hors mission : deux tests navigateur « Hafiz seven-day » échouent aussi sur r84 dans cet environnement ; non modifiés.
+
 ## « Récite toi-même » : refonte de la rubrique, r82 (30 décembre) — candidat à relire
 
 - Branche dédiée `review/claude-refonte-recite`, base exacte [2fac351](https://github.com/demirerol35-max/Denn-one/commit/2fac3512cb370c39d6add4f7c57f3a9e0857df6f) (r81). Refonte validée par Erol sur maquettes. Ni fusion, ni publication, ni APK. Relecture technique demandée à ChatGPT avant tout import.
