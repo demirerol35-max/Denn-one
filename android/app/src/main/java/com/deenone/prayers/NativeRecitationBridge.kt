@@ -17,6 +17,20 @@ import org.json.JSONObject
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** Frames of 100 ms waiting for the page, in memory only. Four seconds in normal
+ * use. While the engine loads, the page may be unable to read for longer: thirty
+ * seconds then, until it reports being live. A full queue refuses, never drops. */
+internal class NativeFrameQueue(early: Boolean) {
+    companion object { const val LIVE = 40; const val EARLY = 300 }
+    private val frames = ArrayBlockingQueue<ByteArray>(EARLY)
+    @Volatile private var limit = if (early) EARLY else LIVE
+    fun offer(frame: ByteArray) = frames.size < limit && frames.offer(frame)
+    fun poll(): ByteArray? = frames.poll()
+    fun isEmpty() = frames.isEmpty()
+    fun clear() = frames.clear()
+    fun live() { limit = LIVE }
+}
+
 /** Foreground-only capture; PCM is sent only to the reviewed local Quran engine.
  * Nothing is written to storage, uploaded, or logged. A slow consumer fails
  * explicitly instead of dropping samples or growing an unbounded queue. */
@@ -85,7 +99,8 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
                     return@addWebMessageListener
                 }
                 QuranPlaybackService.interrupt()
-                val capture = Capture(token)
+                // The page asks for more room only while its engine loads.
+                val capture = Capture(token, req.optBoolean("early"))
                 current = capture
                 Thread({
                     try {
@@ -93,7 +108,7 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
                             if (current === capture && foreground && trusted()) {
                                 if (error == null) {
                                     if (capture.isActive) keepScreen(true)
-                                    reply(proxy, req, true) { put("rate", RATE) }
+                                    reply(proxy, req, true) { put("rate", RATE); put("early", capture.early) }
                                 } else reply(proxy, req, false) { put("error", error) }
                             }
                         } }
@@ -119,16 +134,17 @@ class NativeRecitationBridge(private val activity: Activity, private val view: W
                         put("done", capture.finished && capture.queue.isEmpty() && data == null)
                     }
                 }
+                "live" -> { capture?.queue?.live(); reply(proxy, req, true) }
                 "stop" -> { if (capture != null) { capture.stop(); keepScreen(false) }; reply(proxy, req, true) }
                 "cancel" -> { if (capture != null) cancel(); reply(proxy, req, true) }
             }
         }
     }
-    private class Capture(val token: String) {
+    private class Capture(val token: String, val early: Boolean) {
         private val active = AtomicBoolean(true)
         private val discard = AtomicBoolean(false)
         val isActive: Boolean get() = active.get()
-        val queue = ArrayBlockingQueue<ByteArray>(40) // Four seconds maximum.
+        val queue = NativeFrameQueue(early)
         @Volatile var finished = false; private set
         @Volatile var failure: String? = null; private set
         fun stop() { active.set(false) }
