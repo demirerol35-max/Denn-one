@@ -397,6 +397,8 @@ class MainActivity : Activity() {
                             .setPositiveButton(words[3], null).show()
                         true
                     }
+                    "testNotification" -> PrayerNotificationDiagnostics.sendTest(this)
+                    "soundSettings" -> PrayerNotificationDiagnostics.openSettings(this)
                     "testReminderDelayed" -> {
                         val lang = request.optString("language")
                         val words = when (lang) {
@@ -684,6 +686,8 @@ class MainActivity : Activity() {
                         .put("notificationPermissionGranted",
                             PrayerAlarms.notificationsAllowed(this))
                         .put("exactAlarmsAllowed", PrayerAlarms.exactAlarmsAllowed(this))
+                        .put("soundControlsAvailable", true)
+                        .put("sound", PrayerNotificationDiagnostics.soundState(this))
                         .toString()
                 )
             }

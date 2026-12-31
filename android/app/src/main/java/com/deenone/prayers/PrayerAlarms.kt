@@ -20,7 +20,7 @@ import java.time.LocalTime
  * Pass validated API prayer times and the API timezone; do not use device timezone.
  */
 object PrayerAlarms {
-    private const val CHANNEL = "deen_prayer_reminders"
+    internal const val CHANNEL = "deen_prayer_reminders"
     private val prayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
     fun scheduleDay(
