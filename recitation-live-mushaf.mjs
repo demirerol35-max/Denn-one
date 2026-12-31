@@ -41,7 +41,7 @@ const MAX_TECHNICAL_COUNT=100000;
 // Display evidence, stricter than the engine and never fed back to it. A word
 // is painted as recognised only once the recitation continues from it.
 // 0.08 and 0.25 are the pinned tracker's own lock and basmala limits.
-const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,HELD_ERROR=.06,HELD_MARGIN=4,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
+const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,NO_SUPPORT=.6,HELD_ERROR=.06,HELD_MARGIN=4,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
 const LETTER_OPENINGS=new Set([2,3,7,10,11,12,13,14,15,19,20,26,27,28,29,30,31,32,36,38,40,41,42,43,44,45,46,50,68]);
 const MAX_READINGS=6,MAX_WAITING=200,SKIP_VERSES=3,SILENT_MS=1500,REWIND_SHIFT_MS=700;
 const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
@@ -473,12 +473,15 @@ export class LiveMushaf {
       if(same&&!(later&&this.#repeats(p,start)))return;
       if(later&&start&&start===last.start)between=this.#between(p,candidate,e);
       // Restarting right after a word that matched badly means the engine
-      // itself gave up on that word: what follows does not support it.
+      // itself gave up on that word: what follows does not support it, even
+      // when the first position announced is already one word further.
       // So does an identical next word that did not match cleanly either.
       const measured=from&&!e.relocated&&last.total!==null&&start===last.start;
-      const doubted=(start!==last.start&&start===posKey(p)&&last.added>1)||
+      const restarted=from&&start!==last.start&&(start===posKey(p)||this.index.ordinal(from)===this.index.ordinal(last.word)+1);
+      const doubted=(restarted&&last.added>1)||
         (measured&&this.#echoes(last.word,p)&&candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-last.total>.5)||
-        (measured&&last.base!==null&&this.#mismatched(last,from,p,candidate.per));
+        (measured&&last.base!==null&&this.#mismatched(last,from,p,candidate.per))||
+        this.#unsupported(last,from,p,start,candidate.per,measured);
       if(!last.settled)last.settled=this.#settledBy(last,from,p,start);
       if(later&&!doubted&&last.settled&&(same||this.#continues(p)))this.#confirmPending();
       else if(later&&start!==last.start)this.#reassign(p,from);
@@ -511,6 +514,15 @@ export class LiveMushaf {
     const n=this.index.ordinal(last.word),to=this.index.ordinal(p);if(to!==n+1)return false;
     const added=per*this.index.soundsBetween(this.index.ordinal(from),to)-last.base;
     return added>(last.word.word===1?PROOF_OPENING:PROOF_INNER)*this.index.soundsBetween(n,to);
+  }
+  // The next word proves nothing when most of it does not fit, nor when the engine
+  // started again on the pending word with enough mismatch to hide its absence.
+  #unsupported(last,from,p,start,per,measured){
+    if(!from)return false;
+    const n=this.index.ordinal(last.word),to=this.index.ordinal(p),total=per*this.index.soundsBetween(this.index.ordinal(from),to);
+    if(to!==n+1)return false;
+    if(measured)return total-last.total>NO_SUPPORT*this.index.soundsBetween(to,to);
+    return start!==last.start&&start===posKey(last.word)&&total>PROOF_INNER*this.index.soundsBetween(n,n);
   }
   // Session counts for the report. Not a score: 'unconfirmed' words were
   // located once, but nothing that followed supported them.

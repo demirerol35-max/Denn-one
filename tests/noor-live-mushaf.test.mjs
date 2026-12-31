@@ -1220,3 +1220,26 @@ test('arriving on words found word for word elsewhere colours nothing until the 
  for(let w=1;w<=4;w++)real.accept(fit(ref(10,2,26),ref(10,3,w),1000+w*600));
  assert.equal(real.wordState(10,3,3),'tracked');
 });
+test('a word the engine gave up on stays plain even when it is announced one word further',()=>{
+ // Real engine figures: 102:4 recited without its first word, with noise.
+ const run=per=>{
+  const m=new LiveMushaf(spokenIdx),at=(from,w,t,p)=>m.accept(fit(from,w,t,p));
+  at(ref(102,1),ref(102,1,2),6000,.19);at(ref(102,1),ref(102,2),6720,.18);at(ref(102,1),ref(102,2,2),7200,.14);at(ref(102,1),ref(102,2,3),8040,.11);
+  at(ref(102,1),ref(102,3),9600,.08);at(ref(102,1),ref(102,3,2),10080,.07);at(ref(102,1),ref(102,3,3),10680,.07);
+  at(ref(102,1),ref(102,4),12240,per);at(ref(102,4,2),ref(102,4,3),12840,.17);at(ref(102,4,2),ref(102,4,4),13320,.1);return m;
+ };
+ assert.equal(run(.09).wordState(102,4,1),'unseen');assert.equal(run(.09).wordState(102,3,3),'tracked');
+ // Same path with a clean match: the word was said, and still counts.
+ assert.equal(run(.066).wordState(102,4,1),'tracked');
+});
+test('a next word that mostly does not fit, or a restart that could hide the word, proves nothing',()=>{
+ // Real engine figures, with noise: 97:2 without "laylatu", 53:3 without "wa-ma".
+ const total=(from,w,edits,t)=>fit(from,w,t,edits/spokenIdx.soundsBetween(spokenIdx.ordinal(from),spokenIdx.ordinal(w)));
+ const qadr=edits=>{const m=new LiveMushaf(spokenIdx),o=ref(97,1);
+  [[1,1,0],[1,2,0],[1,4,1.1],[1,5,1.2],[2,1,3.3],[2,2,3.5],[2,3,3.1],[2,4,3.4],[2,5,edits]].forEach(([a,w,e],i)=>m.accept(total(o,ref(97,a,w),e,4000+i*600)));return m;};
+ assert.equal(qadr(7.6).wordState(97,2,4),'unseen');assert.equal(qadr(7.6).wordState(97,2,3),'tracked');assert.equal(qadr(3.5).wordState(97,2,4),'tracked');
+ const najm=edits=>{const m=new LiveMushaf(spokenIdx);
+  [[1,2,0],[2,1,1.1],[2,2,1.2],[2,3,2.7],[2,4,3.3],[2,5,5],[3,1,6.5]].forEach(([a,w,e],i)=>m.accept(total(ref(53,1),ref(53,a,w),e,5000+i*600)));
+  m.accept(total(ref(53,3),ref(53,3,2),edits,10080));m.accept(total(ref(53,3),ref(53,3,3),edits,10560));return m;};
+ assert.equal(najm(2.8).wordState(53,3,1),'unseen');assert.equal(najm(2.8).wordState(53,3,2),'tracked');assert.equal(najm(.5).wordState(53,3,1),'tracked');
+});
