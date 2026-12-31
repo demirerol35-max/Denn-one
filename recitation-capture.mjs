@@ -1,5 +1,4 @@
 import {nativeRecitationAvailable,startNativeRecitation,EarlyNativeAudio,NATIVE_DRAIN_TIMEOUT_MS} from './native-recitation.mjs';
-import {RecitationRewind} from './recitation-rewind.mjs';
 
 // Transport-only wording: keep the frozen Noor AI candidate dictionary intact.
 const SLOW_INPUT_TEXT=Object.freeze({
@@ -295,9 +294,11 @@ export class RecitationCapture {
 
   // Free recitation only: keep the last seconds in RAM so that the opening
   // words can be read again once the passage is known. Call before listen().
-  rememberAudio(){
-    if(this.signal.aborted||this.rewind||typeof this.session?.pushAudio!=='function'||typeof this.engine?.startMemorization!=='function')return;
-    this.rewind=new RecitationRewind({engine:this.engine,session:this.session,waiting:()=>this.early?.pending===true});
+  // The page brings the RecitationRewind class: other users of this capture
+  // (voice search, offline evaluation tools) neither load nor need it.
+  rememberAudio(Rewind){
+    if(typeof Rewind!=='function'||this.signal.aborted||this.rewind||typeof this.session?.pushAudio!=='function'||typeof this.engine?.startMemorization!=='function')return;
+    this.rewind=new Rewind({engine:this.engine,session:this.session,waiting:()=>this.early?.pending===true});
   }
 
   // Screen Wake Lock is optional and must never delay or prevent capture.

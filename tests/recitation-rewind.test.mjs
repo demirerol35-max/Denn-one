@@ -71,7 +71,7 @@ test('the capture wipes the memory before anything else and never returns a busy
  const keeper={async put(){kept.push('kept');},async dispose(){kept.push('disposed');}};
  const c=new RecitationCapture({engineKeeper:keeper,nativeBridge:null,wakeLock:null,cleanupTimeoutMs:60});
  c.engine=e;c.session={state:'active',pushAudio:async()=>[],async end(){this.state='ended';},dispose(){}};
- c.rememberAudio();for(let i=0;i<3;i++)await c.session.pushAudio(second(),RATE);
+ c.rememberAudio();assert.equal(c.rewind,undefined);c.rememberAudio(RecitationRewind);for(let i=0;i<3;i++)await c.session.pushAudio(second(),RATE);
  const reading=c.rewind.read(passage);while(!e.heard.length)await new Promise(ok=>setTimeout(ok,0));
  const memory=c.rewind,closing=c.close();assert.equal(memory.holding,false);
  await closing;assert.deepEqual(kept,['disposed'],'a slice still running forbids reuse');
