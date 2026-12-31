@@ -134,10 +134,12 @@ test('the engine is never kept when the second session failed to end or to be di
 test('a second session is asked to end only once, even when end never answers, fails or changes nothing',async()=>{
  for(const [name,end] of [['hangs',never],['fails',async()=>{throw Error('end');}],['stays active',async()=>{}],['ends',null]]){
   for(const stopped of [false,true]){
-   const e=engine(),s=live(),r=new RecitationRewind({engine:e,session:s,...quick}),start=e.startMemorization;let ends=0;await spoken(s,3);
+   // Stopped midway: the first block is held until close() has been called.
+   const gate=Promise.withResolvers(),e=engine({onPush:stopped?()=>gate.promise:undefined}),s=live();
+   const r=new RecitationRewind({engine:e,session:s,callMs:300,endMs:20}),start=e.startMemorization;let ends=0;await spoken(s,3);
    e.startMemorization=(...a)=>{const x=start(...a),own=x.end;x.end=()=>{ends++;return end?end():own.call(x);};return x;};
    const reading=r.read(passage);
-   if(stopped){await until(()=>e.heard.length===1);await r.close();}
+   if(stopped){await until(()=>e.heard.length===1);const closing=r.close();gate.resolve();await closing;assert.equal(e.heard.length,1);}
    await reading;await r.close();await new Promise(ok=>setTimeout(ok,50));
    assert.equal(ends,1,name+(stopped?', stopped midway':''));assert.equal(e.sessions[0].state,'disposed',name);
   }
