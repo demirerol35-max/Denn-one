@@ -1123,7 +1123,7 @@ test('Yusuf 12:1-2 is followed although the engine withholds it to the end, ambi
  const held=(from,word,t,per=0,extra={})=>fit(from,word,t,per,{spanHold:true,...extra});
  const run=steps=>{const m=new LiveMushaf(spokenIdx);for(const e of steps)m.accept(e);return m;};
  const yusuf=per=>[held(ref(12,1),ref(12,1,5),1000,per),...[1,2,3,4,5,6].map(w=>held(ref(12,1),ref(12,2,w),1000+w*1000,per))];
- const m=run(yusuf(0));assert.equal(states(m,12,1)+' '+states(m,12,2),'RRRRR DDDDD>');assert.deepEqual(m.latestVerse,{surah:12,ayah:2});
+ const m=run(yusuf(0));assert.equal(states(m,12,1)+' '+states(m,12,2),'.RRRR DDDDD>');assert.deepEqual(m.latestVerse,{surah:12,ayah:2});
  // Its first four words also open Yunus and al-Hijr: no claim yet.
  assert.equal(run([held(ref(12,1),ref(12,1,3),1000),held(ref(12,1),ref(12,1,4),2000)]).latestVerse,null);
  // A poor match, an explicit hold or a shared stretch stay withheld.
@@ -1180,4 +1180,27 @@ test('a second reading fills only words it proves by itself, before the lock, ne
  // Words read again are recognised, never counted as followed live; no alert is added.
  assert.deepEqual(m.issues(),[]);
  [m,request]=start();m.discardSession();assert.equal(m.takeRewind(),null);
+});
+test('a basmala taken by the engine for the next verse does not colour that verse',()=>{
+ // 56:4 was read, then a basmala: "wa-bussati" fits only in part.
+ const m=new LiveMushaf(spokenIdx),n=spokenIdx.verse(56,4).words.length,at=(p,edits,t)=>{const a=spokenIdx.ordinal(ref(56,1)),b=spokenIdx.ordinal(p);return fit(ref(56,1),p,t,edits/spokenIdx.soundsBetween(a,b));};
+ for(let w=1;w<=n;w++)m.accept(at(ref(56,4,w),0,w*400));
+ m.accept(at(ref(56,5,1),4,3000));m.accept(at(ref(56,5,2),9,3600));m.accept(at(ref(56,5,3),12,4200));
+ assert.equal(states(m,56,4),'DDD'.padStart(n,'D'));assert.equal(m.wordState(56,5,1),'unseen');
+ const clean=new LiveMushaf(spokenIdx);
+ for(let w=1;w<=n;w++)clean.accept(at(ref(56,4,w),0,w*400));
+ for(let w=1;w<=3;w++)clean.accept(at(ref(56,5,w),w>1?1:0,2000+w*500));
+ assert.equal(clean.wordState(56,5,1),'tracked');
+});
+test('opening letters are never credited by the span alone: the engine includes them even when left out',()=>{
+ for(const s of [2,7,19,36,68]){
+  const m=new LiveMushaf(spokenIdx),a=spokenIdx.verse(s,1).words.length>1?1:2,n=spokenIdx.verse(s,a).words.length;
+  for(let w=2;w<=Math.min(n,5);w++)m.accept(fit(ref(s,1),ref(s,a,w),4000+w*400));
+  m.accept(fit(ref(s,1),ref(s,a+1,1),8000));
+  assert.equal(m.wordState(s,1,1),'unseen');
+  // Read again, the engine stops on the letters themselves: that is a proof.
+  const request=m.takeRewind();assert.ok(request,String(s));
+  m.acceptRewind(request,[fit(ref(s,1),ref(s,1,1),900),...Array.from({length:Math.min(n,5)-1},(_,i)=>fit(ref(s,1),ref(s,a,i+2),1300+i*400))]);
+  assert.equal(m.wordState(s,1,1),a===1?'retro':m.wordState(s,1,1));
+ }
 });

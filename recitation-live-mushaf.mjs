@@ -42,6 +42,7 @@ const MAX_TECHNICAL_COUNT=100000;
 // is painted as recognised only once the recitation continues from it.
 // 0.08 and 0.25 are the pinned tracker's own lock and basmala limits.
 const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,HELD_ERROR=.06,HELD_MARGIN=4,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
+const LETTER_OPENINGS=new Set([2,3,7,10,11,12,13,14,15,19,20,26,27,28,29,30,31,32,36,38,40,41,42,43,44,45,46,50,68]);
 const MAX_READINGS=6,MAX_WAITING=200,SKIP_VERSES=3,SILENT_MS=1500;
 const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
 
@@ -373,6 +374,9 @@ export class LiveMushaf {
   }
   // The same word again within a few words (al-qari'a, 101:1-2): one saying
   // of it could pass for both.
+  // The engine starts a passage at the opening letters (alif lam mim...) even
+  // when they were left out. Only its own position on them is a proof.
+  #optional(n){const p=this.index.coordinate(n);return p.word===1&&((p.ayah===1&&LETTER_OPENINGS.has(p.surah))||(p.surah===42&&p.ayah===2));}
   #echoes(a,b){return posKey(a)!==posKey(b)&&this.#stem(a)===this.#stem(b);}
   // Without its last vowel, which a stop drops.
   #stem(p){return this.index.spoken[this.index.forms[this.index.ordinal(p)]].replace(/[aiu]n?$/,'');}
@@ -389,6 +393,7 @@ export class LiveMushaf {
     for(let n=from;n<=to;n++){
       const sounds=this.index.soundsBetween(n,n);
       if(opens&&n===from&&this.index.coordinate(n).word!==1)continue;
+      if(this.#optional(n))continue;
       if(edits<=((opens&&n===from)||this.#echoed(n)?PROOF_OPENING:PROOF_INNER)*sounds)into.add(n);
     }
   }
@@ -446,7 +451,8 @@ export class LiveMushaf {
       // So does an identical next word that did not match cleanly either.
       const measured=from&&!e.relocated&&last.total!==null&&start===last.start;
       const doubted=(start!==last.start&&start===posKey(p)&&last.added>1)||
-        (measured&&this.#echoes(last.word,p)&&candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-last.total>.5);
+        (measured&&this.#echoes(last.word,p)&&candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-last.total>.5)||
+        (measured&&last.base!==null&&this.#mismatched(last,from,p,candidate.per));
       if(later&&!doubted&&(same||this.#continues(p)))this.#confirmPending();
       else if(later&&start!==last.start)this.#reassign(p,from);
     }
@@ -455,10 +461,18 @@ export class LiveMushaf {
     const measured=from&&!e.relocated,total=measured?candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p)):null;
     const arrival=start&&(!last||(start!==last.start&&!(last.done&&this.index.ordinal(from)===this.index.ordinal(last.word)+1)))?{from:this.index.ordinal(from),since:last?.timeMs??0}:null;
     this.#pending={word:p,earlier:words,between,arrival:arrival||(last&&!last.done&&start===last.start?last.arrival:null),done:false,start,timeMs:e.timeMs,total,
+      base:measured&&last&&start===last.start?(posKey(last.word)===posKey(p)?last.base:last.total):null,
       added:measured&&last&&start===last.start&&last.edits!==null?total-last.edits:0,
       edits:from&&!e.relocated?Math.max(0,candidate.per*(this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-this.index.soundsBetween(this.index.ordinal(p),this.index.ordinal(p)))):null};
     if(!last||start!==last.start){this.#heard.clear();this.#passageSince=e.timeMs;}
     if(!this.#proof.has(posKey(p)))this.#weak.add(posKey(p));
+  }
+  // The word and the start of the next one, together, fit too poorly: another
+  // text that sounds alike, as a basmala after 56:4 taken for 56:5.
+  #mismatched(last,from,p,per){
+    const n=this.index.ordinal(last.word),to=this.index.ordinal(p);if(to!==n+1)return false;
+    const added=per*this.index.soundsBetween(this.index.ordinal(from),to)-last.base;
+    return added>(last.word.word===1?PROOF_OPENING:PROOF_INNER)*this.index.soundsBetween(n,to);
   }
   // Session counts for the report. Not a score: 'unconfirmed' words were
   // located once, but nothing that followed supported them.
