@@ -567,7 +567,8 @@ export class RecitationCapture {
       if(!await wait(()=>this.session?.end()))flushed=false;
     }
     // A second reading may still hold the engine for one short slice.
-    const rewound=await wait(()=>this.rewound);
+    // Late, failed or still alive: the engine may be in use and is not kept.
+    const rewound=await wait(async()=>{if(this.rewound&&await this.rewound!==true)throw Error('rewind');});
     // Decide before disposal hides the final session state.
     let reusable=rewound&&this.engineReusable(flushed);
     try { this.unsubscribe?.(); } catch {}

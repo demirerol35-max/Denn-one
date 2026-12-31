@@ -114,3 +114,20 @@ test('live audio still reaches its session while a second reading is stuck',asyn
  const reading=r.read(passage);await until(()=>e.heard.length===1);const before=s.calls;
  await spoken(s,5);assert.equal(s.calls,before+5);assert.equal(await reading,null);await r.close();
 });
+test('the engine is never kept when the second session failed to end or to be disposed',async()=>{
+ const {RecitationEngineKeeper}=await import('../recitation-capture.mjs');
+ const boom=async()=>{throw Error('end');},crash=()=>{throw Error('dispose');};
+ for(const [name,broken,kept] of [['healthy',{},true],['end and dispose',{end:boom,dispose:crash},false],['end',{end:boom},false],['dispose',{dispose:crash},false],
+  // Resolved, but still active: the answer alone proves nothing.
+  ['still active',{end:async()=>{}},false]]){
+  const e=engine(),start=e.startMemorization;let freed=0;e.dispose=async()=>{freed++;};
+  e.startMemorization=(...a)=>Object.assign(start(...a),broken);
+  const keeper=new RecitationEngineKeeper(),c=new RecitationCapture({engineKeeper:keeper,nativeBridge:null,wakeLock:null,cleanupTimeoutMs:200});
+  assert.equal(await c.load(async()=>e),true);
+  c.session={state:'active',pushAudio:async()=>[],async end(){this.state='ended';},dispose(){}};
+  c.rememberAudio(RecitationRewind);await spoken(c.session,3);
+  await c.rewind.read(passage);assert.equal(await c.close(),true,'the live report itself is complete: '+name);
+  assert.equal(keeper.holding,kept,name);assert.equal(freed,kept?0:1,name);
+  assert.equal(keeper.take(),kept?e:null,name);await keeper.release();
+ }
+});
