@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Premiers mots et changements de passage, r86 (31 décembre) — candidat à relire
+
+- Branche dédiée `review/claude-mushaf-debut-r86`, base exacte r85 [97a7e20](https://github.com/demirerol35-max/Denn-one/commit/97a7e20). Cinq solutions approuvées par Erol, qui a autorisé la modification des deux fichiers de capture. Ni fusion, ni publication, ni APK distribué.
+- Micro Android ouvert avant le moteur, réécoute locale des premières secondes (mémoire vive, effacée à l'arrêt), rattrapage à chaque passage, repère doré provisoire, alertes suspendues pendant un changement, Youssouf 12:1-2.
+- Moteur, modèles, seuils, corpus, données et design inchangés. Mesures, limites et liste S25 Ultra : [MUSHAF-DEBUT-R86.md](MUSHAF-DEBUT-R86.md).
+- Reste à faire : relecture ChatGPT, essai réel sur S25 Ultra.
+
 ## Mushaf immersif, r85 (31 décembre) — candidat à relire
 
 - Branche dédiée `review/claude-mushaf-immersif`, base exacte r84 [a6d8103](https://github.com/demirerol35-max/Denn-one/commit/a6d81030541b7d5d6c1d497d4f8a52bc2cf92770). Proposition approuvée par Erol. Ni fusion, ni publication, ni APK ; validation technique indépendante par ChatGPT avant livraison.

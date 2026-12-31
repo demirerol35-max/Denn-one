@@ -37,6 +37,8 @@ explicit agreement: `recitation-capture.mjs`, `native-recitation.mjs`.
   look is not proof. Never credited: a word the engine doubts, the partial first
   word of a span, an identical neighbouring word that did not match cleanly, the
   opening letters of 29 surahs without the engine's own position on them.
+  On arrival nothing is credited while the words heard also exist word for word
+  elsewhere. One retry of the second reading, 0.7 s later, then no more.
 - **Held position** is accepted only for a near-perfect stretch which differs
   from every other place in the reference by a safety margin.
 - **Probable opening**: gold position only, when a single engine proposal opens a
@@ -46,4 +48,67 @@ explicit agreement: `recitation-capture.mjs`, `native-recitation.mjs`.
 
 These are display rules. Limits such as 0.35, 0.45 or 30 s live in
 `recitation-live-mushaf.mjs` and do not alter an engine threshold.
-@@EVIDENCE@@
+
+## Evidence (r85 → r86)
+
+Real engine, 288 sessions, six published reciters (everyayah.com, fetched for
+local tests only; no recording is in this repository). Chromium on a server.
+
+| Words shown as recognised, verses read in full | total | r85 | r86 |
+|---|---|---|---|
+| changes of passage | 771 | 635 | 710 |
+| other reciters, never used for tuning | 1416 | 1225 | 1370 |
+| surah openings, with Yusuf | 330 | 218 | 252 |
+| al-Fatiha: noise, low level, cut start | 333 | 317 | 330 |
+| Ayat al-Kursi | 222 | 222 | 222 |
+| basmala then Ayat al-Kursi | 162 | 150 | 148 |
+| passage recited twice | 189 | 180 | 185 |
+
+Totals include the basmala said before a surah other than al-Fatiha. It is a
+page heading, not verse 1:1, and stays uncoloured on purpose.
+
+- Green words in a verse never recited: 3 → 0.
+- One word left out, simulated phonemes, 114 surahs: 772 trials at a surah
+  opening, 9 → 0 false greens; 772 trials after a change of surah, second
+  reading included, 2 → 0, with 86 % → 96 % of recited words recognised. With
+  6 % phoneme noise, before the last rule: 13 → 1.
+- Final reports with an alert: 36 → 11 of 288, six of which are real
+  skips. In simulation, real skips of one verse still
+  reported: 105 of 111 (r85: 106); one missing word: 97 of 111 in both.
+- Probable opening: right 351 times out of 356.
+- Live events are identical with and without a second reading. Live delay in
+  real time, median / p95 / max: 0 / 54 / 313 ms alone, 0 / 59 / 303 ms with it;
+  CPU ×2: 1 / 126 / 808 and 1 / 135 / 788 ms. A 14 s reading took 2.5 s and 5.4 s.
+- Comparing a stretch with the whole text: 25 ms at worst.
+- Whole app, simulated Android microphone fed in real time, reciter starting
+  1.5 s after the tap: microphone after 2 to 4 s in r85, 0.3 s in r86.
+
+The 0.35 / 0.45 margins were chosen on the first three reciters and on simulated
+omissions; the last three reciters were added afterwards.
+
+## Limits
+
+- No real phone, voice or room. S25 Ultra speed is unknown.
+- Green still needs 5 to 16 s of recitation, as before: words are credited
+  afterwards. Ayat al-Kursi has no gold position before its first certain word.
+- Some short words stay plain (often `ar-rahim` closing a basmala, `ilaha` in
+  2:255), and so do the last word before a change and the last of a session.
+- If loading blocks the page for more than 4 s, the first words of that session
+  are lost although the microphone was announced. Seen here only on a loaded or
+  slowed machine (usual block: 2 s); to be checked on the phone.
+- Browsers open the microphone after the engine, as in r85.
+- A false `skipped_passage` alert may appear for 3 to 4 s, then disappears.
+- Skipping 46:3 is no longer reported in simulation (r85 did).
+
+## S25 Ultra checklist
+
+1. First session after opening the app: al-Fatiha at once, five times. Is the
+   basmala coloured? Note `initialAcquisitionMs` (report, technical details).
+2. Al-Fatiha, then Ayat al-Kursi, then 112, 113, 114 without stopping.
+3. Yusuf 12:1-4.
+4. Al-Fatiha without the basmala, then with one word left out: both stay plain.
+5. Stop during a change of surah, lock the screen, take a call: the session ends
+   and the microphone indicator goes off.
+6. Aeroplane mode, then the same al-Fatiha.
+7. Fifteen minutes of reading: heat, delay, any « cannot keep up » message.
+
