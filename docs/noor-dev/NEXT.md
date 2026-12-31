@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Noor Admin et DEV Android/iOS (31 décembre) — feuille de route à réaliser
+
+- Le fondateur a approuvé l'inscription du centre d'administration à la feuille de route avant le lancement officiel. Voir [ADMIN-ROADMAP.md](ADMIN-ROADMAP.md) : capacités existantes, rôles, statistiques agrégées, minimisation, étapes A0–A5 et critères de validation.
+- Prévoir deux identités d'application (stable/DEV) sur Android et iOS, avec données et backend de test isolés. Aucun suivi, secret, accès privilégié ni mise en production activé par ce cadrage.
+- Recitation intelligente, Noor AI local et Hafiz restent prioritaires. Continuer l'essai r87 sur S25 Ultra ; ne pas modifier la branche de signature dans ce chantier. Puis démarrer A0 et le prototype A1 en environnement isolé après relecture de cette feuille de route.
+
 ## Corrections r87 (31 décembre) — candidat à relire
 
 - Branche dédiée `review/claude-mushaf-corrections-r87`, base exacte r86 [feba65e](https://github.com/demirerol35-max/Denn-one/commit/feba65e). Ni fusion, ni publication, ni APK distribué.
