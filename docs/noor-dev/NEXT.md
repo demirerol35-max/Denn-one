@@ -7,7 +7,8 @@ Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les wor
 - Branche dédiée `review/claude-mushaf-immersif`, base exacte r84 [a6d8103](https://github.com/demirerol35-max/Denn-one/commit/a6d81030541b7d5d6c1d497d4f8a52bc2cf92770). Proposition approuvée par Erol. Ni fusion, ni publication, ni APK ; validation technique indépendante par ChatGPT avant livraison.
 - Livre plein écran dès l'appui, vrais versets pendant le feuilletage, arrêt sur la page donnée par le moteur, repère doré mot à mot, vert seulement avec preuve, bilan direct / après coup / sans confirmation, choix parmi les 114 sourates.
 - Tilawa, corpus, seuils et données enregistrées inchangés. Détail, preuves, limites et liste de contrôle S25 Ultra : [MUSHAF-IMMERSIF-R85.md](MUSHAF-IMMERSIF-R85.md).
-- Reste à faire : relecture ChatGPT, essai réel sur S25 Ultra, relecture TR/DE/EN/AR ; masquage des barres Android (natif) non inclus.
+- Correctif après relecture ChatGPT : un événement reçu deux fois ne confirme plus un mot ; une vraie répétition reste reconnue ; un verset répété ne colore plus le début du verset suivant. Conséquence : le tout dernier mot d'une séance reste sans couleur.
+- Reste à faire : nouvelle relecture ChatGPT, essai réel sur S25 Ultra, relecture TR/DE/EN/AR ; masquage des barres Android (natif) non inclus.
 - Constat hors mission : deux tests navigateur « Hafiz seven-day » échouent dans l'environnement local, r84 comprise, mais réussissent sur GitHub ; non modifiés.
 
 ## « Récite toi-même » : refonte de la rubrique, r82 (30 décembre) — candidat à relire

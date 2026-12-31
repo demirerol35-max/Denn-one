@@ -136,10 +136,11 @@ export class LiveMushaf {
   #reviewLimited=false;
   #proof=new Map();
   #pending=null;
+  #recent=[];
   #basmala=null;
   #weak=new Set();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#weak.clear();this.#pending=this.#basmala=null;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=this.#basmala=null;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -200,14 +201,35 @@ export class LiveMushaf {
     if(words.length>OPENING_WORDS||words.includes(end))return;
     for(const k of words){this.#proof.delete(k);this.#weak.add(k);}
   }
-  // Does the recitation go on from the pending word? Next words, a repeat
-  // nearby, or the next chapter after the last word. A jump elsewhere is not
-  // a continuation: the engine is then correcting itself.
+  // Does the recitation go on from the pending word? Next words, or the next
+  // chapter after the last word. A jump elsewhere is not a continuation, nor
+  // is a step back: when a verse is repeated the engine often announces the
+  // next verse first, and that word was never recited.
   #continues(p){
     const last=this.#pending.word,a=this.index.verse(last.surah,last.ayah),b=this.index.verse(p.surah,p.ayah);
     const step=b.start+p.word-(a.start+last.word);
-    if(p.surah===last.surah)return step>=0?step<=PROOF_STEP:b.ordinal>=a.ordinal-1;
+    if(p.surah===last.surah)return step>0&&step<=PROOF_STEP;
     return last.ayah===this.index.surahs[last.surah-1].count&&last.word===a.words.length&&p.ayah===1;
+  }
+  // The same word again. The engine re-sends its position without any new
+  // speech (also with a later time, on stop): the segment is then unchanged.
+  // A word really recited twice opens a new segment on that very word.
+  // Without a segment the two cannot be told apart, beyond a later time.
+  #repeats(p,start){
+    const last=this.#pending.start;
+    return !start||!last||(start===posKey(p)&&start!==last);
+  }
+  // Stepping back, the engine opens a segment on words it had just taken for
+  // later ones (verses that begin alike). The same speech cannot prove both:
+  // later words first coloured by it go back to unconfirmed.
+  #reassign(p,from){
+    if(!from||from.surah!==p.surah)return;
+    const at=w=>this.index.verse(w.surah,w.ayah).start+w.word,heard=at(p)-at(from)+1;
+    if(heard<1)return;
+    for(const {word,fresh} of this.#recent.splice(-heard)){
+      if(!fresh||word.surah!==p.surah||at(word)<=at(p))continue;
+      const k=posKey(word);if(this.#proof.delete(k))this.#weak.add(k);
+    }
   }
   // Words the engine aligned before its first usable lock. It names their
   // exact span; an opening in mid-verse may start on a part of a word.
@@ -228,9 +250,16 @@ export class LiveMushaf {
   }
   #weigh(p,candidate,e,first){
     if(candidate.confidence<PROOF_CONFIDENCE){if(!this.#proof.has(posKey(p)))this.#weak.add(posKey(p));return;}
-    if(this.#pending&&this.#continues(p))this.#confirmPending();
+    const from=this.index.location(candidate.span?.start),start=from?posKey(from):null,last=this.#pending;
+    if(last){
+      const later=e.timeMs>last.timeMs,same=posKey(last.word)===posKey(p);
+      if(same&&!(later&&this.#repeats(p,start)))return;
+      if(later&&(same||this.#continues(p)))this.#confirmPending();
+      else if(later&&start!==last.start)this.#reassign(p,from);
+    }
+    this.#recent=[...this.#recent.slice(1-OPENING_WORDS),{word:p,fresh:!this.#proof.has(posKey(p))}];
     const words=first?this.#openingWords(p,candidate,e):[];
-    this.#pending={word:p,earlier:words,done:false};
+    this.#pending={word:p,earlier:words,done:false,start,timeMs:e.timeMs};
     if(!this.#proof.has(posKey(p)))this.#weak.add(posKey(p));
   }
   // Session counts for the report. Not a score: 'unconfirmed' words were

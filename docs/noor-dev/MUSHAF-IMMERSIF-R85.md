@@ -15,7 +15,13 @@ the pinned tracker and simulated phonemes, not with a real recording.
 ## Rules
 
 - **Proof** (`recitation-live-mushaf.mjs`). A located word turns green only when
-  the recitation continues from it (next words, near repeat, next chapter).
+  the recitation continues from it (next words, next chapter) or when the word
+  is really recited again. An event received twice, or the same segment sent
+  again later (the engine does so on stop), is not proof; a true repetition
+  opens a new segment on that word. A step back does not confirm the word left
+  behind: while a verse is repeated, Tilawa often announces the next one first.
+  Speech the engine gives back to a repeated verse stops colouring the next.
+  Consequence: the very last word of a session stays unconfirmed.
   Fit below 0.08 is never proof. Display rule only: engine thresholds unchanged.
 - **Live / afterwards / unconfirmed.** Words of the engine's own first span are
   credited afterwards (dotted underline), at most 12 words, fit error ≤ 0.25.

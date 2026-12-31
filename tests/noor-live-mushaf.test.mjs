@@ -349,7 +349,8 @@ test('summary endpoints reflect surviving observations in arrival order, includi
  assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:255,last:256}]);
  m.accept(pos(ref(113,1),5,{withdrawn:[ref(2,255,1),ref(2,256,1)]}));
  assert.deepEqual(m.sessionSummary().runs,[{surah:2,first:257,last:257},{surah:113,first:1,last:1}]);
- assert.equal(m.wordState(2,257,1),'tracked');
+ // Announced once, then left backwards: reported, never coloured.
+ assert.equal(m.wordState(2,257,1),'unseen');
  assert.equal(m.wordState(2,256,1),'unseen');
 });
 
@@ -1039,4 +1040,46 @@ test('leafing visits real right-hand pages, and a low landscape spread keeps to 
  assert.equal(seen.size,302);
  const words=n=>idx.page(n).reduce((sum,v)=>sum+v.words.length,0);
  for(let turn=0;turn<302;turn++){const n=leafedPage(spreadTurn(idx,turn));assert.ok(words(n)<=125&&words(n+1)<=125);}
+});
+test('an event received again is never proof, a word really recited twice is',()=>{
+ const opening=ref(113,1),state=m=>m.wordState(113,1,3),leave=m=>{m.accept(pos(ref(2,255),900));return m;};
+ const once=()=>{const m=new LiveMushaf(idx);m.accept(span(opening,ref(113,1,3),100));return m;};
+ // Strictly identical event, once or many times: neither the word nor the
+ // opening words held with it are credited.
+ const same=once(),before=same.evidenceSummary();
+ for(let i=0;i<5;i++)same.accept(span(opening,ref(113,1,3),100));
+ assert.deepEqual(same.evidenceSummary(),before);assert.deepEqual(before,{direct:0,retro:0,unconfirmed:1,verses:[]});
+ // Same without a segment, and the same segment sent again later (on stop).
+ const bare=new LiveMushaf(idx);for(let i=0;i<3;i++)bare.accept(pos(ref(113,1,3),100));assert.equal(state(leave(bare)),'unseen');
+ const flush=once();flush.accept(span(opening,ref(113,1,3),700));assert.equal(state(leave(flush)),'unseen');
+ // Two words replayed alternately at one instant prove nothing either.
+ const swap=new LiveMushaf(idx);for(let i=0;i<3;i++)for(const w of [2,3])swap.accept(pos(ref(113,1,w),100));
+ assert.equal(leave(swap).evidenceSummary().direct,0);
+ // A duplicate does not lose the words waiting for proof.
+ same.accept(span(opening,ref(113,1,4),200));
+ assert.equal(state(same),'tracked');assert.equal(same.wordState(113,1,1),'retro');
+ // A deliberate repetition opens a segment on the word itself.
+ const again=once();again.accept(span(ref(113,1,3),ref(113,1,3),700));assert.equal(state(leave(again)),'tracked');
+});
+test('repeating a verse colours what was recited, never the next verse the engine announced',()=>{
+ const m=new LiveMushaf(idx);let t=0;
+ for(let w=1;w<=3;w++)m.accept(span(ref(1,3),ref(1,4,w),++t));
+ m.accept(span(ref(1,3),ref(1,5),++t));
+ for(let w=1;w<=3;w++)m.accept(span(ref(1,4),ref(1,4,w),++t));
+ assert.equal(m.wordState(1,5,1),'unseen');assert.equal(m.wordState(1,4,1),'tracked');assert.equal(m.wordState(1,4,2),'tracked');
+ m.accept(span(ref(1,4),ref(1,5),++t));m.accept(span(ref(1,4),ref(1,5,2),++t));
+ assert.equal(m.wordState(1,4,3),'tracked');assert.equal(m.wordState(1,5,1),'tracked');
+});
+test('verses that begin alike: speech given back to the repeated verse no longer colours the next one',()=>{
+ const m=new LiveMushaf(idx);let t=0;
+ for(let w=1;w<=4;w++)m.accept(span(ref(82,1),ref(82,2,w>3?3:w),++t));
+ m.accept(span(ref(82,1),ref(82,3,1),++t));m.accept(span(ref(82,1),ref(82,3,2),++t));
+ assert.equal(m.wordState(82,3,1),'tracked');
+ m.accept(span(ref(82,2),ref(82,2,2),++t));
+ assert.equal(m.wordState(82,3,1),'unseen');assert.equal(m.wordState(82,3,2),'unseen');assert.equal(m.wordState(82,2,1),'tracked');
+ // Words already proved by an earlier recitation stay proved.
+ for(const w of [[2,3],[3,1],[3,2],[3,3]])m.accept(span(ref(82,2),ref(82,...w),++t));
+ m.accept(span(ref(82,2),ref(82,2,1),++t));m.accept(span(ref(82,2),ref(82,2,2),++t));m.accept(span(ref(82,2),ref(82,3,1),++t));m.accept(span(ref(82,2),ref(82,3,2),++t));
+ m.accept(span(ref(82,2,1),ref(82,2,2),++t));
+ assert.equal(m.wordState(82,3,1),'tracked');
 });
