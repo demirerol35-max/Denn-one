@@ -12,8 +12,8 @@ const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 export class RecitationRewind {
   #session;#engine;#push;#samples=null;#rate=0;#written=0;
   #live=0;#busyMs=0;#heardMs=0;#closed=false;#job=null;#running=Promise.resolve();
-  constructor({engine,session,now=()=>performance.now()}){
-    this.#engine=engine;this.#session=session;this.now=now;
+  constructor({engine,session,now=()=>performance.now(),waiting=()=>false}){
+    this.#engine=engine;this.#session=session;this.now=now;this.waiting=waiting;
     this.#push=session.pushAudio;
     session.pushAudio=(samples,rate)=>this.#listen(samples,rate);
   }
@@ -81,7 +81,7 @@ export class RecitationRewind {
         do{
           await pause();
           if(stopped()||this.liveLoad>MAX_LIVE_LOAD||this.now()-began>MAX_WALL_MS)return null;
-        }while(this.#live);
+        }while(this.#live||this.waiting());
         await session.pushAudio(audio.subarray(i,i+slice),rate);
       }
       await session.end();

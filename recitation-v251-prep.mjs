@@ -6,6 +6,13 @@ export const MODEL_RESOURCES=Object.freeze([
  Object.freeze({"path":"models/tilawa-v5-word-microscope-int8/1/model.onnx","bytes":2293351,"sha256":"419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013","key":"tilawa-v5-word-microscope-int8@1/model.onnx"})
 ]);
 export const MODEL_CACHE='noor-tilawa-v251-models';
+// Quick, read-only presence check: no fetch, no hashing, no cache creation.
+export async function tilawaModelStored(cacheStorage=globalThis.caches){
+ try{
+  const found=await Promise.all(MODEL_RESOURCES.map(r=>cacheStorage.match(url(r),{cacheName:MODEL_CACHE})));
+  return found.every(Boolean);
+ }catch{return false;}
+}
 export const MODEL_BYTES=MODEL_RESOURCES.reduce((n,r)=>n+r.bytes,0);
 // The pinned all-provider ORT bundle selects the JSEP pair even for WASM.
 export const RUNTIME_CACHE='deen-tilawa-runtime-v251';

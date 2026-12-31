@@ -68,6 +68,17 @@ test('full-screen free Mushaf waits for microphone readiness and keeps setup sta
   assert.equal(f.ctx.immersiveRequested,true);
  }finally{f.model.resolve();f.permission.resolve(false);await start;}
 });
+test('Android with a stored model: microphone, then listening view, then engine; nothing before permission',async()=>{
+ for(const [stored,expected] of [[true,['prepare','early','begin','model','session','permission','event']],[false,['prepare','model','session','permission','begin','event']]]){
+  const f=fixture();f.ctx.start.dataset.quickRecite='true';f.ctx.tilawaModelStored=async()=>stored;
+  const early=Promise.withResolvers(),earlyEntered=Promise.withResolvers();
+  f.ctx.RecitationCapture=class extends f.ctx.RecitationCapture{canListenEarly(){return true;}async listenEarly(){f.calls.push('early');earlyEntered.resolve();await early.promise;this.mic={sampleRate:16000};return true;}};
+  f.model.resolve();f.permission.resolve(true);const start=f.click();
+  if(stored){await earlyEntered.promise;assert.equal(f.progress.at(-1),'permission');assert.equal(f.calls.includes('begin'),false);early.resolve();}
+  await start;assert.deepEqual(f.calls,expected);assert.equal(f.progress.at(-1),'active');
+  assert.equal(f.progress.filter(x=>x==='permission').length,1);
+ }
+});
 test('cancelled permission request never opens the listening view or replays startup events',async()=>{
  const f=fixture(),start=f.click();
  try{

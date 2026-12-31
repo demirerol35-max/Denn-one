@@ -257,3 +257,63 @@ test('native inference deadline is reported as a partial mic-too-slow session, n
  assert.equal(f.bridge.onmessage,null);
  assert.ok(f.ops.includes('stop'));
 });
+
+// Opening the microphone before the engine is ready.
+const frame=value=>Buffer.from(new Uint8Array(new Int16Array(1600).fill(value).buffer)).toString('base64');
+function talking(){
+ const ops=[];let n=0,stopped=false,failNext=null;
+ const bridge={onmessage:null,postMessage(raw){const req=JSON.parse(raw);ops.push(req.type);
+  const send=data=>setTimeout(()=>bridge.onmessage?.({data:JSON.stringify({id:req.id,session:req.session,ok:true,...data})}),0);
+  if(req.type==='start'){stopped=false;send({rate:16000});}
+  if(req.type==='read'){if(failNext){const error=failNext;failNext=null;send({ok:false,error});}else send(stopped?{pcm:'',done:true}:{pcm:frame(++n),done:false});}
+  if(['stop','cancel'].includes(req.type)){stopped=true;send({});}
+ }};
+ return {bridge,ops,said:()=>n,fail:error=>{failNext=error;}};
+}
+const until=async ok=>{for(let i=0;i<2000&&!ok();i++)await new Promise(r=>setTimeout(r,1));assert.ok(ok());};
+const listener=(task=async()=>{})=>{const heard=[];return {heard,state:'active',async pushAudio(a,rate){assert.equal(rate,16000);heard.push(Math.round(a[0]*32768));await task();},async end(){this.state='ended';},dispose(){}};};
+test('words said while the engine loads reach it complete and in order, with a single microphone',async()=>{
+ const t=talking(),c=new RecitationCapture({nativeBridge:t.bridge}),s=listener();
+ assert.equal(await c.listenEarly(assert.fail),true);await until(()=>t.said()>12);
+ c.session=s;assert.equal(await c.listen(assert.fail,{getUserMedia:assert.fail},class{}),true);
+ await until(()=>s.heard.length>25);assert.equal(await c.close(),true);
+ assert.deepEqual(s.heard,s.heard.map((_,i)=>i+1),'nothing lost, repeated or reordered');assert.ok(s.heard.length>=t.said()-1);
+ assert.equal(t.ops.filter(x=>x==='start').length,1);
+});
+test('stopping before the engine is ready wipes the waiting audio and frees the microphone',async()=>{
+ const t=talking(),c=new RecitationCapture({nativeBridge:t.bridge});
+ await c.listenEarly(assert.fail);await until(()=>c.early.pendingMs>300);
+ const early=c.early,closing=c.close();assert.equal(early.pendingMs,0);assert.equal(early.pending,false);
+ await closing;assert.ok(t.ops.includes('stop'));assert.equal(t.bridge.onmessage,null);
+ await assert.rejects(early.pushAudio(new Float32Array(1600),16000));
+});
+test('waiting audio is bounded: latest 20 seconds before the engine, explicit error afterwards',async()=>{
+ const {EarlyNativeAudio,EARLY_AUDIO_MS}=await import('../native-recitation.mjs');
+ const e=new EarlyNativeAudio(),first=new Float32Array(16000).fill(1);void e.pushAudio(first,16000);
+ for(let i=0;i<30;i++)await e.pushAudio(new Float32Array(16000).fill(.5),16000);
+ assert.equal(e.pendingMs,EARLY_AUDIO_MS);assert.ok(first.every(x=>x===0),'forgotten audio is wiped');
+ const errors=[],gate=Promise.withResolvers();e.attach({pushAudio:()=>gate.promise},{onError:x=>errors.push(x.nativeCode)});
+ let failure;for(let i=0;i<20&&!failure;i++)await e.pushAudio(new Float32Array(16000),16000).catch(x=>{failure=x.nativeCode;});
+ assert.equal(failure,'overrun');assert.equal(e.pendingMs,0);gate.resolve();assert.equal(await e.settled(),false);
+ const hung=new EarlyNativeAudio();await hung.pushAudio(new Float32Array(1600),16000);
+ hung.attach({pushAudio:()=>new Promise(()=>{})},{onError:x=>errors.push(x.nativeCode),inferenceTimeoutMs:20});
+ assert.equal(await hung.settled(),false);assert.deepEqual(errors,['inference-timeout']);
+});
+test('early opening keeps the permission errors and is reserved to the native microphone',async()=>{
+ const f=fixture({startError:'permission'}),c=new RecitationCapture({nativeBridge:f.bridge});
+ await assert.rejects(c.listenEarly(assert.fail));assert.equal(c.failureKey,'nativeMicPermission');await c.close();
+ assert.equal(await new RecitationCapture({nativeBridge:null}).listenEarly(assert.fail),false);
+});
+// Last: it changes what this page (this test file) does next.
+test('a page too busy to read the early microphone reopens it once on the same attempt, before or after the engine is ready',async()=>{
+ const fresh=async()=>(await import('../recitation-capture.mjs?slow='+Math.random())).RecitationCapture;
+ for(const ready of [false,true]){
+  const Capture=await fresh(),t=talking(),c=new Capture({nativeBridge:t.bridge}),s=listener();
+  assert.equal(c.canListenEarly(),true);await c.listenEarly(assert.fail);await until(()=>t.said()>2);
+  if(ready){t.fail('overrun');c.session=s;c.early.attach(s,{onError:assert.fail});}else{t.fail('overrun');await until(()=>c.reopening);c.session=s;}
+  await until(()=>c.reopening);assert.equal(await c.listen(assert.fail,{getUserMedia:assert.fail},class{}),true);
+  await until(()=>s.heard.length>6);assert.equal(c.failureKey,null);
+  assert.equal(t.ops.filter(x=>x==='start').length,2);assert.equal(await c.close(),true);assert.equal(t.bridge.onmessage,null);
+  assert.equal(new Capture({nativeBridge:t.bridge}).canListenEarly(),false,'the next attempts load the engine first');
+ }
+});

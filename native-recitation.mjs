@@ -25,6 +25,56 @@ export const NATIVE_DRAIN_TIMEOUT_MS=6000;
 // One inference that never settles prevents further reads. The native
 // queue holds four seconds; bound that stalled job as well as stop().
 export const NATIVE_INFERENCE_TIMEOUT_MS=4500;
+// The microphone may open while the engine is still loading, so that the first
+// words are not lost. Frames wait here, in RAM only, in order. Before the
+// engine is ready only the latest seconds are kept; afterwards nothing is ever
+// dropped: a phone that cannot catch up stops with the usual explicit error.
+export const EARLY_AUDIO_MS=20000;
+const EARLY_CATCH_UP_MS=30000;
+export class EarlyNativeAudio{
+ #frames=[];#ms=0;#after=0;#session=null;#catching=false;#closed=false;#failure=null;#done=Promise.resolve();
+ get pending(){return this.#catching||this.#frames.length>0;}
+ // The microphone has been read normally for two seconds since the engine is
+ // ready: an overrun is then a phone that is too slow, not the loading.
+ get steady(){return this.#after>2000;}
+ get pendingMs(){return this.#ms;}
+ pushAudio(samples,rate){
+  if(this.#closed)return Promise.reject(nativeFailure('inactive'));
+  if(this.#failure)return Promise.reject(this.#failure);
+  const ms=1000*samples.length/rate;
+  if(this.#session&&!this.steady)this.#after+=ms;
+  if(this.#session&&!this.#catching)return this.#session.pushAudio(samples,rate);
+  this.#frames.push({samples,rate,ms});this.#ms+=ms;
+  if(!this.#session)while(this.#ms>EARLY_AUDIO_MS)this.#forget();
+  else if(this.#ms>EARLY_CATCH_UP_MS){this.#failure=nativeFailure('overrun');this.clear();return Promise.reject(this.#failure);}
+  return Promise.resolve();
+ }
+ #forget(){const frame=this.#frames.shift();this.#ms=this.#frames.length?this.#ms-frame.ms:0;frame.samples.fill(0);}
+ attach(session,{onError=()=>{},inferenceTimeoutMs=NATIVE_INFERENCE_TIMEOUT_MS}={}){
+  if(this.#closed||this.#session)return;
+  this.#session=session;
+  if(!this.#frames.length)return;
+  this.#catching=true;
+  this.#done=(async()=>{
+   try{
+    while(this.#frames.length){
+     const {samples,rate,ms}=this.#frames.shift();
+     let timer;
+     try{await Promise.race([session.pushAudio(samples,rate),new Promise((_,reject)=>{timer=setTimeout(()=>reject(nativeFailure('inference-timeout')),inferenceTimeoutMs);})]);}
+     finally{clearTimeout(timer);}
+     this.#ms=Math.max(0,this.#ms-ms);
+    }
+   }catch(error){
+    const first=!this.#failure;this.#failure??=error;this.clear();
+    if(first&&!this.#closed)onError(this.#failure);
+   }finally{this.#catching=false;}
+  })();
+ }
+ // Settles once every waiting frame reached the engine; false if some did not.
+ async settled(){await this.#done;return !this.#failure;}
+ clear(){while(this.#frames.length)this.#forget();this.#ms=0;}
+ close(){this.#closed=true;this.clear();}
+}
 export async function startNativeRecitation({bridge=globalThis.DeenOneNativeMic,session,signal,onLevel=()=>{},onError=()=>{},timeoutMs=5000,pollMs=20,drainTimeoutMs=NATIVE_DRAIN_TIMEOUT_MS,inferenceTimeoutMs=NATIVE_INFERENCE_TIMEOUT_MS}={}){
  const inferenceDeadline=Number.isFinite(inferenceTimeoutMs)&&inferenceTimeoutMs>0?Math.min(NATIVE_INFERENCE_TIMEOUT_MS,inferenceTimeoutMs):NATIVE_INFERENCE_TIMEOUT_MS;
  if(!nativeRecitationAvailable(bridge)||typeof session?.pushAudio!=='function')throw nativeFailure('setup');

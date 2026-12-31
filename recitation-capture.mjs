@@ -1,4 +1,4 @@
-import {nativeRecitationAvailable,startNativeRecitation,NATIVE_DRAIN_TIMEOUT_MS} from './native-recitation.mjs';
+import {nativeRecitationAvailable,startNativeRecitation,EarlyNativeAudio,NATIVE_DRAIN_TIMEOUT_MS} from './native-recitation.mjs';
 import {RecitationRewind} from './recitation-rewind.mjs';
 
 // Transport-only wording: keep the frozen Noor AI candidate dictionary intact.
@@ -212,6 +212,8 @@ export class RecitationEngineKeeper {
 export const pageRecitationEngineKeeper=new RecitationEngineKeeper({
   canKeep:()=>globalThis.document?.getElementById('self-training')?.hidden===false&&!globalThis.document.hidden
 });
+// Learnt on this page only, never stored.
+let loadBlocksInput=false;
 export class RecitationCapture {
   constructor({engineKeeper=null,reuseEngine=true,cleanupTimeoutMs=2000,browserInferenceTimeoutMs=BROWSER_INFERENCE_TIMEOUT_MS,onInputLevel,preferStaticWorklet=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,retryBusyInput=globalThis.navigator?.userAgent?.includes('DeenOneAndroid/')??false,busyRetryDelayMs=650,nativeBridge=globalThis.DeenOneNativeMic,wakeLock=globalThis.navigator?.wakeLock}={}) {
     this.engineKeeper=engineKeeper;
@@ -295,7 +297,7 @@ export class RecitationCapture {
   // words can be read again once the passage is known. Call before listen().
   rememberAudio(){
     if(this.signal.aborted||this.rewind||typeof this.session?.pushAudio!=='function'||typeof this.engine?.startMemorization!=='function')return;
-    this.rewind=new RecitationRewind({engine:this.engine,session:this.session});
+    this.rewind=new RecitationRewind({engine:this.engine,session:this.session,waiting:()=>this.early?.pending===true});
   }
 
   // Screen Wake Lock is optional and must never delay or prevent capture.
@@ -370,22 +372,60 @@ export class RecitationCapture {
     };
   }
 
+  nativeInterruption(error,onInterrupted){
+    if(this.signal.aborted)return;
+    const key=['overrun','drain-timeout','inference-timeout'].includes(error?.nativeCode)?'micTooSlow':undefined;
+    if(key)this.failureKey=key;
+    onInterrupted(key);
+  }
+  async openNative(session,onError){
+    this.inputStarting=true;
+    try{
+      const monitor=inputLevelMonitor(key=>{if(!this.signal.aborted)this.onInputLevel?.(key);},100);
+      const mic=await startNativeRecitation({bridge:this.nativeBridge,session,signal:this.signal,onError,onLevel:monitor});
+      if(this.signal.aborted){await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);return false;}
+      this.mic=mic;return true;
+    }catch(error){
+      this.startupEvents.length=0;
+      this.failureKey=this.failureKey|| (error.nativeCode==='permission'?'nativeMicPermission':error.nativeCode==='busy'?'nativeMicBusy':error.nativeCode==='denied'?'micDenied':'nativeMicSetup');
+      throw error;
+    }finally{this.inputStarting=false;}
+  }
+  // Android only: open the same single microphone before the engine is loaded.
+  // Same permission, same errors, same owner; the audio waits in RAM until
+  // listen() attaches the session.
+  canListenEarly(){return this.usesNativeInput()&&!loadBlocksInput;}
+  async listenEarly(onInterrupted){
+    if(!this.canListenEarly()||this.signal.aborted||this.mic||this.session)return false;
+    this.failureKey=null;
+    const early=this.early=new EarlyNativeAudio();
+    const interrupted=error=>this.nativeInterruption(error,onInterrupted);
+    return this.openNative(early,error=>{
+      if(error?.nativeCode!=='overrun'||early.steady||this.signal.aborted){interrupted(error);return;}
+      // Loading kept this slow page from reading the recorder for more than
+      // four seconds. Start the input again, once, on the same attempt; the
+      // next attempts of this page load the engine first.
+      loadBlocksInput=true;
+      const mic=this.mic;this.mic=null;early.clear();
+      this.reopening=(async()=>{
+        await boundedCleanup(()=>mic?.stop(),this.cleanupTimeoutMs);
+        if(!this.signal.aborted)await this.openNative(early,interrupted);
+      })().catch(interrupted);
+    });
+  }
+
   async listen(onInterrupted, devices = navigator.mediaDevices, Context = globalThis.AudioContext) {
     if (this.signal.aborted) return false;
     this.failureKey=null;
     if(this.usesNativeInput()){
-      this.inputStarting=true;
-      try{
-        const monitor=inputLevelMonitor(key=>{if(!this.signal.aborted)this.onInputLevel?.(key);},100);
-        const mic=await startNativeRecitation({bridge:this.nativeBridge,session:this.session,signal:this.signal,
-          onError:error=>{if(!this.signal.aborted){const key=['overrun','drain-timeout','inference-timeout'].includes(error?.nativeCode)?'micTooSlow':undefined;if(key)this.failureKey=key;onInterrupted(key);}},onLevel:monitor});
-        if(this.signal.aborted){await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);return false;}
-        this.mic=mic;return true;
-      }catch(error){
-        this.startupEvents.length=0;
-        this.failureKey=this.failureKey|| (error.nativeCode==='permission'?'nativeMicPermission':error.nativeCode==='busy'?'nativeMicBusy':error.nativeCode==='denied'?'micDenied':'nativeMicSetup');
-        throw error;
-      }finally{this.inputStarting=false;}
+      // Opened early: hand over what was said while the engine was loading.
+      if(this.early){
+        if(this.reopening)await this.reopening;
+        if(this.signal.aborted||!this.mic)return false;
+        this.early.attach(this.session,{onError:error=>this.nativeInterruption(error,onInterrupted)});
+        return true;
+      }
+      return this.openNative(this.session,error=>this.nativeInterruption(error,onInterrupted));
     }
     let stream;
     try{
@@ -481,6 +521,7 @@ export class RecitationCapture {
     if (!this.closing) {
       this.startupEvents.length=0;
       this.controller.abort();
+      if(!this.session)this.early?.close(); // nobody will ever hear it
       this.rewound=this.rewind?.close(); // wipes the remembered audio at once
       this.releaseScreen();
       this.closing = this.drain();
@@ -503,6 +544,7 @@ export class RecitationCapture {
     // subscriber attached until the last confirmed events have been delivered.
     let flushed=true;
     const wait=action=>boundedCleanup(action,this.cleanupTimeoutMs);
+    if(this.reopening)await wait(()=>this.reopening);
     const drainMs=this.usesNativeInput()?NATIVE_DRAIN_TIMEOUT_MS+500:
       this.cleanupTimeoutMs===2000?Math.max(2000,Math.min(6000,(this.pendingBrowserMs||0)*1.5+500)):this.cleanupTimeoutMs;
     if(this.mic)flushed=await boundedCleanup(async()=>{
@@ -511,6 +553,12 @@ export class RecitationCapture {
         throw error;
       }
     },drainMs);
+    // The last words may still be waiting behind the ones said while loading.
+    if(this.early){
+      const waitMs=Math.max(this.cleanupTimeoutMs,Math.min(6000,this.early.pendingMs));
+      if(!await boundedCleanup(async()=>{if(!await this.early.settled())throw Error('early');},waitMs))flushed=false;
+      this.early.close();
+    }
     // Stop tracks immediately, then wait (bounded) for AudioContext closure
     // before allowing the UI to offer another native recording attempt.
     await wait(()=>this.releaseInput());
