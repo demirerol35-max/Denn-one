@@ -7,9 +7,11 @@ L'APK signé n'est plus déposé dans les artefacts publics de GitHub Actions. I
 1. `private-draft` crée un brouillon qui ne contient qu'un fichier témoin sans valeur, puis vérifie avec le droit d'écriture que ce fichier est bien là.
 2. `witness-check` (lecture seule) essaie de l'atteindre sans connexion, avec le jeton du contrôle limité à la lecture et avec un second compte GitHub limité à la lecture : page du brouillon, lien direct, liste, détails et téléchargement par l'API. Seule la réponse 404 compte comme un refus. Redirection, limite de débit, panne ou jeton absent arrêtent tout.
 3. Le contrôle attend l'approbation du propriétaire (environnement `noor-apk-prive`). Avant d'approuver, ouvrir les adresses indiquées dans un navigateur connecté au second compte : GitHub doit répondre 404.
-4. `tested-apk` vérifie que le brouillon n'a pas changé, signe avec le certificat actuel (étape inchangée), puis dépose l'APK et ses preuves.
+4. `tested-apk` vérifie que l'approbation enregistrée pour cette exécution vient du propriétaire et que le brouillon n'a pas changé, signe avec le certificat actuel (étape inchangée), puis dépose l'APK et ses preuves.
 5. `private-check` refait les mêmes essais sur l'APK.
-6. En cas de refus, d'échec ou d'annulation, `withdraw` supprime le brouillon de cette exécution, et lui seul.
+6. En cas de refus, d'échec ou d'annulation, `withdraw` supprime le brouillon portant le nom exact `noor-prive-<exécution>-<tentative>`, et lui seul, même si sa création a été coupée. L'absence doit être lue trois fois de suite. Sinon le contrôle échoue avec une alerte « Brouillon à vérifier » ; `withdraw-alert` la répète si le retrait lui-même n'a pas pu finir.
+
+Pour relancer après un retrait, utiliser **Re-run all jobs**. « Re-run failed jobs » est refusé, car le brouillon appartiendrait à une autre tentative.
 
 Aucune commande ne publie le brouillon. **Ne jamais appuyer sur « Publish release »** : l'APK deviendrait public. Aucun ancien APK n'est supprimé.
 
@@ -17,9 +19,14 @@ Aucune commande ne publie le brouillon. **Ne jamais appuyer sur « Publish relea
 
 1. **Second compte.** Utiliser un second compte GitHub qui n'est pas collaborateur du dépôt. Sur ce compte : Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic), **sans cocher aucune case**, expiration 7 jours. Ce jeton ne donne accès qu'à ce qui est déjà public.
 2. **Secret.** Avec le compte propriétaire, dans le dépôt : Settings → Secrets and variables → Actions → New repository secret, nom `NOOR_READER_TOKEN`, coller le jeton. Ne jamais l'envoyer dans une conversation, un commit ou une capture.
-3. **Approbation.** Settings → Environments → New environment, nom exact `noor-apk-prive` ; cocher Required reviewers et s'y ajouter ; laisser « Prevent self-review » décoché ; dans Deployment branches, n'autoriser que `review/duas-audio-v86`.
+3. **Approbation.** Settings → Environments → New environment, nom exact `noor-apk-prive`, puis Configure environment :
+   - cocher **Required reviewers** et n'ajouter que le compte propriétaire ;
+   - laisser **Prevent self-review** décoché ;
+   - décocher **Allow administrators to bypass configured protection rules** ;
+   - enregistrer avec **Save protection rules** ;
+   - dans **Deployment branches and tags**, choisir **Selected branches and tags**, puis ajouter une seule règle de type Branch : `review/duas-audio-v86`.
 
-Sans ces réglages, le contrôle s'arrête avant toute signature.
+`signing-settings` relit ces réglages à chaque exécution : approbateur unique (le propriétaire), branche unique, pas de passe-droit administrateur. Toute différence arrête le contrôle avant la signature.
 
 ## Installer
 
@@ -27,8 +34,11 @@ Avec le compte propriétaire, ouvrir Releases, le brouillon `noor-prive-…`, pu
 
 ## Limites
 
-- Un droit s'accorde à un job, pas à une étape. Signature et dépôt partagent un job, car transmettre l'APK signé à un autre job demanderait un artefact public. Le jeton d'écriture n'est donné qu'à deux étapes de ce job, jamais à l'étape de signature.
-- Les actions GitHub de ce job (`download-artifact`, `setup-java`) sont désignées par leur version `@v4`, comme avant, et non par une empreinte figée.
+- Un droit s'accorde à un job, pas à une étape. Signature et dépôt partagent un job, car transmettre l'APK signé à un autre job demanderait un artefact public. **Tout le job `tested-apk` dispose donc du droit d'écriture** : une action peut lire le jeton même si on ne le lui passe pas ([documentation GitHub](https://docs.github.com/en/actions/concepts/security/github_token)). Pour réduire ce risque, le job n'utilise que deux actions officielles, `download-artifact` et `setup-java`, figées sur les empreintes exactes qui ont servi à signer la r85. Les autres étapes sont écrites dans le fichier.
+- Les actions du job `android`, qui fabrique l'APK avant signature, restent désignées par leur version. Ce job n'a ni la clé ni le droit d'écriture.
+- La clé de signature est un secret du dépôt, comme avant : l'environnement protège ce job, pas un autre contrôle écrit par une personne ayant le droit d'écriture.
+- GitHub ne documente pas le champ de l'API sur le passe-droit administrateur. S'il manque, un avertissement s'affiche ; l'approbation du propriétaire est de toute façon vérifiée avant la signature.
+- Une annulation forcée (« force cancel ») ou une panne de GitHub peut empêcher tout job de retrait ou d'alerte. Le brouillon reste alors privé ; vérifier la page Releases. La livraison suivante signale les brouillons restants.
 - Un jeton d'API n'est pas une session de navigateur : c'est la raison du contrôle manuel avant l'approbation.
 - Tout compte ou application ayant le droit d'écriture sur le dépôt voit le brouillon. Le propriétaire peut les lister dans Settings → Collaborators et Settings → GitHub Apps.
 - Entre le dépôt de l'APK et la fin de `private-check`, la confidentialité repose sur la preuve obtenue avec le témoin.

@@ -6,7 +6,8 @@ Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les wor
 
 - Branche dédiée `review/claude-apk-brouillon-prive`, base exacte r87 [5353f82](https://github.com/demirerol35-max/Denn-one/commit/5353f82). Seuls le contrôle Android, un script, un test et la documentation changent. Branche de signature intacte, aucune signature lancée, aucun ancien APK supprimé.
 - Fonctionnement, préparation et limites : [android-private-apk.md](../android-private-apk.md).
-- Reste à faire : audit indépendant par ChatGPT, réglages du propriétaire (second compte, secret, environnement), accord final d'Erol.
+- Après la première relecture (75c8e97) : actions du job de signature figées, environnement et approbation du propriétaire vérifiés, retrait par exécution et tentative exactes avec alerte.
+- Reste à faire : relecture de ces points par ChatGPT, réglages du propriétaire (second compte, secret, environnement), accord final d'Erol.
 
 ## Corrections r87 (31 décembre) — candidat à relire
 

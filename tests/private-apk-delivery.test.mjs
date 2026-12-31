@@ -33,6 +33,7 @@ async function github(options={}){
   if(path==='/api/user')return send(200,{login:o.login??'lecteur-test'});
   if(path===api+'/releases'&&q.method==='POST'){if(who!=='write')return send(403);const x={id:o.next++,assets:[],...JSON.parse(body)};if(o.ignoresDraft)x.draft=false;o.releases.set(x.id,x);return send(201,view(x));}
   if(path===api+'/releases')return send(200,all.filter(sees).map(view));
+  if(path===api+'/actions/runs/900/approvals')return send(200,o.approvals??[{state:'approved',user:{login:'Demirerol35-Max'},environments:[{name:'noor-apk-prive'}]}]);
   let m;
   if(m=path.match(/^\/uploads\/repos\/[^/]+\/[^/]+\/releases\/(\d+)\/assets$/)){const x=o.releases.get(+m[1]);if(who!=='write'||!x)return send(404);if(o.uploadFails?.(url.searchParams.get('name')))return send(502);
    const a={id:o.next++,name:url.searchParams.get('name'),body};x.assets.push(a);o.uploaded?.(x,a);return send(201,{id:a.id});}
@@ -46,15 +47,15 @@ async function github(options={}){
  const dir=mkdtempSync(join(tmpdir(),'noor-draft-'));let n=0;
  const run=(code,env={},cwd=dir)=>new Promise(ok=>{
   const out=join(dir,'out'+n++),summary=join(dir,'summary');writeFileSync(out,'');
-  const p=spawn('bash',['-e','-o','pipefail','-c',code],{cwd,env:{PATH:process.env.PATH,HOME:dir,RUNNER_TEMP:dir,GITHUB_REPOSITORY:REPO,GITHUB_SHA:'a'.repeat(40),GITHUB_OUTPUT:out,GITHUB_STEP_SUMMARY:summary,
+  const p=spawn('bash',['-e','-o','pipefail','-c',code],{cwd,env:{PATH:process.env.PATH,HOME:dir,RUNNER_TEMP:dir,GITHUB_REPOSITORY:REPO,GITHUB_REPOSITORY_OWNER:'demirerol35-max',GITHUB_RUN_ID:'900',GITHUB_RUN_ATTEMPT:'1',GITHUB_SHA:'a'.repeat(40),GITHUB_OUTPUT:out,GITHUB_STEP_SUMMARY:summary,
    API:base+'/api',UPLOADS:base+'/uploads',WEB:base+'/web',ROUNDS:'1',PAUSE:'0',TRIES:'2',WAIT:'0',...env}});
   let log='';p.stdout.on('data',d=>log+=d);p.stderr.on('data',d=>log+=d);
   p.on('close',status=>ok({status,log,out:Object.fromEntries(readFileSync(out,'utf8').split('\n').filter(Boolean).map(l=>[l.slice(0,l.indexOf('=')),l.slice(l.indexOf('=')+1)]))}));
  });
  const create=()=>run(script('private-draft','Create the draft with a witness file only'),{DRAFT_TOKEN:WRITE,TAG:`noor-prive-${RUN}-1`});
- const check=(draft,files=draft.witness,env={})=>run(read('scripts/check-private-draft.sh'),{REPO,RELEASE_ID:draft.release_id,DRAFT_URL:draft.draft_url,ASSETS:files,READ_TOKEN:READ,READER_TOKEN:READER,...env});
- const withdraw=id=>run(script('withdraw','Delete the draft of this run'),{DRAFT_TOKEN:WRITE,RELEASE_ID:id,TAG:`noor-prive-${RUN}-`});
- const confirm=draft=>run(script('tested-apk','Confirm that the approved draft is unchanged'),{DRAFT_TOKEN:WRITE,RELEASE_ID:draft.release_id,WITNESS:draft.witness,WITNESS_SHA:draft.witness_sha});
+ const check=(draft,files=draft.witness,env={})=>run(read('scripts/check-private-draft.sh'),{REPO,RELEASE_ID:draft.release_id,DRAFT_URL:draft.draft_url,DRAFT_ATTEMPT:draft.attempt,ASSETS:files,READ_TOKEN:READ,READER_TOKEN:READER,...env});
+ const withdraw=(id,attempt=1)=>run(script('withdraw','Delete the draft of this attempt'),{DRAFT_TOKEN:WRITE,RELEASE_ID:id,TAG:`noor-prive-${RUN}-${attempt}`,ROUNDS:'8'});
+ const confirm=(draft,env={})=>run(script('tested-apk','Confirm the owner\'s approval and the unchanged draft'),{DRAFT_TOKEN:WRITE,RELEASE_ID:draft.release_id,WITNESS:draft.witness,WITNESS_SHA:draft.witness_sha,DRAFT_ATTEMPT:draft.attempt,...env});
  const deliver=draft=>{const t=join(dir,'tested-apk');rmSync(t,{recursive:true,force:true});mkdirSync(t);
   for(const f of ['build-info.txt','apk-signature.txt','validation.json'])writeFileSync(join(t,f),f);const apk=Buffer.from('signed apk '.repeat(500));writeFileSync(join(t,'app-debug.apk'),apk);
   writeFileSync(join(t,'SHA256SUMS'),createHash('sha256').update(apk).digest('hex')+'  app-debug.apk\n');
@@ -100,28 +101,54 @@ test('nothing is delivered into a release that is public or was changed, and a f
   await using({},async g=>{const d=(await g.create()).out;change(g.o.releases.get(+d.release_id));assert.notEqual((await g.confirm(d)).status,0);});
  await using({uploaded:(x,a)=>{if(a.name==='provenance.zip')x.draft=false;}},async g=>{const d=(await g.create()).out;assert.notEqual((await g.deliver(d)).status,0);assert.ok(!g.o.releases.get(+d.release_id).assets.some(a=>a.name==='app-debug.apk'));});
 });
-test('withdrawal deletes the draft of this run only, and says so when it cannot',async()=>{
- await using({},async g=>{
-  const d=(await g.create()).out,older={id:5,tag_name:'noor-prive-76-1',draft:true,assets:[]};g.o.releases.set(5,older);
-  assert.notEqual((await g.withdraw('5')).status,0);assert.ok(g.o.releases.has(5));
-  assert.equal((await g.withdraw(d.release_id)).status,0);assert.deepEqual([...g.o.releases.keys()],[5]);
-  assert.equal((await g.withdraw(d.release_id)).status,0,'already gone');
-  assert.ok(g.o.calls.every(c=>!/DELETE .*(artifacts|\/5$)/.test(c)));
- });
- await using({keeps:true},async g=>{const d=(await g.create()).out,r=await g.withdraw(d.release_id);assert.notEqual(r.status,0);assert.match(r.log,/by hand/);});
+test('withdrawal deletes the draft of this exact attempt only, and confirms it',()=>using({},async g=>{
+ const d=(await g.create()).out,add=(id,tag_name)=>g.o.releases.set(id,{id,tag_name,draft:true,assets:[]});
+ add(5,'noor-prive-76-1');add(6,`noor-prive-${RUN}-2`);add(7,`noor-prive-${RUN}-11`);
+ assert.notEqual((await g.withdraw('5')).status,0,'another run');assert.notEqual((await g.withdraw('6')).status,0,'another attempt');assert.equal(g.o.releases.size,4);
+ let r=await g.withdraw(d.release_id);assert.equal(r.status,0,r.log);assert.deepEqual([...g.o.releases.keys()].sort(),[5,6,7]);
+ assert.equal((await g.withdraw(d.release_id)).status,0,'already gone');assert.deepEqual([...g.o.releases.keys()].sort(),[5,6,7]);
+ assert.ok(!g.o.calls.some(c=>/DELETE .*(artifacts|\/[567]$)/.test(c)));
+}));
+test('a creation cut off before its number was recorded is still withdrawn, even if listed late',async()=>{
+ let lists=0;await using({answer:q=>q.who==='write'&&q.method==='GET'&&q.path.endsWith('/releases')&&++lists===2?[200,[]]:null},async g=>{await g.create();lists=1;const r=await g.withdraw('');assert.equal(r.status,0,r.log);assert.equal(g.o.releases.size,0);});
+ await using({},async g=>{const r=await g.withdraw('');assert.equal(r.status,0,r.log);assert.ok(!g.o.calls.some(c=>c.includes('DELETE')));});
+});
+test('a withdrawal that is not confirmed raises an alert',async()=>{
+ const alert=async(options,prepare=()=>{},id)=>using(options,async g=>{const d=(await g.create()).out;prepare(g,d);const r=await g.withdraw(id??d.release_id);assert.notEqual(r.status,0,r.log);assert.match(r.log,/::error title=Brouillon/);assert.ok(!r.log.includes(WRITE));});
+ await alert({keeps:true});
+ await alert({},(g,d)=>{g.o.releases.get(+d.release_id).draft=false;});
+ await alert({},g=>{g.o.releases.set(5,{id:5,tag_name:`noor-prive-${RUN}-1`,draft:true,assets:[]});});
+ await alert({},g=>{g.o.releases.set(5,{id:5,tag_name:`noor-prive-${RUN}-1`,draft:true,assets:[]});},'');
+ for(const code of [403,500])await alert({},g=>{g.o.answer=()=>[code];});
+ const r=await using({},async g=>{const x=await g.run(script('withdraw-alert','Warn that a draft may remain'),{TAG:'noor-prive-77-1'});assert.notEqual(x.status,0);assert.match(x.log,/noor-prive-77-1/);});
+});
+test('a draft of another attempt proves nothing and is never signed into',()=>using({},async g=>{
+ const d=(await g.create()).out;assert.equal(d.attempt,'1');assert.equal((await g.withdraw(d.release_id)).status,0);
+ for(const env of [{GITHUB_RUN_ATTEMPT:'2'},{DRAFT_ATTEMPT:''}]){const r=await g.check(d,d.witness,env);assert.notEqual(r.status,0);assert.match(r.log,/another attempt/);}
+ const again=(await g.create()).out;assert.equal((await g.confirm(again)).status,0);assert.notEqual((await g.confirm(again,{GITHUB_RUN_ATTEMPT:'2'})).status,0);
+}));
+test('signing needs an approval recorded for this environment and given by the owner',async()=>{
+ const ok={state:'approved',user:{login:'demirerol35-max'},environments:[{name:'noor-apk-prive'}]};
+ for(const approvals of [[],[{...ok,state:'rejected'}],[{...ok,user:{login:'other'}}],[{...ok,environments:[{name:'github-pages'}]}],[ok,{...ok,user:{login:'other'}}]])
+  await using({approvals},async g=>{const d=(await g.create()).out,r=await g.confirm(d);assert.notEqual(r.status,0,JSON.stringify(approvals));assert.match(r.log,/No approval/);});
 });
 test('the workflow order, permissions and gates cannot be bypassed',()=>{
  const branch="github.event_name != 'pull_request' && github.ref == 'refs/heads/review/duas-audio-v86'",needs=j=>jobs[j].match(/^    needs: (.*)$/m)[1];
  assert.match(jobs['private-draft'],new RegExp(('if: '+branch).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));assert.ok(jobs['tested-apk'].includes('if: '+branch));
  assert.match(needs('witness-check'),/private-draft/);assert.match(needs('tested-apk'),/private-draft, witness-check/);assert.match(needs('private-check'),/tested-apk/);
- assert.match(jobs['tested-apk'],/^    environment: noor-apk-prive$/m);assert.match(jobs['signing-settings'],/required_reviewers/);
+ assert.match(jobs['tested-apk'],/^    environment: noor-apk-prive$/m);
  for(const j of ['private-draft','witness-check','tested-apk','private-check'])assert.ok(!/always\(\)|continue-on-error|\|\| true/.test(jobs[j]),j);
- assert.match(jobs.withdraw,/if: always\(\) && needs\.private-draft\.outputs\.release_id != '' && needs\.private-check\.result != 'success'/);
+ const failed="if: always() && needs.private-draft.result != 'skipped' && needs.private-check.result != 'success'";
+ assert.ok(jobs.withdraw.includes(failed+'\n'));assert.ok(jobs['withdraw-alert'].includes(failed+" && needs.withdraw.result != 'success'\n"));
+ const exact='TAG: noor-prive-${{ github.run_number }}-${{ needs.private-draft.outputs.attempt || github.run_attempt }}\n';assert.ok(jobs.withdraw.includes(exact)&&jobs['withdraw-alert'].includes(exact));
+ // Every action of the jobs that hold a token or the key is pinned to a commit.
+ for(const j of ['private-draft','witness-check','tested-apk','private-check','withdraw','withdraw-alert'])for(const [,ref] of jobs[j].matchAll(/uses: [^@\s]+@(\S+)/g))assert.match(ref,/^[0-9a-f]{40}$/,j);
+ assert.deepEqual([...jobs['tested-apk'].matchAll(/uses: (\S+)/g)].map(m=>m[1]),['actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093','actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093','actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3']);
  // Write permission: only the jobs that touch the draft.
  const writers=Object.keys(jobs).filter(j=>/: write/.test(jobs[j]));assert.deepEqual(writers,['private-draft','tested-apk','withdraw']);
  for(const j of Object.keys(jobs))assert.match(jobs[j],/^    permissions:/m,j);
- for(const j of writers){assert.ok(!jobs[j].includes('actions/checkout'),j);assert.match(jobs[j],/permissions:\n      contents: write\n(?!      )/);}
- assert.deepEqual(steps('tested-apk').filter(s=>s.includes('github.token')).map(s=>s.match(/name: (.*)/)[1]),['Confirm that the approved draft is unchanged','Deliver into the private draft']);
+ for(const j of writers){assert.ok(!jobs[j].includes('actions/checkout'),j);assert.match(jobs[j],/permissions:\n      contents: write\n(?!      (?!actions: read\n))/);}
+ assert.deepEqual(steps('tested-apk').filter(s=>s.includes('github.token')).map(s=>s.match(/name: (.*)/)[1]),['Confirm the owner\'s approval and the unchanged draft','Deliver into the private draft']);
  assert.ok(!steps('tested-apk').some(s=>s.includes('github.token')&&s.includes('KEYSTORE')));assert.match(step('tested-apk','Set up signing tools'),/token: ''/);
  // The checks use GitHub itself: the test addresses are never set.
  assert.ok(!/^\s+(API|WEB|UPLOADS|ROUNDS|PAUSE|TRIES|WAIT):/m.test(flow));
@@ -137,11 +164,20 @@ test('the signing step is byte for byte the one that signed the installed versio
  const sha=createHash('sha256').update(step('tested-apk','Verify APK signing and certificate continuity')).digest('hex');
  assert.equal(sha,'e471aab8fc28279f58af5ef600b8ae909649adc5765c266639688c3d5a9fb5f8');
 });
-test('signing does not start without the second account and an approval rule',()=>using({},async g=>{
+test('signing does not start unless the owner alone approves, for the signing branch alone',()=>using({},async g=>{
  const code=script('signing-settings','Check delivery prerequisites'),bin=mkdtempSync(join(tmpdir(),'noor-gh-'));
- const settings=(env,answer)=>{writeFileSync(join(bin,'gh'),`#!/bin/sh\n${answer}\n`,{mode:0o755});return g.run(code,{PATH:bin+':'+process.env.PATH,HAS_KEY:'true',HAS_PIN:'true',HAS_READER:'true',...env});};
- let r=await settings({},'echo 1');assert.equal(r.status,0,r.log);assert.equal(r.out.enabled,'true');
- for(const [env,answer] of [[{HAS_READER:'false'},'echo 1'],[{},'echo 0'],[{},'exit 1'],[{},'echo "{}"'],[{HAS_PIN:'false'},'echo 1']]){r=await settings(env,answer);assert.notEqual(r.status,0);assert.equal(r.out.enabled,undefined);}
- r=await settings({HAS_KEY:'false',HAS_PIN:'false'},'echo 1');assert.equal(r.status,0);assert.equal(r.out.enabled,undefined,'without a key nothing is signed');
+ const user=login=>({type:'User',reviewer:{login}}),env=(reviewers=[user('Demirerol35-Max')],more={},self=false)=>({can_admins_bypass:false,deployment_branch_policy:{protected_branches:false,custom_branch_policies:true},protection_rules:[{type:'required_reviewers',prevent_self_review:self,reviewers},{type:'branch_policy'}],...more});
+ const branches=(...names)=>({total_count:names.length,branch_policies:names.map(n=>typeof n==='string'?{name:n,type:'branch'}:n)}),signing='review/duas-audio-v86';
+ const settings=(e,b,vars={})=>{writeFileSync(join(bin,'env.json'),JSON.stringify(e));writeFileSync(join(bin,'branches.json'),JSON.stringify(b));
+  writeFileSync(join(bin,'gh'),`#!/bin/sh\ncase "$2" in\n */noor-apk-prive) f=env.json;; */deployment-branch-policies*) f=branches.json;; *) exit 9;;\nesac\n[ "$(cat "${bin}/$f")" != null ] && cat "${bin}/$f"\n`,{mode:0o755});
+  return g.run(code,{PATH:bin+':'+process.env.PATH,HAS_KEY:'true',HAS_PIN:'true',HAS_READER:'true',...vars});};
+ let r=await settings(env(),branches(signing));assert.equal(r.status,0,r.log);assert.equal(r.out.enabled,'true');
+ const silent=env();delete silent.can_admins_bypass;r=await settings(silent,branches(signing));assert.equal(r.status,0,r.log);assert.match(r.log,/::warning::.*bypass/);
+ const bad={'no environment':[null,branches(signing)],'no rule':[env([],{protection_rules:[]}),branches(signing)],'no approver':[env([]),branches(signing)],'other approver':[env([user('other')]),branches(signing)],'second approver':[env([user('demirerol35-max'),user('other')]),branches(signing)],
+  'team':[env([{type:'Team',reviewer:{slug:'demirerol35-max'}}]),branches(signing)],'self-review blocked':[env(undefined,{},true),branches(signing)],'admin bypass':[env(undefined,{can_admins_bypass:true}),branches(signing)],'any branch':[env(undefined,{deployment_branch_policy:null}),branches(signing)],
+  'protected branches':[env(undefined,{deployment_branch_policy:{protected_branches:true,custom_branch_policies:false}}),branches(signing)],'unreadable branches':[env(),null],'no branch':[env(),branches()],'pattern':[env(),branches('review/*')],'second branch':[env(),branches(signing,'main')],'tag':[env(),branches({name:signing,type:'tag'})]};
+ for(const [name,[e,b]] of Object.entries(bad)){r=await settings(e,b);assert.notEqual(r.status,0,name);assert.match(r.log,/::error::Environment/,name);assert.equal(r.out.enabled,undefined,name);}
+ for(const vars of [{HAS_READER:'false'},{HAS_PIN:'false'}]){r=await settings(env(),branches(signing),vars);assert.notEqual(r.status,0);assert.equal(r.out.enabled,undefined);}
+ r=await settings(null,null,{HAS_KEY:'false',HAS_PIN:'false'});assert.equal(r.status,0);assert.equal(r.out.enabled,undefined,'without a key nothing is signed');
  rmSync(bin,{recursive:true,force:true});
 }));

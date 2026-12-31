@@ -12,6 +12,8 @@ stop() { printf '::error::Confidentiality not demonstrated: %s\n' "$1" >&2; exit
 [[ -n "${READ_TOKEN:-}" ]] || stop 'read-only workflow token missing'
 [[ -n "${READER_TOKEN:-}" ]] || stop 'token of the read-only account missing'
 [[ "$REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ && "$RELEASE_ID" =~ ^[0-9]+$ ]] || stop 'invalid release'
+# After a withdrawal everything answers 404: only the draft of this very attempt counts.
+[[ -n "${DRAFT_ATTEMPT:-}" && "$DRAFT_ATTEMPT" == "${GITHUB_RUN_ATTEMPT:-}" ]] || stop 'the draft belongs to another attempt, use Re-run all jobs'
 [[ "$DRAFT_URL" == "$WEB/$REPO/releases/"* ]] || stop 'unexpected draft address'
 [[ "$(jq 'type=="array" and length>0' <<< "$ASSETS")" == true ]] || stop 'no file to check'
 dir="$(mktemp -d)"
