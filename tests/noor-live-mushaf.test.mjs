@@ -1209,3 +1209,14 @@ test('opening letters are never credited by the span alone: the engine includes 
   assert.equal(m.wordState(s,1,1),a===1?'retro':m.wordState(s,1,1));
  }
 });
+test('arriving on words found word for word elsewhere colours nothing until the place is the only one',()=>{
+ // The end of 12:1 and start of 12:2 also read as 10:2-3: the engine chose that.
+ const m=new LiveMushaf(spokenIdx);m.accept(fit(ref(10,2,26),ref(10,2,26),1000));m.accept(fit(ref(10,2,26),ref(10,3,1),1600));m.accept(fit(ref(10,2,26),ref(10,3,1),2200));
+ assert.equal(m.wordState(10,2,26),'unseen');
+ m.accept(fit(ref(12,1,5),ref(12,2,3),5000));m.accept(fit(ref(12,1,5),ref(12,2,4),5600));m.accept(fit(ref(12,1,5),ref(12,2,5),6200));
+ assert.equal(m.wordState(10,2,26),'unseen');assert.equal(m.wordState(12,2,4),'tracked');
+ // Really reading 10:3 settles it at the first word that exists only there.
+ const real=new LiveMushaf(spokenIdx);real.accept(fit(ref(10,2,26),ref(10,2,26),1000));
+ for(let w=1;w<=4;w++)real.accept(fit(ref(10,2,26),ref(10,3,w),1000+w*600));
+ assert.equal(real.wordState(10,3,3),'tracked');
+});

@@ -57,6 +57,7 @@ function soundDistance(a,b){
 }
 
 export class HafsPageIndex {
+  #costs=new Map();
   constructor(metadata,reference) {
     if(metadata?.sourceBlob!=='ef53c5df61d52b565e5a952316209971e67bb191'||reference?.version!=='ref-v3'||reference.profile?.rewaya!=='hafs'||metadata.surahs?.length!==114||metadata.pages?.length!==604||metadata.juz?.length!==30||reference.ayahs?.length!==6236)throw Error('Invalid Hafs sources');
     this.surahs=metadata.surahs.map((s,i)=>{
@@ -64,6 +65,7 @@ export class HafsPageIndex {
       return {id:s[0],count:s[1],arabic:s[2],name:s[3],searchNames:[...new Set([s[2],s[3],...(NAME_ALIASES[s[0]]||[])].flatMap(nameVariants))]};
     });
     this.ayahs=[];this.byAyah=new Map();this.byPage=Array.from({length:604},()=>[]);
+    this.voiced=false; // whether the reference carries sounds to compare
     let n=0,words=0;const sounds=[0],forms=[],known=new Map();
     for(const s of this.surahs)for(let a=1;a<=s.count;a++){
       const r=reference.ayahs[n];
@@ -73,6 +75,7 @@ export class HafsPageIndex {
       const spoken=typeof r.p==='string'?r.p.split('|'):[];
       for(let i=0;i<item.words.length;i++){
         const said=spoken.length===item.words.length?spoken[i]:null,form=said??item.words[i];
+        if(said!==null)this.voiced=true;
         sounds.push(sounds.at(-1)+(said?.length??3));
         if(!known.has(form))known.set(form,known.size);
         forms.push(known.get(form));
@@ -106,18 +109,33 @@ export class HafsPageIndex {
   // How different is the closest other place of the text, word for word?
   // Counted in sounds. Stops at the first one closer than the margin needed.
   nearestRival(from,to,limit){
+    const size=to-from+1,last=this.forms.length-size,forms=this.forms,spoken=this.spoken;
+    if(limit<=1){
+      for(let at=0;at<=last;at++){let k=0;while(k<size&&forms[at+k]===forms[from+k])k++;if(k===size&&at!==from)return 0;}
+      return limit;
+    }
+    // Cost + 1 of each spoken form against the word k, computed when met.
+    if(this.#costs.size>64)this.#costs.clear(); // about 19 KB each
     const costs=[];
-    for(let k=from;k<=to;k++)costs.push(new Map([[this.forms[k],0]]));
-    for(let at=0;at+to-from<this.forms.length;at++){
+    for(let k=0;k<size;k++){
+      let known=this.#costs.get(forms[from+k]);
+      if(!known)this.#costs.set(forms[from+k],known=new Uint8Array(spoken.length));
+      costs.push(known);
+    }
+    // Compare the longest words first: most places are ruled out at once.
+    const order=[...costs.keys()].sort((a,b)=>spoken[forms[from+b]].length-spoken[forms[from+a]].length);
+    for(let at=0;at<=last;at++){
       if(at===from)continue;
       let cost=0;
-      for(let k=0;k<costs.length&&cost<limit;k++){
-        const form=this.forms[at+k];let c=costs[k].get(form);
-        if(c===undefined){
-          const a=this.spoken[this.forms[from+k]],b=this.spoken[form],gap=Math.abs(a.length-b.length);
-          costs[k].set(form,c=gap>=limit?gap:soundDistance(a,b));
+      for(let i=0;i<size&&cost<limit;i++){
+        const k=order[i],form=forms[at+k];let c=costs[k][form];
+        if(c===0){
+          const own=spoken[forms[from+k]],other=spoken[form],gap=Math.abs(own.length-other.length);
+          // A gap alone may reach today's limit but not a later, larger one.
+          if(gap>=limit){cost+=gap;continue;}
+          c=costs[k][form]=Math.min(254,soundDistance(own,other))+1;
         }
-        cost+=c;
+        cost+=c-1;
       }
       if(cost<limit)return cost;
     }
@@ -461,20 +479,32 @@ export class LiveMushaf {
       const doubted=(start!==last.start&&start===posKey(p)&&last.added>1)||
         (measured&&this.#echoes(last.word,p)&&candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-last.total>.5)||
         (measured&&last.base!==null&&this.#mismatched(last,from,p,candidate.per));
-      if(later&&!doubted&&(same||this.#continues(p)))this.#confirmPending();
+      if(!last.settled)last.settled=this.#settledBy(last,from,p,start);
+      if(later&&!doubted&&last.settled&&(same||this.#continues(p)))this.#confirmPending();
       else if(later&&start!==last.start)this.#reassign(p,from);
     }
     this.#recent=[...this.#recent.slice(1-OPENING_WORDS),{word:p,fresh:!this.#proof.has(posKey(p))}];
     const words=!last||start!==last.start?this.#openingWords(p,candidate,e):[];
     const measured=from&&!e.relocated,total=measured?candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p)):null;
     const arrival=start&&(!last||(start!==last.start&&!(last.done&&this.index.ordinal(from)===this.index.ordinal(last.word)+1)))?{from:this.index.ordinal(from),since:last?.timeMs??0}:null;
-    this.#pending={word:p,earlier:words,between,arrival:arrival||(last&&!last.done&&start===last.start?last.arrival:null),done:false,start,timeMs:e.timeMs,total,
+    this.#pending={word:p,earlier:words,between,arrival:arrival||(last&&!last.done&&start===last.start?last.arrival:null),done:false,
+      settled:Boolean(last?.settled&&(start===last.start||this.#near(last.word,from||p))),start,timeMs:e.timeMs,total,
       base:measured&&last&&start===last.start?(posKey(last.word)===posKey(p)?last.base:last.total):null,
       added:measured&&last&&start===last.start&&last.edits!==null?total-last.edits:0,
       edits:from&&!e.relocated?Math.max(0,candidate.per*(this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-this.index.soundsBetween(this.index.ordinal(p),this.index.ordinal(p)))):null};
     if(!last||start!==last.start){this.#heard.clear();this.#passageSince=e.timeMs;}
     if(!this.#proof.has(posKey(p)))this.#weak.add(posKey(p));
   }
+  // Arriving in a passage, a few words may exist word for word elsewhere
+  // ("mubin, inna" closes and opens many verses). Nothing is credited until
+  // what was heard since the start of the passage exists only there. A
+  // chosen chapter, or reading on from a settled place, needs no such check.
+  #settledBy(last,from,p,start){
+    if(!from||this.declared===p.surah||!this.index.voiced)return true; // no sounds to compare
+    if(start!==last.start&&!this.#near(last.word,from))return false;
+    return this.index.nearestRival(this.index.ordinal(from),this.index.ordinal(p),1)>=1;
+  }
+  #near(a,b){return a.surah===b.surah&&Math.abs(b.ayah-a.ayah)<=1;}
   // The word and the start of the next one, together, fit too poorly: another
   // text that sounds alike, as a basmala after 56:4 taken for 56:5.
   #mismatched(last,from,p,per){
