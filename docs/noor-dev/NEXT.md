@@ -8,7 +8,8 @@ Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les wor
 - Fonctionnement, préparation et limites : [android-private-apk.md](../android-private-apk.md).
 - Après la première relecture (75c8e97) : actions du job de signature figées, environnement et approbation du propriétaire vérifiés, retrait par exécution et tentative exactes avec alerte.
 - Après la deuxième relecture (78aeb29) : un brouillon supprimé pendant la tentative n'est plus un succès (`delivery-proof`), et une approbation d'une tentative précédente ne compte plus.
-- Reste à faire : relecture de ces points par ChatGPT, réglages du propriétaire (second compte, secret, environnement), accord final d'Erol.
+- 31 décembre, exécution réelle n° 1052 sur 4f0ffbb : réglages du propriétaire acceptés, témoin refusé sans connexion, puis arrêt avant signature, car l'API répond 403 et non 404 au jeton du contrôle. Brouillon retiré, rien de signé. Correction dans `scripts/check-private-draft.sh`.
+- Reste à faire : relecture de cette correction, nouvel accord d'Erol pour avancer la branche de signature.
 
 ## Corrections r87 (31 décembre) — candidat à relire
 

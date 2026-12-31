@@ -20,6 +20,17 @@ stop() { printf '::error::Confidentiality not demonstrated: %s\n' "$1" >&2; exit
 [[ "$(jq 'type=="array" and length>0' <<< "$ASSETS")" == true ]] || stop 'no file to check'
 dir="$(mktemp -d)"
 trap 'rm -rf -- "$dir"' EXIT
+unproven=0
+
+# GitHub answers the workflow token with 403, not 404, where a permission is
+# missing. That exact answer is a refusal. Any other 403 (rate limit, abuse
+# protection, proxy) proves nothing, and the other identities must get 404.
+header() { tr -d '\r' < "$dir/head" | sed -n "s/^$1: *//Ip" | tail -n 1; }
+no_permission() {
+  [[ "$1" == workflow && "$2" == "$API/"* && "$code" == 403 ]] || return 1
+  [[ "$(jq -r '.message?' "$dir/body" 2>/dev/null)" == 'Resource not accessible by integration' ]] || return 1
+  [[ -z "$(header retry-after)" && "$(header x-ratelimit-remaining)" =~ ^[1-9][0-9]*$ ]]
+}
 
 # request ACTOR URL [ACCEPT]: sets $code, keeps the headers and the body.
 # Only transient answers are retried; redirects are never followed.
@@ -32,14 +43,21 @@ request() {
     : > "$dir/head"; : > "$dir/body"
     if [[ -n "$token" ]]; then code="$(curl "${args[@]}" -H @<(printf 'Authorization: Bearer %s\n' "$token") "$2")" || code=000
     else code="$(curl "${args[@]}" "$2")" || code=000; fi
+    ! no_permission "$1" "$2" || return 0
     [[ "$code" == 000 || "$code" == 403 || "$code" == 429 || "$code" == 5?? ]] && ((n < TRIES)) || return 0
     sleep "$wait"
   done
 }
 refused() { # ACTOR WHAT URL [ACCEPT]
   request "$1" "$3" "${4:-}"
-  [[ "$code" == 404 ]] || stop "$1 got HTTP $code for $2 (expected 404)"
-  printf 'refused  %-9s %s\n' "$1" "$2"
+  if [[ "$code" == 404 ]] || no_permission "$1" "$3"; then
+    printf 'refused  %-9s %s (HTTP %s)\n' "$1" "$2" "$code"
+    return
+  fi
+  # Keep going to show every answer at once, but this run can no longer succeed.
+  printf 'NOT PROVEN %s got HTTP %s for %s: %s\n' "$1" "$code" "$2" \
+    "$(jq -r '.message? // empty' "$dir/body" 2>/dev/null | tr -cd '[:alnum:] .,' | cut -c1-120)" >&2
+  unproven=$((unproven + 1)) TRIES=1
 }
 
 # Each identity must be what it claims, and must work: a dead token would also
@@ -79,5 +97,6 @@ for ((round = 1; round <= ROUNDS; round++)); do
       refused "$actor" "$name, API download" "$API/repos/$REPO/releases/assets/$id" application/octet-stream
     done < <(jq -r '.[]|[.id,.name,.url]|@tsv' <<< "$ASSETS")
   done
+  ((unproven == 0)) || stop "$unproven answers were not a clear refusal"
 done
 echo 'Refused to the three identities. A deleted draft would be refused too: the presence of the files must be proven separately.'

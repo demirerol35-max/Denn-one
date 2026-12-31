@@ -99,6 +99,18 @@ test('no proof is a refusal: silence, limits, errors, missing or unsuitable acco
  // A passing limit is waited for, then the real answer counts.
  let n=0;await using({answer:q=>q.who==='anonymous'&&q.path.includes('/download/')&&!n++?[429]:null},async g=>{const r=await g.check((await g.create()).out);assert.equal(r.status,0,r.log);});
 });
+test('the missing-permission answer of GitHub counts for the workflow token only, and only in its exact form',async()=>{
+ const message='Resource not accessible by integration',quota={'x-ratelimit-remaining':'4900'};
+ const trial=(who,data,headers,match=p=>/\/api\/.*\/releases\/(\d+|assets\/)/.test(p))=>using({answer:q=>q.who===who&&match(q.path)?[403,data,headers]:null},async g=>g.check((await g.create()).out));
+ // What the first real run met.
+ let r=await trial('workflow',{message},quota);assert.equal(r.status,0,r.log);assert.match(r.log,/refused  workflow  temoin\.txt, API download \(HTTP 403\)/);
+ for(const [who,data,headers,match] of [['anonymous',{message},quota],['reader',{message},quota],['workflow',{message:'API rate limit exceeded'},quota],['workflow',{message:message+'.'},quota],['workflow','',quota],['workflow','{',quota],
+  ['workflow',{message},{}],['workflow',{message},{'x-ratelimit-remaining':'0'}],['workflow',{message},{...quota,'retry-after':'60'}],['workflow',{message},quota,p=>p.includes('/web/')&&p.includes('/releases/')]]){
+  r=await trial(who,data,headers,match);assert.notEqual(r.status,0,JSON.stringify([who,data,headers]));assert.match(r.log,/not demonstrated/);}
+ // One inconclusive answer does not hide the others.
+ r=await using({answer:q=>q.who==='anonymous'&&q.path.includes('/download/')?[500]:q.who==='reader'&&q.path.includes('/assets/')?[200,'x']:null},async g=>g.check((await g.create()).out));
+ assert.notEqual(r.status,0);assert.match(r.log,/NOT PROVEN anonymous got HTTP 500/);assert.match(r.log,/NOT PROVEN reader got HTTP 200/);
+});
 test('nothing is delivered into a release that is public or was changed, and a failed creation leaves nothing',async()=>{
  await using({ignoresDraft:true},async g=>{assert.notEqual((await g.create()).status,0);assert.equal(g.o.releases.size,0);});
  await using({uploadFails:()=>true},async g=>{assert.notEqual((await g.create()).status,0);assert.equal(g.o.releases.size,0);});
