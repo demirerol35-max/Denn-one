@@ -41,8 +41,18 @@ const MAX_TECHNICAL_COUNT=100000;
 // Display evidence, stricter than the engine and never fed back to it. A word
 // is painted as recognised only once the recitation continues from it.
 // 0.08 and 0.25 are the pinned tracker's own lock and basmala limits.
-const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
+const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,HELD_ERROR=.06,HELD_MARGIN=4,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
 const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
+
+function soundDistance(a,b){
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const next=[i];
+    for(let j=1;j<=b.length;j++)next.push(Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]===b[j-1]?0:1)));
+    row=next;
+  }
+  return row[b.length];
+}
 
 export class HafsPageIndex {
   constructor(metadata,reference) {
@@ -52,18 +62,23 @@ export class HafsPageIndex {
       return {id:s[0],count:s[1],arabic:s[2],name:s[3],searchNames:[...new Set([s[2],s[3],...(NAME_ALIASES[s[0]]||[])].flatMap(nameVariants))]};
     });
     this.ayahs=[];this.byAyah=new Map();this.byPage=Array.from({length:604},()=>[]);
-    let n=0,words=0;const sounds=[0];
+    let n=0,words=0;const sounds=[0],forms=[],known=new Map();
     for(const s of this.surahs)for(let a=1;a<=s.count;a++){
       const r=reference.ayahs[n];
       if(r?.s!==s.id||r.a!==a||!Array.isArray(r.w)||!r.w.length||r.w.some(w=>typeof w!=='string'||!w.trim()))throw Error('Invalid reference order');
       const item={surah:s.id,ayah:a,start:words,words:Object.freeze([...r.w]),ordinal:n++,text:searchText(r.w.join(' '))};
       // Length in sounds of each word: how much a missing word must cost.
       const spoken=typeof r.p==='string'?r.p.split('|'):[];
-      for(let i=0;i<item.words.length;i++)sounds.push(sounds.at(-1)+(spoken.length===item.words.length?spoken[i].length:3));
+      for(let i=0;i<item.words.length;i++){
+        const said=spoken.length===item.words.length?spoken[i]:null,form=said??item.words[i];
+        sounds.push(sounds.at(-1)+(said?.length??3));
+        if(!known.has(form))known.set(form,known.size);
+        forms.push(known.get(form));
+      }
       words+=item.words.length;this.ayahs.push(item);this.byAyah.set(key(s.id,a),item);
     }
     if(n!==6236)throw Error('Invalid verse count');
-    this.sounds=Uint32Array.from(sounds);
+    this.sounds=Uint32Array.from(sounds);this.forms=Uint16Array.from(forms);this.spoken=[...known.keys()];
     const starts=(entries,label)=>entries.map((coords,i)=>{
       const item=Array.isArray(coords)&&this.byAyah.get(key(...coords));
       if(!item||(!i&&item.ordinal!==0)||(i&&item.ordinal<=this.byAyah.get(key(...entries[i-1])).ordinal))throw Error(`Invalid ${label} starts`);
@@ -86,6 +101,26 @@ export class HafsPageIndex {
     const v=this.ayahs[low];return {surah:v.surah,ayah:v.ayah,word:n-v.start+1};
   }
   soundsBetween(from,to){return this.sounds[to+1]-this.sounds[from];}
+  // How different is the closest other place of the text, word for word?
+  // Counted in sounds. Stops at the first one closer than the margin needed.
+  nearestRival(from,to,limit){
+    const costs=[];
+    for(let k=from;k<=to;k++)costs.push(new Map([[this.forms[k],0]]));
+    for(let at=0;at+to-from<this.forms.length;at++){
+      if(at===from)continue;
+      let cost=0;
+      for(let k=0;k<costs.length&&cost<limit;k++){
+        const form=this.forms[at+k];let c=costs[k].get(form);
+        if(c===undefined){
+          const a=this.spoken[this.forms[from+k]],b=this.spoken[form],gap=Math.abs(a.length-b.length);
+          costs[k].set(form,c=gap>=limit?gap:soundDistance(a,b));
+        }
+        cost+=c;
+      }
+      if(cost<limit)return cost;
+    }
+    return limit;
+  }
   findSurahs(name,{prefix=true}={}){
     const keys=nameVariants(name);
     if(!keys.length)return [];
@@ -142,6 +177,7 @@ export class HafsPageIndex {
 export class LiveMushaf {
   #heard=new Map();
   #passageSince=0;
+  #held=null;
   #reviewIndex=null;
   #uncertainSince=null;
   #lastDirect=null;
@@ -153,7 +189,7 @@ export class LiveMushaf {
   #recent=[];
   #weak=new Set();
   constructor(index){this.index=index;this.reset();}
-  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#passageSince=0;}
+  reset(){this.#withdrawalTimes.clear();this.#lastDirect=null;this.page=1;this.follow=true;this.position=null;this.lastDetectedPage=null;this.browseTarget=null;this.state='idle';this.lastTime=-Infinity;this.attempts=new Map();this.errorOwners=new Map();this.pendingCorrections=new Map();this.openFlags=new Map();this.#reviewIndex=null;this.#uncertainSince=null;this.#technical=emptyTechnical();this.#reviewLimited=false;this.latestVerse=null;this.detectedRuns=[];this.reportOmitted=false;this.currentRun=null;this.reportPointCount=0;this.reportOrder=0;this.declared=this.provisional=null;this.#proof.clear();this.#recent=[];this.#weak.clear();this.#pending=null;this.#heard.clear();this.#held=null;this.#passageSince=0;}
   // Erase ephemeral recognition/review evidence without losing the open page.
   // The panel owns capture and permits this only outside an active listening.
   discardSession(){const selected=this.page;this.reset();this.page=selected;}
@@ -190,6 +226,23 @@ export class LiveMushaf {
       for(const [to,x] of ends)if(e.timeMs-x.timeMs>HEARD_MEMORY_MS)ends.delete(to);
       if(!ends.size||this.#heard.size>MAX_HEARD)this.#heard.delete(from);
     }
+  }
+  // The engine withholds a position as long as its last words also occur
+  // elsewhere, even when the whole passage heard since the start does not:
+  // Yusuf 12:1-2 stayed plain to its end that way. Accept such a position
+  // only on a very clean match of a stretch found nowhere else in the text,
+  // with a margin well above everything that did not match.
+  #unmistakable(e){
+    if(e.state!=='locked'||!e.spanHold||e.hold||e.relocated||e.observed?.length!==1)return false;
+    const {word,span,confidence,per}=e.observed[0],p=this.index.location(word),start=this.index.location(span?.start);
+    if(!p||!start||start.surah!==p.surah||!(confidence>=PROOF_CONFIDENCE&&confidence<=1)||!(per<=HELD_ERROR))return false;
+    const from=this.index.ordinal(start),to=this.index.ordinal(p);
+    // The word under way may still turn into another one.
+    if(to-from<2||to-from>MAX_CATCH_UP)return false;
+    const need=Math.ceil(2*per*this.index.soundsBetween(from,to))+HELD_MARGIN;
+    if(this.#held?.from===from&&this.#held.to<=to&&this.#held.margin>=need)return true;
+    if(this.index.nearestRival(from,to-1,need)<need)return false;
+    this.#held={from,to,margin:need};return true;
   }
   // In a chosen chapter the engine places the voice from the first word but
   // may keep that span on hold. Follow it as a position only: no word is
@@ -252,6 +305,16 @@ export class LiveMushaf {
       const k=posKey(word);if(this.#proof.delete(k))this.#weak.add(k);
     }
   }
+  // The same word again within a few words (al-qari'a, 101:1-2): one saying
+  // of it could pass for both.
+  #echoes(a,b){return posKey(a)!==posKey(b)&&this.#stem(a)===this.#stem(b);}
+  // Without its last vowel, which a stop drops.
+  #stem(p){return this.index.spoken[this.index.forms[this.index.ordinal(p)]].replace(/[aiu]n?$/,'');}
+  #echoed(n){
+    const form=this.index.forms[n];
+    for(let k=1;k<=6;k++)if(this.index.forms[n-k]===form||this.index.forms[n+k]===form)return true;
+    return false;
+  }
   // An alignment proves a word only if all its mismatched sounds together
   // could not hide that word's absence, with a margin. Short words need a cleaner match.
   // The word an alignment opens on is the least certain one: it may borrow
@@ -259,7 +322,8 @@ export class LiveMushaf {
   #prove(from,to,edits,into,opens=true){
     for(let n=from;n<=to;n++){
       const sounds=this.index.soundsBetween(n,n);
-      if(opens&&n===from?this.index.coordinate(n).word===1&&edits<=PROOF_OPENING*sounds:edits<=PROOF_INNER*sounds)into.add(n);
+      if(opens&&n===from&&this.index.coordinate(n).word!==1)continue;
+      if(edits<=((opens&&n===from)||this.#echoed(n)?PROOF_OPENING:PROOF_INNER)*sounds)into.add(n);
     }
   }
   // Words aligned before a passage could be named, at each new passage and
@@ -313,14 +377,17 @@ export class LiveMushaf {
       if(later&&start&&start===last.start)between=this.#between(p,candidate,e);
       // Restarting right after a word that matched badly means the engine
       // itself gave up on that word: what follows does not support it.
-      const doubted=start!==last.start&&start===posKey(p)&&last.added>1;
+      // So does an identical next word that did not match cleanly either.
+      const measured=from&&!e.relocated&&last.total!==null&&start===last.start;
+      const doubted=(start!==last.start&&start===posKey(p)&&last.added>1)||
+        (measured&&this.#echoes(last.word,p)&&candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-last.total>.5);
       if(later&&!doubted&&(same||this.#continues(p)))this.#confirmPending();
       else if(later&&start!==last.start)this.#reassign(p,from);
     }
     this.#recent=[...this.#recent.slice(1-OPENING_WORDS),{word:p,fresh:!this.#proof.has(posKey(p))}];
     const words=!last||start!==last.start?this.#openingWords(p,candidate,e):[];
     const measured=from&&!e.relocated,total=measured?candidate.per*this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p)):null;
-    this.#pending={word:p,earlier:words,between,done:false,start,timeMs:e.timeMs,
+    this.#pending={word:p,earlier:words,between,done:false,start,timeMs:e.timeMs,total,
       added:measured&&last&&start===last.start&&last.edits!==null?total-last.edits:0,
       edits:from&&!e.relocated?Math.max(0,candidate.per*(this.index.soundsBetween(this.index.ordinal(from),this.index.ordinal(p))-this.index.soundsBetween(this.index.ordinal(p),this.index.ordinal(p)))):null};
     if(!last||start!==last.start){this.#heard.clear();this.#passageSince=e.timeMs;}
@@ -441,6 +508,7 @@ export class LiveMushaf {
     if(e.referenceVersion!==undefined&&e.referenceVersion!=='ref-v3')return false;
     if(e.type==='position'){
       if(!['locked','lost','ambiguous','acquiring'].includes(e.state)||e.timeMs<this.lastTime)return false;
+      if(this.#unmistakable(e)){const {spanHold:_,...settled}=e;e=settled;}
       if(e.state!=='locked'||e.hold||e.spanHold){
         this.#remember(e);
         this.#locateDeclared(e);

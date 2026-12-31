@@ -1120,3 +1120,15 @@ test('what precedes a passage counts only if it was complete before the rest beg
  // One and the same sound read two ways is not two recited words.
  const same=new LiveMushaf(spokenIdx);same.accept(said(ref(101,1),ref(101,1),2000));same.accept(said(ref(101,2),ref(101,2,2),2000));assert.equal(end(same),'.');
 });
+test('Yusuf 12:1-2 is followed although the engine withholds it to the end, ambiguous or doubtful holds are not',()=>{
+ const held=(from,word,t,per=0,extra={})=>fit(from,word,t,per,{spanHold:true,...extra});
+ const run=steps=>{const m=new LiveMushaf(spokenIdx);for(const e of steps)m.accept(e);return m;};
+ const yusuf=per=>[held(ref(12,1),ref(12,1,5),1000,per),...[1,2,3,4,5,6].map(w=>held(ref(12,1),ref(12,2,w),1000+w*1000,per))];
+ const m=run(yusuf(0));assert.equal(states(m,12,1)+' '+states(m,12,2),'RRRRR DDDDD>');assert.deepEqual(m.latestVerse,{surah:12,ayah:2});
+ // Its first four words also open Yunus and al-Hijr: no claim yet.
+ assert.equal(run([held(ref(12,1),ref(12,1,3),1000),held(ref(12,1),ref(12,1,4),2000)]).latestVerse,null);
+ // A poor match, an explicit hold or a shared stretch stay withheld.
+ assert.equal(run(yusuf(.1)).latestVerse,null);
+ assert.equal(run(yusuf(0).map(e=>({...e,hold:'start'}))).latestVerse,null);
+ assert.equal(run([held(ref(1,2),ref(1,2,3),1000),held(ref(1,2),ref(1,2,4),2000)]).latestVerse,null);
+});
