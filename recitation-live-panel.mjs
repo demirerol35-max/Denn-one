@@ -891,7 +891,12 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  function accept(event){if(!active||!live)return false;if(!live.accept(event))return false;say(live.follow?(live.state==='locked'?10:9):15);render();return true;}
  // The capture owner holds the audio: hand it the request, take back events.
  function takeRewind(){return active&&live?live.takeRewind():null;}
- function acceptRewind(request,events){if(active&&live?.acceptRewind(request,events))render();}
+ // Returns the request of a second and last try when words remain unproven.
+ function acceptRewind(request,events){
+  if(!active||!live)return null;
+  if(live.acceptRewind(request,events))render();
+  return live.retryRewind(request);
+ }
  function finish(interrupted=false){if(opening){cancelOpening();return;}if(!live||!active)return;active=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;renderImmersion();}if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();evidenceReport=live.evidenceSummary();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=live.provisional=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  // This opt-in affects presentation only and never restarts capture. Release
  // a previously requested image and unselect both heavyweight options rather

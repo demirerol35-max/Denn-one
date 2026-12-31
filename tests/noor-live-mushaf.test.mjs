@@ -1179,6 +1179,11 @@ test('a second reading fills only words it proves by itself, before the lock, ne
  [m,request]=start();assert.equal(m.acceptRewind(request,replay().map(e=>({...e,observed:[{...e.observed[0],per:.3}]}))),0);
  // Words read again are recognised, never counted as followed live; no alert is added.
  assert.deepEqual(m.issues(),[]);
+ // One second try, a little later, only while something is still missing.
+ [m,request]=start();m.acceptRewind(request,replay().slice(4).map(e=>({...e,observed:[{...e.observed[0],span:{start:ref(1,2),end:e.observed[0].word}}]})));
+ const again=m.retryRewind(request);assert.deepEqual([again.fromMs-request.fromMs,again.to],[700,request.to]);
+ m.acceptRewind(again,replay());assert.equal(states(m,1,1),'RRRR');assert.equal(m.retryRewind(again),null);
+ [m,request]=start();m.acceptRewind(request,replay());assert.equal(m.retryRewind(request),null,'nothing left to look for');
  [m,request]=start();m.discardSession();assert.equal(m.takeRewind(),null);
 });
 test('a basmala taken by the engine for the next verse does not colour that verse',()=>{

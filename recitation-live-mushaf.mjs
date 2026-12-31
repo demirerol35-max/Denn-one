@@ -43,7 +43,7 @@ const MAX_TECHNICAL_COUNT=100000;
 // 0.08 and 0.25 are the pinned tracker's own lock and basmala limits.
 const PROOF_CONFIDENCE=.08,PROOF_ERROR=.25,PROOF_STEP=3,PROOF_OPENING=.35,PROOF_INNER=.45,HELD_ERROR=.06,HELD_MARGIN=4,OPENING_WORDS=12,HEARD_MEMORY_MS=30000,MAX_HEARD=256,MAX_CATCH_UP=90;
 const LETTER_OPENINGS=new Set([2,3,7,10,11,12,13,14,15,19,20,26,27,28,29,30,31,32,36,38,40,41,42,43,44,45,46,50,68]);
-const MAX_READINGS=6,MAX_WAITING=200,SKIP_VERSES=3,SILENT_MS=1500;
+const MAX_READINGS=6,MAX_WAITING=200,SKIP_VERSES=3,SILENT_MS=1500,REWIND_SHIFT_MS=700;
 const emptyTechnical=()=>({lockedEvents:0,uncertainEvents:0,chapterChanges:0,withdrawnPositions:0,recoveries:0,longestRecoveryMs:null,initialAcquisitionMs:null,capped:false});
 
 function soundDistance(a,b){
@@ -288,9 +288,17 @@ export class LiveMushaf {
     // A verse opened on its first word needs nothing before it, except that
     // al-Fatiha counts its basmala.
     const first=start.surah===1?{surah:1,ayah:1,word:1}:{...start,word:1},from=this.index.ordinal(first);
-    let missing=false;
-    for(let n=from;n<to&&!missing;n++)missing=!this.#proof.has(posKey(this.index.coordinate(n)));
-    if(missing)this.#rewind={surah:start.surah,fromAyah:first.ayah,toAyah:word.ayah,fromMs:arrival.since,toMs:timeMs,to};
+    if(this.#unproven(from,to))this.#rewind={surah:start.surah,fromAyah:first.ayah,toAyah:word.ayah,fromMs:arrival.since,toMs:timeMs,to};
+  }
+  #unproven(from,to){
+    for(let n=from;n<to;n++)if(!this.#proof.has(posKey(this.index.coordinate(n))))return true;
+    return false;
+  }
+  // The engine cuts sound into fixed windows, so where a reading starts may
+  // decide whether a short word is separated. One second try, no more.
+  retryRewind(request){
+    if(!request||request.retried||!this.attempts.size||!this.#unproven(this.index.verse(request.surah,request.fromAyah).start,request.to))return null;
+    return {...request,fromMs:request.fromMs+REWIND_SHIFT_MS,retried:true};
   }
   // Read once by the panel, which owns neither the audio nor the engine.
   takeRewind(){const request=this.#rewind;this.#rewind=null;return request;}
