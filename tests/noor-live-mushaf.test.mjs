@@ -987,17 +987,20 @@ test('the last word of a chapter is confirmed by the opening of another one',()=
 test('al-Fatiha: the basmala is credited afterwards, only with every piece of evidence',()=>{
  const run=(steps,m=new LiveMushaf(idx))=>{for(const e of steps)m.accept(e);return m;},basmala=m=>[1,2,3,4].map(w=>m.wordState(1,1,w)).join();
  const relocated={from:ref(1,2),to:ref(1,2)};
- const m=run([heard(3,1000),heard(4,2000),span(ref(1,2),ref(1,3),8000,{relocated})]);
+ // The engine measures its alignment while it holds the position, then
+ // announces the settled one without any measure: that alone proves nothing.
+ const m=run([heard(3,1000),heard(4,2000),span(ref(1,2),ref(1,2,4),7000,{spanHold:true}),span(ref(1,2),ref(1,3),7500,{spanHold:true}),span(ref(1,2),ref(1,3),8000,{relocated})]);
  assert.equal(basmala(m),'unseen,unseen,unseen,unseen');
  m.accept(pos(ref(1,3,2),9000));
  assert.equal(basmala(m),'retro,retro,retro,retro');assert.equal(m.wordState(1,2,4),'retro');assert.equal(m.wordState(1,3,1),'tracked');
  assert.deepEqual(m.evidenceSummary(),{direct:1,retro:8,unconfirmed:1,verses:[{surah:1,ayah:1},{surah:1,ayah:2}]});
  const none='unseen,unseen,unseen,unseen';
- assert.equal(basmala(run([heard(2,1000),span(ref(1,2),ref(1,3),8000),pos(ref(1,3,2),9000)])),'retro,retro,unseen,unseen');
  for(const steps of [
+  // Half a basmala does not lead to the next verse: something is missing.
+  [heard(2,1000),span(ref(1,2),ref(1,3),8000),pos(ref(1,3,2),9000)],
   [span(ref(1,2),ref(1,3),8000),pos(ref(1,3,2),9000)],
   [heard(4,1000),span(ref(112,1),ref(112,1,3),8000),pos(ref(112,1,4),9000),pos(ref(1,2),10000),pos(ref(1,2,2),11000)],
-  [heard(4,1000),span(ref(1,2),ref(1,3),22000),pos(ref(1,3,2),23000)],
+  [heard(4,1000),span(ref(1,2),ref(1,3),32000),pos(ref(1,3,2),33000)],
   [heard(4,1000),span(ref(1,3),ref(1,3,2),8000),pos(ref(1,3,3),9000)]])assert.equal(basmala(run(steps)),none);
 });
 test('opening words need a good fit, an exact span and no withdrawal',()=>{
@@ -1082,4 +1085,38 @@ test('verses that begin alike: speech given back to the repeated verse no longer
  m.accept(span(ref(82,2),ref(82,2,1),++t));m.accept(span(ref(82,2),ref(82,2,2),++t));m.accept(span(ref(82,2),ref(82,3,1),++t));m.accept(span(ref(82,2),ref(82,3,2),++t));
  m.accept(span(ref(82,2,1),ref(82,2,2),++t));
  assert.equal(m.wordState(82,3,1),'tracked');
+});
+// Real sound lengths are needed below: a missing word costs its own sounds.
+const spokenIdx=new HafsPageIndex(meta,JSON.parse(readFileSync(new URL('../vendor/tilawa/v251/assets/reference/ref-v3.json',import.meta.url))));
+const states=(m,s,a)=>spokenIdx.verse(s,a).words.map((_,i)=>({tracked:'D',retro:'R',current:'>',review:'!',unseen:'.'})[m.wordState(s,a,i+1)]).join('');
+const fit=(from,word,timeMs,per=0,extra={})=>span(from,word,timeMs,{...extra,observed:[{word,confidence:.9,cost:0,per,span:{start:from,end:word}}]});
+test('the opening words are credited at every new passage of one session, not only the first',()=>{
+ const m=new LiveMushaf(spokenIdx);
+ m.accept(fit(ref(112,1),ref(112,1,3),1000));m.accept(fit(ref(112,1),ref(112,1,4),2000));
+ assert.equal(states(m,112,1),'RRD>');
+ // Another chapter, then another verse of that same chapter.
+ m.accept(fit(ref(2,255),ref(2,255,9),12000));m.accept(fit(ref(2,255),ref(2,255,10),13000));
+ assert.equal(states(m,2,255).slice(0,10),'RRRRRRRRD>');
+ m.accept(fit(ref(2,285),ref(2,285,4),22000));m.accept(fit(ref(2,285),ref(2,285,5),23000));
+ assert.equal(states(m,2,285).slice(0,5),'RRRD>');
+ assert.equal(m.evidenceSummary().retro,13);
+});
+test('a mismatch large enough to hide a word leaves that word plain',()=>{
+ // Two mismatched sounds in 2:255:1-9: the longest words still fit, the
+ // two-sound ones may be missing altogether.
+ const total=spokenIdx.soundsBetween(spokenIdx.ordinal(ref(2,255)),spokenIdx.ordinal(ref(2,255,9)));
+ const m=new LiveMushaf(spokenIdx);m.accept(fit(ref(2,255),ref(2,255,9),1000,2/total));m.accept(fit(ref(2,255),ref(2,255,10),2000,2/total));
+ const shown=states(m,2,255).slice(0,8);assert.ok(shown.includes('.')&&shown.includes('R'),shown);
+ for(let w=2;w<=8;w++){const n=spokenIdx.ordinal(ref(2,255,w));if(spokenIdx.soundsBetween(n,n)<=4)assert.equal(shown[w-1],'.',`word ${w}`);}
+});
+test('a passage opened inside a verse claims neither its first, partly heard word nor anything before it',()=>{
+ const m=new LiveMushaf(spokenIdx);m.accept(fit(ref(2,255,20),ref(2,255,23),1000));m.accept(fit(ref(2,255,20),ref(2,255,24),2000));
+ assert.equal(states(m,2,255).slice(0,24),'.'.repeat(20)+'RRD>');
+});
+test('what precedes a passage counts only if it was complete before the rest began',()=>{
+ const said=(from,to,t)=>pos(to,t,{state:'ambiguous',expected:null,observed:[{word:to,confidence:.5,cost:0,per:0,span:{start:from,end:to}}]});
+ const end=m=>{m.accept(fit(ref(101,2),ref(101,3,1),3000));m.accept(fit(ref(101,2),ref(101,3,2),4000));return states(m,101,1);};
+ const before=new LiveMushaf(spokenIdx);before.accept(said(ref(101,1),ref(101,1),1000));before.accept(said(ref(101,2),ref(101,2,2),2000));assert.equal(end(before),'R');
+ // One and the same sound read two ways is not two recited words.
+ const same=new LiveMushaf(spokenIdx);same.accept(said(ref(101,1),ref(101,1),2000));same.accept(said(ref(101,2),ref(101,2,2),2000));assert.equal(end(same),'.');
 });
