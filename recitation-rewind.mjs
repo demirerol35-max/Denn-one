@@ -7,17 +7,24 @@ export const REWIND_MS=30000;
 // only while no live audio is waiting, and is given up as soon as live
 // inference takes more than half of real time or the reading drags on.
 const SLICE_MS=100,MAX_LIVE_LOAD=.5,MAX_WALL_MS=20000,MAX_RATE=48000,MIN_LOAD_MS=1000;
+// An engine call that does not answer is given up. Nothing more is asked of
+// that engine for a second reading, and it must not be reused afterwards.
+const CALL_MS=4000,END_MS=1500;
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 
 export class RecitationRewind {
   #session;#engine;#push;#samples=null;#rate=0;#written=0;
-  #live=0;#busyMs=0;#heardMs=0;#closed=false;#job=null;#running=Promise.resolve();
-  constructor({engine,session,now=()=>performance.now(),waiting=()=>false}){
-    this.#engine=engine;this.#session=session;this.now=now;this.waiting=waiting;
+  #live=0;#busyMs=0;#heardMs=0;#closed=false;
+  // One reading under way, holding the only copy of the audio, and at most one
+  // request waiting for it to finish, holding none.
+  #job=null;#next=null;#idle=Promise.resolve();#clean=true;
+  constructor({engine,session,now=()=>performance.now(),waiting=()=>false,callMs=CALL_MS,endMs=END_MS}){
+    this.#engine=engine;this.#session=session;this.now=now;this.waiting=waiting;this.callMs=callMs;this.endMs=endMs;
     this.#push=session.pushAudio;
     session.pushAudio=(samples,rate)=>this.#listen(samples,rate);
   }
   get holding(){return this.#samples!==null;}
+  get heldBytes(){return (this.#samples?.byteLength??0)+(this.#job?.audio?.byteLength??0);}
   // Share of real time taken by live inference, over the last few seconds.
   get liveLoad(){return this.#heardMs<MIN_LOAD_MS?0:this.#busyMs/this.#heardMs;}
   #keep(samples,rate){
@@ -51,52 +58,91 @@ export class RecitationRewind {
     const size=this.#samples.length,end=Math.min(this.#written,Math.round(toMs*this.#rate/1000));
     const start=Math.max(0,this.#written-size,Math.round(fromMs*this.#rate/1000));
     if(end-start<this.#rate/2)return null;
-    const out=new Float32Array(end-start);
-    for(let i=0;i<out.length;i++)out[i]=this.#samples[(start+i)%size]/32768;
+    const out=new Int16Array(end-start);
+    for(let i=0;i<out.length;i++)out[i]=this.#samples[(start+i)%size];
     return out;
   }
   // Resolves with the engine's events for this passage, or null if the second
-  // reading was not possible or was given up. Never rejects, never retries.
+  // reading was not possible, was given up or was replaced by a newer one.
+  // Never rejects, never retries.
   read({surah,fromAyah,toAyah,fromMs,toMs}){
-    if(this.#closed)return Promise.resolve(null);
-    if(this.#job)this.#job.cancelled=true;
-    const job={cancelled:false},audio=this.#cut(fromMs,toMs),rate=this.#rate;
-    if(!audio)return Promise.resolve(null);
-    this.#job=job;
-    const task=this.#running.then(()=>this.#replay(job,audio,rate,{surah,fromAyah,toAyah})).catch(()=>null).finally(()=>{
-      audio.fill(0);if(this.#job===job)this.#job=null;
-    });
-    this.#running=task;
-    return task;
+    if(this.#closed||!this.#clean||!this.#samples)return Promise.resolve(null);
+    this.#drop(this.#next);this.#next=null;
+    const job={passage:{surah,fromAyah,toAyah},fromMs,toMs,audio:null,cancelled:false};
+    job.done=new Promise(resolve=>{job.answer=resolve;});
+    // Settles the calls under way as soon as nobody needs their result.
+    job.stopped=new Promise(resolve=>{job.stop=resolve;});
+    if(this.#job){this.#drop(this.#job);this.#next=job;}
+    else this.#start(job);
+    return job.done;
   }
-  async #replay(job,audio,rate,passage){
-    const stopped=()=>job.cancelled||this.#closed;
-    const events=[],began=this.now(),slice=Math.round(rate*SLICE_MS/1000);
-    if(stopped())return null;
-    const session=this.#engine.startMemorization(passage,{pronunciation:false});
-    let unsubscribe;
+  // Answers at once and wipes the copy, even if the engine never comes back.
+  #drop(job){
+    if(!job)return;
+    job.cancelled=true;job.audio?.fill(0);job.audio=null;job.stop();job.answer(null);
+  }
+  #start(job){
+    this.#job=job;
+    this.#idle=this.#replay(job).catch(()=>null).then(events=>{
+      job.answer(events);this.#drop(job);this.#job=null;
+      const next=this.#next;this.#next=null;
+      if(!next)return;
+      if(this.#closed||!this.#clean){this.#drop(next);return;}
+      return this.#start(next);
+    });
+    return this.#idle;
+  }
+  // True when the call succeeded in time. A late answer changes nothing.
+  async #call(action,ms,job=null){
+    let timer,limit,over=false;
+    const late=()=>job.stopped.then(()=>over||new Promise(resolve=>{timer=setTimeout(()=>resolve(false),this.endMs);}));
     try{
-      unsubscribe=session.subscribe(e=>{if((e?.type==='position'||e?.type==='checker')&&events.length<2000)events.push(e);});
-      for(let i=0;i<audio.length;i+=slice){
+      return await Promise.race([
+        Promise.resolve().then(action).then(()=>true,()=>false),
+        new Promise(resolve=>{limit=setTimeout(()=>resolve(false),ms);}),
+        ...(job?[late()]:[])
+      ]);
+    }finally{over=true;clearTimeout(timer);clearTimeout(limit);}
+  }
+  async #replay(job){
+    const rate=this.#rate,events=[],began=this.now(),slice=Math.round(rate*SLICE_MS/1000);
+    const length=(job.audio=this.#cut(job.fromMs,job.toMs))?.length;
+    if(!length)return null;
+    let session,unsubscribe,healthy=false;
+    try{
+      session=this.#engine.startMemorization(job.passage,{pronunciation:false});
+      unsubscribe=session.subscribe(e=>{if(!job.cancelled&&(e?.type==='position'||e?.type==='checker')&&events.length<2000)events.push(e);});
+      healthy=true;
+      for(let i=0;i<length;i+=slice){
         do{
           await pause();
-          if(stopped()||this.liveLoad>MAX_LIVE_LOAD||this.now()-began>MAX_WALL_MS)return null;
+          if(job.cancelled||this.liveLoad>MAX_LIVE_LOAD||this.now()-began>MAX_WALL_MS)return null;
         }while(this.#live||this.waiting());
-        await session.pushAudio(audio.subarray(i,i+slice),rate);
+        // The engine gets its own small block: a call that never ends cannot
+        // keep the whole copy alive.
+        const block=Float32Array.from(job.audio.subarray(i,i+slice),v=>v/32768);
+        if(!await this.#call(()=>session.pushAudio(block,rate),this.callMs,job)){healthy=false;return null;}
       }
-      await session.end();
-      return stopped()?null:events;
+      if(!await this.#call(()=>session.end(),this.callMs,job)){healthy=false;return null;}
+      return job.cancelled?null:events;
     }finally{
+      // Only a session that ended and was disposed without any failure proves
+      // that the engine is free again.
       try{unsubscribe?.();}catch{}
-      try{if(!['ended','disposed'].includes(session.state))await session.end();}catch{}
-      try{session.dispose?.();}catch{}
+      if(session){
+        if(!['ended','disposed'].includes(session.state)&&!await this.#call(()=>session.end(),this.endMs))healthy=false;
+        if(!['ended','disposed'].includes(session.state))healthy=false;
+        try{session.dispose();}catch{healthy=false;}
+      }
+      if(!healthy)this.#clean=false;
     }
   }
   #wipe(){this.#samples?.fill(0);this.#samples=null;}
-  // Wipe at once. The returned promise settles when a slice under way has
-  // finished with the engine, so that the engine may be reused or freed.
+  // Wipes all audio at once. Settles in bounded time: true if the engine is
+  // free again, false if a second reading failed, hangs or may still be alive.
   close(){
     this.#closed=true;this.#wipe();this.#written=0;
-    return this.#running;
+    this.#drop(this.#next);this.#next=null;this.#drop(this.#job);
+    return this.#idle.then(()=>this.#clean);
   }
 }

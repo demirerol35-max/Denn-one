@@ -77,3 +77,40 @@ test('the capture wipes the memory before anything else and never returns a busy
  await closing;assert.deepEqual(kept,['disposed'],'a slice still running forbids reuse');
  slow.resolve();assert.equal(await reading,null);
 });
+// r87: a reading that never answers. Time limits are shortened for the tests.
+const never=()=>new Promise(()=>{});
+const quick={callMs:40,endMs:20};
+const spoken=async(s,n=12)=>{for(let i=0;i<n;i++)await s.pushAudio(second(),RATE);};
+const until=async ok=>{for(let i=0;i<500&&!ok();i++)await new Promise(r=>setTimeout(r,2));assert.ok(ok());};
+test('a blocked reading and 12 more requests keep one copy at most, and only the latest request',async()=>{
+ const e=engine({onPush:never}),s=live(),r=new RecitationRewind({engine:e,session:s,callMs:300,endMs:20});await spoken(s);
+ const ring=RATE*2*REWIND_MS/1000,ask={...passage,toMs:12000};
+ const first=r.read(ask);await until(()=>e.heard.length===1);
+ assert.equal(r.heldBytes,ring+12*RATE*2,'the memory and one copy');
+ const more=[];for(let i=0;i<12;i++){more.push(r.read({...ask,fromAyah:i+1}));assert.ok(r.heldBytes<=ring+12*RATE*2);}
+ // Replaced requests are answered at once and hold no audio at all.
+ assert.deepEqual(await Promise.all([first,...more.slice(0,11)]),Array(12).fill(null));
+ assert.equal(r.heldBytes,ring,'the replaced copy is wiped while its call is still blocked');
+ assert.equal(await more[11],null);assert.equal(e.sessions.length,1,'nothing new starts on an engine that stopped answering');
+ assert.equal(await r.read(ask),null);assert.equal(await r.close(),false);assert.equal(r.heldBytes,0);
+});
+test('the engine only ever holds the slice under way, not the whole copy',async()=>{
+ const sizes=[],e=engine(),s=live(),r=new RecitationRewind({engine:e,session:s});await spoken(s,4);
+ const start=e.startMemorization;e.startMemorization=(...a)=>{const x=start(...a),push=x.pushAudio;x.pushAudio=async(b,rate)=>{sizes.push(b.buffer.byteLength);return push(b,rate);};return x;};
+ assert.ok(await r.read({...passage,toMs:4000}));assert.equal(Math.max(...sizes),RATE/10*4);assert.equal(await r.close(),true);
+});
+test('cleaning up is bounded when pushAudio, end or both never answer',async()=>{
+ for(const hang of ['pushAudio','end','both']){
+  const e=engine({onPush:hang==='end'?undefined:never}),s=live(),r=new RecitationRewind({engine:e,session:s,...quick});await spoken(s,3);
+  if(hang!=='pushAudio'){const start=e.startMemorization;e.startMemorization=(...a)=>Object.assign(start(...a),{end:never});}
+  const t=performance.now(),reading=r.read(passage);
+  if(hang==='both'){await until(()=>e.heard.length===1);assert.equal(await r.close(),false);}
+  assert.equal(await reading,null,hang);assert.equal(await r.close(),false,hang);
+  assert.ok(performance.now()-t<1500);assert.equal(r.heldBytes,0);await until(()=>e.sessions[0].state==='disposed');
+ }
+});
+test('live audio still reaches its session while a second reading is stuck',async()=>{
+ const e=engine({onPush:never}),s=live(),r=new RecitationRewind({engine:e,session:s,...quick});await spoken(s,3);
+ const reading=r.read(passage);await until(()=>e.heard.length===1);const before=s.calls;
+ await spoken(s,5);assert.equal(s.calls,before+5);assert.equal(await reading,null);await r.close();
+});
