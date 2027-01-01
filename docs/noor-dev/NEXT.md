@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Parcours Hafiz et mémoire FSRS, r89 (1er janvier) — candidat à relire
+
+- Branche dédiée `review/claude-hafiz-r89`, base exacte r88 1858b11. Ni fusion, ni signature, ni APK.
+- Calendrier adaptatif FSRS-6 au choix (classique par défaut), tableau de mémoire, prévision, rattrapage, révision par passages, consolidation des sourates achevées. Cœur, moteur, basmala et microphone inchangés. Détail, mesures et limites : [HAFIZ-FSRS-R89.md](HAFIZ-FSRS-R89.md).
+- La r88 (APK privé n° 1057) reste la version de référence, en attente des essais d'Erol sur le S25 Ultra.
+- Reste à faire : relecture ChatGPT, relecture native des textes, décision d'Erol sur le calendrier par défaut.
+
 ## Basmala sans couleur, r88 (1er janvier) — candidat à relire
 
 - Branche dédiée `review/claude-basmala-r88`, base exacte 32c4b0b. Ni fusion, ni signature, ni APK.
