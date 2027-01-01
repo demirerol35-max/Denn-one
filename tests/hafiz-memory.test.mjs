@@ -126,3 +126,20 @@ test('backup carries the choice and the estimates; an older backup drops estimat
  assert.throws(()=>restoreQuranProgress(target,{reading:{[SCHEDULE_KEY]:'other'}}));
  assert.deepEqual(HAFIZ_SCHEDULES,['classic','adaptive90','adaptive95']);
 });
+test('random practice always gives readable dates, at most sixty days away, and never touches the history',()=>{
+ let seed=7;const rnd=n=>(seed=(seed*48271)%2147483647)%n;
+ for(let run=0;run<25;run++){
+  const s=memoryStorage();s.setItem(SCHEDULE_KEY,run%2?'adaptive90':'adaptive95');
+  for(let day=-90+rnd(20);day<0;day+=1+rnd(9)){
+   const from=1+rnd(4),to=rnd(3)?from:from+rnd(5-from),mode=rnd(3)?'memorization':'exam';
+   save(s,attempt(day,{from,to,mode,hour:8+rnd(9),wrong:rnd(4)?null:[[from,1]],hint:!rnd(6)}));
+   const raw=s.getItem(HISTORY_KEY),estimates=s.getItem(MEMORY_KEY),rows=schedule(s,day);
+   assert.ok(Array.isArray(rows),'never unavailable');
+   for(const r of rows){const left=dayNumber(Date.parse(r.dueDay+'T12:00:00'))-dayNumber(at(day));assert.ok(left<=MAX_REVIEW_DAYS,r.dueDay);}
+   assert.ok(updateHafizMemory(s,{now:at(day,23)}));
+   assert.equal(s.getItem(MEMORY_KEY),estimates,'stable when nothing new happened');
+   assert.equal(sanitizeHafizMemory(MEMORY_KEY,estimates),estimates);assert.equal(s.getItem(HISTORY_KEY),raw);
+   for(const m of readHafizMemory(s,{now:at(day,23)}))assert.ok(m.recall>0&&m.recall<=1);
+  }
+ }
+});

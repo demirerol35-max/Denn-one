@@ -3284,6 +3284,9 @@ test('Hafiz seven-day individual review history refreshes after a saved attempt 
  });
  const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
  const balance=panel.locator('#deen-hafiz-daily-reviews'),history=balance.locator('#deen-hafiz-review-history');
+ // Once the surah text is loaded, the existing migration adds its own row, once.
+ // Wait for that known write before checking that reading writes nothing more.
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).hafiz.some(r=>r.surah===112))).toBe(true);
  const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  await expect(history).toHaveJSProperty('open',false);
  await history.locator(':scope > summary').click();
@@ -3464,4 +3467,64 @@ test('Hafiz historical verse replay revalidates the selected evidence, reference
  await expect(follow).toContainText('إعادة التدريب على آية من السجل');
  expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(1);
+});
+
+// Verses 1 to 4 of surah 112 learned on earlier days; fixed clock.
+async function seedHafizMemory(page){
+ await page.clock.setFixedTime(new Date(2026,0,28,12));
+ await page.evaluate(async()=>{
+  const {RecitationAttempt}=await import('/recitation-core.mjs'),{saveResult}=await import('/hafiz-history-storage.mjs');
+  const counts=[4,2,4,5];let n=0;
+  for(const [day,ayah] of [[20,1],[20,2],[22,3],[27,4]]){
+   const end=new Date(2026,0,day,10).getTime(),a=new RecitationAttempt({id:'memory-'+(++n),now:end-1000,surah:112,counts,from:ayah,to:ayah,mode:'memorization'});
+   for(let word=1;word<=counts[ayah-1];word++){const w={surah:112,ayah,word};a.position({type:'position',state:'locked',expected:w,observed:[{word:w}]});}
+   if(!saveResult(localStorage,a.finish('stopped',end)))throw Error('not saved');
+  }
+ });
+}
+test('Hafiz memory: the calendar choice, estimates, catch-up and passages stay local and never open the microphone',async({page})=>{
+ await openPractice(page);await seedHafizMemory(page);
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const memory=panel.locator('#noor-hafiz-memory');await memory.locator(':scope > summary').click();
+ await expect(memory.locator('#hafiz-schedule')).toHaveValue('classic');
+ await expect(memory.locator('[data-hafiz-memory-summary]')).toContainText('Versets suivis : 4');
+ await expect(memory.locator('[data-hafiz-offer]')).toHaveCount(0);
+ const history=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
+ const dates=()=>page.evaluate(async()=>(await import('/hafiz-review-availability.mjs')).readSpacedVerseReview(localStorage,{surah:112,counts:[4,2,4,5]}).map(r=>r.dueDay));
+ const classic=await dates();
+ await memory.locator('#hafiz-schedule').focus();
+ await memory.locator('#hafiz-schedule').selectOption('adaptive90');
+ await expect(memory).toHaveJSProperty('open',true);await expect(memory.locator('#hafiz-schedule')).toBeFocused();
+ expect(await dates()).not.toEqual(classic);
+ await expect(panel.locator('#deen-spaced-review')).toContainText('Adaptatif : selon mes résultats');
+ await expect(memory.locator('[data-hafiz-catch-up]')).toContainText('À revoir : 3, dont en retard : 3.');
+ await memory.locator('#hafiz-capacity').selectOption('5');
+ await expect(memory.locator('[data-hafiz-catch-up-finish]')).toContainText('à jour aujourd’hui');
+ await expect(memory.locator('[data-hafiz-forecast] li')).toHaveCount(4);
+ await memory.locator('[data-hafiz-offer=passages]').click();
+ await expect(page.locator('#practice-jump-verse')).toHaveValue('1');await expect(page.locator('#tilawa-last-verse')).toHaveValue('3');
+ await expect(page.locator('#tilawa-mode')).toHaveValue('exam');
+ await memory.locator('#hafiz-schedule').selectOption('classic');expect(await dates()).toEqual(classic);
+ expect(await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'))).toBe(history);
+ expect(await page.evaluate(()=>window.tilawaFixture.requested)).toBe(0);
+});
+test('Hafiz memory is readable on a 320 px screen in five languages and follows the clear-data button',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await openPractice(page);await seedHafizMemory(page);
+ await page.evaluate(()=>localStorage.setItem('deen-hafiz-schedule-v1','adaptive95'));
+ const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
+ const memory=panel.locator('#noor-hafiz-memory'),seen=new Set();
+ for(const lang of ['fr','en','tr','de','ar']){
+  await page.evaluate(l=>{document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';},lang);
+  await expect.poll(async()=>{const t=await memory.locator(':scope > summary').innerText();return !seen.has(t);}).toBe(true);
+  seen.add(await memory.locator(':scope > summary').innerText());
+  await memory.evaluate(el=>{el.open=true;});
+  await expect(memory.locator('progress')).toHaveCount(3);
+  expect(await memory.evaluate(el=>el.textContent)).not.toMatch(/[{}]|undefined|NaN/);
+  const fit=await memory.evaluate(el=>({inside:[...el.querySelectorAll(':not(option)')].every(n=>{const r=n.getBoundingClientRect(),b=el.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1;}),page:document.documentElement.scrollWidth<=innerWidth}));
+  expect(fit,lang).toEqual({inside:true,page:true});
+  if(process.env.SHOTS)await memory.screenshot({path:process.env.SHOTS+'/memory-'+lang+'.png'});
+ }
+ expect(await page.evaluate(()=>getComputedStyle(document.querySelector('#noor-hafiz-memory')).direction)).toBe('rtl');
+ page.on('dialog',d=>d.accept());await page.evaluate(()=>document.querySelector('#settings-clear').click());
+ expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('hafiz')))).toEqual([]);
 });

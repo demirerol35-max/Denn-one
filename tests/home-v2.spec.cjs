@@ -202,6 +202,17 @@ test.describe('offline home',()=>{
   await expect(page.locator('#deen-discover .discover-rail .discover-art[data-art=makkah]')).toHaveCount(1);
   await expect(page.locator('#deen-home-universes .deen-universe-card')).toHaveCount(6);
   expect(await page.locator('#makkah-digital').evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
+  // The Hafiz memory and its adaptive calendar work without any network.
+  expect(await page.evaluate(async()=>{
+   localStorage.setItem('deen-hafiz-schedule-v1','adaptive90');
+   const core=await import('/recitation-core.mjs'),{saveResult}=await import('/hafiz-history-storage.mjs'),{readHafizMemoryPlan}=await import('/hafiz-memory-plan.mjs');
+   await import('/hafiz-memory-ui.mjs');
+   const end=Date.now()-3*86400000,counts=[4,2,4,5],a=new core.RecitationAttempt({id:'offline',now:end-1000,surah:112,counts,from:2,to:2,mode:'memorization'});
+   for(const word of [1,2]){const w={surah:112,ayah:2,word};a.position({type:'position',state:'locked',expected:w,observed:[{word:w}]});}
+   const saved=saveResult(localStorage,a.finish('stopped',end)),plan=readHafizMemoryPlan(localStorage,{current:{surah:112,counts}});
+   for(const k of ['deen-hafiz-schedule-v1','deen-hafiz-memory-v1',core.HISTORY_KEY])localStorage.removeItem(k);
+   return [saved,plan.schedule,plan.summary.tracked,plan.catchUp.due];
+  })).toEqual([true,'adaptive90',1,1]);
   await page.locator('#noor-progress-open').click();
   await expect(page.locator('#noor-progress [data-metric=pages] dd')).toHaveText('0 / 604');
  });
