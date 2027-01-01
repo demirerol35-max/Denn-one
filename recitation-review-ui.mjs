@@ -1,8 +1,10 @@
-import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,readAdaptiveExam,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS} from './recitation-core.mjs';
+import {readHistory,reviewPlan,chooseReviewExam,examProgress,DAILY_VERSE_GOAL_KEY,readDailyVerseGoal,saveDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,nextDailyVerse,dailySurahProgress,similarVerseOpenings,readContinuationProgress,TRAINING_REMINDER_KEY,readTrainingReminder,saveTrainingReminder,dismissTrainingReminder,trackingProgress,BETA_ISSUES,BETA_CONDITIONS,latestBetaSession,createBetaDiagnostic,armBetaTrace,clearBetaTrace,betaTraceStatus,readBetaTrace,noorWordContext,noorContinuationExercise,suggestNoorQuestion,NOOR_QUESTION_MAX,NOOR_QUESTION_TOPICS,SELF_ASSESSMENTS} from './recitation-core.mjs';
 import {migrateHafizHistory,setSelfAssessment} from './hafiz-history-storage.mjs';
 import {t,language,LANGUAGES} from './recitation-i18n.mjs';
-import {readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readTargetedPracticeRepeat,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction,readHafizHistoryReplayAction} from './hafiz-review-availability.mjs';
+import {readAdaptiveExam,readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readTargetedPracticeRepeat,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction,readHafizHistoryReplayAction} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,targetedControlState,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
+import {SCHEDULE_KEY,readHafizSchedule} from './hafiz-memory.mjs';
+import {hafizMemoryText,memoryViewState,renderHafizMemory} from './hafiz-memory-ui.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
 // exact full utterances route to the existing authored answer, with the
@@ -116,6 +118,7 @@ export function mountRecitationReview(doc=globalThis.document){
  let topic=null,feedback=null,scope='all',hafizOverviewOpen=false,hafizHistoryOpen=false,hafizPeriodOpen=null,hafizFilter='all',hafizWeekDayOpen=null;
  let sessionMinutes=DEFAULT_HAFIZ_SESSION_MINUTES,adaptivePace=true,targetedPractice=null;
  let hafizReviewHistoryOpen=false,hafizReviewDayOpen=null;
+ const hafizMemoryView=memoryViewState();
  const hafizHistoryChoices=new Map();let hafizHistoryChoiceDay=null;
  // Transient explicit choices, not a saved task or a new training session.
  const hafizWeekChoices=new Map();let hafizChoiceDay=null;
@@ -1314,6 +1317,8 @@ export function mountRecitationReview(doc=globalThis.document){
    add('p',guidanceUnavailable(language()),dailyReviews);
   }
 
+  renderHafizMemory(hafiz,{doc,storage:()=>win.localStorage,lang:language(),view:hafizMemoryView,reference:loadedReference,names,
+   busy:exerciseBusy,prepare:row=>prepare(row,true),openSurah:openTrainingSurah,say,refresh:render});
   const overviewSection=add('div','',hafiz);overviewSection.id='deen-hafiz-overview';
   const overviewButton=add('button',tr('hafizOverviewTitle'),overviewSection);overviewButton.type='button';overviewButton.className='outline';overviewButton.dataset.reviewFocus='hafiz-overview-toggle';
   const overview=add('div','',overviewSection);overview.id='deen-hafiz-overview-content';overview.hidden=!hafizOverviewOpen;
@@ -1412,7 +1417,8 @@ export function mountRecitationReview(doc=globalThis.document){
   const spaced=add('div','');spaced.id='deen-spaced-review';
   spaced.style.cssText='border-top:1px solid #b89a56;padding:8px 0;margin-top:8px';
   add('h3',tr('spacedTitle'),spaced);
-  add('p',tr('spacedHelp'),spaced).dataset.reviewHelp='';
+  let chosenCalendar='classic';try{chosenCalendar=readHafizSchedule(win.localStorage);}catch{}
+  add('p',chosenCalendar==='classic'?tr('spacedHelp'):hafizMemoryText(language(),chosenCalendar)+'. '+hafizMemoryText(language(),'limit'),spaced).dataset.reviewHelp='';
   add('p',tr('spacedDurable'),spaced).dataset.reviewHelp='';
   const renderedReference=loadedReference(),scheduledView=getSpacedSchedule(renderedReference);
   const scheduled=scheduledView?.selected;
@@ -1670,7 +1676,7 @@ export function mountRecitationReview(doc=globalThis.document){
  const chapterObserver=new win.MutationObserver(()=>{if(panel.open)render();});
  if(verseInput)chapterObserver.observe(verseInput,{attributes:true,attributeFilter:['max']});
  if(versePage)chapterObserver.observe(versePage,{childList:true,subtree:false});
- win.addEventListener('storage',e=>{if(e.key===null||['deen-recitation-history-v1',DAILY_VERSE_GOAL_KEY,TRAINING_REMINDER_KEY].includes(e.key)){if(panel.open)render();else refreshReminder();}});
+ win.addEventListener('storage',e=>{if(e.key===null||['deen-recitation-history-v1',SCHEDULE_KEY,DAILY_VERSE_GOAL_KEY,TRAINING_REMINDER_KEY].includes(e.key)){if(panel.open)render();else refreshReminder();}});
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){if(panel.open)render();else refreshReminder();}});
  // Refresh across local midnight even if the panel stays open.
  let displayedDay=new Date().toDateString();
