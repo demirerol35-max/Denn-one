@@ -1,6 +1,7 @@
 // Longer views built on the chosen calendar: memory overview, four-week
 // forecast, catching up, and passages to recite. Read only, on the device.
 import {readHafizCalendarRows} from './hafiz-review-availability.mjs';
+import {HISTORY_KEY} from './recitation-core.mjs';
 import {readHafizMemory,readHafizSchedule,dayText} from './hafiz-memory.mjs';
 
 export const REVIEW_CAPACITIES=Object.freeze([5,10,20,40]);
@@ -68,6 +69,21 @@ export function reviewPassages(rows,memory,{limit=4}={}){
  }
  return passages.sort((a,b)=>a.first-b.first).slice(0,limit).map(({first,...p})=>p);
 }
+// After a chapter is completed the path has no next step. Offer the five-verse
+// blocks holding its most fragile verses, unless already listed as passages.
+export function consolidationBlocks(memory,path,day,{limit=3,skip=[]}={}){
+ const finished=new Map(path.filter(r=>r.chapterPassed).map(r=>[r.surah,r.counts.length])),blocks=new Map();
+ for(const m of memory){
+  // A verse already recited today rests until tomorrow.
+  if(!finished.has(m.surah)||memoryBand(m)!=='fragile'||m.settled&&m.lastDay>=day)continue;
+  const ayah=(Math.ceil(m.ayah/BLOCK)-1)*BLOCK+1,endAyah=Math.min(ayah+BLOCK-1,finished.get(m.surah)),key=m.surah+':'+ayah;
+  if(skip.some(p=>p.surah===m.surah&&p.ayah<=endAyah&&p.endAyah>=ayah))continue;
+  const b=blocks.get(key)??{surah:m.surah,ayah,endAyah,fragile:0,risk:1};
+  b.fragile++;b.risk=Math.min(b.risk,m.settled?m.recall:0);blocks.set(key,b);
+ }
+ return [...blocks.values()].sort((a,b)=>a.risk-b.risk||b.fragile-a.fragile||a.surah-b.surah||a.ayah-b.ayah)
+  .slice(0,limit).map(({surah,ayah,endAyah,fragile})=>({surah,ayah,endAyah,fragile}));
+}
 export function readHafizMemoryPlan(storage,{current=null,now=Date.now(),capacity=DEFAULT_REVIEW_CAPACITY}={}){
  try{
   const calendar=readHafizCalendarRows(storage,{current,now});
@@ -75,9 +91,11 @@ export function readHafizMemoryPlan(storage,{current=null,now=Date.now(),capacit
   // Same verses as the calendar: an unverified reference is not estimated.
   const keys=new Set(calendar.rows.map(pair)),memory=readHafizMemory(storage,{now}).filter(m=>keys.has(pair(m)));
   const schedule=readHafizSchedule(storage);
+  // In the classic calendar only verses recited alone move a date.
+  const passages=schedule==='classic'?[]:reviewPassages(calendar.rows,memory);
+  const path=(JSON.parse(storage.getItem(HISTORY_KEY)??'{}').hafiz??[]).filter(r=>r.last.endedAt<=now);
   return {day:calendar.day,schedule,pending:calendar.pending,summary:summarizeMemory(memory),forecast:forecastReviews(calendar.rows,calendar.day),
    catchUp:catchUpPlan(calendar.rows,memory,calendar.day,capacity),
-   // In the classic calendar only verses recited alone move a date.
-   passages:schedule==='classic'?[]:reviewPassages(calendar.rows,memory)};
+   passages,consolidation:consolidationBlocks(memory,path,calendar.day,{skip:passages})};
  }catch{return null;}
 }

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {HISTORY_KEY} from '../recitation-core.mjs';
 import {SCHEDULE_KEY,dayNumber,dayText} from '../hafiz-memory.mjs';
-import {summarizeMemory,forecastReviews,orderDue,catchUpPlan,reviewPassages,readHafizMemoryPlan,REVIEW_CAPACITIES} from '../hafiz-memory-plan.mjs';
+import {summarizeMemory,forecastReviews,orderDue,catchUpPlan,reviewPassages,consolidationBlocks,readHafizMemoryPlan,REVIEW_CAPACITIES} from '../hafiz-memory-plan.mjs';
 const now=new Date(2026,0,28,12).getTime(),T=dayNumber(now),day=dayText(T),key=n=>dayText(T+n);
 const row=(ayah,d,surah=2)=>({surah,ayah,level:1,dueDay:key(d),due:d<=0});
 const mem=(ayah,recall,{surah=2,stability=10,settled=true}={})=>({surah,ayah,recall,stability,settled});
@@ -36,14 +36,26 @@ test('passages stay in one block, contain only learned verses and need enough du
  assert.deepEqual(reviewPassages([row(1,0),row(5,0)],learned(5)),[],'two due verses out of five');
  assert.deepEqual(reviewPassages([row(1,0)],learned(5)),[]);
 });
+test('consolidation concerns completed chapters only, by whole blocks, weakest first, without duplicates',()=>{
+ const path=[{surah:2,counts:Array(12).fill(3),chapterPassed:true},{surah:112,counts:[4,2,4,5],chapterPassed:false},{surah:114,counts:Array(6).fill(3),chapterPassed:true}];
+ const old=(ayah,recall,o)=>({...mem(ayah,recall,o),lastDay:key(-9)});
+ const memory=[old(1,.8),old(4,.7),old(8,.95),old(12,.5),old(1,.1,{surah:112}),old(6,.6,{surah:114}),{...mem(7,.2),lastDay:day}];
+ assert.deepEqual(consolidationBlocks(memory,path,day),[{surah:2,ayah:11,endAyah:12,fragile:1},{surah:114,ayah:6,endAyah:6,fragile:1},{surah:2,ayah:1,endAyah:5,fragile:2}]);
+ assert.deepEqual(consolidationBlocks(memory,path,day,{skip:[{surah:2,ayah:2,endAyah:3}],limit:1}),[{surah:2,ayah:11,endAyah:12,fragile:1}]);
+ assert.deepEqual(consolidationBlocks(memory,path,day,{skip:[{surah:2,ayah:2,endAyah:3}]}).length,2);
+ assert.deepEqual(consolidationBlocks([],[],day),[]);
+});
 test('the whole reading is consistent, read only, and unavailable rather than wrong',()=>{
  const last={id:'x',startedAt:now-9*864e5,endedAt:now-9*864e5+1000},current={surah:112,counts:[4,2,4,5]};
- const data={version:1,sessions:[],spaced:[{...current,last,entries:[[1,1,key(-8)],[2,1,key(-8)],[3,4,key(5)]]}]};
+ const data={version:1,sessions:[],spaced:[{...current,last,entries:[[1,1,key(-8)],[2,1,key(-8)],[3,4,key(5)]]}],
+  hafiz:[{...current,last,learned:[1,2,3,4],passed:[1],chapterPassed:true}]};
  const device=(mode,raw=JSON.stringify(data))=>({getItem:k=>k===HISTORY_KEY?raw:k===SCHEDULE_KEY?mode:null,setItem(){throw Error('read only');}});
  const p=readHafizMemoryPlan(device('adaptive90'),{current,now});
  assert.equal(p.day,day);assert.equal(p.summary.tracked,3);assert.equal(p.forecast.reduce((n,w)=>n+w.count,0),3);
  assert.equal(p.catchUp.due,2);assert.deepEqual(p.passages,[{surah:112,ayah:1,endAyah:2,due:2}]);
- assert.deepEqual(readHafizMemoryPlan(device(null),{current,now}).passages,[]);
+ assert.deepEqual(p.consolidation,[],'already offered as a passage');
+ const classic=readHafizMemoryPlan(device(null),{current,now});
+ assert.deepEqual([classic.passages,classic.consolidation],[[],[{surah:112,ayah:1,endAyah:4,fragile:2}]]);
  assert.equal(readHafizMemoryPlan(device(null,'damaged'),{current,now}),null);
  assert.equal(readHafizMemoryPlan(device(null),{current,now,capacity:3}),null);
  assert.equal(readHafizMemoryPlan(device(null,null),{current,now}).summary.tracked,0);

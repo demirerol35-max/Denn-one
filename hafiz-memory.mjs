@@ -5,7 +5,7 @@
 import {HISTORY_KEY,HAFIZ_VERSE_TOTALS,classifyAttempt,validRef} from './recitation-core.mjs';
 import {AGAIN,HARD,GOOD,recallAfter,intervalFor,reviewMemory} from './hafiz-fsrs.mjs';
 
-export const MEMORY_KEY='noor-hafiz-memory-v1',SCHEDULE_KEY='noor-hafiz-schedule-v1';
+export const MEMORY_KEY='deen-hafiz-memory-v1',SCHEDULE_KEY='deen-hafiz-schedule-v1';
 // Classic, or the recall level aimed at just before a review.
 export const HAFIZ_SCHEDULES=Object.freeze(['classic','adaptive90','adaptive95']);
 const RETENTION={adaptive90:.9,adaptive95:.95};
