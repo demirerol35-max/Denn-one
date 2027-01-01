@@ -4,13 +4,14 @@
 // in RAM: no file, no upload, no log. They are wiped when listening ends.
 export const REWIND_MS=30000;
 // Live listening always comes first. A second reading runs in short slices,
-// only while no live audio is waiting, and is given up as soon as live
-// inference takes more than half of real time or the reading drags on.
-const SLICE_MS=100,MAX_LIVE_LOAD=.5,MAX_WALL_MS=20000,MAX_RATE=48000,MIN_LOAD_MS=1000;
+// only while no live audio is waiting. While live inference takes more than
+// half of real time it pauses, because that is often brief (loading, catching
+// up, a busy phone), and it is given up only when the reading drags on.
+const SLICE_MS=100,MAX_LIVE_LOAD=.5,BUSY_PAUSE_MS=50,MAX_WALL_MS=45000,MAX_RATE=48000,MIN_LOAD_MS=1000;
 // An engine call that does not answer is given up. Nothing more is asked of
 // that engine for a second reading, and it must not be reused afterwards.
 const CALL_MS=4000,END_MS=1500;
-const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+const pause=(ms=0)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export class RecitationRewind {
   #session;#engine;#push;#samples=null;#rate=0;#written=0;
@@ -18,6 +19,8 @@ export class RecitationRewind {
   // One reading under way, holding the only copy of the audio, and at most one
   // request waiting for it to finish, holding none.
   #job=null;#next=null;#idle=Promise.resolve();#clean=true;
+  // Counts for the report only: readings completed, or not.
+  done=0;missed=0;
   constructor({engine,session,now=()=>performance.now(),waiting=()=>false,callMs=CALL_MS,endMs=END_MS}){
     this.#engine=engine;this.#session=session;this.now=now;this.waiting=waiting;this.callMs=callMs;this.endMs=endMs;
     this.#push=session.pushAudio;
@@ -74,7 +77,7 @@ export class RecitationRewind {
     job.stopped=new Promise(resolve=>{job.stop=resolve;});
     if(this.#job){this.#drop(this.#job);this.#next=job;}
     else this.#start(job);
-    return job.done;
+    return job.done.then(events=>{if(events)this.done++;else this.missed++;return events;});
   }
   // Answers at once and wipes the copy, even if the engine never comes back.
   #drop(job){
@@ -109,15 +112,22 @@ export class RecitationRewind {
     const length=(job.audio=this.#cut(job.fromMs,job.toMs))?.length;
     if(!length)return null;
     let session,unsubscribe,healthy=false,complete=false;
+    // False when nobody needs the reading any more or it took too long.
+    const turn=async()=>{
+      do{
+        await pause(this.liveLoad>MAX_LIVE_LOAD?BUSY_PAUSE_MS:0);
+        if(job.cancelled||this.now()-began>MAX_WALL_MS)return false;
+      }while(this.#live||this.waiting()||this.liveLoad>MAX_LIVE_LOAD);
+      return true;
+    };
+    // No second session exists while the phone is busy.
+    if(!await turn())return null;
     try{
       session=this.#engine.startMemorization(job.passage,{pronunciation:false});
       unsubscribe=session.subscribe(e=>{if(!job.cancelled&&(e?.type==='position'||e?.type==='checker')&&events.length<2000)events.push(e);});
       healthy=true;
       for(let i=0;i<length;i+=slice){
-        do{
-          await pause();
-          if(job.cancelled||this.liveLoad>MAX_LIVE_LOAD||this.now()-began>MAX_WALL_MS)return null;
-        }while(this.#live||this.waiting());
+        if(!await turn())return null;
         // The engine gets its own small block: a call that never ends cannot
         // keep the whole copy alive.
         const block=Float32Array.from(job.audio.subarray(i,i+slice),v=>v/32768);

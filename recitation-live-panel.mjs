@@ -311,6 +311,15 @@ const recoveryCopy={
  ar:{acquiring:'لم يُحدَّد الموضع بعد. جرّب تلاوة آية قصيرة تعرفها على مهلك.',recovering:'يحاول النظام العثور على الموضع مجددًا. يمكنك إعادة آخر آية تم التعرف عليها على مهل أو مواصلة التلاوة.'}
 };
 const technicalMetrics=['lockedEvents','uncertainEvents','chapterChanges','withdrawnPositions','initialAcquisitionMs','recoveries','longestRecoveryMs'];
+// From the capture owner: how the microphone started and the second readings.
+const inputMetrics=['micAfterMs','soundAfterMs','rereadsDone','rereadsMissed'];
+const inputCopy={
+ fr:['Micro ouvert après l’appui (ms)','Premier son audible après l’ouverture (ms)','Réécoutes terminées','Réécoutes non terminées'],
+ en:['Microphone open after the tap (ms)','First audible sound after opening (ms)','Second readings completed','Second readings not completed'],
+ tr:['Dokunuştan sonra mikrofonun açılması (ms)','Açılıştan sonra duyulan ilk ses (ms)','Tamamlanan yeniden dinlemeler','Tamamlanmayan yeniden dinlemeler'],
+ de:['Mikrofon offen nach dem Antippen (ms)','Erster hörbarer Ton nach dem Öffnen (ms)','Abgeschlossene Nachprüfungen','Nicht abgeschlossene Nachprüfungen'],
+ ar:['فتح الميكروفون بعد الضغط (مللي ثانية)','أول صوت مسموع بعد الفتح (مللي ثانية)','مرات إعادة الاستماع المكتملة','مرات إعادة الاستماع غير المكتملة']
+};
 const technicalCopy={
  fr:['Diagnostic du suivi','Événements verrouillés','Événements incertains','Changements de sourate signalés','Positions retirées','Première acquisition mesurée (ms)','Récupérations mesurées','Plus longue récupération (ms)','Comptages du moteur, pas des mots validés. Les durées exigent une incertitude suivie d’une détection. Aucune note ni audio.','Compteurs limités à 100 000.'],
  en:['Tracking diagnostics','Locked callbacks','Uncertain callbacks','Reported surah changes','Withdrawn positions','Measured first acquisition (ms)','Measured recoveries','Longest recovery (ms)','Engine event counts, not verified words. Timings require reported uncertainty followed by a detection. No score or audio.','Counts capped at 100,000.'],
@@ -494,7 +503,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
  const diagnostic=el('details','noor-live-technical',summary);diagnostic.hidden=true;
  const diagnosticTitle=el('summary',null,diagnostic),diagnosticList=el('dl','noor-live-technical-list',diagnostic),diagnosticNote=el('p',null,diagnostic),diagnosticCap=el('p',null,diagnostic);diagnosticNote.className='noor-live-note';diagnosticCap.className='noor-live-note';
  summary.insertBefore(diagnostic,summaryNote);
- let technicalReport=null;
+ let technicalReport=null,inputReport=null;
  function renderTechnical(){
   diagnostic.hidden=!technicalReport;
   if(!technicalReport)return;
@@ -503,6 +512,10 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   for(const [i,key] of technicalMetrics.entries()){
    const dt=el('dt',null,diagnosticList),dd=el('dd',null,diagnosticList);dt.textContent=copy[i+1];dd.dataset.metric=key;
    dd.textContent=technicalReport[key]===null?'—':technicalReport[key].toLocaleString(lang);
+  }
+  if(inputReport)for(const [i,key] of inputMetrics.entries()){
+   const dt=el('dt',null,diagnosticList),dd=el('dd',null,diagnosticList),value=inputReport[key];dt.textContent=inputCopy[lang][i];dd.dataset.metric=key;
+   dd.textContent=Number.isFinite(value)?value.toLocaleString(lang):'—';
   }
   diagnosticNote.textContent=copy[8];diagnosticCap.textContent=copy[9];diagnosticCap.hidden=!technicalReport.capped;
  }
@@ -897,7 +910,7 @@ export function mountLiveMushafPanel({anchor,loadIndex=loadLiveHafsIndex,onStop}
   if(live.acceptRewind(request,events))render();
   return live.retryRewind(request);
  }
- function finish(interrupted=false){if(opening){cancelOpening();return;}if(!live||!active)return;active=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;renderImmersion();}if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();evidenceReport=live.evidenceSummary();technicalReport=live.technicalSummary();diagnostic.open=false;live.position=live.provisional=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
+ function finish(interrupted=false,input=null){if(opening){cancelOpening();return;}if(!live||!active)return;active=false;leaveImmersion();if(temporaryImmersion){immersiveToggle.checked=false;temporaryImmersion=false;renderImmersion();}if(!visible){discardStoppedSession();return;}report=live.sessionSummary(interrupted);recoveryPoint=live.recoveryBookmark();outcomeReport=live.reviewOutcome();evidenceReport=live.evidenceSummary();technicalReport=live.technicalSummary();inputReport=input;diagnostic.open=false;live.position=live.provisional=null;live.state='idle';lastFinishStatus=interrupted?17:11;say(lastFinishStatus);render();renderSummary();}
  // This opt-in affects presentation only and never restarts capture. Release
  // a previously requested image and unselect both heavyweight options rather
  // than re-enabling them unexpectedly when the learner returns to normal.

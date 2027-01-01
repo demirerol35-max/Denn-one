@@ -305,6 +305,7 @@ test('in-app opt-in free Mushaf reuses one native PCM capture and tracks four di
  await expect(diagnostic.locator('[data-metric="initialAcquisitionMs"]')).toHaveText(new Intl.NumberFormat('fr').format(4001));
  await expect(diagnostic.locator('[data-metric="recoveries"]')).toHaveText('0');
  await expect(diagnostic.locator('[data-metric="longestRecoveryMs"]')).toHaveText('—');
+ for(const key of ['micAfterMs','soundAfterMs','rereadsDone','rereadsMissed'])await expect(diagnostic.locator(`[data-metric="${key}"]`)).toHaveText(/^(—|[\d\s\u202f\u00a0]+)$/);
  await diagnostic.locator('summary').click();
  await expect(recoveryHint).toBeHidden();
  await expect(page.locator('#noor-live-summary-runs bdi')).toHaveText(['112:1']);

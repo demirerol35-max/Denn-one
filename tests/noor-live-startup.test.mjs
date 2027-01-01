@@ -69,7 +69,7 @@ test('full-screen free Mushaf waits for microphone readiness and keeps setup sta
  }finally{f.model.resolve();f.permission.resolve(false);await start;}
 });
 test('Android with a stored model: microphone, then listening view, then engine; nothing before permission',async()=>{
- for(const [stored,expected] of [[true,['prepare','early','begin','model','session','permission','event']],[false,['prepare','model','session','permission','begin','event']]]){
+ for(const [stored,expected] of [[true,['early','prepare','begin','model','session','permission','event']],[false,['prepare','model','session','permission','begin','event']]]){
   const f=fixture();f.ctx.start.dataset.quickRecite='true';f.ctx.tilawaModelStored=async()=>stored;
   const early=Promise.withResolvers(),earlyEntered=Promise.withResolvers();
   f.ctx.RecitationCapture=class extends f.ctx.RecitationCapture{canListenEarly(){return true;}async listenEarly(){f.calls.push('early');earlyEntered.resolve();await early.promise;this.mic={sampleRate:16000};return true;}};
@@ -78,6 +78,23 @@ test('Android with a stored model: microphone, then listening view, then engine;
   await start;assert.deepEqual(f.calls,expected);assert.equal(f.progress.at(-1),'active');
   assert.equal(f.progress.filter(x=>x==='permission').length,1);
  }
+});
+test('Android opens the microphone on the tap, without waiting for the book to be ready',async()=>{
+ const f=fixture(),ready=Promise.withResolvers(),earlyEntered=Promise.withResolvers();
+ f.ctx.start.dataset.quickRecite='true';f.ctx.tilawaModelStored=async()=>true;
+ const panel=await f.ctx.getFreePanel();panel.prepare=async()=>{f.calls.push('prepare');await ready.promise;return true;};panel.open=()=>{f.calls.push('open');};
+ f.ctx.RecitationCapture=class extends f.ctx.RecitationCapture{canListenEarly(){return true;}async listenEarly(){f.calls.push('early');earlyEntered.resolve();this.mic={sampleRate:16000};return true;}};
+ f.model.resolve();f.permission.resolve(true);const start=f.click();
+ await earlyEntered.promise;await new Promise(ok=>setTimeout(ok,10));
+ assert.deepEqual(f.calls,['early','prepare'],'the microphone is open while the book still loads');
+ assert.equal(f.progress.includes('active'),false,'nobody is invited to recite before both are ready');
+ ready.resolve();await start;
+ assert.deepEqual(f.calls,['early','prepare','open','begin','model','session','permission','event']);
+});
+test('a microphone refused during the book loading ends the attempt once, without listening',async()=>{
+ const f=fixture();f.ctx.start.dataset.quickRecite='true';f.ctx.tilawaModelStored=async()=>true;
+ f.ctx.RecitationCapture=class extends f.ctx.RecitationCapture{canListenEarly(){return true;}async listenEarly(){f.calls.push('early');throw new DOMException('Denied','NotAllowedError');}};
+ await f.click();assert.deepEqual(f.calls,['early','prepare','end:interrupted']);assert.equal(f.progress.includes('active'),false);
 });
 test('cancelled permission request never opens the listening view or replays startup events',async()=>{
  const f=fixture(),start=f.click();

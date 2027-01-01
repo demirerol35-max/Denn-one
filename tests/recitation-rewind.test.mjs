@@ -47,11 +47,29 @@ test('live audio goes first: no slice is read while a live block is pending',asy
  gate.resolve();await pending;assert.ok(await reading);assert.equal(e.heard.length,20);
  await r.close();
 });
-test('a phone that already struggles with live audio gives up the second reading',async()=>{
+test('a phone busy for a moment delays the second reading instead of losing it',async()=>{
+ let clock=0,cost=700;const e=engine(),s=live(async()=>{clock+=cost;}),r=new RecitationRewind({engine:e,session:s,now:()=>clock});
+ for(let i=0;i<3;i++)await s.pushAudio(second(),RATE);
+ assert.ok(r.liveLoad>.5);const reading=r.read(passage);
+ await new Promise(ok=>setTimeout(ok,120));
+ assert.equal(e.sessions.length,0,'no second session while live audio needs the phone');assert.equal(e.heard.length,0);
+ cost=50;for(let i=0;i<6;i++)await s.pushAudio(second(),RATE);
+ assert.ok(r.liveLoad<=.5);assert.ok(await reading);assert.equal(e.heard.length,20);
+ assert.deepEqual([r.done,r.missed],[1,0]);await r.close();
+});
+test('a phone that keeps struggling never starts the second reading and gives up in bounded time',async()=>{
  let clock=0;const e=engine(),s=live(async()=>{clock+=700;}),r=new RecitationRewind({engine:e,session:s,now:()=>clock});
  for(let i=0;i<3;i++)await s.pushAudio(second(),RATE);
- assert.ok(r.liveLoad>.5);assert.equal(await r.read(passage),null);assert.equal(e.heard.length,0);
- assert.ok(e.sessions.every(x=>x.state==='disposed'));await r.close();
+ const reading=r.read(passage);await new Promise(ok=>setTimeout(ok,60));
+ clock+=46000;assert.equal(await reading,null);
+ assert.equal(e.sessions.length,0);assert.equal(r.heldBytes,RATE*60,'the copy is gone, only the live memory remains');
+ assert.deepEqual([r.done,r.missed],[0,1]);assert.equal(await r.close(),true);
+});
+test('listening can end while a second reading waits for a quieter moment',async()=>{
+ let clock=0;const e=engine(),s=live(async()=>{clock+=900;}),r=new RecitationRewind({engine:e,session:s,now:()=>clock});
+ for(let i=0;i<3;i++)await s.pushAudio(second(),RATE);
+ const reading=r.read(passage);await new Promise(ok=>setTimeout(ok,20));
+ const closing=r.close();assert.equal(r.heldBytes,0);assert.equal(await reading,null);assert.equal(await closing,true);assert.equal(e.sessions.length,0);
 });
 test('stopping interrupts a second reading at the next slice and frees its session',async()=>{
  const e=engine(),s=live(),r=new RecitationRewind({engine:e,session:s});

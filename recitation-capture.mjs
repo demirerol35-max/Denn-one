@@ -125,6 +125,7 @@ export function inputLevelMonitor(notify,intervalMs=20){
   current=next;count=0;pending=null;notify(current);
  };
 }
+const AUDIBLE_DB=-40;
 // Keep one loaded engine between attempts so that a new session does not
 // rebuild the WASM model. Only an idle engine without a session is available
 // for reuse. The active engine's reference tracks its allocation lease, not
@@ -236,6 +237,9 @@ export class RecitationCapture {
     this.browserInferenceTimeoutMs=Number.isFinite(browserInferenceTimeoutMs)&&browserInferenceTimeoutMs>0?Math.min(browserInferenceTimeoutMs,BROWSER_INFERENCE_TIMEOUT_MS):BROWSER_INFERENCE_TIMEOUT_MS;
     this.cleanupTimeoutMs=Number.isFinite(cleanupTimeoutMs)&&cleanupTimeoutMs>0?Math.min(cleanupTimeoutMs,2000):2000;
   }
+  createdAt = performance.now(); // the capture is created by the tap itself
+  micAfterMs = null;
+  soundAfterMs = null;
   controller = new AbortController();
   inputStarting = false;
   startupEvents = [];
@@ -402,14 +406,26 @@ export class RecitationCapture {
     this.inputStarting=true;
     try{
       const monitor=inputLevelMonitor(key=>{if(!this.signal.aborted)this.onInputLevel?.(key);},100);
-      const mic=await startNativeRecitation({bridge:this.nativeBridge,session,signal:this.signal,early:session===this.early,onError,onLevel:monitor});
+      // Blocks of 100 ms received before the first clearly audible one. A
+      // duration for the report, not a voice detector; no level is kept.
+      let quiet=0;
+      const onLevel=db=>{
+        if(this.soundAfterMs===null){if(db>AUDIBLE_DB)this.soundAfterMs=quiet*100;else quiet++;}
+        monitor(db);
+      };
+      const mic=await startNativeRecitation({bridge:this.nativeBridge,session,signal:this.signal,early:session===this.early,onError,onLevel});
       if(this.signal.aborted){await boundedCleanup(()=>mic.stop(),this.cleanupTimeoutMs);return false;}
+      this.micAfterMs=Math.round(performance.now()-this.createdAt);
       this.mic=mic;return true;
     }catch(error){
       this.startupEvents.length=0;
       this.failureKey=this.failureKey|| (error.nativeCode==='permission'?'nativeMicPermission':error.nativeCode==='busy'?'nativeMicBusy':error.nativeCode==='denied'?'micDenied':'nativeMicSetup');
       throw error;
     }finally{this.inputStarting=false;}
+  }
+  // Durations and counts shown in the report: no audio, no level, no text.
+  inputReport(){
+    return {micAfterMs:this.micAfterMs,soundAfterMs:this.soundAfterMs,rereadsDone:this.rewind?.done??null,rereadsMissed:this.rewind?.missed??null};
   }
   // Android only: open the same single microphone before the engine is loaded.
   // Same permission, same errors, same owner; the audio waits in RAM until
