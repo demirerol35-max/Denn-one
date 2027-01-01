@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Basmala sans couleur, r88 (1er janvier) — candidat à relire
+
+- Branche dédiée `review/claude-basmala-r88`, base exacte 32c4b0b. Ni fusion, ni signature, ni APK.
+- Livraison privée réussie : exécution n° 1054, APK 1001054 installé sur le S25 Ultra. Constat d'Erol : Al-Fatiha suivie, mais basmala jamais verte.
+- Micro ouvert dès l'appui, réécoute qui attend au lieu d'abandonner, mesures dans « Diagnostic du suivi ». Moteur, seuils et règles de preuve inchangés. Détail et limites : [MUSHAF-BASMALA-R88.md](MUSHAF-BASMALA-R88.md).
+- Reste à faire : relecture ChatGPT, puis nouvel APK privé si Erol l'accepte.
+
 ## Livraison privée de l'APK (31 décembre) — à auditer avant toute signature
 
 - Branche dédiée `review/claude-apk-brouillon-prive`, base exacte r87 [5353f82](https://github.com/demirerol35-max/Denn-one/commit/5353f82). Seuls le contrôle Android, un script, un test et la documentation changent. Branche de signature intacte, aucune signature lancée, aucun ancien APK supprimé.
