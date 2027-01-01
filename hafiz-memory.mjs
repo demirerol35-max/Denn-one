@@ -2,7 +2,7 @@
 // The classic 1-3-7-14-30 calendar stays the default and is never rewritten:
 // the adaptive dates are computed beside it, so the choice is reversible.
 // Everything stays on the device. Estimates only, not a certification.
-import {HISTORY_KEY,HAFIZ_VERSE_TOTALS,classifyAttempt,validRef} from './recitation-core.mjs';
+import {HISTORY_KEY,HAFIZ_VERSE_TOTALS,classifyAttempt,spacedVerseReview,validRef} from './recitation-core.mjs';
 import {AGAIN,HARD,GOOD,recallAfter,intervalFor,reviewMemory} from './hafiz-fsrs.mjs';
 
 export const MEMORY_KEY='deen-hafiz-memory-v1',SCHEDULE_KEY='deen-hafiz-schedule-v1';
@@ -11,7 +11,7 @@ export const HAFIZ_SCHEDULES=Object.freeze(['classic','adaptive90','adaptive95']
 const RETENTION={adaptive90:.9,adaptive95:.95};
 // Our own prudent ceiling, not an FSRS rule: every verse comes back within it.
 export const MAX_REVIEW_DAYS=60;
-const CLASSIC_DAYS=[1,3,7,14,30],DAY=86400000,RAW_LIMIT=400000;
+const CLASSIC_DAYS=[1,3,7,14,30],DAY=86400000,RAW_LIMIT=400000,HISTORY_LIMIT=200;
 // Same conventions as the calendar: local civil days, not 24-hour periods.
 export const dayNumber=time=>{const d=new Date(time);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY);};
 export const dayText=day=>new Date(day*DAY).toISOString().slice(0,10);
@@ -29,8 +29,12 @@ export function saveHafizSchedule(storage,value){
  try{storage.setItem(SCHEDULE_KEY,value);return true;}catch{return false;}
 }
 
-// Stored per verse: [ayah, stability x1000, difficulty x1000, day, grade, settled,
-// then, for the latest days only, the state before that day (0 for none)].
+// What is stored is not the current estimate. Attempts still in the history are
+// always replayed, so a later comment, dispute or cancellation applies at any
+// age. Only what the kept attempts can no longer tell is saved: the state left
+// by attempts that were pushed out of the history.
+// Per verse: [ayah, stability x1000, difficulty x1000, day, grade, settled, then,
+// while that day may still have kept attempts, the state before it (0 for none)].
 // A day counts once, with its weakest result, so that repeating a verse
 // several times the same day cannot push its next review further away.
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
@@ -48,17 +52,22 @@ function unpack(row,size){
  return [row[0],entry];
 }
 const milli=v=>Math.max(1,Math.round(v*1000)),exact=v=>milli(v)/1000;
-function pack([ayah,e],latest){
+function pack([ayah,e],oldest){
  const row=[ayah,milli(e.stability),milli(e.difficulty),e.day,e.grade,e.settled?1:0];
- // The last two practice days stay correctable (comment, disputed flag).
- if(e.before!==undefined&&e.day>=latest-1)row.push(...(e.before?[milli(e.before.stability),milli(e.before.difficulty),e.before.day]:[0,0,0]));
+ if(e.before!==undefined&&e.day>=oldest)row.push(...(e.before?[milli(e.before.stability),milli(e.before.difficulty),e.before.day]:[0,0,0]));
  return row;
 }
+// `first` names the oldest kept attempt the saved state is followed by. When it
+// does not match, the state belongs to another history or missed an eviction.
+// `repeats` keeps errors already seen on the same word in an evicted attempt.
+const emptyState=()=>({first:null,repeats:[],chapters:new Map()});
 function parseMemory(raw){
- if(raw==null)return new Map();
  if(typeof raw!=='string'||raw.length>RAW_LIMIT)throw Error('Invalid Hafiz memory');
- const data=JSON.parse(raw);
- if(data?.version!==1||!Array.isArray(data.chapters)||data.chapters.length>114)throw Error('Invalid Hafiz memory');
+ const data=JSON.parse(raw),{first,repeats}=data??{};
+ if(data?.version!==2||!Array.isArray(data.chapters)||data.chapters.length>114||
+    !(first===null||Array.isArray(first)&&first.length===2&&typeof first[0]==='string'&&first[0].length>0&&first[0].length<=160&&Number.isFinite(first[1]))||
+    !Array.isArray(repeats)||repeats.length>2000||!repeats.every(r=>Array.isArray(r)&&r.length===2&&typeof r[0]==='string'&&r[0].length>0&&r[0].length<=160&&
+     typeof r[1]==='string'&&/^[a-z_]{1,40}:\d{1,3}:(\d{1,4}|verse)$/.test(r[1])))throw Error('Invalid Hafiz memory');
  const chapters=new Map();
  for(const c of data.chapters){
   if(!validCounts(c?.surah,c?.counts)||chapters.has(c.surah)||!Array.isArray(c.verses)||c.verses.length>c.counts.length)throw Error('Invalid Hafiz memory');
@@ -66,13 +75,10 @@ function parseMemory(raw){
   if(verses.some(([a],i)=>i>0&&a<=verses[i-1][0]))throw Error('Invalid Hafiz memory');
   chapters.set(c.surah,{counts:[...c.counts],verses:new Map(verses)});
  }
- return chapters;
+ return {first:first&&[...first],repeats:repeats.map(r=>[...r]),chapters};
 }
-const serialize=chapters=>{
- const latest=Math.max(0,...[...chapters.values()].flatMap(c=>[...c.verses.values()].map(e=>e.day)));
- return JSON.stringify({version:1,chapters:[...chapters].sort(([a],[b])=>a-b)
- .filter(([,c])=>c.verses.size).map(([surah,c])=>({surah,counts:c.counts,verses:[...c.verses].sort(([a],[b])=>a-b).map(v=>pack(v,latest))}))});
-};
+const serialize=({first,repeats,chapters},oldest=0)=>JSON.stringify({version:2,first,repeats,chapters:[...chapters].sort(([a],[b])=>a-b)
+ .filter(([,c])=>c.verses.size).map(([surah,c])=>({surah,counts:c.counts,verses:[...c.verses].sort(([a],[b])=>a-b).map(v=>pack(v,oldest))}))});
 // Backup validation: same shape, no unknown field, throws when damaged.
 export function sanitizeHafizMemory(key,raw){
  if(key===SCHEDULE_KEY){if(!HAFIZ_SCHEDULES.includes(raw))throw Error('Invalid Hafiz schedule');return raw;}
@@ -82,14 +88,22 @@ export function sanitizeHafizMemory(key,raw){
 
 // Graded evidence of one chapter, per verse and per civil day. Only results
 // the existing rules call clean or to be redone count; doubtful ones do not.
-function evidence(sessions,{surah,counts,now}){
- const byId=new Map();for(const r of sessions){byId.delete(r.id);byId.set(r.id,r);}
- const rows=[...byId.values()].filter(r=>r.surah===surah&&['memorization','exam'].includes(r.mode)&&r.to<=counts.length&&
+const distinct=sessions=>{const byId=new Map();for(const r of sessions){byId.delete(r.id);byId.set(r.id,r);}return [...byId.values()];};
+const assessed=(sessions,{surah,counts,now})=>distinct(sessions).filter(r=>r.surah===surah&&['memorization','exam'].includes(r.mode)&&r.to<=counts.length&&
   r.endedAt<=now&&Number.isFinite(new Date(r.endedAt).getTime())&&r.score!==null&&['stopped','completed'].includes(r.reason)&&
   r.total===counts.slice(r.from-1,r.to).reduce((a,b)=>a+b,0)&&r.errors.every(e=>validRef(e.location,surah,counts,r.from,r.to))).sort(order);
- const verses=new Map(),single=new Set();
+// Same grouping of error positions as the existing review rules.
+const pointOf=e=>e.errorClass+':'+e.location.ayah+':'+(['added_word','skipped_passage'].includes(e.errorClass)?'verse':e.location.word);
+// `only` restricts the result to some attempts, still graded in their context.
+function evidence(rows,repeats,only=null){
+ const verses=new Map(),single=new Set(),seen=new Set(repeats.map(r=>r.join('|')));
  rows.forEach((r,i)=>{
-  const {grade,reason,targets}=classifyAttempt(r,{prior:rows.slice(0,i)}),alone=r.from===r.to;
+  if(only&&!only.has(r.id))return;
+  let {grade,reason,targets}=classifyAttempt(r,{prior:rows.slice(0,i)});const alone=r.from===r.to;
+  if(reason==='single-flag-to-verify'){
+   const flag=r.errors.find(e=>e.state==='confirmed'&&e.disputed!==true);
+   if(seen.has(r.id+'|'+pointOf(flag))){grade='again';targets=[flag.location.ayah];}
+  }
   if(grade!=='good'&&grade!=='again')return;
   // A hint in a longer passage does not say which verse was forgotten.
   if(grade==='again'&&reason==='hint'&&!alone)return;
@@ -109,65 +123,115 @@ function applyDay(before,day,{grade,settled}){
  // Same precision as the stored form: saved or rebuilt, the result is equal.
  return next?{stability:exact(next.stability),difficulty:exact(next.difficulty),day,grade,settled,before:before?{stability:before.stability,difficulty:before.difficulty,day:before.day}:null}:null;
 }
-function verseMemory(stored,days,classic,whole){
- let entry=stored??null;
- const later=[...(days??[])].sort(([a],[b])=>a-b);
- if(entry){
-  const same=days?.get(entry.day);
-  // Today's result may have changed (new attempt, comment, disputed flag).
-  if(entry.before!==undefined&&same){
-   const grade=whole(entry.day)?same.grade:Math.min(same.grade,entry.grade);
-   if(grade!==entry.grade)entry=applyDay(entry.before,entry.day,{grade,settled:same.settled});
-   else entry={...entry,settled:same.settled};
-  }else if(entry.before&&!same&&whole(entry.day))entry={...entry.before,grade:GOOD,settled:true};
+// Apply graded days on top of a state. The day shared with evicted attempts is
+// recomputed from the state before it; older days are already included.
+function replay(entry,days){
+ for(const [day,result] of [...(days??[])].sort(([a],[b])=>a-b)){
+  if(!entry||day>entry.day)entry=applyDay(entry,day,result)??entry;
+  else if(day===entry.day&&entry.before!==undefined)
+   entry=applyDay(entry.before,day,{grade:Math.min(entry.grade,result.grade),settled:result.settled})??entry;
  }
- for(const [day,result] of later)if(!entry||day>entry.day)entry=applyDay(entry,day,result)??entry;
- // First use, or history already shortened: start from the classic calendar,
- // so that choosing the adaptive one does not throw away months of reviews.
- if(!stored&&classic){
-  const [,level,due]=classic,interval=CLASSIC_DAYS[level-1],dueDay=dayOfText(due);
-  if(level>0&&(!entry||entry.settled&&entry.stability<interval))
-   entry={...(entry??{difficulty:exact(reviewMemory(null,0,GOOD).difficulty),day:dueDay-interval,grade:GOOD,settled:true}),stability:interval};
-  else if(level===0&&!entry)entry={stability:exact(reviewMemory(null,0,AGAIN).stability),difficulty:exact(reviewMemory(null,0,AGAIN).difficulty),day:dueDay,grade:AGAIN,settled:false};
- }
- return entry;
+ return entry??null;
 }
+const markOf=sessions=>sessions.length?[sessions[0].id,sessions[0].endedAt]:null;
+const rowsOf=history=>(history?.spaced??[]).filter(row=>validCounts(row.surah,row.counts));
+// No usable saved state, and older attempts are gone: start from the classic
+// calendar, so that months of reviews are not thrown away. What the kept
+// attempts already explain is not counted twice.
+function classicStart(history,now){
+ const sessions=history?.sessions??[],chapters=new Map();
+ for(const {surah,counts,entries,last} of rowsOf(history)){
+  if(last.endedAt>now)continue;
+  const rows=assessed(sessions,{surah,counts,now}),{verses}=evidence(rows,[]),verseStates=new Map();
+  const kept=new Map(spacedVerseReview(sessions,{surah,counts,now}).map(r=>[r.ayah,r.level]));
+  for(const [ayah,level,due] of entries){
+   const alone=rows.filter(r=>r.mode==='memorization'&&r.from===ayah&&r.to===ayah),days=verses.get(ayah);
+   if(alone.length&&sessions.length<HISTORY_LIMIT)continue;
+   let day=dayOfText(due)-(level?CLASSIC_DAYS[level-1]:0);
+   if(!level){
+    if(alone.some(r=>dayNumber(r.endedAt)===day))continue;
+    verseStates.set(ayah,{stability:exact(reviewMemory(null,0,AGAIN).stability),difficulty:exact(reviewMemory(null,0,AGAIN).difficulty),day,grade:AGAIN,settled:false});
+    continue;
+   }
+   const known=kept.get(ayah)??0,lost=level-known;
+   // A kept failure alone already restarted the classic count.
+   if(lost<1||days&&alone.some(r=>days.get(dayNumber(r.endedAt))?.grade===AGAIN))continue;
+   const stability=CLASSIC_DAYS[lost-1];
+   if(known&&days)day=Math.min(...days.keys())-stability;
+   verseStates.set(ayah,{stability,difficulty:exact(reviewMemory(null,0,GOOD).difficulty),day,grade:GOOD,settled:true});
+  }
+  chapters.set(surah,{counts:[...counts],verses:verseStates});
+ }
+ return {...emptyState(),first:markOf(sessions),chapters};
+}
+function savedState(history,raw,now){
+ let state=null;try{state=raw==null?null:parseMemory(raw);}catch{} // rebuilt
+ return state&&JSON.stringify(state.first)===JSON.stringify(markOf(history?.sessions??[]))?state:classicStart(history,now);
+}
+const startOf=(state,{surah,counts})=>{const c=state.chapters.get(surah);return c&&sameCounts(c.counts,counts)?c.verses:new Map();};
 // The history has already been checked by the caller.
 function buildMemory(history,raw,now){
- let stored;try{stored=parseMemory(raw);}catch{stored=new Map();} // rebuilt from the history
- const today=dayNumber(now),sessions=Array.isArray(history?.sessions)?history.sessions:[],chapters=new Map();
- const oldest=Math.min(...sessions.map(r=>dayNumber(r.endedAt)));
- // True when every attempt of that day is certainly still in the history.
- const whole=day=>sessions.length<200||oldest<day;
- const hafiz=new Map((history?.hafiz??[]).map(r=>[r.surah,r]));
- for(const row of history?.spaced??[]){
-  const {surah,counts}=row;
-  if(!validCounts(surah,counts)||row.last.endedAt>now)continue;
-  const {verses,single}=evidence(sessions,{surah,counts,now});
-  const previous=stored.get(surah),kept=previous&&sameCounts(previous.counts,counts)?previous.verses:new Map();
-  const path=hafiz.get(surah),latest=Math.max(dayNumber(row.last.endedAt),
-   path&&path.last.endedAt<=now?dayNumber(path.last.endedAt):0,...[...verses.values()].flatMap(d=>[...d.keys()]));
-  const classic=new Map(row.entries.map(e=>[e[0],e])),result=new Map();
-  for(const ayah of [...new Set([...classic.keys(),...single])].sort((a,b)=>a-b)){
-   const old=kept.get(ayah);
-   // A memory newer than all evidence belongs to another history (restore).
-   const entry=verseMemory(old&&old.day<=latest&&old.day<=today?old:null,verses.get(ayah),classic.get(ayah),whole);
+ const state=savedState(history,raw,now),today=dayNumber(now),chapters=new Map();
+ let classic=null;
+ for(const row of rowsOf(history)){
+  if(row.last.endedAt>now)continue;
+  const {verses,single}=evidence(assessed(history.sessions,{...row,now}),state.repeats),start=startOf(state,row),result=new Map();
+  for(const ayah of [...new Set([...start.keys(),...row.entries.map(e=>e[0]),...single])].sort((a,b)=>a-b)){
+   // A state dated after today (clock set back, damage) cannot be continued.
+   let old=start.get(ayah);
+   if(old&&old.day>today){classic??=classicStart(history,now);old=startOf(classic,row).get(ayah);}
+   const entry=replay(old&&old.day<=today?old:null,verses.get(ayah));
    if(entry)result.set(ayah,entry);
   }
-  chapters.set(surah,{counts:[...counts],verses:result});
+  chapters.set(row.surah,{counts:[...row.counts],verses:result});
  }
  return chapters;
 }
+// Move attempts that just left the history into the saved state.
+function advanceState(before,after,raw,now){
+ const state=savedState(before,raw,now),ids=new Set(after.sessions.map(r=>r.id));
+ const gone=new Set((before?.sessions??[]).filter(r=>!ids.has(r.id)).map(r=>r.id)),chapters=new Map(state.chapters);
+ const repeats=state.repeats.filter(([id])=>ids.has(id)),seen=new Set(repeats.map(r=>r.join('|')));
+ // The save may just have added the reference this chapter lacked.
+ const references=new Map([...rowsOf(before),...rowsOf(after)].map(row=>[row.surah,row]));
+ if(gone.size)for(const row of references.values()){
+  const rows=assessed(before.sessions,{...row,now});
+  if(!rows.some(r=>gone.has(r.id)))continue;
+  const {single}=evidence(rows,state.repeats),{verses}=evidence(rows,state.repeats,gone),start=startOf(state,row),result=new Map(start);
+  for(const ayah of new Set([...start.keys(),...row.entries.map(e=>e[0]),...single])){
+   const entry=replay(start.get(ayah),verses.get(ayah));
+   if(entry)result.set(ayah,entry);
+  }
+  chapters.set(row.surah,{counts:[...row.counts],verses:result});
+  // A kept error that repeats an evicted one stays a repetition, also when
+  // it is disputed now and the dispute is cancelled later.
+  rows.forEach((r,i)=>{
+   if(gone.has(r.id))return;
+   const prior=rows.slice(0,i).filter(p=>gone.has(p.id)||!p.errors.length);
+   if(!prior.some(p=>gone.has(p.id)))return;
+   for(const e of r.errors){
+    if(e.state!=='confirmed')continue;
+    const {disputed,...flag}=e,point=pointOf(e);
+    if(seen.has(r.id+'|'+point)||classifyAttempt({...r,errors:[flag]},{prior}).reason!=='repeated-point')continue;
+    seen.add(r.id+'|'+point);repeats.push([r.id,point]);
+   }
+  });
+ }
+ return {first:markOf(after.sessions),repeats,chapters};
+}
 const dueDay=(entry,retention)=>entry.settled?entry.day+intervalFor(entry.stability,retention,MAX_REVIEW_DAYS):entry.day;
 
-// Save after the history itself. A failure only costs precision later: the
-// memory can be rebuilt, and the saved attempt is never put at risk.
-export function updateHafizMemory(storage,{now=Date.now()}={}){
+// Called after the history itself is saved; `previous` is the history it
+// replaced. A failure only costs precision: the state is then rebuilt from the
+// classic calendar, and the saved attempt is never put at risk.
+export function updateHafizMemory(storage,{previous=null,now=Date.now()}={}){
  try{
   const raw=storage.getItem(HISTORY_KEY);if(raw==null)return false;
-  const before=storage.getItem(MEMORY_KEY),next=serialize(buildMemory(JSON.parse(raw),before,now));
+  const after=JSON.parse(raw),saved=storage.getItem(MEMORY_KEY);
+  const state=advanceState(previous===null?after:JSON.parse(previous),after,saved,now);
+  const next=serialize(state,Math.min(...after.sessions.map(r=>dayNumber(r.endedAt))));
   if(next.length>RAW_LIMIT)return false;
-  if(next!==before)storage.setItem(MEMORY_KEY,next);
+  if(next!==saved)storage.setItem(MEMORY_KEY,next);
   return true;
  }catch{return false;}
 }

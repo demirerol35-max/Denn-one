@@ -4,7 +4,7 @@ import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,saveResult as save,
  migrateHafizHistory as migrate,setSelfAssessment as assess,setFlagDisputed as dispute} from './recitation-core.mjs';
 import {updateHafizMemory} from './hafiz-memory.mjs';
 
-function guardedWrite(storage,action){
+function guardedWrite(storage,action,saved=()=>{}){
  try{
   const raw=storage.getItem(HISTORY_KEY);
   const snapshot={
@@ -27,12 +27,14 @@ function guardedWrite(storage,action){
     sanitizeRecitationBackup(HISTORY_KEY,JSON.stringify({version:1,sessions:[],[field]:data[field]}));
    }
   }
-  return action(snapshot);
+  const done=action(snapshot);
+  if(done)saved(raw);
+  return done;
  }catch{return false;}
 }
 // The derived verse memory follows a successful save and never changes its answer.
-const remembered=(storage,done)=>{if(done)updateHafizMemory(storage);return done;};
-export const saveResult=(storage,result)=>remembered(storage,guardedWrite(storage,snapshot=>save(snapshot,result)));
+const remembered=(storage,action)=>guardedWrite(storage,action,previous=>updateHafizMemory(storage,{previous}));
+export const saveResult=(storage,result)=>remembered(storage,snapshot=>save(snapshot,result));
 export const migrateHafizHistory=(storage,options)=>guardedWrite(storage,snapshot=>migrate(snapshot,options));
-export const setSelfAssessment=(storage,ref,value)=>remembered(storage,guardedWrite(storage,snapshot=>assess(snapshot,ref,value)));
-export const setFlagDisputed=(storage,ref,value)=>remembered(storage,guardedWrite(storage,snapshot=>dispute(snapshot,ref,value)));
+export const setSelfAssessment=(storage,ref,value)=>remembered(storage,snapshot=>assess(snapshot,ref,value));
+export const setFlagDisputed=(storage,ref,value)=>remembered(storage,snapshot=>dispute(snapshot,ref,value));

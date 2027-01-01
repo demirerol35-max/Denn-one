@@ -18,6 +18,10 @@ import {SALIH_CHAPTERS,SALIH_BOOK_KEY,SALIH_BOOK_SIZE_KEY} from '../prophet-sali
 import {HUD_CHAPTERS,HUD_BOOK_KEY,HUD_BOOK_SIZE_KEY} from '../prophet-hud.mjs';
 import {SHUAYB_CHAPTERS,SHUAYB_BOOK_KEY,SHUAYB_BOOK_SIZE_KEY} from '../prophet-shuayb.mjs';
 import {ILYAS_CHAPTERS,ILYAS_BOOK_KEY,ILYAS_BOOK_SIZE_KEY} from '../prophet-ilyas.mjs';
+// The review calendar choice and the derived estimates are optional. Damaged,
+// they are left out and never block a backup or a restore of real progress.
+const optionalKeys=new Set([MEMORY_KEY,SCHEDULE_KEY]);
+const readable=(key,value)=>{try{sanitizeHafizMemory(key,value);return true;}catch{return false;}};
 const recitationKeys=new Set([HISTORY_KEY,REMOTE_DRAFT_KEY]);
 function sanitizeProgressEntry(key,value){
  if(key===DUA_FAVORITES_KEY)return sanitizeDuaFavorites(value);
@@ -56,9 +60,8 @@ export function collectQuranProgress(storage){
  if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
  const reading={};let memory=null;
  for(const key of QURAN_PROGRESS_KEYS){const value=storage.getItem(key);if(value!==null){
-  // Derived estimates: damaged or too large, they are left out and rebuilt
-  // from the history. They must never prevent a backup of the real progress.
-  if(key===MEMORY_KEY){try{memory=sanitizeProgressEntry(key,value)}catch{}continue}
+  if(optionalKeys.has(key)&&!readable(key,value))continue;
+  if(key===MEMORY_KEY){memory=sanitizeProgressEntry(key,value);continue}
   reading[key]=sanitizeProgressEntry(key,value)}}
  if(memory!==null&&JSON.stringify({...reading,[MEMORY_KEY]:memory}).length<=450000)reading[MEMORY_KEY]=memory;
  return {reading};
@@ -68,8 +71,8 @@ export function collectQuranProgress(storage){
 export function validateQuranProgress(progress){
  const reading=progress?.reading;
  if(!reading||typeof reading!=='object'||Array.isArray(reading))throw new Error('Invalid Quran progress');
- let entries=Object.entries(reading);
- if(JSON.stringify(reading).length>500000)throw new Error('Backup too large');
+ const entries=Object.entries(reading).filter(([key,value])=>!optionalKeys.has(key)||readable(key,value));
+ if(JSON.stringify(Object.fromEntries(entries)).length>500000)throw new Error('Backup too large');
  const allowed=new Set(QURAN_PROGRESS_KEYS);
  for(const [key,value] of entries){
   if(!allowed.has(key)||typeof value!=='string'||value.length>500000)throw new Error('Invalid Quran progress entry');

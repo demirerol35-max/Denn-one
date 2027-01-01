@@ -103,15 +103,20 @@ test('every view follows the chosen calendar: week, day, all chapters, Noor, das
  assert.equal(review.readHafizDashboardDueAction(s,{current,candidate,now}),null,'an old button cannot act on another calendar');
 });
 test('damaged or foreign estimates are ignored and never block practice',()=>{
- const s=save(memoryStorage(),attempt(-9),attempt(-7)),good=s.getItem(MEMORY_KEY),expected=verse(s);
+ // Verse 1 has left the history, so that the saved state really matters.
+ const s=save(memoryStorage(),attempt(-40),attempt(-38),...Array.from({length:200},(_,i)=>attempt(-20+Math.floor(i/12),{from:2+i%3,hour:1+i%12})));
+ const good=s.getItem(MEMORY_KEY),saved=verse(s),lost=memoryStorage(s.map);lost.removeItem(MEMORY_KEY);const expected=verse(lost);
+ assert.notDeepEqual(saved,expected);assert.equal(JSON.parse(good).chapters[0].verses[0][0],1);
  const d=JSON.parse(good),change=f=>{const c=structuredClone(d);f(c);return JSON.stringify(c);};
- for(const bad of ['','{','null','[]',JSON.stringify({version:2,chapters:[]}),change(c=>c.chapters[0].verses[0][1]=0),change(c=>c.chapters[0].verses[0][2]=10001),
+ for(const bad of ['','{','null','[]',JSON.stringify({version:1,chapters:[]}),JSON.stringify({version:2,chapters:[]}),change(c=>c.version=3),change(c=>c.first=['a']),change(c=>c.repeats=[['a','<b>']]),change(c=>c.chapters[0].verses[0][1]=0),change(c=>c.chapters[0].verses[0][2]=10001),
   change(c=>c.chapters[0].verses.push(c.chapters[0].verses[0])),change(c=>c.chapters[0].counts=[1]),change(c=>c.chapters[0].verses[0][0]=9),
   change(c=>c.chapters.push(c.chapters[0])),change(c=>c.chapters[0].verses[0].push(1)),'x'.repeat(400001)]){
   s.setItem(MEMORY_KEY,bad);assert.deepEqual(verse(s),expected,bad.slice(0,60));
   assert.throws(()=>sanitizeHafizMemory(MEMORY_KEY,bad));assert.equal(saveResult(memoryStorage(s.map),attempt(-1)),true);
  }
+ s.setItem(MEMORY_KEY,change(c=>{c.first=['other',1];}));assert.deepEqual(verse(s),expected,'another history');
  s.setItem(MEMORY_KEY,change(c=>{c.chapters[0].verses[0][3]+=400;}));assert.deepEqual(verse(s),expected,'from the future');
+ s.setItem(MEMORY_KEY,good);assert.deepEqual(verse(s),saved);
  const full={getItem:k=>s.getItem(k),setItem(k,v){if(k===MEMORY_KEY)throw Error('quota');s.setItem(k,v);}};
  s.setItem(MEMORY_KEY,good);assert.equal(saveResult(full,attempt(-1)),true,'the attempt itself is saved');
  assert.equal(updateHafizMemory(memoryStorage()),false);
@@ -123,7 +128,7 @@ test('backup carries the choice and the estimates; an older backup drops estimat
  const other=save(memoryStorage(),attempt(-30,{from:2}));const old=collectQuranProgress(other);delete old.reading[MEMORY_KEY];
  restoreQuranProgress(target,old);assert.equal(target.getItem(MEMORY_KEY),null);assert.equal(verse(target),undefined);
  s.setItem(MEMORY_KEY,'damaged');const partial=collectQuranProgress(s);assert.equal(MEMORY_KEY in partial.reading,false);assert.ok(partial.reading[HISTORY_KEY]);
- assert.throws(()=>restoreQuranProgress(target,{reading:{[SCHEDULE_KEY]:'other'}}));
+ restoreQuranProgress(target,{reading:{[SCHEDULE_KEY]:'other'}});assert.equal(readHafizSchedule(target),'adaptive95','an unknown choice is ignored');
  assert.deepEqual(HAFIZ_SCHEDULES,['classic','adaptive90','adaptive95']);
 });
 test('random practice always gives readable dates, at most sixty days away, and never touches the history',()=>{
