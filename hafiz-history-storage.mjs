@@ -2,6 +2,7 @@
 // Reading a damaged archive for display must not authorize replacing it.
 import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,saveResult as save,
  migrateHafizHistory as migrate,setSelfAssessment as assess,setFlagDisputed as dispute} from './recitation-core.mjs';
+import {updateHafizMemory} from './hafiz-memory.mjs';
 
 function guardedWrite(storage,action){
  try{
@@ -29,7 +30,9 @@ function guardedWrite(storage,action){
   return action(snapshot);
  }catch{return false;}
 }
-export const saveResult=(storage,result)=>guardedWrite(storage,snapshot=>save(snapshot,result));
+// The derived verse memory follows a successful save and never changes its answer.
+const remembered=(storage,done)=>{if(done)updateHafizMemory(storage);return done;};
+export const saveResult=(storage,result)=>remembered(storage,guardedWrite(storage,snapshot=>save(snapshot,result)));
 export const migrateHafizHistory=(storage,options)=>guardedWrite(storage,snapshot=>migrate(snapshot,options));
-export const setSelfAssessment=(storage,ref,value)=>guardedWrite(storage,snapshot=>assess(snapshot,ref,value));
-export const setFlagDisputed=(storage,ref,value)=>guardedWrite(storage,snapshot=>dispute(snapshot,ref,value));
+export const setSelfAssessment=(storage,ref,value)=>remembered(storage,guardedWrite(storage,snapshot=>assess(snapshot,ref,value)));
+export const setFlagDisputed=(storage,ref,value)=>remembered(storage,guardedWrite(storage,snapshot=>dispute(snapshot,ref,value)));

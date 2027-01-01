@@ -25,7 +25,8 @@ test('saving a Hafiz result does not overwrite a changed history snapshot',()=>{
  const initial=JSON.stringify({version:1,sessions:[]});
  const restored=JSON.stringify({version:1,sessions:[{...r,id:'restored'}]});
  let raw=initial,writes=0,reads=0;
- const device={getItem(){const value=raw;if(++reads===1)raw=restored;return value;},setItem(k,v){writes++;raw=v;}};
+ const device={getItem(key){if(key!==HISTORY_KEY)return null;const value=raw;if(++reads===1)raw=restored;return value;},
+  setItem(key,v){if(key!==HISTORY_KEY)return;writes++;raw=v;}};
  assert.equal(saveResult(device,r),false);assert.equal(writes,0);assert.equal(raw,restored);
  assert.equal(saveResult(device,r),true);
  assert.deepEqual(readHistory(device).map(row=>row.id),['restored',r.id]);

@@ -1,5 +1,6 @@
 // Explicit Quran progress allowlist: never export account, GPS, tokens or audio cache.
 import {HISTORY_KEY,REMOTE_DRAFT_KEY,sanitizeRecitationBackup} from '../recitation-core.mjs';
+import {MEMORY_KEY,SCHEDULE_KEY,sanitizeHafizMemory} from '../hafiz-memory.mjs';
 import {DUA_FAVORITES_KEY,sanitizeDuaFavorites} from '../duas-preferences.mjs';
 import {PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,normalizeBookPage,normalizeBookSize} from '../prophet-book.mjs';
 import {NUH_CHAPTERS,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY} from '../prophet-nuh.mjs';
@@ -20,6 +21,7 @@ import {ILYAS_CHAPTERS,ILYAS_BOOK_KEY,ILYAS_BOOK_SIZE_KEY} from '../prophet-ilya
 const recitationKeys=new Set([HISTORY_KEY,REMOTE_DRAFT_KEY]);
 function sanitizeProgressEntry(key,value){
  if(key===DUA_FAVORITES_KEY)return sanitizeDuaFavorites(value);
+ if(key===MEMORY_KEY||key===SCHEDULE_KEY)return sanitizeHafizMemory(key,value);
  if(recitationKeys.has(key))return sanitizeRecitationBackup(key,value);
  if(key===PROPHET_BOOK_KEY&&String(normalizeBookPage(value))!==value)throw Error('Invalid book page');
  if(key===NUH_BOOK_KEY&&String(normalizeBookPage(value,NUH_CHAPTERS.length))!==value)throw Error('Invalid book page');
@@ -48,12 +50,17 @@ export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-quran-follow','deen-quran-font','deen-quran-translation-language',
  'deen-quran-selected-surah','deen-quran-view-position','deen-quran-view',
  'deen-mushaf-layout','deen-mushaf-bookmarks-hafs','deen-mushaf-bookmarks-warsh',
- 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY,MUHAMMAD_BOOK_KEY,MUHAMMAD_BOOK_SIZE_KEY,SULAYMAN_BOOK_KEY,SULAYMAN_BOOK_SIZE_KEY,DAWUD_BOOK_KEY,DAWUD_BOOK_SIZE_KEY,AYYUB_BOOK_KEY,AYYUB_BOOK_SIZE_KEY,ZAKARIYA_BOOK_KEY,ZAKARIYA_BOOK_SIZE_KEY,SALIH_BOOK_KEY,SALIH_BOOK_SIZE_KEY,HUD_BOOK_KEY,HUD_BOOK_SIZE_KEY,SHUAYB_BOOK_KEY,SHUAYB_BOOK_SIZE_KEY,ILYAS_BOOK_KEY,ILYAS_BOOK_SIZE_KEY
+ 'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,SCHEDULE_KEY,MEMORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY,MUHAMMAD_BOOK_KEY,MUHAMMAD_BOOK_SIZE_KEY,SULAYMAN_BOOK_KEY,SULAYMAN_BOOK_SIZE_KEY,DAWUD_BOOK_KEY,DAWUD_BOOK_SIZE_KEY,AYYUB_BOOK_KEY,AYYUB_BOOK_SIZE_KEY,ZAKARIYA_BOOK_KEY,ZAKARIYA_BOOK_SIZE_KEY,SALIH_BOOK_KEY,SALIH_BOOK_SIZE_KEY,HUD_BOOK_KEY,HUD_BOOK_SIZE_KEY,SHUAYB_BOOK_KEY,SHUAYB_BOOK_SIZE_KEY,ILYAS_BOOK_KEY,ILYAS_BOOK_SIZE_KEY
 ]);
 export function collectQuranProgress(storage){
  if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
- const reading={};
- for(const key of QURAN_PROGRESS_KEYS){const value=storage.getItem(key);if(value!==null)reading[key]=sanitizeProgressEntry(key,value)}
+ const reading={};let memory=null;
+ for(const key of QURAN_PROGRESS_KEYS){const value=storage.getItem(key);if(value!==null){
+  // Derived estimates: damaged or too large, they are left out and rebuilt
+  // from the history. They must never prevent a backup of the real progress.
+  if(key===MEMORY_KEY){try{memory=sanitizeProgressEntry(key,value)}catch{}continue}
+  reading[key]=sanitizeProgressEntry(key,value)}}
+ if(memory!==null&&JSON.stringify({...reading,[MEMORY_KEY]:memory}).length<=450000)reading[MEMORY_KEY]=memory;
  return {reading};
 }
 
@@ -81,6 +88,10 @@ export function restoreQuranProgress(storage,progress){
    if(previous.get(key)===value)continue;
    storage.setItem(key,value);written.push(key);
   }
+  // Estimates computed from another history no longer apply.
+  const restored=new Map(entries);
+  if(restored.has(HISTORY_KEY)&&!restored.has(MEMORY_KEY)&&previous.get(HISTORY_KEY)!==restored.get(HISTORY_KEY)&&
+     storage.getItem(MEMORY_KEY)!==null)storage.removeItem(MEMORY_KEY);
  }catch(error){
   // A failed Storage.setItem is atomic. Never remove untouched entries, even
   // if the first write failed. Free quota only for successful writes.

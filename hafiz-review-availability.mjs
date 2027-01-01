@@ -1,10 +1,11 @@
 // Treat unavailable history as unknown, not as an empty schedule.
 // Keep the frozen Noor evaluation modules and their algorithms unchanged.
-import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readHafizWeek as week,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,noorContinuationExercise,readHafizChapterPlan,readHafizOverview,HAFIZ_VERSE_TOTALS} from './recitation-core.mjs';
+import {HISTORY_KEY,readHistory,sanitizeRecitationBackup,readSpacedVerseReview as verse,readHafizWeek as week,readDailyTrainingPlan as daily,readGlobalTrainingPlan as globalPlan,readNoorCoach as noor,readTrainingReminderState as reminder,readDailyVerseGoal,dailyVerseProgress,weeklyVerseProgress,recitationCoach,classifyAttempt,validRef,reviewPlan,readContinuationProgress,noorContinuationExercise,readHafizChapterPlan,readHafizOverview,HAFIZ_VERSE_TOTALS,readAdaptiveExam as adaptiveExam} from './recitation-core.mjs';
+import {scheduledHistory} from './hafiz-memory.mjs';
 
 // Cache only reads already requested by the existing local planner. The
 // daily target and history are consistent even if storage changes mid-read.
-function checkedSnapshot(storage){
+function checkedSnapshot(storage,now=Date.now()){
  const raw=storage.getItem(HISTORY_KEY),values=new Map([[HISTORY_KEY,raw]]);
  const snapshot={getItem(key){
   if(!values.has(key))values.set(key,storage.getItem(key));
@@ -19,12 +20,14 @@ function checkedSnapshot(storage){
  for(const field of ['hafiz','spaced','transitions']){
   sanitizeRecitationBackup(HISTORY_KEY,JSON.stringify({version:1,sessions:[],[field]:data[field]}));
  }
+ // The chosen calendar applies here, once, for every view and planner.
+ values.set(HISTORY_KEY,scheduledHistory(snapshot,raw,now));
  return snapshot;
 }
 function readSchedule(reader,storage,options={}){
  const now=options.now===undefined?Date.now():options.now;
  if(!Number.isFinite(now)||!Number.isFinite(new Date(now).getTime()))return null;
- try{return reader(checkedSnapshot(storage),{...options,now});}catch{return null;}
+ try{return reader(checkedSnapshot(storage,now),{...options,now});}catch{return null;}
 }
 export const readSpacedVerseReview=(storage,options)=>readSchedule((snapshot,cfg)=>
  validPracticeReference(cfg)?verse(snapshot,cfg):null,storage,options);
@@ -37,6 +40,11 @@ export function readSpacedSchedule(storage,options){
    selected:validPracticeReference(current)?ctx.scheduleFor(current.surah):null};
  },storage,options);
 }
+// Every known review date with its chapter reference, for longer views.
+export const readHafizCalendarRows=(storage,options)=>readSchedule((snapshot,{current,now})=>{
+ const ctx=scheduleContext(snapshot,current,now,readHistory(snapshot));
+ return {day:civilKey(now),rows:allScheduleRows(ctx),pending:ctx.pending.length};
+},storage,options);
 export const readSpacedOverview=(storage,options)=>readSpacedSchedule(storage,options)?.overview??null;
 export const readHafizWeek=(storage,options)=>readSchedule((snapshot,{current,now})=>
  scheduleWeek(scheduleContext(snapshot,current,now,readHistory(snapshot)),now),storage,options);
@@ -54,7 +62,7 @@ export function readNoorHafizWeek(storage,options){
 // must suppress *all* priority actions, not just the due-review count.
 const unknown=Object.freeze({unavailable:true});
 function readGuidance(reader,storage,options){
- try{return reader(checkedSnapshot(storage),options);}catch{return unknown;}
+ try{return reader(checkedSnapshot(storage,options?.now),options);}catch{return unknown;}
 }
 // Derived from the retained, validated local history. Neither planned tasks
 // nor starting the microphone provide evidence of completion.
@@ -369,7 +377,7 @@ function readDueReviewAction(storage,{current=null,candidate,now=Date.now()}={},
   if(current?.surah!==surah)return {kind:'open',surah};
   if(reference?.surah!==surah)return {kind:'wait',surah};
   return {kind:'prepare',surah,ayah,dueDay};
- },storage);
+ },storage,{now});
 }
 export function readHafizDashboardDueAction(storage,options){
  return readDueReviewAction(storage,options,true);
@@ -405,7 +413,7 @@ export function readHafizHistoryReplayAction(storage,{current=null,candidate,now
    historicalDay:candidate.day,exercise:{kind:'passage',surah,ayah:selected.ayah,endAyah:selected.ayah,mode:'memorization',cueAyah:null},
    counts:[...counts],preparedAt:now,baselineStart:startAt,baselineEnd:endAt,
    baselineIds:[...selected.attemptIds],previousIds:sessions.map(r=>r.id)}};
- },storage);
+ },storage,{now});
 }
 // One validated read for the 114-sourah overview, the selected chapter's
 // milestone path and its descriptive history. Do not invent references or
@@ -417,7 +425,7 @@ export function readHafizJourney(storage,{current=null,now=Date.now()}={}){
   const overview=readHafizOverview(snapshot,{current:reference,now});
   return {overview,dashboard:hafizDashboard(snapshot,sessions,reference,now,overview),
    chapter:reference?chapterHistory(snapshot,sessions,reference,now):null};
- },storage);
+ },storage,{now});
 }
 export function beginTargetedPractice(storage,{current,entry,kind='verse',now=Date.now()}={}){
  if(!validPracticeReference(current)||!Number.isFinite(now)||!['verse','transition'].includes(kind))return null;
@@ -432,7 +440,7 @@ export function beginTargetedPractice(storage,{current,entry,kind='verse',now=Da
   if(!exercise)return null;
   return {exercise:kind==='transition'?{kind,...exercise}:exercise,errorClass,counts:[...counts],preparedAt:now,
    previousIds:readHistory(snapshot).map(r=>r.id)};
- },storage);
+ },storage,{now});
 }
 // A journal replay preserves the selected scored interval, mode and cue.
 // Validate against the same seven-day view and full reference before arming
@@ -451,7 +459,7 @@ export function beginJournalReplay(storage,{current,journal,passage,now=Date.now
   const baselineIds=matchingTaskAttempts(practiceRows(sessions,now,fresh.startAt),exercise,current.counts).map(row=>row.result.id);
   return {source:'journal',exercise,counts:[...current.counts],preparedAt:now,baselineStart:fresh.startAt,
    baselineIds,previousIds:sessions.map(r=>r.id)};
- },storage);
+ },storage,{now});
 }
 // A period replay uses exactly the selected older civil week. Its baseline
 // cannot absorb an attempt from another week, even with the same passage.
@@ -470,7 +478,7 @@ export function beginHafizPeriodReplay(storage,{current,chapter,period,passage,n
    exercise:{kind:'passage',surah:current.surah,ayah:from,endAyah:to,mode,cueAyah},
    counts:[...current.counts],preparedAt:now,baselineStart:matching.startAt,baselineEnd:Math.min(now,matching.endAt),
    baselineIds:[...selected.attemptIds],previousIds:sessions.map(r=>r.id)};
- },storage);
+ },storage,{now});
 }
 export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.now()}={}){
  if(!prepared?.exercise||!validPracticeReference(current)||!Number.isFinite(now)||now<prepared.preparedAt||
@@ -508,7 +516,7 @@ export function readTargetedPracticeFollowup(storage,prepared,{current,now=Date.
   else if(consecutive&&[previous,latest].every(row=>samePoint(row)&&completeUnassisted(row)))advice='focus';
   return {outcome:latest.outcome,endedAt:latest.result.endedAt,activity:journalReplay?journalActivity(matches):practiceActivity(matches),
    sameSignal:matches.filter(samePoint).length,advice,...baseline};
- },storage);
+ },storage,{now});
 }
 // Explicitly reprepare the same exercise even before its first matching
 // attempt. A comparison can survive midnight or a valid history replacement;
@@ -699,7 +707,12 @@ export function readPracticePlanningSnapshot(storage,{current=null,now=Date.now(
 }
 // An in-app reminder is never a substitute for missing practice data.
 export function readTrainingReminderState(storage,options){
- try{return reminder(checkedSnapshot(storage),options);}catch{return null;}
+ try{return reminder(checkedSnapshot(storage,options?.now),options);}catch{return null;}
+}
+// A damaged history keeps the previous behaviour of the self-exam draw.
+export function readAdaptiveExam(storage,options={}){
+ let source=storage;try{source=checkedSnapshot(storage,options.now);}catch{}
+ return adaptiveExam(source,options);
 }
 const guidanceCopy={
  fr:'Le programme personnalisé est indisponible : les données de révision ne peuvent pas être lues. Tu peux toujours pratiquer librement.',
