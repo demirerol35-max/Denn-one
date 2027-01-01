@@ -3352,6 +3352,9 @@ test('Hafiz seven-day history opens exact historical verse ranges by chapter wit
  });
  const panel=page.locator('#deen-review-plan');await panel.locator(':scope > summary').click();
  const history=panel.locator('#deen-hafiz-review-history');
+ // Opening the panel lets the existing migration add the calendar, once.
+ // Wait for that known write before checking that reading writes nothing more.
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('deen-recitation-history-v1')).spaced?.length)).toBe(2);
  const saved=await page.evaluate(()=>localStorage.getItem('deen-recitation-history-v1'));
  const before=await page.locator('#practice-jump-verse').inputValue(),mode=await page.locator('#tilawa-mode').inputValue();
  await history.locator(':scope > summary').click();
