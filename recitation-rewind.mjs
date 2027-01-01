@@ -131,7 +131,9 @@ export class RecitationRewind {
         // The engine gets its own small block: a call that never ends cannot
         // keep the whole copy alive.
         const block=Float32Array.from(job.audio.subarray(i,i+slice),v=>v/32768);
-        if(!await this.#call(()=>session.pushAudio(block,rate),this.callMs,job)){healthy=false;return null;}
+        // Used or given up, it is wiped: the engine works on its own copy.
+        try{if(!await this.#call(()=>session.pushAudio(block,rate),this.callMs,job)){healthy=false;return null;}}
+        finally{block.fill(0);}
       }
       complete=true;
     }finally{

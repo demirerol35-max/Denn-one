@@ -346,3 +346,23 @@ test('a start that could not be heard ends the session with its own message; the
  const {startLostText}=await slow(),all=['fr','en','tr','de','ar'].map(startLostText);
  assert.equal(new Set(all).size,5);assert.equal(startLostText('constructor'),all[0]);
 });
+
+// Leaving the app may stop the page right after its last event handler: the
+// order to release the recorder must already have been sent by then.
+test('closing while the engine or the book loads releases the recorder in the same instant',async()=>{
+ const open=fixture(),capture=new RecitationCapture({nativeBridge:open.bridge});
+ assert.equal(await capture.listenEarly(assert.fail),true);
+ assert.equal(open.ops.some(op=>op==='stop'||op==='cancel'),false);
+ const closing=capture.close();
+ assert.ok(open.ops.includes('stop'),'sent synchronously, before any other task');
+ await closing;assert.ok(open.ops.includes('cancel'));assert.equal(open.bridge.onmessage,null);
+ const reads=open.ops.filter(op=>op==='read').length;await new Promise(r=>setTimeout(r,80));
+ assert.equal(open.ops.filter(op=>op==='read').length,reads,'nothing is read any more');
+});
+test('closing before Android has answered cancels the recorder; a late answer cannot revive it',async()=>{
+ const f=fixture({holdStart:true}),capture=new RecitationCapture({nativeBridge:f.bridge}),opening=capture.listenEarly(assert.fail);
+ opening.catch(()=>{});
+ const closing=capture.close();assert.deepEqual(f.ops,['start','cancel']);
+ await closing;f.releaseStart();await assert.rejects(opening);await new Promise(r=>setTimeout(r,40));
+ assert.deepEqual(f.ops,['start','cancel']);assert.equal(f.bridge.onmessage,null);assert.equal(f.frames.length,0);assert.equal(capture.mic,undefined);
+});

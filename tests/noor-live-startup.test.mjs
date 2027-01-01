@@ -91,10 +91,39 @@ test('Android opens the microphone on the tap, without waiting for the book to b
  ready.resolve();await start;
  assert.deepEqual(f.calls,['early','prepare','open','begin','model','session','permission','event']);
 });
-test('a microphone refused during the book loading ends the attempt once, without listening',async()=>{
- const f=fixture();f.ctx.start.dataset.quickRecite='true';f.ctx.tilawaModelStored=async()=>true;
- f.ctx.RecitationCapture=class extends f.ctx.RecitationCapture{canListenEarly(){return true;}async listenEarly(){f.calls.push('early');throw new DOMException('Denied','NotAllowedError');}};
- await f.click();assert.deepEqual(f.calls,['early','prepare','end:interrupted']);assert.equal(f.progress.includes('active'),false);
+// A book that never finishes loading, as on a slow phone.
+function stuckBook(listenEarly){
+ const f=fixture(),loading=Promise.withResolvers(),ends=[];
+ f.ctx.start.dataset.quickRecite='true';f.ctx.tilawaModelStored=async()=>true;
+ f.ctx.getFreePanel=async()=>({async prepare(signal){f.calls.push('prepare');loading.resolve();
+  return new Promise(ok=>{if(signal.aborted)ok(false);signal.addEventListener('abort',()=>ok(false),{once:true});});},
+  open(){f.calls.push('open');},async begin(){f.calls.push('begin');return true;}});
+ const end=f.ctx.end;f.ctx.end=async(reason,failure)=>{ends.push([reason,failure]);await end(reason);};
+ f.ctx.RecitationCapture=class extends f.ctx.RecitationCapture{canListenEarly(){return true;}listenEarly(onInterrupted){f.calls.push('early');return listenEarly.call(this,onInterrupted);}};
+ return Object.assign(f,{loading:loading.promise,ends});
+}
+test('a microphone refused while the book keeps loading ends the attempt at once and only once',async()=>{
+ for(const [name,key,expected] of [['NotAllowedError',undefined,'micDenied'],['NotAllowedError','nativeMicPermission','nativeMicPermission'],['NotReadableError','nativeMicBusy','nativeMicBusy'],['OperationError',undefined,'micUnavailable']]){
+  const answer=Promise.withResolvers(),f=stuckBook(async function(){await answer.promise;this.failureKey=key;throw new DOMException('no',name);});
+  const start=f.click();await f.loading;
+  assert.deepEqual(f.ends,[],'nothing ends before the answer');
+  answer.resolve();await start; // would never settle if the refusal waited for the book
+  assert.deepEqual(f.ends,[['interrupted',expected]]);assert.equal(f.progress.includes('active'),false);
+  for(const call of ['open','begin','model'])assert.equal(f.calls.includes(call),false,call);
+ }
+});
+test('a refusal before the book even starts to load does not load it',async()=>{
+ const f=stuckBook(async()=>{throw new DOMException('Denied','NotAllowedError');});
+ await f.click();assert.deepEqual(f.ends,[['interrupted','micDenied']]);assert.equal(f.calls.includes('begin'),false);
+});
+test('cancelling while the book loads stops everything, also when the microphone answers later',async()=>{
+ for(const late of [true,false]){
+  const answer=Promise.withResolvers(),f=stuckBook(async()=>{if(late)await answer.promise;return !late;});
+  const start=f.click();await f.loading;f.abort();await start;
+  if(late)answer.reject(new DOMException('late','AbortError'));await new Promise(ok=>setTimeout(ok,5));
+  assert.deepEqual(f.ends,[],'the cancellation itself is the only ending');
+  for(const call of ['open','begin','model'])assert.equal(f.calls.includes(call),false,call);
+ }
 });
 test('cancelled permission request never opens the listening view or replays startup events',async()=>{
  const f=fixture(),start=f.click();

@@ -112,6 +112,48 @@ test('a refused microphone closes the early book, shows the error and allows a n
  await expect(dialog).not.toHaveAttribute('open','');await expect(root).not.toHaveAttribute('data-opening','');
  await expect(page.locator('#recite-mic-message')).not.toBeEmpty();await expect(page.locator('#noor-quick-start')).toBeEnabled();
 });
+// Android with the model on the phone: the microphone opens on the tap while
+// the book (the 8.5 MB reference) is still loading, here for as long as wanted.
+async function slowBook(page,fail=null){
+ const ctx=await open(page,{gate:true,fail});let release;const held=new Promise(ok=>{release=ok;});let asked=false;
+ await page.route('**/assets/reference/ref-v3.json*',async route=>{asked=true;await held;await route.continue().catch(()=>{});});
+ await page.evaluate(async()=>{
+  const {MODEL_CACHE,MODEL_RESOURCES}=await import('./recitation-v251-prep.mjs'),cache=await caches.open(MODEL_CACHE);
+  for(const r of MODEL_RESOURCES)await cache.put('https://tilawa.models/'+r.key,new Response('x'));
+  const mic=window.DeenOneNativeMic,post=mic.postMessage.bind(mic);window.micOps=[];
+  mic.postMessage=raw=>{window.micOps.push(JSON.parse(raw).type);post(raw);};
+ });
+ await page.locator('#noor-quick-start').click();
+ await expect.poll(()=>page.evaluate(()=>window.micOps.includes('start'))).toBe(true);
+ await expect.poll(()=>asked).toBe(true);
+ const ended=async()=>{
+  await expect(page.locator('#noor-quick-start')).toBeEnabled({timeout:3000});
+  expect(await page.evaluate(()=>window.DeenOneNativeMic.onmessage)).toBe(null);
+  await expect(ctx.dialog).not.toHaveAttribute('open','');
+  const reads=()=>page.evaluate(()=>window.micOps.filter(op=>op==='read').length),before=await reads();
+  release();await page.waitForTimeout(600);
+  expect(await reads()).toBe(before);expect(await page.evaluate(()=>window.micOps.filter(op=>op==='start').length)).toBe(1);
+  await expect(ctx.dialog).not.toHaveAttribute('open','');
+  expect(await page.evaluate(()=>window.tilawaFixture.created)).toBe(0);expect(ctx.errors).toEqual([]);
+ };
+ return {...ctx,ended};
+}
+test('a microphone refused while the book is still loading stops at once',async({page})=>{
+ const {ended}=await slowBook(page,'permission');
+ await page.evaluate(()=>window.tilawaFixture.allow());
+ await expect(page.locator('#recite-mic-message')).not.toBeEmpty({timeout:3000});await ended();
+});
+for(const [name,leave] of [
+ ['the learner cancels',()=>document.querySelector('#tilawa-stop').click()],
+ ['the application goes to the background',()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));}],
+ ['the page is closed',()=>window.dispatchEvent(new PageTransitionEvent('pagehide'))]
+])for(const granted of [true,false])test(`${name} while the book is still loading, microphone ${granted?'open':'not answered yet'}: released at once`,async({page})=>{
+ const {ended}=await slowBook(page);
+ if(granted){await page.evaluate(()=>window.tilawaFixture.allow());await expect.poll(()=>page.evaluate(()=>window.micOps.includes('read'))).toBe(true);}
+ // Read in the same task: nothing later can be relied on when the app closes.
+ const sent=await page.evaluate(`(()=>{const n=window.micOps.length;(${leave})();return window.micOps.slice(n);})()`);
+ expect(sent).toContain(granted?'stop':'cancel');await ended();
+});
 test('a chosen chapter opens its own page, is followed from its first word and restarts alike',async({page})=>{
  const {emit,state,book}=await open(page);
  await page.locator('#recite-pick-surah').click();

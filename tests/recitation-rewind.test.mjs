@@ -175,3 +175,55 @@ test('events are returned only when the second session is known to be closed',as
  const e=engine(),s=live(),r=new RecitationRewind({engine:e,session:s});await spoken(s,3);
  assert.deepEqual(await r.read(passage),[{type:'position',n:20}]);assert.ok(await r.read(passage),'a healthy engine may read again');assert.equal(await r.close(),true);
 });
+
+// Every 16-bit copy made by the module, to look at the real memory afterwards.
+async function watched(run){
+ const Real=globalThis.Int16Array,made=[];
+ globalThis.Int16Array=class extends Real{static get [Symbol.species](){return Real;}constructor(...a){super(...a);made.push(this);}};
+ try{return await run(made);}finally{globalThis.Int16Array=Real;}
+}
+const silent=a=>a.every(v=>v===0);
+test('the 45 second limit is exact, also when live audio never lets go',async()=>{
+ for(const blocked of ['load','live','input']){
+  let clock=0,waiting=false;const gate=Promise.withResolvers(),e=engine();
+  const s=live(async a=>{clock+=blocked==='load'?700:10;if(a.length===1)await gate.promise;}),r=new RecitationRewind({engine:e,session:s,now:()=>clock,waiting:()=>waiting});
+  for(let i=0;i<3;i++)await s.pushAudio(second(),RATE);
+  const held=blocked==='live'?s.pushAudio(new Float32Array(1),RATE):null;waiting=blocked==='input';
+  let settled=false;const reading=r.read(passage).then(v=>{settled=true;return v;});
+  clock+=45000;await new Promise(ok=>setTimeout(ok,130));assert.equal(settled,false,blocked+': still allowed at 45 s');
+  clock+=1;assert.equal(await reading,null);assert.equal(e.sessions.length,0);assert.equal(r.missed,1);
+  gate.resolve();await held;assert.equal(await r.close(),true);
+ }
+});
+test('a reading under way stops at 45 seconds and frees its session',async()=>{
+ let clock=0;const e=engine({onPush:async()=>{clock+=10000;}}),s=live(),r=new RecitationRewind({engine:e,session:s,now:()=>clock});
+ for(let i=0;i<3;i++)await s.pushAudio(second(),RATE);
+ assert.equal(await r.read(passage),null);assert.equal(e.heard.length,5,'no slice after the limit');
+ assert.equal(e.sessions[0].state,'disposed');assert.equal(await r.close(),true);
+});
+test('each copy of the audio is zeroed: after a reading, at the limit, when replaced and when listening ends',async()=>{
+ await watched(async made=>{
+  let clock=0;const e=engine(),s=live(async()=>{clock+=10;}),r=new RecitationRewind({engine:e,session:s,now:()=>clock});
+  for(let i=0;i<3;i++)await s.pushAudio(second(),RATE);
+  const memory=made[0];assert.equal(made.length,1);assert.equal(silent(memory),false);
+  assert.ok(await r.read(passage));assert.equal(made.length,2);assert.ok(silent(made[1]),'completed');
+  const late=r.read(passage);assert.equal(silent(made[2]),false);clock+=45001;assert.equal(await late,null);assert.ok(silent(made[2]),'limit');
+  const old=r.read(passage),next=r.read({...passage,fromMs:500});assert.ok(silent(made[3]),'replaced, at once');
+  assert.equal(await old,null);assert.ok(await next);assert.ok(silent(made[4]));
+  const last=r.read(passage);assert.equal(silent(made[5]),false);
+  const closing=r.close();assert.ok(silent(made[5])&&silent(memory),'listening ends: wiped in the same instant');
+  assert.equal(await last,null);await closing;assert.equal(r.heldBytes,0);assert.ok(made.every(silent));
+ });
+});
+test('each small block given to the engine is intact during the call and zeroed afterwards, even if the call never ends',async()=>{
+ for(const hung of [false,true]){
+  const blocks=[],e=engine(),begin=e.startMemorization;
+  e.startMemorization=(...a)=>{const s=begin(...a);s.pushAudio=async b=>{assert.ok(b.every(v=>v>.2));blocks.push(b);if(hung)await new Promise(()=>{});return [];};return s;};
+  const s=live(),r=new RecitationRewind({engine:e,session:s,callMs:30,endMs:30});
+  for(let i=0;i<3;i++)await s.pushAudio(second(),RATE);
+  const result=await r.read(passage);assert.equal(result===null,hung);
+  assert.equal(blocks.length,hung?1:20);assert.ok(blocks.every(silent));
+  assert.equal(r.heldBytes,RATE*REWIND_MS/1000*2,'only the live memory is left');
+  assert.equal(await r.close(),!hung);assert.equal(r.heldBytes,0);
+ }
+});

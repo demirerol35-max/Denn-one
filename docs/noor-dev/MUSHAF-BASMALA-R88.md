@@ -53,6 +53,25 @@ bridge, without the recorder's own delay).
 One verse left out on purpose (1:1, 1:2 or 1:3), six reciters, 18 runs: no green
 word in the missing verse. Proof rules are untouched.
 
+## After ChatGPT's review: early microphone and audio memory
+
+- **Refusal while the book loads**: it used to wait for the book (defect of
+  `505aeab`). The attempt now ends as soon as the refusal arrives, once, with its
+  own message. Both new refusal tests fail on `505aeab`.
+- **Cancel, background, page closed while the book loads**: already correct, now
+  tested. The release order leaves in the same task as the event, whether Android
+  has answered or not; a late answer revives nothing. By reading only: the Android
+  side also releases the recorder by itself in `onPause`, `onDestroy` and when the
+  page process is lost (`NativeRecitationBridge.cancel`).
+- **45 s limit**: exact for waiting and for starting a new slice. A call already
+  under way may still take up to 4 s, then closing the session up to 3 s: about
+  52 s at worst.
+- **Wiping**: the 30 s memory and the copy used by a reading are zeroed (end,
+  limit, replacement, stop). The 100 ms blocks handed to the engine are now zeroed
+  too, once used; the engine copies its input. Not covered: the engine's own
+  working copies, and live frames already consumed. They are released to the
+  browser's memory manager, not overwritten. Nothing is written to disk or sent.
+
 ## Limits
 
 - No real phone. The recorder's own opening time is not reduced, so the advice
