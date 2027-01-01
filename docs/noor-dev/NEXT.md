@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Annotations rétroactives et FSRS, r90 — candidat à relire
+
+- Branche dédiée `review/claude-hafiz-r90`, base exacte r89 80532a0. Ni fusion, ni signature, ni APK. Calendrier classique par défaut, confirmé par Erol.
+- Défaut trouvé par ChatGPT : une contestation annulée sur un jour ancien restait ignorée. Les tentatives conservées sont maintenant toujours rejouées ; seul l'état laissé par les tentatives évincées est enregistré. Détail : [HAFIZ-FSRS-R90.md](HAFIZ-FSRS-R90.md).
+- Reste à faire : relecture ChatGPT, essais S25 Ultra de la r88.
+
 ## Parcours Hafiz et mémoire FSRS, r89 (1er janvier) — candidat à relire
 
 - Branche dédiée `review/claude-hafiz-r89`, base exacte r88 1858b11. Ni fusion, ni signature, ni APK.

@@ -1,5 +1,7 @@
 # Parcours Hafiz et mémoire FSRS, r89 (1er janvier 2027)
 
+> Défaut trouvé par ChatGPT sur les annotations anciennes : corrigé en r90, voir [HAFIZ-FSRS-R90.md](HAFIZ-FSRS-R90.md). Les passages ci-dessous sur les estimations enregistrées y sont mis à jour.
+
 Branche `review/claude-hafiz-r89`, base exacte r88 [1858b11](https://github.com/demirerol35-max/Denn-one/commit/1858b11b3fdfda63294687649ca27dd2495f4d76). Ni fusion, ni signature, ni publication.
 
 Non modifiés : `recitation-core.mjs`, moteur et modèles Tilawa, seuils, basmala, capture et protections du microphone de la r88, logo, design, historique enregistré.
@@ -62,7 +64,7 @@ L'adaptatif demande moins de révisions, au prix d'un peu plus d'oublis au momen
 
 - Ces élèves simulés suivent les formules du calendrier lui-même : la comparaison lui est favorable et ne prouve rien sur de vraies personnes.
 - Les paramètres viennent de cartes de révision générales, pas de la récitation du Coran. L'affichage le dit dans les cinq langues.
-- Une erreur du moteur de reconnaissance peut rapprocher une révision à tort ; contester l'erreur corrige l'estimation pour les deux derniers jours de pratique.
+- Une erreur du moteur de reconnaissance peut rapprocher une révision à tort ; contester l'erreur corrige l'estimation tant que la séance est dans l'historique (200 dernières séances, depuis la r90).
 - Textes en turc, allemand et arabe à relire par des locuteurs natifs.
 - Aucun essai sur un vrai téléphone.
 
