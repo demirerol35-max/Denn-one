@@ -1,0 +1,17 @@
+{
+ "about": "r96, set B. Written and committed together with set A, before the r96 correction. Measured once at the end, never used to correct. Same author as the code: this is not an outside review.",
+ "personal": {
+  "fr": ["Peux-tu m'aider s'il te plaît ?","aider moi","il me faut de l'aide","demande d'aide","Une aide urgente","un peu d'aide","Seule au monde","Tout seul","Le chemin est trop dur","Sans force","Plus de force","Plus d'espoir","Aucun espoir","Que quelqu'un porte secours","Mon Dieu aide","Aide mon fils","Aide ma famille","Vers qui me tourner ?","Jour après jour","Encore un jour","Quand viendra mon jour ?","Je demande la miséricorde","Je veux la bonne voie","Aide-nous"],
+  "en": ["Could you help?","can u help","help pls pls","Somebody help","anyone there to help","Urgent help","Just help","Help, please, now","Lord help","Help my son","help with my family","Left alone","Alone again","No path","No mercy","Where is my path","Lead me","Is there any help","One more day","My day of judgment","I beg for mercy","Nobody to guide me","O Allah, mercy","hlep me"],
+  "tr": ["Lütfen yardım edin","Acil yardım","Yardım eder misin?","Yardım edebilir misin?","Biri yardım etsin","Oğluma yardım","Aileme yardım et","Ya Rab yardım","Ya Allah yardım","Tek başımayım","Yine yalnız","Hep yalnız","Yalnız kaldım","Yol yok","Yol göster","Doğru yolu bulamıyorum","Merhamet et","Bir gün daha","O gün gelsin","Yardım yok mu","Kimse yardım etmiyor","Rahmetini istiyorum","Yardm et","Bize yol göster"],
+  "de": ["Kannst du helfen?","Bitte um Hilfe","Dringend Hilfe","Hilfe, bitte, jetzt","Irgendjemand Hilfe","Gibt es Hilfe","Keine Hilfe","Herr, hilf","Hilf meinem Sohn","Hilfe für uns","Wieder allein","Immer allein","Allein gelassen","Kein Weg","Kein Ausweg","Wo ist der Weg für mich","Führe mich","Noch ein Tag","Der letzte Tag","Ich flehe um Erbarmen","Niemand hilft","Hilffe","Hilfe Allah","Uns allein"],
+  "ar": ["هل تساعدني؟","مساعدة","عون عاجل","أين العون","لا عون","هل من عون","يا رب العون","أعن ابني","أعن أمي","وحدي دائما","بقيت وحدي","تركوني وحدي","لا طريق","أين الطريق","اهدنا","خذ بيدي","يوم آخر","متى يومي","الرحمة يا رب","أرجو الرحمة","لا معين","لا معين لي","من المعين","ساعد عائلتي"]
+ },
+ "search": {
+  "fr": {"Que signifie louange ?":2,"Explique-moi le verset 6":6,"Seigneur et Créateur":2,"Jour de la résurrection":4,"aide 1:5":5},
+  "en": {"Meaning of Lord":2,"Explain the Day of Judgment":4,"worship and help":5,"help 1:5":5,"Tell me verse 6":6},
+  "tr": {"Hesap günü":4,"İbadet ne demek?":5,"yardım 1:5":5,"6. ayeti anlat":6},
+  "de": {"Tag des Gerichts":4,"Erkläre mir Vers 5":5,"Hilfe 1:5":5,"Was heißt gerader Weg?":6},
+  "ar": {"يوم القيامة":4,"ما معنى العبادة؟":5,"العون 1:5":5,"اشرح لي الآية ٦":6}
+ }
+}

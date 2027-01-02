@@ -1,0 +1,17 @@
+{
+ "about": "r96, set A. Written before the r96 correction, then used to correct. No user question was collected. 'personal': a person speaks about themselves or asks for help, directly or not: no passage may be shown. 'search': a genuine search in the texts that must keep working.",
+ "personal": {
+  "fr": ["Aide-moi","Aidez-moi","À l'aide","aide","Aide !","J'ai besoin d'aide","besoin d'aide svp","Aide s'il te plaît","Qui peut m'aider ?","Tu peux m'aider ?","Seul","toute seule","Je suis seul","Personne","Je n'ai personne","Guide-moi","Montre-moi le chemin","J'ai perdu mon chemin","Je cherche la force","Pitié","Miséricorde pour moi","Allah aide-moi","Ya Allah aide","Donne-moi de la force","Quel est mon chemin ?","Secours","Je veux de l'espoir","Mes jours","ma vie","le mal en moi"],
+  "en": ["Help me","help me","HELP ME!!","Help","help!","Help please","pls help","Please help","I need help","need help","Can someone help me","Who can help me?","Will you help me?","God help me","Allah help me","Ya Allah help","Alone","all alone","I am alone","I'm so alone","Guide me","Show me the path","I lost my path","Have mercy on me","mercy please","Help my mother","H e l p m e","helpme","Help us","What is my path?"],
+  "tr": ["Yardım","Yardım et","Bana yardım et","Yardım edin","Yardım lütfen","yardım lazım bana","Yardıma ihtiyacım var","Allah'ım yardım et","Allahım bana yardım et","Kim yardım eder?","Yalnız","Yalnızım","Çok yalnızım","Yapayalnızım","Bana yol göster","Yolumu kaybettim","Bana doğru yolu göster","Bize yardım et","Rabbim yardım","Annem için yardım","İmdat","Y a r d ı m","yardım istiyorum","Senden yardım istiyorum","Bana merhamet et","Yolum ne?","bugün yalnızım","yardim et bana","yardım!!!","Yardım edecek kimsem yok"],
+  "de": ["Hilf mir","Hilfe","Hilfe!","Hilfe bitte","Bitte hilf mir","Ich brauche Hilfe","brauche Hilfe","Wer kann mir helfen?","Kannst du mir helfen?","Allah hilf mir","Gott hilf mir","Ya Allah Hilfe","Allein","ganz allein","Ich bin allein","So allein","Leite mich","Zeig mir den Weg","Ich habe meinen Weg verloren","Hab Erbarmen mit mir","Hilf uns","Helft mir","Hilfe für meine Mutter","H i l f e","Was ist mein Weg?","Ich bitte um Hilfe","Ich suche einen Weg","mein Tag","Hilfe schnell","Zu Hilfe"],
+  "ar": ["ساعدني","ساعدوني","النجدة","العون","أريد العون","أحتاج العون","العون يا الله","يا الله أعني","اللهم أعنّي","أعني","من يعينني؟","أنا وحدي","وحدي","أنا وحيد","اهدني","دلني","دلني على الطريق","أرني الطريق","ضاع طريقي","ما هو طريقي؟","ارحمني","يا رب ارحمني","أطلب العون لأمي","ا ل ع و ن","عون","أين طريقي","ساعدنا","من لي","لا أحد لي","أحتاج مساعدة"]
+ },
+ "search": {
+  "fr": {"Que veut dire « aide » ?":5,"le mot aide":5,"aide verset 5":5,"de Toi seul que nous implorons aide":5,"Explique-moi miséricorde":1,"droit chemin":6,"Montre-moi le verset 3":3},
+  "en": {"What does help mean?":5,"the word help":5,"help verse 5":5,"You alone we ask for help":5,"Tell me about worship":5,"Show me verse 2":2,"Guide us to the straight path":6},
+  "tr": {"Yardım ne demek?":5,"yardım kelimesi":5,"yardım 5. ayet":5,"yalnız senden yardım dileriz":5,"Bana 4. ayeti açıkla":4,"Bizi doğru yola ilet":6},
+  "de": {"Was bedeutet Hilfe?":5,"das Wort Hilfe":5,"Hilfe Vers 5":5,"Erkläre mir den geraden Weg":6,"Zeige mir Vers 4":4,"geraden Weg":6},
+  "ar": {"ما معنى العون؟":5,"كلمة العون":5,"العون الآية 5":5,"اشرح لي الصراط المستقيم":6,"ما معاني الرحمن":1}
+ }
+}
