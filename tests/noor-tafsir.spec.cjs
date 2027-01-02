@@ -4,6 +4,9 @@ async function setup(page,{language='fr',pack}={}){
  const outside=[];
  await page.addInitScript(language=>{
   sessionStorage.setItem('deen-opening-seen','1');sessionStorage.setItem('deen-opening-shown','1');if(!localStorage.getItem('deen-app-language'))localStorage.setItem('deen-app-language',language);
+  // The application writes its own position in the background: record only writes
+  // whose call stack goes through a Noor module.
+  window.noorWrites=[];for(const name of ['setItem','removeItem','clear']){const real=Storage.prototype[name];Storage.prototype[name]=function(...args){if(/\/noor-(?:tafsir-ui|answers|sources|pronunciation)\.mjs/.test(new Error().stack))window.noorWrites.push([name,args[0]]);return real.apply(this,args)}}
   window.testSounds=[];window.Audio=class{constructor(){this.paused=true;window.testSounds.push(this)}addEventListener(){}async play(){this.paused=false}pause(){this.paused=true}};
  },language);
  await page.route('**/*',async r=>{
@@ -41,7 +44,7 @@ for(const [lang,layers] of Object.entries(expected))test('separate labelled laye
 test('verse buttons, refusals and passages; nothing stored, no outside request',async({page})=>{
  const outside=await setup(page);await page.locator('#surah').selectOption('1');
  await expect(page.locator('#ayah-1-5 .noor-understand')).toHaveText('Comprendre');
- const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k!=='deen-quran-auto-position').sort()));const requests=outside.length;
+ const requests=outside.length;
  await page.locator('#ayah-1-5 .noor-understand').click();await expect(page.locator('#noor-verse')).toHaveValue('5');
  await expect(page.locator('[data-layer=translation] .noor-text').first()).toHaveText('C’est Toi seul que nous adorons et de Toi seul que nous implorons aide.');
  const answer=page.locator('#noor-tafsir-answer');
@@ -49,7 +52,7 @@ test('verse buttons, refusals and passages; nothing stored, no outside request',
  await ask(page,'Qui a gagné le match ?');await expect(answer).toHaveAttribute('data-kind','unsupported');await expect(answer.locator('button')).toHaveCount(0);
  await ask(page,'Que veut dire droit chemin ?');await expect(answer).toHaveAttribute('data-kind','passage');await answer.locator('button').first().click();
  await expect(page.locator('#noor-verse')).toHaveValue('6');await expect(page.locator('[data-layer=commentary] .noor-text')).toContainText('Le droit chemin');
- expect(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k!=='deen-quran-auto-position').sort()))).toBe(before);expect(outside.length).toBe(requests);
+ expect(await page.evaluate(()=>window.noorWrites)).toEqual([]);expect(outside.length).toBe(requests);
  await page.locator('#surah').selectOption('2');await expect(page.locator('#ayah-2-1')).toBeAttached();await expect(page.locator('.noor-understand')).toHaveCount(0);
 });
 test('verse recitation plays only on request and stops with the verse, the page or the panel',async({page})=>{
