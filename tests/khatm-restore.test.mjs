@@ -119,3 +119,32 @@ test('a backup without any page never erases the pages of the device, and their 
  const s=plan();read(s,1,10);restoreQuranProgress(s,{reading:{[START]:day(-2),[LENGTH]:'40'}});
  const v=view(s);assert.deepEqual([v.pages,v.done,v.undo.count,v.target],[10,10,10,Math.ceil(604/38)]);
 });
+const HISTORY='deen-quran-khatm-history';
+const cycles=[{completed:day(-40),started:day(-70)}];
+// Same pages, but not the same Khatm: the record of this device is not theirs.
+const otherCycle={
+ 'start and archives':{[START]:day(-9),[LENGTH]:'30',[HISTORY]:JSON.stringify(cycles)},
+ 'start only':{[START]:day(-9),[LENGTH]:'30'},
+ 'archives only':{[START]:day(0),[LENGTH]:'30',[HISTORY]:JSON.stringify(cycles)},
+ 'length only':{[START]:day(0),[LENGTH]:'60'},
+ 'no programme at all':{}
+};
+for(const [name,cycle] of Object.entries(otherCycle))for(const [kind,log] of [['absent',{}],['damaged',{[KHATM_LOG_KEY]:'{broken'}]])
+ test('the same pages from another Khatm ('+name+', record '+kind+') cannot be undone by the local record',()=>{
+  const s=plan();read(s,1,10);restoreQuranProgress(s,r90(10,{...cycle,...log}));const v=view(s);
+  assert.deepEqual([v.pages,v.undo,v.done],[10,null,0]);assert.ok(!v.behind);assert.equal(v.week,0);
+  for(const k of [KHATM_LOG_KEY,KHATM_DAY_KEY])assert.equal(s.getItem(k),null);
+  assert.throws(()=>undoKhatmPages(s,{today:day(0),expected:{day:day(0),count:10,from:1,to:10}}));
+  read(s,11,12);assert.deepEqual([view(s).undo.count,view(s).done],[2,2]);
+ });
+test('archives of this device that the backup does not know also mean another Khatm',()=>{
+ const s=plan();s.setItem(HISTORY,JSON.stringify(cycles));read(s,1,10);restoreQuranProgress(s,r90(10,{[START]:day(0),[LENGTH]:'30'}));
+ assert.deepEqual([view(s).pages,view(s).undo,view(s).done],[10,null,0]);assert.equal(s.getItem(HISTORY),JSON.stringify(cycles));
+});
+test('a damaged record never destroys the valid local one when the whole Khatm is identical',()=>{
+ for(const bad of ['{broken','','null','{"version":2,"since":"2027-01-04","entries":[]}','{"version":9}']){
+  const s=plan();s.setItem(HISTORY,JSON.stringify(cycles));read(s,1,10);const before=view(s),backup=collectQuranProgress(s);
+  backup.reading[KHATM_LOG_KEY]=bad;restoreQuranProgress(s,backup);assert.deepEqual(view(s),before);
+  const t=device();restoreQuranProgress(t,backup);assert.deepEqual([view(t).pages,view(t).undo,view(t).done],[10,null,0]);
+ }
+});
