@@ -65,11 +65,11 @@ test('a clean longer passage renews verses already learned; a hint in it accuses
  if(readHistory(s).at(-1).hints)assert.deepEqual({...verse(s),recall:0},{...kept,recall:0});
 });
 test('a verse the learner found hard comes back sooner; a disputed flag is corrected',()=>{
- const s=save(memoryStorage(),attempt(-12),attempt(0,{hour:9})),easy=verse(s).stability,r=readHistory(s).at(-1);
+ const s=save(memoryStorage(),attempt(-13),attempt(-1,{hour:9})),easy=verse(s).stability,r=readHistory(s).at(-1);
  assert.equal(setSelfAssessment(s,{id:r.id,surah:112,endedAt:r.endedAt},'hard'),true);
  assert.ok(verse(s).stability<easy);
  assert.equal(setSelfAssessment(s,{id:r.id,surah:112,endedAt:r.endedAt},'medium'),true);assert.equal(verse(s).stability,easy);
- const t=save(memoryStorage(),attempt(-12)),before=verse(t);save(t,attempt(0,{hour:9,wrong:failed}));
+ const t=save(memoryStorage(),attempt(-13)),before=verse(t);save(t,attempt(-1,{hour:9,wrong:failed}));
  assert.equal(verse(t).settled,false);const bad=readHistory(t).at(-1);
  for(const e of bad.errors)assert.equal(setFlagDisputed(t,{id:bad.id,surah:112,endedAt:bad.endedAt,errorId:e.id},true),true);
  assert.deepEqual(verse(t),before);
