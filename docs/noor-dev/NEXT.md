@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Khatm intelligent, r91 (2 janvier) — candidat à relire
+
+- Branche dédiée `review/claude-khatm-r91`, base exacte r90 8fd12b2 (validée par ChatGPT). Ni fusion, ni signature, ni APK.
+- Objectifs personnels, jours de repos, rattrapage, adaptation facultative au rythme réel, annulation, révisions Hafiz affichées à côté de la lecture sans mélange. Audit, choix et limites : [KHATM-R91.md](KHATM-R91.md).
+- Reste à faire : relecture ChatGPT, relecture native des textes, essai sur téléphone.
+
 ## Annotations rétroactives et FSRS, r90 — candidat à relire
 
 - Branche dédiée `review/claude-hafiz-r90`, base exacte r89 80532a0. Ni fusion, ni signature, ni APK. Calendrier classique par défaut, confirmé par Erol.

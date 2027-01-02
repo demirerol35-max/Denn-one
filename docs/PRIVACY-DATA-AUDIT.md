@@ -41,6 +41,8 @@ Le tableau de bord calcule ses indicateurs à l’ouverture. Aucun score spiritu
 
 La clé locale `deen-khatm-day-v1` conserve le jour civil, le début, la durée et les pages déjà confirmées avant la première confirmation du jour pour stabiliser la proposition. Elle est remplacée au prochain jour actif et supprimée au redémarrage du Khatm. Elle ne figure pas dans la liste des données exportées par la sauvegarde Coran. Les confirmations restent dans leur clé existante. Les rapports volontaires indiquent la version de l’exporteur et ne contiennent ni niveau sonore ni données du tableau de bord.
 
+r91 : `deen-khatm-goal-v1` (réglages du programme) et `deen-khatm-log-v1` (jours et pages confirmées, 120 jours au plus) restent sur l'appareil. Elles suivent la sauvegarde Coran chiffrée et l'effacement. Aucune transmission automatique.
+
 
 ### V301 — diagnostic volontaire de Récite intelligente
 Le rapport temporaire de trace v2 ajoute des durées monotones relatives, arrondies à 50 ms et bornées à dix minutes, ainsi que la fréquence d’échantillonnage de l’AudioContext si valide. Ces données ne sont recueillies que pour la séance personnelle explicitement armée; aucun identifiant, date absolue, audio, valeur RMS, stockage persistant ni transmission automatique n’est ajouté. Examiner avant copie volontaire. Les horloges SDK et hôte ne sont pas synchronisées; aucune mesure de latence acoustique n’est déduite. La recette appareil reste nécessaire.
