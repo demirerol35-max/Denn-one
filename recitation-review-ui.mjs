@@ -4,6 +4,8 @@ import {t,language,LANGUAGES} from './recitation-i18n.mjs';
 import {readAdaptiveExam,readSpacedSchedule,spacedPendingText,spacedUnavailable,readTrainingReminderState,readPersonalCoach,guidanceUnavailable,beginTargetedPractice,beginJournalReplay,beginHafizPeriodReplay,readTargetedPracticeFollowup,readTargetedPracticeRepeat,readHafizJourney,selectHafizDashboardRows,readHafizDashboardDueAction,readHafizCalendarDueAction,readHafizHistoryReplayAction} from './hafiz-review-availability.mjs';
 import {HAFIZ_SESSION_MINUTES,DEFAULT_HAFIZ_SESSION_MINUTES,readHafizPracticePlans,hafizSessionText,readHafizWeeklyProgram,hafizWeekText,hafizPracticeText,hafizExplanationText,hafizTargetedText,targetedControlState,hafizJournalText,hafizChapterHistoryText,hafizDashboardText} from './hafiz-session-planner.mjs';
 import {SCHEDULE_KEY,readHafizSchedule} from './hafiz-memory.mjs';
+import {KHATM_RENDERED,renderNoorKhatm} from './khatm-plan-ui.mjs';
+import {localDay} from './prayer-journal.mjs';
 import {hafizMemoryText,memoryViewState,renderHafizMemory} from './hafiz-memory-ui.mjs';
 
 // Reviewed UI shortcuts, not the laboratory Noor intent candidate. These
@@ -600,6 +602,9 @@ export function mountRecitationReview(doc=globalThis.document){
   const noor=add('div','',coach);noor.id='deen-noor-coach';
   noor.style.cssText='border:1px solid #b89a56;border-radius:12px;padding:12px;margin:12px 0';
   add('h3',tr('noorCoachTitle'),noor);add('p',tr('noorCoachHelp'),noor).dataset.reviewHelp='';
+  // A factual reminder beside the coach: reading never counts as memorization.
+  const khatm=add('div','',noor);khatm.id='noor-khatm-today';
+  khatm.style.cssText='order:3;border-top:1px solid #b89a56;margin-top:12px;padding-top:8px';renderKhatm();
   // Typed questions are routed locally to authored answers only. No chat or network.
   const questions=add('div','',noor);questions.id='noor-questions';
   const ask=add('p',tr('noorQuestion'),questions);ask.id='noor-question-label';
@@ -1641,6 +1646,10 @@ export function mountRecitationReview(doc=globalThis.document){
    ((next&&!next.disabled?next:null)||fallback||heading).focus({preventScroll:true});
   }
  }
+ function renderKhatm(){
+  const box=doc.getElementById('noor-khatm-today');
+  if(box)try{renderNoorKhatm(box,{storage:win.localStorage,language,today:localDay()});}catch{box.hidden=true;}
+ }
  panel.addEventListener('toggle',()=>{if(!panel.open){topic=null;body.replaceChildren();return;}if(panel.open){render();if(nativeBridge&&!nativeState)nativeSend('get');}});
  if(nativeBridge)win.addEventListener('focus',()=>{if(panel.open)nativeSend('get');});
  doc.getElementById('practice-surah')?.addEventListener('change',()=>{discardTargetedPractice();if(panel.open)render();});
@@ -1677,6 +1686,7 @@ export function mountRecitationReview(doc=globalThis.document){
  if(verseInput)chapterObserver.observe(verseInput,{attributes:true,attributeFilter:['max']});
  if(versePage)chapterObserver.observe(versePage,{childList:true,subtree:false});
  win.addEventListener('storage',e=>{if(e.key===null||['deen-recitation-history-v1',SCHEDULE_KEY,DAILY_VERSE_GOAL_KEY,TRAINING_REMINDER_KEY].includes(e.key)){if(panel.open)render();else refreshReminder();}});
+ doc.addEventListener(KHATM_RENDERED,renderKhatm);
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){if(panel.open)render();else refreshReminder();}});
  // Refresh across local midnight even if the panel stays open.
  let displayedDay=new Date().toDateString();

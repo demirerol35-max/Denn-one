@@ -213,6 +213,16 @@ test.describe('offline home',()=>{
    for(const k of ['deen-hafiz-schedule-v1','deen-hafiz-memory-v1',core.HISTORY_KEY])localStorage.removeItem(k);
    return [saved,plan.schedule,plan.summary.tracked,plan.catchUp.due];
   })).toEqual([true,'adaptive90',1,1]);
+  // So does the personal Khatm programme, page index included.
+  expect(await page.evaluate(async()=>{
+   const plan=await import('/khatm-plan.mjs'),{khatmTodayText}=await import('/khatm-plan-ui.mjs'),today='2027-01-04';
+   plan.saveKhatmTarget(localStorage,{today,duration:30});plan.saveKhatmGoal(localStorage,{max:12});
+   plan.confirmKhatmPages(localStorage,{from:1,to:4,today});
+   const index=await (await fetch('data/recitation-live-page-index.json')).json(),near=plan.dueOnPages(index,[{surah:2,ayah:30,due:true}],[{from:5,to:12}]);
+   const text=khatmTodayText('fr',plan.readKhatmProgram(localStorage,{today}));
+   for(const k of [plan.KHATM_GOAL_KEY,plan.KHATM_LOG_KEY,plan.KHATM_DAY_KEY,'deen-quran-plan-pages','deen-quran-plan-start','deen-quran-reading-plan'])localStorage.removeItem(k);
+   return [text,near[0].page];
+  })).toEqual(['Lecture du jour (Khatm) : 4 / 12 pages.',6]);
   await page.locator('#noor-progress-open').click();
   await expect(page.locator('#noor-progress [data-metric=pages] dd')).toHaveText('0 / 604');
  });

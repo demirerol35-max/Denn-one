@@ -5,7 +5,8 @@ import {WebQuranPlayer,NativeMedia,readHistory,saveListening,shouldSaveListening
 import {READER_WORDS} from './quran-reader-i18n.mjs';
 import {QURAN_GOAL_KEY,QURAN_GOAL_HISTORY_KEY,readQuranGoal,updateQuranGoal,validGoalVerse} from './quran-goal-progress.mjs';
 import {readKhatmPages,readKhatmHistory,khatmArchiveHistoryPage,KHATM_HISTORY_BATCH,khatmArchiveCandidate,recoverKhatmRestart as recoverArchive,restartKhatm,hasKhatmPending} from './khatm-progress.mjs';
-import {KHATM_DAY_KEY,KHATM_GOAL_KEY,KHATM_LOG_KEY,khatmDayNumber,khatmDuration,khatmForecast,readKhatmProgram,confirmKhatmPages,saveKhatmTarget} from './khatm-plan.mjs';
+import {KHATM_DAY_KEY,KHATM_GOAL_KEY,KHATM_LOG_KEY,khatmDayNumber,khatmDuration,khatmForecast,readKhatmGoal,readKhatmProgram,saveKhatmTarget} from './khatm-plan.mjs';
+import {khatmText,mountKhatmPlan} from './khatm-plan-ui.mjs';
 export {khatmDuration,khatmForecast};
 // Validate division indexes before exposing navigation; no guessed verse locations.
 export function validateDivisionIndex(entries,count,verseCounts){
@@ -123,10 +124,14 @@ export function initQuranReader(context) {
   planName.textContent=w[0];for(const o of Array.from(planSelect.options))if(o.dataset.custom==='true')o.remove();
   if(n&&![7,15,30,60].includes(n)){const o=document.createElement('option');o.value=String(n);o.dataset.custom='true';planSelect.append(o);}
   for(const o of planSelect.options)o.textContent=o.value==='0'?w[4]:o.value+' '+w[1];planSelect.value=String(n);
-  planInfo.textContent=n?w[2]+' : '+Math.ceil(604/n)+' · '+w[3]+' : '+new Intl.NumberFormat(language(),{maximumFractionDigits:2}).format(30/n):''}
+  // The simple average applies only without personal reading days or limits.
+  const g=readKhatmGoal(khatmStorage);
+  planInfo.textContent=n&&g.mode==='date'&&!g.rest.length&&!g.max&&!g.auto?w[2]+' : '+Math.ceil(604/n)+' · '+w[3]+' : '+new Intl.NumberFormat(language(),{maximumFractionDigits:2}).format(30/n):''}
  const planPage=document.createElement('input'),planPageLabel=document.createElement('label'),planPageName=document.createElement('span'),planConfirm=document.createElement('button'),planMeter=document.createElement('progress'),planCount=document.createElement('p');
  planCount.id='quran-khatm-pages-status';planCount.setAttribute('aria-live','polite');
  planPage.type='number';planPage.min='1';planPage.max='604';planPage.step='1';planConfirm.type='button';planConfirm.className='outline';planPageLabel.append(planPageName,planPage);goals.append(planPageLabel,planConfirm,planMeter,planCount);
+ const khatmPlan=mountKhatmPlan({storage:localStorage,language,today:goalDay,visible:()=>goals.open&&!section.hidden,refresh:()=>{renderGoal();syncMushafConfirm();}});
+ planConfirm.before(khatmPlan.entry);planConfirm.after(khatmPlan.result);
  const pageWords={fr:['Page Hafs lue','Confirmer la page','Pages confirmées'],en:['Hafs page read','Confirm page','Confirmed pages'],tr:['Okunan Hafs sayfası','Sayfayı onayla','Onaylanan sayfalar'],de:['Gelesene Hafs-Seite','Seite bestätigen','Bestätigte Seiten'],ar:['صفحة حفص المقروءة','تأكيد الصفحة','الصفحات المؤكدة']};
  const khatmStorage={getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)};
  function recoverKhatmRestart(){return recoverArchive(khatmStorage);}
@@ -157,12 +162,10 @@ export function initQuranReader(context) {
   ar:['الصفحات المؤكّدة اليوم','اكتمل هدف اليوم','تعذّر حفظ التقدّم.']
  };
  planConfirm.onclick=()=>{
-  const n=Number(planPage.value);
-  if(!Number.isInteger(n)||n<1||n>604)return;
   customStatus.textContent='';
   try{
-   confirmKhatmPages(khatmStorage,{from:n,today:goalDay()});
-  }catch{customStatus.textContent=(dailyWords[language()]||dailyWords.fr)[2];}
+   khatmPlan.confirm(Number(planPage.value));
+  }catch{khatmPlan.say(null);customStatus.textContent=(dailyWords[language()]||dailyWords.fr)[2];}
   renderPlanPages();renderPlanForecast();renderKhatmHistory();syncMushafConfirm();
  };
  const mushafConfirm=document.createElement('button');mushafConfirm.type='button';mushafConfirm.className='outline';mushafConfirm.id='mushaf-confirm-read';
@@ -171,7 +174,7 @@ export function initQuranReader(context) {
  function syncMushafConfirm(){mushafConfirm.textContent=(pageWords[language()]||pageWords.fr)[1];mushafConfirm.disabled=mushafBookmark.disabled||mushafReader.hidden||mushafReader.getAttribute('aria-busy')!=='false';syncPageButtons()}
  const mushafObserver=new MutationObserver(syncMushafConfirm);mushafObserver.observe(mushafBookmark,{attributes:true,attributeFilter:['disabled']});mushafObserver.observe(mushafReader,{attributes:true,attributeFilter:['hidden','aria-busy']});
  const secondConfirm=mushafConfirm.cloneNode(false);secondConfirm.id='mushaf-confirm-read-second';mushafConfirm.after(secondConfirm);
- function confirmDisplayedPage(image,button){syncMushafConfirm();if(button.disabled||button.hidden||!image||!image.getAttribute('src')||image.dataset.edition!=='hafs')return;const n=Number(image.dataset.page);if(!Number.isInteger(n)||n<1||n>604)return;planPage.value=String(n);planConfirm.click();syncMushafConfirm()}
+ function confirmDisplayedPage(image,button){syncMushafConfirm();if(button.disabled||button.hidden||!image||!image.getAttribute('src')||image.dataset.edition!=='hafs')return;const n=Number(image.dataset.page);if(!Number.isInteger(n)||n<1||n>604)return;planPage.value=String(n);khatmPlan.clearEntry();planConfirm.click();syncMushafConfirm()}
  mushafConfirm.onclick=()=>confirmDisplayedPage($('mushaf-page-image'),mushafConfirm);
  secondConfirm.onclick=()=>confirmDisplayedPage($('mushaf-page-image-second'),secondConfirm);
  function syncPageButtons(){const pages=readPlanPages(),confirmed=new Set(pages);for(const [button,image] of [[mushafConfirm,$('mushaf-page-image')],[secondConfirm,$('mushaf-page-image-second')]]){const n=Number(image?.dataset.page),available=!!image?.getAttribute('src')&&image.dataset.edition==='hafs'&&Number.isInteger(n)&&n>=1&&n<=604;button.hidden=!available;button.disabled=pages===null||!available||confirmed.has(n)||mushafBookmark.disabled||mushafReader.hidden||mushafReader.getAttribute('aria-busy')!=='false';button.textContent=confirmed.has(n)?'✓ '+n+' · '+(pageWords[language()]||pageWords.fr)[0]:(pageWords[language()]||pageWords.fr)[1]+(confirmed.has(n)?'':' : '+(available?n:''))}}
@@ -191,7 +194,7 @@ export function initQuranReader(context) {
  const nextWords={fr:['Ouvrir la page {page} du Mushaf Hafs','Page indisponible : vérifie les ressources du Mushaf.'],en:['Open Hafs Mushaf page {page}','Page unavailable: check Mushaf resources.'],tr:['Hafs Mushafı {page}. sayfayı aç','Sayfa kullanılamıyor: Mushaf kaynaklarını kontrol et.'],de:['Hafs-Mushaf Seite {page} öffnen','Seite nicht verfügbar: Mushaf-Ressourcen prüfen.'],ar:['افتح صفحة {page} من مصحف حفص','الصفحة غير متاحة: تحقق من موارد المصحف.']};
  let nextPageNumber=null,openingKhatm=false;
  const dailyCount=document.createElement('p');dailyCount.id='quran-khatm-count';dailyCount.setAttribute('aria-live','polite');
- goals.append(customTitle,customLabel,customSave,customStatus,dailyCount,dailyPages,nextKhatm,dailyHelp);
+ goals.append(customTitle,customLabel,customSave,customStatus,dailyCount,dailyPages,nextKhatm,dailyHelp,khatmPlan.root);
  function showNextKhatm(page){
   nextPageNumber=page;nextKhatm.hidden=page===null;
   if(page===null)nextKhatm.style.setProperty('display','none','important');else nextKhatm.style.removeProperty('display');
@@ -212,15 +215,15 @@ export function initQuranReader(context) {
   const w=forecastWords[language()]||forecastWords.fr,c=customWords[language()]||customWords.fr,today=goalDay();
   customTitle.textContent=c[0];customName.textContent=c[1];customSave.textContent=c[2];dailyHelp.textContent=c[8];
   customDate.min=today;customDate.max=new Date((khatmDayNumber(today)+365)*86400000).toISOString().slice(0,10);
-  const result=readKhatmProgram(khatmStorage,{today}).forecast;
+  const program=readKhatmProgram(khatmStorage,{today}),result=program.forecast;khatmPlan.render(program);
   const labels=dailyWords[language()]||dailyWords.fr;
   dailyCount.textContent=result?.dailyTarget?labels[0]+' · '+result.doneToday+' / '+result.dailyTarget:'';
   planForecast.textContent='';dailyPages.textContent='';showNextKhatm(result?.next[0]?.from??null);
-  if(document.activeElement!==customDate)customDate.value=result&&result.target>=today&&result.target<=customDate.max?result.target:'';
+  if(document.activeElement!==customDate){const chosen=result?.planned??result?.target;customDate.value=chosen&&chosen>=today&&chosen<=customDate.max?chosen:'';}
   if(!result)return;
   const formatted=new Intl.DateTimeFormat(language(),{dateStyle:'medium',timeZone:'UTC'}).format(new Date(result.target+'T00:00:00Z'));
   planForecast.textContent=w[0]+' : '+result.remaining+' · '+w[1]+' : '+formatted+' · '+(result.overdue?w[3]:w[2]+' : '+result.perDay);
-  dailyPages.textContent=result.complete?c[4]:result.overdue?w[3]:!result.next.length?labels[1]:c[3]+' : '+result.next.map(r=>r.from===r.to?String(r.from):r.from+'–'+r.to).join(', ');
+  dailyPages.textContent=result.complete?c[4]:result.overdue?w[3]:result.restToday?khatmText(language(),'restToday'):!result.next.length?labels[1]:c[3]+' : '+result.next.map(r=>r.from===r.to?String(r.from):r.from+'–'+r.to).join(', ');
  }
  customSave.onclick=()=>{
   const c=customWords[language()]||customWords.fr,today=goalDay(),duration=khatmDuration(today,customDate.value);
@@ -362,7 +365,7 @@ export function initQuranReader(context) {
  document.addEventListener('visibilitychange',refreshGoal);
  new MutationObserver(()=>{if(goals.open)refreshGoal();}).observe(section,{attributes:true,attributeFilter:['hidden']});
  window.addEventListener('storage',e=>{
-  if(!e.key||e.key===QURAN_GOAL_KEY||e.key===QURAN_GOAL_HISTORY_KEY||e.key==='deen-quran-auto-position'||e.key==='deen-quran-khatm-pending'||e.key==='deen-quran-khatm-history'||e.key===KHATM_DAY_KEY||e.key.startsWith('deen-quran-plan-')||e.key==='deen-quran-reading-plan'){
+  if(!e.key||e.key===QURAN_GOAL_KEY||e.key===QURAN_GOAL_HISTORY_KEY||e.key==='deen-quran-auto-position'||e.key==='deen-quran-khatm-pending'||e.key==='deen-quran-khatm-history'||e.key===KHATM_DAY_KEY||e.key===KHATM_GOAL_KEY||e.key===KHATM_LOG_KEY||e.key.startsWith('deen-quran-plan-')||e.key==='deen-quran-reading-plan'){
    if(goals.open&&!section.hidden)refreshGoal();else syncMushafConfirm();
   }
  });
