@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Noor AI, demandes d'aide et autorisations, r96 (2 janvier) — candidat à relire
+
+- Branche dédiée `review/claude-noor-ai-r96`, base exacte r95 bdf80d7 (relecture ChatGPT favorable à la poursuite, pas à la publication). Ni fusion, ni signature, ni APK. Aucun modèle génératif.
+- « Help me » et ses variantes n'ouvrent plus de verset ; contrôle des autorisations obligatoire avant toute mesure du moteur ; courriers corrigés, non envoyés. Détail et limites : [NOOR-AI-R96.md](NOOR-AI-R96.md).
+- Protocole pour le téléphone : [ESSAIS-S25-R96.md](ESSAIS-S25-R96.md). La partie 1 se fait avec la r88 déjà installée.
+- Reste à faire : relecture ChatGPT, envoi des courriers par Erol, avis religieux sur 1:7, phrases écrites par des personnes extérieures, essais S25.
+
 ## Noor AI, sécurisation avant généralisation, r95 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-noor-ai-r95`, base exacte r94 e0e11c7. Ni fusion, ni signature, ni APK. Aucun modèle ni API.

@@ -1,7 +1,10 @@
-// Rights check before any new measurement of the recitation engine.
+// Rights check before any new measurement of the recitation engine. The measuring
+// tools call it themselves (recitation-corpus.mjs, run-recitation-benchmark.mjs): there
+// is no option to skip it, for any declared source. By hand:
 //   node scripts/verify-recitation-rights.mjs <private corpus folder>
 // Reads manifest.json (see recitation-corpus.mjs) and rights.json beside it. Every
-// recording needs a written permission that names AI evaluation. This checks what
+// recording needs a written permission that names AI evaluation; a computer-generated
+// sound needs a document of kind "generated" that says how it was made. This checks what
 // was declared: a person must still read each document. No name, path or identifier
 // is printed, and no audio is opened here.
 import {readFile,realpath} from 'node:fs/promises';
@@ -19,7 +22,9 @@ export function rightsProblems(manifest,rights,today=new Date().toISOString().sl
  for(const d of rights.documents){
   if(!d||typeof d.id!=='string'||documents.has(d.id)||!SHA.test(d.sha256??'')||!DATE.test(d.signed??'')||d.signed>today||!Array.isArray(d.speakers)||!Array.isArray(d.uses)){problems.add('invalid-document');continue}
   documents.set(d.id,d);
-  if(!['volunteer','licence'].includes(d.kind))problems.add('unknown-permission-kind');
+  if(!['volunteer','licence','generated'].includes(d.kind))problems.add('unknown-permission-kind');
+  // A real voice cannot be declared synthetic, nor a generated sound real.
+  if((d.kind==='generated')!==(manifest.source==='synthetic'))problems.add('source-and-permission-disagree');
   if(!d.uses.includes('ai_evaluation'))problems.add('evaluation-not-permitted');
   if(d.adult!==true)problems.add('adult-not-confirmed');
   if(d.readBy!=='owner')problems.add('document-not-read-by-owner');
@@ -29,6 +34,11 @@ export function rightsProblems(manifest,rights,today=new Date().toISOString().sl
  }
  for(const r of recordings){const d=documents.get(rights.recordings?.[r?.id]);if(!d)problems.add('recording-without-permission');else if(!d.speakers.includes(r.speaker))problems.add('permission-of-another-speaker')}
  return [...problems].sort();
+}
+// Throws unless every recording is covered. The message names reasons only.
+export function requireRecordingRights(manifest,rights,today){
+ const problems=rightsProblems(manifest,rights,today);
+ if(problems.length)throw Error('recording permissions incomplete: '+problems.join(', '));
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
  try{

@@ -1,6 +1,10 @@
 # Courriers aux éditeurs, brouillons non envoyés
 
-À relire puis envoyer par Erol. Remplacer les crochets. **Aucun n'a été envoyé.** Mis à jour pour la r95.
+À relire puis envoyer par Erol. Remplacer les crochets. **Aucun n'a été envoyé.** Mis à jour pour la r96.
+
+**Nom officiel à conserver dans toutes les langues, arabe compris : Noor Al-Imene.**
+
+Trois autorisations écrites sont demandées séparément, pour qu'un « oui » à l'une ne soit pas compris comme un « oui » aux autres : **A** distribuer des extraits, **B** ne pas afficher certains commentaires, **C** garder les fichiers dans un dépôt public. Les [conditions de QuranEnc](https://quranenc.com/en/home/about) permettent de republier, mais sans « suppression » de contenu : A et B ne sont donc pas clairement couverts. Une absence de réponse n'est pas un accord.
 
 | Destinataire | Coordonnées lues sur le site officiel le 2 janvier 2027 |
 |---|---|
@@ -13,9 +17,9 @@ Ordre conseillé : 1 et 2 d'abord, car l'erreur en 79:21 bloque cette sourate.
 
 ## 1. QuranEnc
 
-*Résumé : signaler l'erreur en 79:21, confirmer l'usage hors connexion, demander un commentaire anglais et allemand.*
+*Résumé : signaler l'erreur en 79:21 et demander les autorisations A, B et C, dont la présence actuelle d'extraits dans le dépôt public.*
 
-> **Subject: Error in french_mokhtasar 79:21, and offline use in a free application**
+> **Subject: Error in french_mokhtasar 79:21, and request for three written permissions**
 >
 > Assalamu alaykum,
 >
@@ -23,30 +27,49 @@ Ordre conseillé : 1 et 2 d'abord, car l'erreur en 79:21 bloque cette sourate.
 >
 > I am preparing Noor Al-Imene, a free application without advertising, in French, Arabic, Turkish, English and German. Optional donations may support it.
 >
-> Following your published terms, we would like to include these editions unchanged, readable offline, with the publisher, QuranEnc.com and the version shown under each text: french_mokhtasar, arabic_mokhtasar, turkish_mokhtasar, french_rashid, english_rwwad, german_rwwad and turkish_rwwad.
+> The editions concerned are french_mokhtasar, arabic_mokhtasar, turkish_mokhtasar, french_rashid, english_rwwad, german_rwwad and turkish_rwwad. The wording is never changed, and the publisher, QuranEnc.com and the version number are shown under each text.
 >
-> 1. Do your terms allow us to include these files in the application package and in our public source code?
-> 2. May a local search show a complete passage when its words match a question, always with its source?
-> 3. Is an English or German edition of Al-Mukhtasar available or planned?
-> 4. Until a qualified person has reviewed them, we leave out the commentary on verse 1:7 and the translators' notes on it, and we say so on screen. Is that acceptable to you?
-> 5. When you publish a new version, how quickly must we update an offline copy?
+> Your published terms allow re-publishing without modification, addition or deletion. Three of our uses may not be clearly covered. **May we have your written answer, yes or no, to each of them?**
+>
+> **A. Distributing extracts.** May we distribute, inside the application and readable offline, only some complete surahs of an edition instead of the whole edition (today Surah Al-Fatihah only)? May a search show single verses, each with its full text and source?
+>
+> **B. Not showing certain commentaries.** Until a qualified person has reviewed them, may we not show the commentary on verse 1:7 and the translators' notes on that verse, and block a surah that contains an error, such as 79 in French? The application says on screen that a text is left out. The translation of the verse itself is always shown.
+>
+> **C. Redistribution in a public repository.** Our source code is in a public GitHub repository. May these files be stored there, where anyone can read, copy and download them, including older versions kept in the history? To be open with you: extracts of Al-Fatihah from your files are already in this repository, on development branches, and an earlier version in its history also contains the texts of 1:7 that we now leave out. They are not in a publicly released version. If you refuse, we will remove them and load the texts another way; please tell us whether the history must be cleaned as well.
+>
+> If the rights belong to someone else (the Tafsir Center for Al-Mukhtasar, the Rowwad Translation Center, or the translator Rachid Maach), could you tell us whom to ask?
+>
+> Three further questions:
+>
+> 1. Is an English or German edition of Al-Mukhtasar available or planned?
+> 2. When you publish a new version, how quickly must we update an offline copy?
+> 3. Are optional donations to the application compatible with your terms?
 >
 > Thank you for your work.
 > [Name] · [Contact]
 
 ## 2. Tafsir Center for Quranic Studies
 
-*Résumé : erreur du commentaire français en 79:21, accord écrit pour Al-Mukhtasar, et avis sur le verset 1:7.*
+*Résumé : erreur du commentaire français en 79:21, autorisations A, B et C pour Al-Mukhtasar, avis sur le verset 1:7. Arabe à faire relire par une personne arabophone avant l'envoi.*
 
 > **الموضوع: استخدام «المختصر في تفسير القرآن الكريم» في تطبيق مجاني**
 >
 > السلام عليكم ورحمة الله وبركاته،
 >
-> نُعدّ تطبيق «نور الإيمان»، وهو تطبيق مجاني بلا إعلانات، وقد تدعمه تبرعات اختيارية. نودّ عرض «المختصر في تفسير القرآن الكريم» بالعربية والفرنسية والتركية دون أي تعديل، مع إتاحته دون اتصال وذكر المركز والمصدر والإصدار.
+> نُعدّ تطبيقًا مجانيًا بلا إعلانات اسمه Noor Al-Imene، وقد تدعمه تبرعات اختيارية. نودّ عرض «المختصر في تفسير القرآن الكريم» بالعربية والفرنسية والتركية دون أي تعديل في النص، مع ذكر المركز والمصدر ورقم الإصدار، وإتاحته دون اتصال.
 >
-> 1. هل توافقون كتابيًا على ذلك، وعلى تضمين النص في حزمة التطبيق؟
-> 2. هل توجد ترجمة إنجليزية أو ألمانية معتمدة؟
-> 3. هل لديكم توجيه لعرض تفسير الآية السابعة من الفاتحة لجمهور عائلي؟
+> **نرجو جوابًا كتابيًا بنعم أو لا عن كل طلب من الطلبات الثلاثة الآتية:**
+>
+> **أ. توزيع مقتطفات.** هل تأذنون لنا بأن نوزّع داخل التطبيق سورًا كاملة مختارة فقط بدل الكتاب كله (سورة الفاتحة وحدها حاليًا)، وبأن يعرض البحث تفسير آية واحدة كاملًا مع مصدره؟
+>
+> **ب. عدم عرض بعض التفاسير.** هل تأذنون لنا بعدم عرض تفسير الآية السابعة من الفاتحة إلى أن يراجعه شخص مؤهل، وبإيقاف عرض سورة فيها خطأ، مع إخبار المستخدم بذلك على الشاشة؟
+>
+> **ج. إعادة النشر في مستودع عام.** الشيفرة المصدرية للتطبيق منشورة في مستودع عام على GitHub. هل تأذنون لنا بحفظ هذه الملفات فيه، بحيث يستطيع أي شخص قراءتها ونسخها وتنزيلها، مع بقاء الإصدارات القديمة في السجل؟ وللأمانة نخبركم أن تفسير الفاتحة موجود فيه الآن في فروع التطوير، وأن إصدارًا سابقًا في السجل يتضمن تفسير الآية السابعة الذي حذفنا عرضه الآن. فإن لم تأذنوا حذفناه، ونرجو إخبارنا هل يلزم حذفه من السجل أيضًا.
+>
+> ولدينا سؤالان:
+>
+> 1. هل توجد ترجمة إنجليزية أو ألمانية معتمدة؟
+> 2. هل لديكم توجيه لعرض تفسير الآية السابعة من الفاتحة لجمهور عائلي؟
 >
 > ونودّ أيضًا التنبيه إلى خطأ في النسخة الفرنسية (الإصدار 1.0.0) في تفسير الآية 21 من سورة النازعات: ورد فيها أن موسى هو الذي كذّب بالآية، بينما يذكر النص العربي فرعون. أوقفنا عرض هذه السورة في التطبيق ولم نعدّل النص. نرجو إفادتنا عند صدور التصحيح.
 >
@@ -71,6 +94,8 @@ Ordre conseillé : 1 et 2 d'abord, car l'erreur en 79:21 bloque cette sourate.
 > 4. How will we know that a word recording was corrected or removed, since word audio is not in Content Sync?
 > 5. May we play one word from a verse recording by using your timing data?
 >
+> 6. Our source code is in a public repository. We understand that your files must not be stored there, and none are. Can you confirm this reading?
+>
 > We also want to be transparent. In December 2026 and January 2027 we used some EveryAyah recordings to measure a speech recognition engine that runs on the device, and to choose two settings of our word tracking. We did not train a model with them or publish the files, and our working copies are deleted. We have since read that your terms cover EveryAyah and do not allow evaluation. We will not use them this way again. Is anything else required from us?
 >
 > Thank you.
@@ -86,9 +111,13 @@ Ordre conseillé : 1 et 2 d'abord, car l'erreur en 79:21 bloque cette sourate.
 >
 > Noor Al-Imene, a free application without advertising, plays verse recitations from cdn.islamic.network (Alafasy, Al-Husary, As-Sudais).
 >
-> 1. May a free application supported by optional donations stream these recordings?
-> 2. May users keep them on their device for offline listening?
+> May we have a written answer to each of these uses?
+>
+> 1. Streaming these recordings in a free application supported by optional donations.
+> 2. Distributing extracts: playing single verses, and letting users keep them on their device for offline listening.
 > 3. Which credit should we show, and who holds the rights to each recitation?
+>
+> No recording is stored in our application package or in our public repository, and we do not plan to.
 >
 > Thank you.
 > [Name] · [Contact]

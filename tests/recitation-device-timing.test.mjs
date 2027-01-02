@@ -117,7 +117,7 @@ test('private CLI emits aggregate values only and rejects in-repository or malfo
   const path=join(temp,'private.json');
   const t=trace();t.privateUnrecognizedNote='sentinel-private-content';
   const p={fresh:attempt(t),retainedCandidate:attempt(t)};
-  await writeFile(path,JSON.stringify({version:1,source:'operator_declared_device_trace',expected,pairs:[p,p,p]}));
+  await writeFile(path,JSON.stringify({version:1,source:'operator_declared_device_trace',voicePermission:'own_voice',expected,pairs:[p,p,p]}));
   const ok=exec(path);
   assert.equal(ok.status,0);assert.equal(JSON.parse(ok.stdout).summary.modelReadyMs.pairedSamples,3);
   assert.doesNotMatch(ok.stdout+ok.stderr,/sentinel-private-content|private\.json|events/);

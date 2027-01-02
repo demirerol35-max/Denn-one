@@ -38,6 +38,18 @@ Dans l'Union européenne, ces données sont sensibles. Un avis juridique est né
 {"version":1,"corpusId":"noor-1","documents":[{"id":"D1","kind":"volunteer","origin":"recorded for Noor Al-Imene","sha256":"…","signed":"2027-02-01","expires":null,"withdrawn":false,"adult":true,"readBy":"owner","speakers":["S001"],"uses":["ai_evaluation"]}],"recordings":{"R0001":"D1"}}
 ```
 
+**Depuis la r96, ce contrôle est obligatoire et automatique.** Les outils de mesure l'appellent eux-mêmes et s'arrêtent avant d'ouvrir un seul son ; aucune option ne le désactive.
+
+| Outil | Contrôle |
+|---|---|
+| Étude complète du moteur (`benchmark:recitation:local`) | avant la préparation, puis de nouveau avant chaque lecture : un accord retiré arrête l'étude |
+| Calcul des scores (`benchmark:recitation`) | `rights.json` dans le même dossier ; chaque enregistrement indique son `speaker` |
+| Validation du corpus (`validate:recitation-corpus`) | affiche ce qui manque et refuse le gel |
+| Délais sur téléphone | `voicePermission` : `own_voice` ou `written_permission` |
+| Sons calculés (calibration, vitesse du moteur) | aucun enregistrement accepté, donc rien à autoriser |
+
+Un son fabriqué par ordinateur a aussi besoin d'un document, `kind: "generated"`, qui dit comment il a été fait. Une vraie voix ne peut donc pas passer pour un son artificiel sans une fausse déclaration écrite.
+
 ## Mesures
 
 1. **Mots verts à tort** sur une récitation fausse, un silence, du bruit, un autre passage. C'est la mesure prioritaire.

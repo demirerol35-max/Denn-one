@@ -6,7 +6,7 @@ The evaluator matches exact error class and Quran word coordinates, one-to-one, 
 
 
 ## V267 — paired study and false-alert exposure
-Run locally: `npm run benchmark:recitation -- /path/to/private-study.json`. Keep the annotation file and recordings outside the repository. The optional ignored local directory `private-recitation-study/` is not a security boundary; do not commit sensitive files elsewhere. The report contains aggregate metrics and pseudonymous corpus/engine IDs only. Use separate copies of the same recording for all engines, fixed conditions and the same annotation reference; never omit a difficult recording from only one engine. A failed/incomplete run is not an empty detection list: fix the run or report that the comparison is incomplete.
+Run locally: `npm run benchmark:recitation -- /path/to/private-study.json`. **Since r96 a `rights.json` file is required in the same folder and every recording needs its `speaker`: see `docs/noor-dev/RECITATION-EVALUATION-R95.md`. The same file is required beside `manifest.json` before any replay.** Keep the annotation file and recordings outside the repository. The optional ignored local directory `private-recitation-study/` is not a security boundary; do not commit sensitive files elsewhere. The report contains aggregate metrics and pseudonymous corpus/engine IDs only. Use separate copies of the same recording for all engines, fixed conditions and the same annotation reference; never omit a difficult recording from only one engine. A failed/incomplete run is not an empty detection list: fix the run or report that the comparison is incomplete.
 
 Input structure (synthetic example, not measured audio):
 ```json

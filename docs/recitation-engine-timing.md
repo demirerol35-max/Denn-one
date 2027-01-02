@@ -40,6 +40,7 @@ On a trusted local workstation, use the existing optional diagnostics only. Neve
 {
   "version": 1,
   "source": "operator_declared_device_trace",
+  "voicePermission": "own_voice",
   "expected": {"build": "V335", "surah": 112, "from": 1, "to": 1, "mode": "memorization"},
   "pairs": [
     {"fresh": {"eligible": false, "outcome": "missing_trace"}, "retainedCandidate": {"eligible": false, "outcome": "missing_trace"}},
@@ -54,6 +55,8 @@ For each completed attempt, set `outcome` to `trace` and attach the locally revi
 ```sh
 node scripts/run-recitation-device-timing.mjs /private/local/timing-study.json
 ```
+
+Since r96 the manifest also needs `"voicePermission"`: `"own_voice"` or `"written_permission"`.
 
 The CLI rejects input inside the checkout, oversized or malformed manifests, and contradictory declarations. Mismatched build/passage or malformed trace timing are explicitly marked invalid for the affected attempt. It emits only redacted per-attempt statuses, relative times and paired aggregate statistics (no event lists, locations, identifiers, path or notes), without writing anything or using a network. If the reported sample rates differ the pair is not compared; missing rates are labeled unknown. Missing or ineligible pairs appear in every metric's denominator. A median of no samples is null. A trace with omitted/untimed callbacks can still report valid setup durations, but its first endpoint is unknown. A callback replayed during startup has no measured host timing; a later repetition must not be used to replace it. The tool does not verify physical device identity, engine identity, acoustic latency, recognition accuracy or initial span coverage. Share only anonymized aggregate values voluntarily, if useful for the test.
 

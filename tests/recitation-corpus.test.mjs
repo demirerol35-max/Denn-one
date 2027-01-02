@@ -23,13 +23,16 @@ const entry=(n,split='dev',speaker='S001')=>({
  labelsReviewed:false,passage,expected:[{surah:112,ayah:1,word:2,errorClass:'omitted_word',timeMs:20}],eventsOther:[],
  sha256:hash(wave({variant:n}))
 });
+const rightsFor=(manifest,extra={})=>({version:1,corpusId:manifest.corpusId,documents:[{id:'D1',kind:manifest.source==='synthetic'?'generated':'volunteer',
+ origin:'test fixture computed by this test',sha256:'1'.repeat(64),signed:'2026-01-01',expires:null,withdrawn:false,adult:true,readBy:'owner',
+ speakers:[...new Set(manifest.recordings.map(r=>r.speaker))],uses:['ai_evaluation'],...extra}],recordings:Object.fromEntries(manifest.recordings.map(r=>[r.id,'D1']))});
 async function withCorpus(fn){
  const directory=await mkdtemp(join(tmpdir(),'noor-corpus-test-'));
  try{
   await mkdir(join(directory,'recordings'));
   const manifest={version:1,corpusId:'synthetic-fixture',edition:'hafs',source:'synthetic',passages:[passage],
    recordings:[entry(1),{...entry(2,'test','S002'),mode:'clean',expected:[]}]};
-  const save=()=>writeFile(join(directory,'manifest.json'),JSON.stringify(manifest));
+  const save=async()=>{await writeFile(join(directory,'rights.json'),JSON.stringify(rightsFor(manifest)));await writeFile(join(directory,'manifest.json'),JSON.stringify(manifest))};
   for(let n=1;n<=2;n++)await writeFile(join(directory,'recordings',entry(n).id+'.wav'),wave({variant:n}));
   await save();
   await fn({directory,manifest,save});
@@ -157,6 +160,7 @@ test('a structurally complete simulated corpus still cannot freeze as real audio
    files.push(writeFile(join(directory,'recordings',row.id+'.wav'),wave({variant:n})));
   }
   await Promise.all(files);
+  await writeFile(join(directory,'rights.json'),JSON.stringify(rightsFor(manifest)));
   await writeFile(join(directory,'manifest.json'),JSON.stringify(manifest));
   const result=await validateRecitationCorpus(directory);
   assert.equal(result.audioFilesHashVerified,390);
@@ -166,6 +170,7 @@ test('a structurally complete simulated corpus still cannot freeze as real audio
   // Synthetic PCM and fake declarations only: the structure alone must not
   // open the real-study path without the independently pinned reference.
   manifest.source='annotated_audio';
+  await writeFile(join(directory,'rights.json'),JSON.stringify(rightsFor(manifest)));
   await writeFile(join(directory,'manifest.json'),JSON.stringify(manifest));
   const declared=await validateRecitationCorpus(directory);
   assert.equal(declared.freezeChecksPassed,true);
@@ -260,5 +265,27 @@ test('synthetic study does not claim coordinate verification and counterfeit pro
    /verified pinned word-coordinate audit required/);
   const completed=study.evaluate([engine(study.plan,[outcome(study.plan.inputs[0])])]);
   assert.equal(completed.wordCoordinateParityVerified,false);
+ });
+});
+
+test('no measurement starts without the written permission of every speaker, whatever the declared source',async()=>{
+ await withCorpus(async({directory,manifest,save})=>{
+  const path=join(directory,'rights.json'),measure=async()=>{const {manifestSha256}=await validateRecitationCorpus(directory);return prepareRecitationReplayStudy(directory,{split:'dev',manifestSha256})};
+  const refused=async(rights,why)=>{rights===null?await rm(path,{force:true}):await writeFile(path,typeof rights==='string'?rights:JSON.stringify(rights));
+   const report=await validateRecitationCorpus(directory);assert.ok(report.blockers.includes('recording-permissions-incomplete'));assert.equal(report.freezeChecksPassed,false);
+   await assert.rejects(measure(),error=>{assert.match(error.message,/^recording permissions incomplete: /);assert.match(error.message,why);assert.doesNotMatch(error.message,/R000|S00|noor-corpus/);return true})};
+  await refused(null,/invalid-rights-file/);await refused('{',/invalid-rights-file/);
+  for(const [extra,why] of [[{uses:['publication']},/evaluation-not-permitted/],[{withdrawn:'2026-02-02'},/permission-withdrawn/],[{expires:'2026-02-02'},/permission-expired/],[{origin:'everyayah.com'},/excluded/],
+   [{speakers:['S001']},/another-speaker/],[{kind:'volunteer'},/source-and-permission-disagree/],[{readBy:'nobody'},/not-read/]])await refused(rightsFor(manifest,extra),why);
+  await save();assert.equal((await measure()).plan.permissionsChecked,true);
+  // Real voices are held to the same rule before any other gate.
+  manifest.source='annotated_audio';await save();await refused(rightsFor(manifest,{kind:'generated'}),/source-and-permission-disagree/);
+ });
+});
+test('a permission withdrawn during the study stops the next playback',async()=>{
+ await withCorpus(async({directory,manifest})=>{
+  const study=await prepared(directory);await study.readAudio('R0001');
+  await writeFile(join(directory,'rights.json'),JSON.stringify(rightsFor(manifest,{withdrawn:'2026-03-03'})));
+  await assert.rejects(study.readAudio('R0001'),/permission-withdrawn/);
  });
 });

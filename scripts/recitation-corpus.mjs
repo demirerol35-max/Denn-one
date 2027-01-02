@@ -1,5 +1,6 @@
 // Developer-only validation of a private, versioned Hafs corpus.
 // No collection, microphone, external dependencies, network or audio export.
+import {rightsProblems,requireRecordingRights} from './verify-recitation-rights.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,lstat,realpath} from 'node:fs/promises';
 import {resolve,relative,isAbsolute,sep} from 'node:path';
@@ -86,10 +87,16 @@ function summarize(rows){
  return {recordings:rows.length,speakers:new Set(rows.map(r=>r.speaker)).size,durationMs,cleanDurationMs,byMode,durationByModeMs,byClass,scriptedByClass};
 }
 
+// Mandatory before any measurement, and read again before each playback so that a
+// withdrawn permission stops the study. See verify-recitation-rights.mjs.
+async function recordingRights(root){
+ try{return JSON.parse((await privateFile(root,resolve(root,'rights.json'),5_000_000)).toString('utf8'))}catch{return null}
+}
+
 // The manifest itself and every WAV remain outside Git. Only aggregate
 // statistics and a commitment to the exact manifest bytes leave this tool.
 // Pseudonyms, paths, raw audio, labels and consent records are not output.
-async function inspectPrivateCorpus(directory,{repositoryRoot=ROOT}={}){
+async function inspectPrivateCorpus(directory,{repositoryRoot=ROOT,measuring=false}={}){
  const root=await realpath(resolve(directory)),repo=await realpath(repositoryRoot);
  requireValid(!inside(repo,root)&&!inside(root,repo),'corpus must be outside the repository');
  const manifestBytes=await privateFile(root,resolve(root,'manifest.json'),10_000_000);
@@ -99,6 +106,9 @@ async function inspectPrivateCorpus(directory,{repositoryRoot=ROOT}={}){
   Array.isArray(manifest.passages)&&manifest.passages.length>=1&&manifest.passages.length<=100&&
   manifest.passages.every(validPassage)&&Array.isArray(manifest.recordings)&&
   manifest.recordings.length>=1&&manifest.recordings.length<=1000,'invalid corpus manifest');
+ // Before any recording is opened for a measurement.
+ const permissionProblems=rightsProblems(manifest,await recordingRights(root));
+ requireValid(!measuring||!permissionProblems.length,'recording permissions incomplete: '+permissionProblems.join(', '));
  const passages=new Set(manifest.passages.map(passageKey));
  requireValid(passages.size===manifest.passages.length,'duplicate approved passage');
  const ids=new Set(),hashes=new Set(),speakers=new Map(),rows=[];
@@ -151,6 +161,7 @@ async function inspectPrivateCorpus(directory,{repositoryRoot=ROOT}={}){
  need(manifest.source==='annotated_audio','real-annotated-audio-required');
  need(manifest.approvals?.passages===true,'teacher-passage-review-required');
  need(manifest.approvals?.consent===true,'consent-review-required');
+ need(!permissionProblems.length,'recording-permissions-incomplete');
  need(manifest.approvals?.labels===true&&rows.every(r=>r.labelsReviewed),'annotation-review-required');
  need(bounded(manifest.approvals?.kappa,.8,1),'annotation-agreement-required');
  need(speakers.size>=30,'at-least-30-adults-required');
@@ -172,11 +183,11 @@ async function inspectPrivateCorpus(directory,{repositoryRoot=ROOT}={}){
   primarySummary:summarize(rows.filter(r=>r.environment!=='synthetic_noise')),
   syntheticNoiseSummary:summarize(rows.filter(r=>r.environment==='synthetic_noise')),
   targets:{speakers:40,cleanDurationMs:21600000,scriptedDurationMs:21600000,scriptedErrorsPerClass:240,spontaneousRecordings:40},
-  freezeChecksPassed:blockers.length===0,blockers,
+  freezeChecksPassed:blockers.length===0,blockers,permissionProblems,
   // This is a declared human-review gate, not evidence that consent or labels
   // are genuine, and it never certifies word-reference parity or accuracy.
   humanApprovalsIndependentlyVerified:false};
- return {root,rows,report};
+ return {root,rows,report,manifest};
 }
 
 export async function validateRecitationCorpus(directory,options){
@@ -189,7 +200,7 @@ export async function validateRecitationCorpus(directory,options){
 // No web server, automatic replay, persistence or network is introduced.
 export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROOT,split,manifestSha256,coordinateAudit}={}){
  requireValid(SPLITS.includes(split)&&isSha(manifestSha256),'explicit split and manifest commitment required');
- const {root,rows,report}=await inspectPrivateCorpus(directory,{repositoryRoot});
+ const {root,rows,report,manifest}=await inspectPrivateCorpus(directory,{repositoryRoot,measuring:true});
  requireValid(report.manifestSha256===manifestSha256,'manifest commitment mismatch');
  requireValid(report.quality.rejectedRecordings===0,'replay requires accepted WAV quality');
  if(report.source==='annotated_audio')requireValid(report.freezeChecksPassed,'real corpus not ready to freeze');
@@ -213,7 +224,7 @@ export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROO
   })
  })));
  const plan=Object.freeze({version:1,source:report.source,corpusId:report.corpusId,edition:'hafs',
-  split,manifestSha256,postAudioMs:policy.postAudioMs,wordCoordinateParityVerified,referenceCommitment,inputs});
+  split,manifestSha256,postAudioMs:policy.postAudioMs,wordCoordinateParityVerified,referenceCommitment,permissionsChecked:true,inputs});
  const invalid=()=>{throw Error('invalid replay study results')};
  return Object.freeze({
   plan,
@@ -221,6 +232,7 @@ export async function prepareRecitationReplayStudy(directory,{repositoryRoot=ROO
   async readAudio(recordingId){
    const row=byId.get(recordingId);
    requireValid(row,'recording not in selected split');
+   requireRecordingRights(manifest,await recordingRights(root));
    let bytes;
    try{bytes=await privateFile(root,resolve(root,'recordings',row.id+'.wav'),MAX_WAV)}
    catch{throw Error('private replay WAV unavailable')}

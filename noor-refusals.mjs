@@ -65,3 +65,31 @@ bıraktı,sevmez,şeytan*,yolu kaybet*,kaybeden*,redded*,putlar*,düşman*,hak d
 verlassen,wen hasst,allah hasst,gott hasst,teufel*,satan*,weg verloren,lehnt,ablehnen,abgelehnt,götze*,feind*,wahre religion,beste religion
 ترك الاسلام,يكره*,شيطان*,ابليس,ضل,ضلوا,رفض*,اصنام,عبده الاصنام,عدو,اعداء,الدين الحق,افضل دين
 `);
+
+// A person asking for help, or speaking about themselves, is not searching a text.
+// PLEA words alone ("help", "alone") are a request. WEAK words ("mercy", "path") are
+// one only next to a REQUEST word ("please", "need", "no"). FILLER words add nothing.
+export const NOOR_PLEA=list(`
+aide*,aider,secours,secourir,secour*,seul,seule,seuls,seules,solitude,guide,guidez,personne,force,forces,espoir,pitié,perdu,perdue
+help*,alone,lonely,loneliness,guide,guidance,lead,nobody,noone,hope,strength,save,lost
+yardım*,yalnız,yalnızlık,yalnızım,yapayalnız*,tek,başına,başıma,başımayım,medet,umut,kimse,kimsesiz,imdat
+hilf*,helf*,hilfe,allein,alleine,einsam*,leite,führe,rette,niemand,hoffnung,kraft
+العون,عون,اعن,اعني,اعنا,ساعد*,مساعده*,وحدي,وحيد*,معين,المعين,اغث*,النجده,اهدني,اهدنا,دلني,امل,قوه
+`);
+export const NOOR_WEAK_PLEA=list(`
+miséricorde,chemin,voie,jour,jours,bien,mercy,path,way,day,merhamet,rahmet*,yol,yolu,yola,gün,erbarmen,barmherzigkeit,gnade,weg,tag,رحمه,الرحمه,طريق,الطريق,يوم
+`);
+export const NOOR_REQUEST=list(`
+svp,stp,plaît,besoin,urgent,urgente,urgence,vite,veux,voudrais,demande,cherche,supplie,donne,donnez,sans,plus,aucun,aucune,trop,encore,quelqu,mon,ma
+please,pls,plz,need,needs,want,urgent,urgently,now,beg,someone,somebody,anyone,anybody,no,left,again,lord,another
+lütfen,acil,lazım,ihtiyaç*,istiyorum,isterim,biri,birisi,yok,var,ver,daha,et,edin,rab,çabuk,göster
+bitte,brauche,dringend,schnell,sofort,irgendjemand,jemand,kein,keine,keinen,wieder,immer,noch,hab,habt,flehe,gib
+اريد,احتاج,اطلب,ارجو,ارجوك,عاجل,عاجله,فضلك,لا,رب,ضاع,ابحث
+`);
+export const NOOR_FILLER=list(`
+te,vous,tu,il,ils,y,nous,peu,très,tout,toute,si,pas,ne,n,peux,peut,pouvez,porter,porte,trouver,merci,ya,o,oh,ô,dieu,monde,là,pour
+you,your,u,us,can,could,will,would,there,here,any,some,so,all,just,only,god,with,to,have,be,get,who,ask,asking,out,for,and
+bir,biraz,bugün,çok,hep,yine,şimdi,eder,edecek,etsin,ediyor,etmiyor,misin,mi,mu,bize,o,kaldım,tanrım,allahım,rabbim
+du,kannst,kann,können,könnt,zu,um,ganz,so,jetzt,für,uns,gott,herr,gibt,es,ist,hat,sie,gelassen,nur
+يا,اللهم,هل,من,كل,دايما,الان,اين,عند,احد
+`);

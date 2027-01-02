@@ -49,7 +49,7 @@ function mockStudy(){
   passage:{surah:112,from:1,to:1,counts:[4]}}));
  const referenceCommitment={referenceSha256:'r',editionSha256:'e'};
  let envelopes;
- const study={plan:{wordCoordinateParityVerified:true,manifestSha256:'m',referenceCommitment,split:'dev',postAudioMs:4500,inputs},
+ const study={plan:{permissionsChecked:true,wordCoordinateParityVerified:true,manifestSha256:'m',referenceCommitment,split:'dev',postAudioMs:4500,inputs},
   async readAudio(id){const i=inputs.findIndex(r=>r.recordingId===id);passes.push(id);const fresh=Buffer.from(originals[i]);buffers.push(fresh);return fresh},
   evaluate(entries){envelopes=entries;const complete=entries.every(e=>e.results.length===inputs.length&&e.results.every(r=>r.status==='complete'));return {complete,benchmark:complete?{}:null}}};
  return {study,buffers,passes,envelope:()=>envelopes[0],envelopes:()=>envelopes};

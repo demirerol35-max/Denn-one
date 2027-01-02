@@ -122,7 +122,8 @@ export async function replayInOperatorContext(context,input,bytes,{signal,profil
 // A failed setup/measurement is not an empty successful list. Verify
 // the declared profile, duration and alert bounds, then strip metadata.
 function requireAuditedStudy(study,replay){
- if(!study?.plan?.wordCoordinateParityVerified||!study.plan.referenceCommitment||
+ if(study?.plan?.permissionsChecked!==true)throw Error('recording permissions must be checked first');
+ if(!study.plan.wordCoordinateParityVerified||!study.plan.referenceCommitment||
   typeof replay!=='function'||typeof study.readAudio!=='function'||typeof study.evaluate!=='function')throw Error('audited replay study required');
 }
 async function collectOutcome({study,input,replay,profileId,signal}){
