@@ -272,7 +272,6 @@ test('no measurement starts without the written permission of every speaker, wha
  await withCorpus(async({directory,manifest,save})=>{
   const path=join(directory,'rights.json'),measure=async()=>{const {manifestSha256}=await validateRecitationCorpus(directory);return prepareRecitationReplayStudy(directory,{split:'dev',manifestSha256})};
   const refused=async(rights,why)=>{rights===null?await rm(path,{force:true}):await writeFile(path,typeof rights==='string'?rights:JSON.stringify(rights));
-   const report=await validateRecitationCorpus(directory);assert.ok(report.blockers.includes('recording-permissions-incomplete'));assert.equal(report.freezeChecksPassed,false);
    await assert.rejects(measure(),error=>{assert.match(error.message,/^recording permissions incomplete: /);assert.match(error.message,why);assert.doesNotMatch(error.message,/R000|S00|noor-corpus/);return true})};
   await refused(null,/invalid-rights-file/);await refused('{',/invalid-rights-file/);
   for(const [extra,why] of [[{uses:['publication']},/evaluation-not-permitted/],[{withdrawn:'2026-02-02'},/permission-withdrawn/],[{expires:'2026-02-02'},/permission-expired/],[{origin:'everyayah.com'},/excluded/],
@@ -288,4 +287,35 @@ test('a permission withdrawn during the study stops the next playback',async()=>
   await writeFile(join(directory,'rights.json'),JSON.stringify(rightsFor(manifest,{withdrawn:'2026-03-03'})));
   await assert.rejects(study.readAudio('R0001'),/permission-withdrawn/);
  });
+});
+test('no recording is opened without complete permissions, and each file is checked again, validation included',async()=>{
+ const fs=(await import('node:fs/promises')).default,{syncBuiltinESMExports}=await import('node:module'),names=['readFile','open','lstat','stat','realpath'],real=Object.fromEntries(names.map(n=>[n,fs[n]]));
+ // Every access to a WAV through the file functions is recorded, even a look at its size.
+ let opened=[],afterRead=null;
+ for(const name of names)fs[name]=async(...args)=>{const wav=/R\d+\.wav$/.exec(String(args[0]))?.[0];if(wav)opened.push(wav);const result=await real[name](...args);if(wav&&name==='readFile')await afterRead?.(wav);return result};
+ syncBuiltinESMExports();
+ try{
+  for(const source of ['synthetic','annotated_audio'])await withCorpus(async({directory,manifest,save})=>{
+   manifest.source=source;await save();
+   const path=join(directory,'rights.json'),complete=JSON.stringify(rightsFor(manifest));
+   const one=rightsFor(manifest);delete one.recordings.R0002;
+   const incomplete=[[null,/invalid-rights-file/],['{',/invalid-rights-file/],[one,/recording-without-permission/],
+    ...[[{withdrawn:'2026-02-02'},/permission-withdrawn/],[{expires:'2026-02-02'},/permission-expired/],[{uses:['publication']},/evaluation-not-permitted/],[{speakers:['S001']},/another-speaker/],[{origin:'everyayah.com'},/excluded/]].map(([extra,why])=>[rightsFor(manifest,extra),why])];
+   const {manifestSha256}=await validateRecitationCorpus(directory);
+   assert.deepEqual([...new Set(opened)],['R0001.wav','R0002.wav'],'the recorder sees real reads');
+   for(const [rights,why] of incomplete){
+    await rm(path,{force:true});if(rights!==null)await writeFile(path,typeof rights==='string'?rights:JSON.stringify(rights));
+    for(const use of [()=>validateRecitationCorpus(directory),()=>prepareRecitationReplayStudy(directory,{split:'dev',manifestSha256})]){opened=[];await assert.rejects(use(),why);assert.deepEqual(opened,[],String(why))}
+   }
+   // Withdrawn while the first file is being read: the second one stays closed.
+   for(const use of [()=>validateRecitationCorpus(directory),()=>prepareRecitationReplayStudy(directory,{split:'dev',manifestSha256})]){
+    await writeFile(path,complete);opened=[];afterRead=()=>writeFile(path,JSON.stringify(rightsFor(manifest,{withdrawn:'2026-03-03'})));
+    await assert.rejects(use(),/^Error: recording #2: recording permissions incomplete: permission-withdrawn$/);afterRead=null;
+    assert.deepEqual([...new Set(opened)],['R0001.wav']);
+   }
+   // Withdrawn after the preparation of a study: its playback opens nothing either.
+   if(source==='synthetic'){await writeFile(path,complete);const study=await prepareRecitationReplayStudy(directory,{split:'dev',manifestSha256});await rm(path);opened=[];await assert.rejects(study.readAudio('R0001'),/permissions incomplete/);assert.deepEqual(opened,[])}
+   opened=[];
+  });
+ }finally{Object.assign(fs,real);syncBuiltinESMExports()}
 });

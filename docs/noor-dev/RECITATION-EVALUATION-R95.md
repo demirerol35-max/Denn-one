@@ -44,7 +44,7 @@ Dans l'Union européenne, ces données sont sensibles. Un avis juridique est né
 |---|---|
 | Étude complète du moteur (`benchmark:recitation:local`) | avant la préparation, puis de nouveau avant chaque lecture : un accord retiré arrête l'étude |
 | Calcul des scores (`benchmark:recitation`) | `rights.json` dans le même dossier ; chaque enregistrement indique son `speaker` |
-| Validation du corpus (`validate:recitation-corpus`) | affiche ce qui manque et refuse le gel |
+| Validation du corpus (`validate:recitation-corpus`) | avant d'ouvrir un seul son, puis de nouveau avant chaque fichier : s'arrête et affiche ce qui manque |
 | Délais sur téléphone | `voicePermission` : `own_voice` ou `written_permission` |
 | Sons calculés (calibration, vitesse du moteur) | aucun enregistrement accepté, donc rien à autoriser |
 

@@ -49,7 +49,11 @@ Leurs phrases seront mesurées une fois avant toute correction, et le résultat 
 
 ## Autorisations avant toute mesure du moteur
 
-Le contrôle de la r95 était une commande à lancer soi-même. Il est maintenant **dans** les outils de mesure, avant l'ouverture du premier son et de nouveau avant chaque lecture. Un test échoue si un nouvel outil est ajouté sans être classé. Tableau : [RECITATION-EVALUATION-R95.md](RECITATION-EVALUATION-R95.md).
+Le contrôle de la r95 était une commande à lancer soi-même. Il est maintenant **dans** les outils de mesure, avant l'ouverture du premier son et de nouveau avant chaque lecture. Un test échoue si un nouvel outil est ajouté sans être classé.
+
+**Complément demandé par ChatGPT** : la simple validation du corpus pouvait encore lire les sons avec des accords incomplets. Elle est maintenant soumise à la même règle, et l'accord est relu avant chaque fichier. Un test observe les accès aux fichiers et prouve qu'aucun WAV n'est ouvert, ni même examiné, si un accord manque ou est retiré.
+
+ Tableau : [RECITATION-EVALUATION-R95.md](RECITATION-EVALUATION-R95.md).
 
 Limite : il contrôle une déclaration écrite. Il ne prouve pas qu'un document est vrai, et une personne qui modifie le code peut l'enlever. Le moteur, ses seuils et le calcul des scores sont inchangés.
 

@@ -12,7 +12,8 @@ Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les wor
 - Branche dédiée `review/claude-noor-ai-r96`, base exacte r95 bdf80d7 (relecture ChatGPT favorable à la poursuite, pas à la publication). Ni fusion, ni signature, ni APK. Aucun modèle génératif.
 - « Help me » et ses variantes n'ouvrent plus de verset ; contrôle des autorisations obligatoire avant toute mesure du moteur ; courriers corrigés, non envoyés. Détail et limites : [NOOR-AI-R96.md](NOOR-AI-R96.md).
 - Protocole pour le téléphone : [ESSAIS-S25-R96.md](ESSAIS-S25-R96.md). Partie 1 : dix scénarios réussis en r88, les autres restent à faire.
-- Reste à faire : relecture ChatGPT, envoi des courriers par Erol, avis religieux sur 1:7, phrases écrites par des personnes extérieures, essais S25 restants.
+- Améliorations r96 validées par ChatGPT ; son dernier défaut (validation du corpus sans accords complets) est corrigé.
+- Reste à faire : réponses des éditeurs, avis des enseignants, envoi des courriers par Erol, avis religieux sur 1:7, phrases écrites par des personnes extérieures, essais S25 restants.
 
 ## Noor AI, sécurisation avant généralisation, r95 (2 janvier) — candidat à relire
 
