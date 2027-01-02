@@ -261,14 +261,18 @@ export function saveKhatmTarget(storage,{today,duration}){
   ...(changed&&link&&log.since?[[KHATM_LOG_KEY,writeLog({since:log.since,entries:log.entries,mark:fingerprint(pages),...link,counted:log.entries.length})]]:[])]);
 }
 // Restoring a backup replaces the reading as one change. What described the
-// previous pages on this device (dated record, today's count) never describes
-// the restored ones: it is dropped unless the backup brings its own.
-export const KHATM_RESTORE_KEYS=Object.freeze(['deen-quran-khatm-history',PAGES,START,DURATION,KHATM_GOAL_KEY,KHATM_LOG_KEY]);
+// previous reading on this device (dated record, today's count) describes the
+// restored pages only if the whole Khatm is the same: pages, programme and
+// archives. The same pages may belong to another one. Without a readable record
+// of its own, a backup of another Khatm therefore drops the local record.
+const KHATM_CYCLE_KEYS=['deen-quran-khatm-history',PAGES,START,DURATION];
+export const KHATM_RESTORE_KEYS=Object.freeze([...KHATM_CYCLE_KEYS,KHATM_GOAL_KEY,KHATM_LOG_KEY]);
 export function restoreKhatm(storage,entries){
  const incoming=new Map(entries),differs=key=>incoming.has(key)&&incoming.get(key)!==storage.getItem(key);
- const pages=differs(PAGES),changes=[...incoming];
- if(pages&&!incoming.has(KHATM_LOG_KEY))changes.push([KHATM_LOG_KEY,null]);
- if(pages||differs(START)||differs(DURATION)||differs(KHATM_LOG_KEY))changes.push([KHATM_DAY_KEY,null]);
+ // A value the backup lacks was absent when it was made: also another Khatm.
+ const other=incoming.has(PAGES)&&KHATM_CYCLE_KEYS.some(key=>(incoming.get(key)??null)!==storage.getItem(key)),changes=[...incoming];
+ if(other&&!incoming.has(KHATM_LOG_KEY))changes.push([KHATM_LOG_KEY,null]);
+ if(other||differs(START)||differs(DURATION)||differs(KHATM_LOG_KEY))changes.push([KHATM_DAY_KEY,null]);
  commitKhatm(storage,changes);
 }
 

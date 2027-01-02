@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Khatm, mêmes pages d'un autre cycle, r93 (2 janvier) — candidat à relire
+
+- Branche dédiée `review/claude-khatm-r93`, base exacte r92 095f79f. Ni fusion, ni signature, ni APK.
+- Le journal local n'est gardé à la restauration que si tout le Khatm est identique. Détail : [KHATM-R93.md](KHATM-R93.md).
+- Reste à faire : relecture ChatGPT, essai sur téléphone.
+
 ## Cohérence des restaurations du Khatm, r92 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-khatm-r92`, base exacte r91 e857828. Ni fusion, ni signature, ni APK.
