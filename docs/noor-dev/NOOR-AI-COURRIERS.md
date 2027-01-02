@@ -59,7 +59,7 @@
 > 4. How will we know that a word recording was corrected or removed, since word audio is not in Content Sync?
 > 5. May we play one word from a verse recording by using your timing data?
 >
-> We also want to be transparent. In December 2026 we used some EveryAyah recordings to measure a speech recognition engine that runs on the device. We did not train a model with them or publish the files. We have since read that your terms cover EveryAyah and do not allow evaluation. We will not use them this way again. Is anything else required from us?
+> We also want to be transparent. In December 2026 and January 2027 we used some EveryAyah recordings to measure a speech recognition engine that runs on the device, and to choose two settings of our word tracking. We did not train a model with them or publish the files, and our working copies are deleted. We have since read that your terms cover EveryAyah and do not allow evaluation. We will not use them this way again. Is anything else required from us?
 >
 > Thank you.
 > [Name] · [Contact]

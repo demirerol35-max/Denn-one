@@ -49,7 +49,7 @@ Noor n'écrit aucune phrase religieuse. Il dit « ces passages contiennent tes m
 - Conséquence : l'écoute hors connexion demandera un premier téléchargement par l'utilisateur.
 - Utiliser ces fichiers revient à accepter un contrat (droit de New York, indemnisation). C'est la décision d'Erol. Le code prévoit la place, sans adresse ni activation.
 
-**À régler, travaux passés** : la FAQ indique que Quran Foundation exploite EveryAyah. Ses contenus ne peuvent pas servir à **évaluer** une IA. Or les mesures du moteur en r86 ont utilisé des récitations d'EveryAyah ([MUSHAF-DEBUT-R86.md](MUSHAF-DEBUT-R86.md)). Aucun son n'a été mis dans le dépôt. Ne plus les utiliser pour des mesures ; question posée dans le courrier.
+**À régler, travaux passés** : la FAQ indique que Quran Foundation exploite EveryAyah. Ses contenus ne peuvent pas servir à **évaluer** une IA. Or les mesures du moteur de r86 à r88 ont utilisé des récitations d'EveryAyah, et deux marges du suivi (0,35 et 0,45) ont été choisies avec trois de ces récitants ([MUSHAF-DEBUT-R86.md](MUSHAF-DEBUT-R86.md)). Aucun modèle n'a été entraîné, aucun son n'a été mis dans le dépôt et les copies de travail sont supprimées. Ne plus les utiliser pour des mesures ; question posée dans le courrier.
 
 ## Gemini Nano sur le S25 Ultra
 
