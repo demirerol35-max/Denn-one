@@ -2,6 +2,13 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Noor AI, sécurisation avant généralisation, r95 (2 janvier) — candidat à relire
+
+- Branche dédiée `review/claude-noor-ai-r95`, base exacte r94 e0e11c7. Ni fusion, ni signature, ni APK. Aucun modèle ni API.
+- Refus dans les cinq langues, résultats présentés comme mots-clés, 1:7 en attente, sourate 79 française bloquée, contrôle des sources avant livraison, arrêts audio : [NOOR-AI-R95.md](NOOR-AI-R95.md).
+- Études : [modèles locaux](NOOR-AI-MODELES.md) (Gemini Nano écarté), [évaluation de la récitation](RECITATION-EVALUATION-R95.md). Leçons remises à Erol en privé, jamais dans ce dépôt public avant validation.
+- Reste à faire : relecture ChatGPT, avis religieux sur 1:7, accord d'Erol pour chaque courrier, essai sur téléphone.
+
 ## Noor AI, fondations et prototype Al-Fatiha, r94 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-noor-ai-r94`, base exacte r93 7ccceef (validée par ChatGPT). Ni fusion, ni signature, ni APK. Aucun modèle ni API.
