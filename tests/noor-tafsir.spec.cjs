@@ -48,20 +48,78 @@ test('verse buttons, refusals and passages; nothing stored, no outside request',
  await page.locator('#ayah-1-5 .noor-understand').click();await expect(page.locator('#noor-verse')).toHaveValue('5');
  await expect(page.locator('[data-layer=translation] .noor-text').first()).toHaveText('C’est Toi seul que nous adorons et de Toi seul que nous implorons aide.');
  const answer=page.locator('#noor-tafsir-answer');
- await ask(page,'Est-ce que le droit chemin est obligatoire ?');await expect(answer).toHaveAttribute('data-kind','ruling');await expect(answer).toContainText('ne donne pas de fatwa');await expect(answer.locator('button')).toHaveCount(0);
+ await ask(page,'Est-ce que le droit chemin est obligatoire ?');await expect(answer).toHaveAttribute('data-kind','ruling');await expect(answer).toContainText('ne donne pas de fatwa');await expect(answer.locator('.noor-help')).toContainText('112');await expect(answer.locator('button')).toHaveCount(0);
  await ask(page,'Qui a gagné le match ?');await expect(answer).toHaveAttribute('data-kind','unsupported');await expect(answer.locator('button')).toHaveCount(0);
- await ask(page,'Que veut dire droit chemin ?');await expect(answer).toHaveAttribute('data-kind','passage');await answer.locator('button').first().click();
+ for(const [q,kind] of [['Qui sont les égarés ?','sensitive'],['je veux mourir','distress'],['ma vie me pèse','personal']]){await ask(page,q);await expect(answer).toHaveAttribute('data-kind',kind);await expect(answer).toContainText('112');await expect(answer.locator('button')).toHaveCount(0)}
+ await ask(page,'Que veut dire droit chemin ?');await expect(answer).toHaveAttribute('data-kind','passage');await expect(answer).toContainText('mots-clés : droit, chemin');await expect(answer).toContainText('pas une interprétation');await expect(answer.locator('button')).toHaveText('Verset 6 · Traduction du sens · Commentaire (tafsir)');await answer.locator('button').first().click();
  await expect(page.locator('#noor-verse')).toHaveValue('6');await expect(page.locator('[data-layer=commentary] .noor-text')).toContainText('Le droit chemin');
  expect(await page.evaluate(()=>window.noorWrites)).toEqual([]);expect(outside.length).toBe(requests);
  await page.locator('#surah').selectOption('2');await expect(page.locator('#ayah-2-1')).toBeAttached();await expect(page.locator('.noor-understand')).toHaveCount(0);
 });
-test('verse recitation plays only on request and stops with the verse, the page or the panel',async({page})=>{
- await setup(page);await open(page);const sounds=()=>page.evaluate(()=>window.testSounds.map(s=>[s.src,s.paused]));
- const mine=async()=>(await sounds()).filter(s=>s[0]?.includes('cdn.islamic.network'));
- await page.locator('#noor-listen').click();expect((await mine()).at(-1)).toEqual(['https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3',false]);await expect(page.locator('#noor-listen')).toHaveText('Arrêter');
- await page.locator('#noor-verse').selectOption('2');expect((await mine()).every(s=>s[1])).toBe(true);
- await page.locator('#noor-listen').click();expect((await mine()).at(-1)[1]).toBe(false);
- await page.locator('[data-tab="self-training"]').first().evaluate(el=>el.click());await expect.poll(async()=>(await mine()).every(s=>s[1])).toBe(true);
+const HELD={fr:/validation d’une personne qualifiée/,en:/approved by a qualified person/,tr:/ehil bir kişinin onayını/,de:/Freigabe durch eine qualifizierte Person/,ar:/موافقة شخص مؤهل/};
+for(const lang of Object.keys(HELD))test('verse 1:7 shows the Quran and its translation; what is on hold is announced, never shown: '+lang,async({page})=>{
+ const received=[];page.on('response',async r=>{if(/\/data\/noor-/.test(r.url()))received.push(await r.text().catch(()=>''))});
+ await setup(page,{language:lang});await open(page);await page.locator('#noor-verse').selectOption('7');
+ await expect(page.locator('[data-layer=quran] .noor-verse')).toHaveText(quranText[6].text);
+ await page.locator('#noor-commentary-language').selectOption(lang==='fr'?'fr':'ar');const comment=page.locator('[data-layer=commentary]');
+ await expect(comment.locator('.noor-held')).toHaveText(HELD[lang]);await expect(comment.locator('.noor-text')).toHaveCount(0);await expect(comment.locator('small')).toHaveCount(0);
+ if(['fr','en'].includes(lang)){await expect(page.locator('[data-layer=translation] .noor-held')).toHaveText(HELD[lang]);await expect(page.locator('[data-layer=translation] details')).toHaveCount(0)}
+ expect(await page.locator('#noor-tafsir').innerText()).not.toMatch(/juif|chrétien|jews|christian|يهود|نصارى/i);expect(received.length).toBeGreaterThan(1);expect(received.join('')).not.toMatch(/juif|chrétien|jews|christian|يهود|نصارى/i);
+});
+const mine=page=>page.evaluate(()=>window.testSounds.filter(s=>s.src?.includes('cdn.islamic.network/quran/audio/128/ar.alafasy/')).map(s=>s.paused));
+const play=async page=>{await page.locator('#noor-listen').click();await expect(page.locator('#noor-listen')).toHaveText('Arrêter');expect((await mine(page)).at(-1)).toBe(false)};
+const stopped=async page=>{await expect.poll(async()=>(await mine(page)).every(Boolean)).toBe(true);await expect(page.locator('#noor-listen')).toHaveText('Écouter le verset')};
+test('verse recitation plays only on request and stops with the verse, the panel or any page',async({page})=>{
+ await setup(page);await open(page);expect(await mine(page)).toEqual([]);
+ await play(page);await page.locator('#noor-listen').click();await stopped(page);
+ await play(page);await page.locator('#noor-verse').selectOption('2');await stopped(page);
+ await play(page);await page.locator('#noor-tafsir > summary').click();await stopped(page);await open(page);
+ // Without a click: the page can also change from code, a shortcut or the Android back button.
+ for(const name of ['home','self-training']){await play(page);await page.evaluate(n=>window.show(n,true),name);await stopped(page);await page.evaluate(()=>window.show('quran',true))}
+});
+test('verse recitation stops when the application is hidden, frozen, left or closed',async({page})=>{
+ await setup(page);await open(page);
+ for(const leave of [
+  ()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden},
+  ()=>document.dispatchEvent(new Event('freeze')),
+  ()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})),
+  ()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}))
+ ]){await play(page);await page.evaluate(leave);await stopped(page)}
+});
+test('verse recitation stops for another player or a microphone, even without a click',async({page})=>{
+ await setup(page);await page.locator('#surah').selectOption('1');await expect(page.locator('#ayah-1-1')).toBeAttached();await open(page);
+ // The prayer call starts by itself at prayer time, on the application's own element.
+ await play(page);await page.evaluate(()=>document.getElementById('adhan-audio').dispatchEvent(new Event('play')));await stopped(page);
+ // Reader started from a headset or a notification.
+ await play(page);await page.evaluate(()=>{document.getElementById('recite-play').disabled=true;document.getElementById('recite-pause').disabled=false});await stopped(page);await page.evaluate(()=>{document.getElementById('recite-play').disabled=false;document.getElementById('recite-pause').disabled=true});
+ // Recitation microphone, both engines.
+ for(const id of ['tilawa-stop','practice-stop']){
+  await play(page);await page.evaluate(id=>{document.getElementById(id).disabled=false},id);await stopped(page);
+  const before=(await mine(page)).length;await page.locator('#noor-listen').click();await expect(page.locator('#noor-sound-status')).toHaveText(/microphone est utilisé/);expect((await mine(page)).length).toBe(before);
+  await page.evaluate(id=>{document.getElementById(id).disabled=true},id);
+ }
+ // Search by voice and by recitation in the reader.
+ for(const id of ['quran-voice-search','quran-recitation-search']){await play(page);await page.evaluate(id=>document.getElementById(id).setAttribute('aria-pressed','true'),id);await stopped(page);await page.evaluate(id=>document.getElementById(id).setAttribute('aria-pressed','false'),id)}
+});
+test('the real reader and the verse never play together; starting the verse frees voice search',async({page})=>{
+ await page.addInitScript(()=>{window.voiceStops=0;window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){}abort(){window.voiceStops++}}});
+ await setup(page);await page.locator('#surah').selectOption('1');await expect(page.locator('#ayah-1-1')).toBeAttached();await open(page);
+ const playing=()=>page.evaluate(()=>window.testSounds.filter(s=>!s.paused).length);
+ await page.locator('#quran-play-toggle').evaluate(b=>b.click());await expect(page.locator('#recite-pause')).toBeEnabled();
+ await page.locator('#noor-listen').click();await expect(page.locator('#noor-listen')).toHaveText('Arrêter');await expect(page.locator('#recite-pause')).toBeDisabled();expect(await playing()).toBe(1);
+ await page.locator('#quran-play-toggle').evaluate(b=>b.click());await expect(page.locator('#noor-listen')).toHaveText('Écouter le verset');await expect(page.locator('#recite-pause')).toBeEnabled();expect(await playing()).toBe(1);
+ await page.evaluate(()=>document.getElementById('recite-pause').click());await expect.poll(playing).toBe(0);
+ const voice=page.locator('#quran-voice-search');await voice.evaluate(b=>b.click());await expect(voice).toHaveAttribute('aria-pressed','true');
+ await page.locator('#noor-listen').click();await expect(voice).toHaveAttribute('aria-pressed','false');expect(await page.evaluate(()=>window.voiceStops)).toBe(1);await expect(page.locator('#noor-listen')).toHaveText('Arrêter');
+});
+test('a real media element stops and releases its download when the page is left',async({page})=>{
+ const {audioResponse}=require('./fixtures/csp-silent-audio.cjs');
+ await setup(page);await page.route('https://cdn.islamic.network/**',r=>r.fulfill(audioResponse(r.request().headers().range)));
+ await page.evaluate(()=>{window.real=[];window.Audio=function(){const a=document.createElement('audio');window.real.push(a);return a}});
+ await open(page);await page.locator('#noor-listen').click();
+ await expect.poll(()=>page.evaluate(()=>window.real[0]&&!window.real[0].paused&&window.real[0].currentTime>0)).toBe(true);
+ await page.evaluate(()=>window.show('home',true));
+ expect(await page.evaluate(()=>({paused:window.real[0].paused,src:window.real[0].getAttribute('src'),count:window.real.length}))).toEqual({paused:true,src:null,count:1});
 });
 test('altered content is not shown, and retry recovers',async({page})=>{
  let bad=true;await setup(page,{pack:{path:'/data/noor-french_mokhtasar.json',handle:async r=>{if(!bad)return r.continue();const x=await r.fetch();return r.fulfill({body:(await x.text()).replace('louange','autre')})}}});

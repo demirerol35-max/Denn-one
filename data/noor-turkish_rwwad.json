@@ -1,7 +1,14 @@
 {
- "schema": 1,
+ "schema": 2,
  "edition": "turkish_rwwad",
  "version": "1.0.4",
+ "provenance": {
+  "source": "https://quranenc.com/api/v1/translation/sura/turkish_rwwad/1",
+  "retrieved": "2027-01-02",
+  "sha256": {
+   "1": "7230166772593f4004a4edef3380eb3516810ece18a8b18d61972c6972aa4e60"
+  }
+ },
  "surahs": {
   "1": [
    {

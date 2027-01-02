@@ -1,7 +1,14 @@
 {
- "schema": 1,
+ "schema": 2,
  "edition": "english_rwwad",
  "version": "1.0.22",
+ "provenance": {
+  "source": "https://quranenc.com/api/v1/translation/sura/english_rwwad/1",
+  "retrieved": "2027-01-02",
+  "sha256": {
+   "1": "e153c29737c951e1d437d850e61de54b6a7d693c297988e1734c9248493c79d2"
+  }
+ },
  "surahs": {
   "1": [
    {
@@ -34,7 +41,9 @@
    {
     "aya": 7,
     "text": "the path of those whom You have blessed[1]; not of those who incurred Your wrath[2], or of those who went astray[3].",
-    "notes": "[1] The way of the Prophets and those who follow them.\n [2] Those who know the Truth and do not follow it, like the Jews.\n [3] Those who are ignorant of the Truth and follow misguidance, like the Christians."
+    "held": [
+     "notes"
+    ]
    }
   ]
  }

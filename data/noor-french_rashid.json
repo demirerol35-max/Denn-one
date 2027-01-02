@@ -1,7 +1,14 @@
 {
- "schema": 1,
+ "schema": 2,
  "edition": "french_rashid",
  "version": "1.0.6",
+ "provenance": {
+  "source": "https://quranenc.com/api/v1/translation/sura/french_rashid/1",
+  "retrieved": "2027-01-02",
+  "sha256": {
+   "1": "069636cc13564b0d2c6c8ba689189cfa8e317fde1ead19626e555d1c481ec5a4"
+  }
+ },
  "surahs": {
   "1": [
    {
@@ -33,7 +40,9 @@
    {
     "aya": 7,
     "text": "chemin de ceux que Tu as comblés de Tes grâces, non celui des réprouvés[1], ni celui des égarés[2].",
-    "notes": "[1] Littéralement : ceux qui ont attiré sur eux la colère d’Allah. Et ce, pour avoir sciemment tourné le dos à la vérité.\n[2] Ceux qui, par ignorance, se sont détournés du droit chemin."
+    "held": [
+     "notes"
+    ]
    }
   ]
  }

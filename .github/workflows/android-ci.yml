@@ -20,6 +20,8 @@ on:
       - 'scripts/stamp-web-shell.mjs'
       - 'tests/android-shell-version.test.mjs'
       - 'scripts/package-web-beta.py'
+      - 'scripts/verify-noor-release.mjs'
+      - 'scripts/build-noor-packs.mjs'
       - 'scripts/android-prepare-device-tests.sh'
       - 'scripts/setup-android-test-signing.sh'
       - 'scripts/check-private-draft.sh'
@@ -44,6 +46,8 @@ on:
       - 'scripts/stamp-web-shell.mjs'
       - 'tests/android-shell-version.test.mjs'
       - 'scripts/package-web-beta.py'
+      - 'scripts/verify-noor-release.mjs'
+      - 'scripts/build-noor-packs.mjs'
       - 'scripts/android-prepare-device-tests.sh'
       - 'scripts/setup-android-test-signing.sh'
       - 'scripts/check-private-draft.sh'
@@ -124,6 +128,9 @@ jobs:
           printf 'Source commit: %s\nBranch: %s\nWeb entry: https://demirerol35-max.github.io/Denn-one/vision.html\nWeb package: same source commit; hosted URL may lag\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > build-info.txt
       - name: Validate web scripts and weekly prayer bridge
         run: node ../scripts/check-prayer-week.mjs && node --check ../android-reminders.js && node ../scripts/csp-apply-hashes.mjs --check
+      # An outdated, incomplete or unverifiable religious source stops the delivery.
+      - name: Verify Noor religious sources with their publisher
+        run: node ../scripts/verify-noor-release.mjs --online
       - name: Preflight packaged shell version before Android compilation and emulators
         run: node --test ../tests/android-shell-version.test.mjs
       - name: Set up Java 17

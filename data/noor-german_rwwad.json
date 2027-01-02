@@ -1,7 +1,14 @@
 {
- "schema": 1,
+ "schema": 2,
  "edition": "german_rwwad",
  "version": "1.0.16",
+ "provenance": {
+  "source": "https://quranenc.com/api/v1/translation/sura/german_rwwad/1",
+  "retrieved": "2027-01-02",
+  "sha256": {
+   "1": "35c6c458cc3d2d577693e95dc3005b68b748418e0f8f259686107dabe88c2def"
+  }
+ },
  "surahs": {
   "1": [
    {

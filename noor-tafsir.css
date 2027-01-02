@@ -14,3 +14,5 @@ body.quran-immersive #noor-tafsir {display:none}
 #noor-tafsir .noor-words {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:0;list-style:none}
 #noor-tafsir .noor-words li {padding:4px 12px;border:1px solid var(--n-line,#d8dfd3);border-radius:12px;font-size:1.35rem;line-height:1.9}
 html body #noor-tafsir .noor-verse,html body #noor-tafsir .noor-text,html body #noor-tafsir #noor-tafsir-answer p {color:var(--n-ink,#102f23)}
+html body #noor-tafsir .noor-held {margin:0;padding:8px 12px;border:1px dashed var(--n-gilt,#805815);border-radius:10px;color:var(--n-ink,#102f23)}
+html body #noor-tafsir #noor-tafsir-answer .noor-help {margin-top:8px;font-size:.92rem}

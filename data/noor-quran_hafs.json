@@ -1,7 +1,14 @@
 {
- "schema": 1,
+ "schema": 2,
  "edition": "quran_hafs",
  "version": "1",
+ "provenance": {
+  "source": "tilawa-assets/quran.json",
+  "retrieved": "2027-01-02",
+  "sha256": {
+   "1": "6e6f31f642c701b49a1ba090311ca4c7a97c6a5b79a302712dff815a9d7b3d03"
+  }
+ },
  "surahs": {
   "1": [
    {

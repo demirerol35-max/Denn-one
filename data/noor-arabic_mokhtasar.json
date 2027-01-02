@@ -1,7 +1,14 @@
 {
- "schema": 1,
+ "schema": 2,
  "edition": "arabic_mokhtasar",
  "version": "1.0.0",
+ "provenance": {
+  "source": "https://quranenc.com/api/v1/translation/sura/arabic_mokhtasar/1",
+  "retrieved": "2027-01-02",
+  "sha256": {
+   "1": "eeebe63d4c83eb0160cfcd3d7cf9c0fbcf5b9e48afafe1dd810ef5e5b737fd40"
+  }
+ },
  "surahs": {
   "1": [
    {
@@ -30,7 +37,9 @@
    },
    {
     "aya": 7,
-    "text": "طريق الذين أنعمت عليهم من عبادك بهدايتهم؛ كالنبيين والصدِّيقين والشهداء والصالحين وحَسُنَ أولئك رفيقًا، غير طريق المغضوب عليهم الذين عرفوا الحق ولم يتبعوه كاليهود، وغير طريق الضالين عن الحق الذين لم يهتدوا إليه لتفريطهم في طلب الحق والاهتداء إليه كالنصارى."
+    "held": [
+     "text"
+    ]
    }
   ]
  }
