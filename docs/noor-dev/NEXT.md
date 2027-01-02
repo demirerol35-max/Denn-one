@@ -2,6 +2,14 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Noor AI, fondations et prototype Al-Fatiha, r94 (2 janvier) — candidat à relire
+
+- Branche dédiée `review/claude-noor-ai-r94`, base exacte r93 7ccceef (validée par ChatGPT). Ni fusion, ni signature, ni APK. Aucun modèle ni API.
+- Panneau « Comprendre Al-Fatiha » : Coran, traduction et tafsir séparés et sourcés, refus sans source, aucune fatwa. Conditions, limites et Gemini Nano : [NOOR-AI-R94.md](NOOR-AI-R94.md).
+- Courriers préparés, non envoyés : [NOOR-AI-COURRIERS.md](NOOR-AI-COURRIERS.md).
+- Ne plus mesurer le moteur avec des sons EveryAyah ou Quran Foundation : leurs conditions interdisent l'évaluation d'une IA.
+- Reste à faire : relecture ChatGPT, relecture religieuse, décisions d'Erol, essai sur téléphone.
+
 ## Khatm, mêmes pages d'un autre cycle, r93 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-khatm-r93`, base exacte r92 095f79f. Ni fusion, ni signature, ni APK.
