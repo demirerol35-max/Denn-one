@@ -32,12 +32,16 @@ Les textes restent dans `tests/fixtures/noor-packs/` pour les tests. Ils sont do
 | Identifiant, versions d'Android acceptées, code natif | Identiques à la r88 |
 | Numéro de version | Augmente à chaque build : plus grand que 1001057 |
 | Données | `scripts/check-data-upgrade.mjs` : 18 valeurs comparées, 6 séances, 120 pages de Khatm, **aucune perte** ; ouverture hors connexion réussie. Une perte provoquée exprès est détectée |
-| Installation réelle dans un émulateur Android 16 | Voir plus bas |
+| Installation réelle dans un émulateur Android 16 | **Réussie** : build 1001057 (r88) remplacé par 1001066 (r97) sans désinstaller, fichier privé conservé, application ouverte 25 secondes sans plantage ([exécution](https://github.com/demirerol35-max/Denn-one/actions/runs/53326241487)) |
+| Paquet Android | Aucun texte de QuranEnc ; mêmes fichiers audio que la r88 |
 
 L'APK final devra porter **le même certificat que la r88**. La chaîne de signature le contrôle déjà ; rien n'y a été changé.
 
+Tests sur le code `899f2bc` : 1541 tests Node, 78 du lecteur Coran, 166 de récitation, 188 de l'accueil, tous les contrôles GitHub verts, Android 15 et 16 compris.
+
 ## Limites
 
+- L'émulateur a utilisé une signature jetable, la même pour les deux versions. Le vrai certificat n'a pas été testé.
 - Données inventées, navigateur et émulateur : ce n'est pas le téléphone d'Erol.
 - Revenir ensuite à la r88 demanderait une désinstallation, qui efface les données. **Faire une sauvegarde privée avant la mise à jour.**
 - Les domaines validés en r88 sont à refaire : partie 2 du [protocole](ESSAIS-S25-R96.md).
