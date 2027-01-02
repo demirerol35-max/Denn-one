@@ -33,9 +33,13 @@ Deux jeux écrits et enregistrés **avant** la correction (commit `25f7e1e`). Le
 
 Le jeu B attendait le verset 4 pour « Hesap günü » : ce mot n'existe pas dans la traduction turque. L'attente était fausse, le refus est juste.
 
+Résultats sur le commit de code `e450fb0` : 1538 tests Node, 78 du lecteur Coran, 166 de récitation, 188 de l'accueil, aucun échec.
+
 ### Ce que ces chiffres ne prouvent pas
 
 **Les deux jeux et la correction ont le même auteur, le même jour.** Le jeu B est donc plus facile que de vraies phrases. Noor ne comprend pas le sens : il compare des mots. Exemples non reconnus : « Jour après jour », « Kein Ausweg », « أين الطريق ». Ils reçoivent un refus ordinaire, avec la même phrase d'aide.
+
+À l'inverse, Noor refuse parfois trop : « Aide-moi à comprendre le verset 5 » reçoit le message de détresse au lieu du verset (comportement de la r95, conservé par prudence). Les boutons des versets restent disponibles.
 
 La vraie épreuve indépendante demande deux personnes par langue, qui n'ont pas vu les listes. Message à leur donner :
 
