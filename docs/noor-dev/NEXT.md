@@ -2,6 +2,12 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Cohérence des restaurations du Khatm, r92 (2 janvier) — candidat à relire
+
+- Branche dédiée `review/claude-khatm-r92`, base exacte r91 e857828. Ni fusion, ni signature, ni APK.
+- Deux défauts trouvés par ChatGPT et trois autres reproduits puis corrigés : restauration, part du jour, fermeture brutale, plafond de 20 %. Détail et limites : [KHATM-R92.md](KHATM-R92.md).
+- Reste à faire : relecture ChatGPT, essai sur téléphone.
+
 ## Khatm intelligent, r91 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-khatm-r91`, base exacte r90 8fd12b2 (validée par ChatGPT). Ni fusion, ni signature, ni APK.

@@ -43,6 +43,8 @@ La clé locale `deen-khatm-day-v1` conserve le jour civil, le début, la durée 
 
 r91 : `deen-khatm-goal-v1` (réglages du programme) et `deen-khatm-log-v1` (jours et pages confirmées, 120 jours au plus) restent sur l'appareil. Elles suivent la sauvegarde Coran chiffrée et l'effacement. Aucune transmission automatique.
 
+r92 : `deen-khatm-write-v1` contient, pendant une écriture seulement, les nouvelles valeurs du Khatm. Elle est retirée aussitôt, ou à la lecture suivante après une fermeture brutale. Jamais sauvegardée ni transmise.
+
 
 ### V301 — diagnostic volontaire de Récite intelligente
 Le rapport temporaire de trace v2 ajoute des durées monotones relatives, arrondies à 50 ms et bornées à dix minutes, ainsi que la fréquence d’échantillonnage de l’AudioContext si valide. Ces données ne sont recueillies que pour la séance personnelle explicitement armée; aucun identifiant, date absolue, audio, valeur RMS, stockage persistant ni transmission automatique n’est ajouté. Examiner avant copie volontaire. Les horloges SDK et hôte ne sont pas synchronisées; aucune mesure de latence acoustique n’est déduite. La recette appareil reste nécessaire.
