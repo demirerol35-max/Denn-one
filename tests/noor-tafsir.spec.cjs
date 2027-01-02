@@ -1,5 +1,9 @@
 const {test,expect}=require('@playwright/test');
-const quranText=require('../data/noor-quran_hafs.json').surahs[1];
+const quranText=require('./fixtures/noor-packs/noor-quran_hafs.json').surahs[1];
+const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
+// The delivered application keeps this panel closed until the publishers answer.
+// These tests open it with a pretended answer, and packs that stay with the tests.
+const sources=fs.readFileSync(root+'/noor-sources.mjs','utf8').replace('NOOR_AUTHORISATIONS=Object.freeze([])',"NOOR_AUTHORISATIONS=Object.freeze([{editions:['french_mokhtasar','arabic_mokhtasar','french_rashid','english_rwwad','german_rwwad','turkish_rwwad'],uses:['extracts','withholding','public_repository'],answered:'2027-01-01',document:'0'.repeat(64)}])");
 async function setup(page,{language='fr',pack}={}){
  const outside=[];
  await page.addInitScript(language=>{
@@ -18,7 +22,10 @@ async function setup(page,{language='fr',pack}={}){
    if(u.hostname==='api.alquran.cloud'&&m){const n=Number(m[1]);return r.fulfill({json:{code:200,data:{number:n,numberOfAyahs:7,englishName:'Surah '+n,edition:{identifier:m[2],englishName:m[2]},ayahs:Array.from({length:7},(_,i)=>({number:i+1,numberInSurah:i+1,text:'نص '+(i+1),audio:'https://cdn.islamic.network/quran/audio/128/ar.alafasy/'+(i+1)+'.mp3'}))}}})}
    return r.abort();
   }
-  if(pack&&u.pathname.endsWith(pack.path))return pack.handle(r);
+  const held=/^\/data\/(noor-[a-z_]+\.json)$/.exec(u.pathname)?.[1],body=held&&fs.readFileSync(root+'/tests/fixtures/noor-packs/'+held,'utf8');
+  if(pack&&u.pathname.endsWith(pack.path))return pack.handle(r,body);
+  if(body)return r.fulfill({contentType:'application/json',body});
+  if(u.pathname==='/noor-sources.mjs')return r.fulfill({contentType:'text/javascript',body:sources});
   return r.continue();
  });
  await page.goto('/vision.html');await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());
@@ -122,7 +129,7 @@ test('a real media element stops and releases its download when the page is left
  expect(await page.evaluate(()=>({paused:window.real[0].paused,src:window.real[0].getAttribute('src'),count:window.real.length}))).toEqual({paused:true,src:null,count:1});
 });
 test('altered content is not shown, and retry recovers',async({page})=>{
- let bad=true;await setup(page,{pack:{path:'/data/noor-french_mokhtasar.json',handle:async r=>{if(!bad)return r.continue();const x=await r.fetch();return r.fulfill({body:(await x.text()).replace('louange','autre')})}}});
+ let bad=true;await setup(page,{pack:{path:'/data/noor-french_mokhtasar.json',handle:(r,body)=>r.fulfill({body:bad?body.replace('louange','autre'):body})}});
  await open(page);await expect(page.locator('#noor-tafsir-failed')).toBeVisible();await expect(page.locator('#noor-tafsir .noor-layer')).toHaveCount(0);
  bad=false;await page.locator('#noor-tafsir button').click();await expect(page.locator('[data-layer=commentary] .noor-text')).toBeVisible();
 });
@@ -132,11 +139,12 @@ test('changing the application language updates an open panel',async({page})=>{
  await page.locator('#app-language').evaluate(s=>{s.value='ar';s.dispatchEvent(new Event('change',{bubbles:true}))});
  await expect(page.locator('#noor-tafsir > summary')).toContainText('فهم سورة الفاتحة');await expect(page.locator('[data-layer=translation]')).toHaveCount(0);await expect(page.locator('[data-layer=commentary] .noor-text')).toHaveAttribute('lang','ar');
 });
-test('the panel opens after a real offline reload',async({page,context})=>{
- test.setTimeout(60000);
+test('delivered application: no panel, no button and no pack request, online or after an offline reload',async({page,context})=>{
+ test.setTimeout(60000);const asked=[];context.on('request',r=>{if(/noor-packs|\/data\/noor-/.test(r.url()))asked.push(r.url())});
  await page.addInitScript(()=>{sessionStorage.setItem('deen-opening-seen','1');sessionStorage.setItem('deen-opening-shown','1');localStorage.setItem('deen-app-language','fr')});
- await page.goto('/vision.html');await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
+ const check=async()=>{await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await expect(page.locator('#verses')).toBeAttached();expect(await page.evaluate(async()=>(await import('./noor-tafsir-ui.mjs')).mountNoorTafsir())).toBe(null);await expect(page.locator('#noor-tafsir,.noor-understand')).toHaveCount(0)};
+ await page.goto('/vision.html');await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await check();
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
- await context.setOffline(true);await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());await open(page);
- await expect(page.locator('[data-layer=commentary] .noor-text')).toContainText('Cette formule signifie');await context.setOffline(false);
+ await context.setOffline(true);await page.reload();await check();await context.setOffline(false);
+ expect(asked).toEqual([]);expect((await page.request.get('/data/noor-french_rashid.json')).status()).toBe(404);
 });

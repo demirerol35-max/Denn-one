@@ -9,7 +9,7 @@ import {NOOR_TAFSIR_COPY} from '../noor-tafsir-ui.mjs';
 import {packVerses,packText,sourceFingerprint} from '../scripts/build-noor-packs.mjs';
 import {validAudioUrl} from '../quran-audio.mjs';
 
-const file=path=>readFileSync(new URL('../'+path,import.meta.url));
+const file=path=>readFileSync(new URL('../'+path.replace(/^data\/noor-/,'tests/fixtures/noor-packs/noor-'),import.meta.url));
 const ready=NOOR_EDITIONS.filter(e=>e.status==='ready'),pack=e=>readNoorPack(file(e.path).toString('utf8'),e);
 const serve=body=>async()=>({ok:true,arrayBuffer:async()=>Uint8Array.from(body).buffer});
 const passages=lang=>{
@@ -136,5 +136,5 @@ test('five complete languages; Noor modules never write storage or reach Hafiz, 
 });
 test('the offline shell requires every Noor file',()=>{
  const worker=file('service-worker.js').toString(),required=worker.match(/const required = \[(.*?)\];/s)[1],shell=worker.match(/const SHELL = \[(.*?)\];/s)[1];
- for(const f of ['noor-sources.mjs','noor-refusals.mjs','noor-surah-lengths.mjs','noor-answers.mjs','noor-pronunciation.mjs','noor-tafsir-ui.mjs','noor-tafsir.css',...ready.map(e=>e.path)])for(const list of [required,shell])assert.ok(list.includes("'./"+f+"'"),f);
+ for(const f of ['noor-sources.mjs','noor-refusals.mjs','noor-surah-lengths.mjs','noor-answers.mjs','noor-pronunciation.mjs','noor-tafsir-ui.mjs','noor-tafsir.css'])for(const list of [required,shell])assert.ok(list.includes("'./"+f+"'"),f);
 });

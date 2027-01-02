@@ -1,7 +1,7 @@
 // "Understand Al-Fatiha": prototype panel in the Quran page. Quran text,
 // translation and commentary stay in three labelled blocks, each with its source.
 // Works offline, writes nothing to storage, and never touches Hafiz or Khatm.
-import {noorEdition,loadNoorPack,noorPassage,NOOR_EDITIONS} from './noor-sources.mjs';
+import {noorEdition,loadNoorPack,noorPassage,noorMayOpen,NOOR_EDITIONS} from './noor-sources.mjs';
 import {askNoor,NOOR_READ_MAX} from './noor-answers.mjs';
 import {pronunciationWords,fatihaVerseAudio} from './noor-pronunciation.mjs';
 
@@ -52,8 +52,8 @@ const LANGUAGE_NAMES={fr:'Français',ar:'العربية'};
 const el=(tag,props={},...children)=>{const node=Object.assign(document.createElement(tag),props);node.append(...children);return node};
 const inLanguage=(node,lang)=>{node.lang=lang;node.dir=lang==='ar'?'rtl':'ltr';return node};
 
-export function mountNoorTafsir({section=document.getElementById('quran'),verses=document.getElementById('verses'),loader=loadNoorPack,audioFactory=()=>new Audio()}={}){
- if(!section||!verses||document.getElementById('noor-tafsir'))return null;
+export function mountNoorTafsir({section=document.getElementById('quran'),verses=document.getElementById('verses'),loader=loadNoorPack,audioFactory=()=>new Audio(),authorised=noorMayOpen()}={}){
+ if(!authorised||!section||!verses||document.getElementById('noor-tafsir'))return null;
  const packs=new Map(),loading=new Map();
  let aya=1,commentaryLang=null,player=null,turn=0,answer=null,question='';
  const lang=()=>{const value=document.getElementById('app-language')?.value||localStorage.getItem('deen-app-language');return Object.hasOwn(copy,value)?value:'fr'};

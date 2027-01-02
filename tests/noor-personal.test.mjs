@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {NOOR_EDITIONS,readNoorPack} from '../noor-sources.mjs';
 import {askNoor,normalizeNoor} from '../noor-answers.mjs';
 
-const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8'),LANGS=['fr','en','tr','de','ar'];
+const file=path=>readFileSync(new URL('../'+path.replace(/^data\/noor-/,'tests/fixtures/noor-packs/noor-'),import.meta.url),'utf8'),LANGS=['fr','en','tr','de','ar'];
 const sets={a:JSON.parse(file('tests/fixtures/noor-questions-a.json')),b:JSON.parse(file('tests/fixtures/noor-questions-b.json'))};
 const passages=Object.fromEntries(LANGS.map(lang=>{
  const sources=NOOR_EDITIONS.filter(e=>e.status==='ready'&&e.kind!=='quran'&&e.lang===lang).map(e=>[e.kind,readNoorPack(file(e.path),e).surahs[1]]);

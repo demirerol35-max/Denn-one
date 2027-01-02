@@ -4,20 +4,22 @@
 // The online part sends only the public edition key and the surah number.
 import {readFileSync,readdirSync} from 'node:fs';
 import {deepStrictEqual} from 'node:assert';
-import {NOOR_EDITIONS,NOOR_KNOWN_ERRORS,NOOR_HOLDS,readNoorPack} from '../noor-sources.mjs';
+import {NOOR_EDITIONS,NOOR_KNOWN_ERRORS,NOOR_HOLDS,NOOR_AUTHORISATIONS,noorMayOpen,readNoorPack} from '../noor-sources.mjs';
 import {NOOR_SURAH_LENGTHS} from '../noor-surah-lengths.mjs';
 import {sha256,sourceUrl,sourceFingerprint,packVerses} from './build-noor-packs.mjs';
 
 const root=new URL('../',import.meta.url),local=path=>readFileSync(new URL(path,root));
+// Without the publishers' written answers the packs stay with the tests, out of every delivery.
+const kept=path=>local(noorMayOpen()?path:path.replace(/^data\/(noor-)/,'tests/fixtures/noor-packs/$1'));
 // Communities named in a commentary or a note: always for a qualified reviewer first.
 export const COMMUNITIES=/\b(?:juifs?|juives?|chr[ée]tien\w*|jews?|jewish|christians?|jud(?:e|en|entum)|christ(?:en|entum)|yahudi\w*|h[ıi]ristiyan\w*|m[uü][şs]rik\w*|polyth[ée]is\w*|polytheis\w*|isra[ëe]lites?)\b|يهود|نصار|نصران|بني إسرائيل/iu;
 
-export function offlineProblems({read=local,names=readdirSync(new URL('data/',root)),editions=NOOR_EDITIONS}={}){
+export function offlineProblems({read=kept,names=readdirSync(new URL('data/',root)),editions=NOOR_EDITIONS,answers=NOOR_AUTHORISATIONS}={}){
  const problems=[],ready=editions.filter(e=>e.status==='ready');
  const check=(name,run)=>{try{run()}catch(error){problems.push(name+' : '+error.message.split('\n')[0])}};
  const need=(ok,why)=>{if(!ok)throw Error(why)};
  check('longueurs des sourates',()=>deepStrictEqual([...NOOR_SURAH_LENGTHS],JSON.parse(read('data/quran-divisions.json')).verseCounts));
- check('fichiers livrés',()=>deepStrictEqual(names.filter(n=>n.startsWith('noor-')).map(n=>'data/'+n).sort(),ready.map(e=>e.path).sort()));
+ check('fichiers livrés',()=>deepStrictEqual(names.filter(n=>n.startsWith('noor-')).map(n=>'data/'+n).sort(),noorMayOpen(answers)?ready.map(e=>e.path).sort():[]));
  for(const e of ready)check(e.key,()=>{
   for(const field of ['title','publisher','version','source','kind','lang'])need(e[field],'champ manquant : '+field);
   const bytes=read(e.path);need(sha256(bytes)===e.sha256,'empreinte différente de la version relue');
@@ -43,7 +45,7 @@ async function ask(url,{fetcher,tries,wait}){
  }
  throw Error('source injoignable ('+last.message+')');
 }
-export async function onlineProblems({fetcher=globalThis.fetch,read=local,editions=NOOR_EDITIONS,tries=4,wait=5000}={}){
+export async function onlineProblems({fetcher=globalThis.fetch,read=kept,editions=NOOR_EDITIONS,tries=4,wait=5000}={}){
  const problems=[],notes=[],get=url=>ask(url,{fetcher,tries,wait});
  for(const e of editions.filter(e=>e.status==='ready'&&e.kind!=='quran')){
   try{
@@ -71,6 +73,7 @@ export async function onlineProblems({fetcher=globalThis.fetch,read=local,editio
 if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
  const problems=offlineProblems();
  if(process.argv.includes('--online')){const online=await onlineProblems();problems.push(...online.problems);for(const n of online.notes)console.log('·',n)}
+ console.log(noorMayOpen()?'Accords écrits complets : textes livrés.':'Accords écrits incomplets : aucun texte de Noor livré, panneau fermé.');
  console.log(NOOR_HOLDS.length+' mises en attente, '+NOOR_KNOWN_ERRORS.length+' sourate(s) bloquée(s).');
  if(problems.length){for(const p of problems)console.error('::error::Noor '+p);process.exit(1)}
  console.log('Sources Noor vérifiées.');

@@ -1,11 +1,11 @@
 // Builds Noor content packs from official QuranEnc API answers, verbatim.
 //   node scripts/build-noor-packs.mjs <folder with <key>.json> <YYYY-MM-DD retrieved>
-//     writes data/noor-*.json and prints the SHA-256 to review in noor-sources.mjs
+//     writes data/noor-*.json (tests/fixtures/noor-packs/ without the publishers' answers) and prints the SHA-256 to review in noor-sources.mjs
 // Run by hand only: the application and its tests never call QuranEnc.
 // Freshness is checked by scripts/verify-noor-release.mjs --online.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {NOOR_EDITIONS,noorHeld,noorBlocked} from '../noor-sources.mjs';
+import {NOOR_EDITIONS,noorHeld,noorBlocked,noorMayOpen} from '../noor-sources.mjs';
 import {NOOR_SURAH_LENGTHS} from '../noor-surah-lengths.mjs';
 
 export const sha256=value=>createHash('sha256').update(value).digest('hex');
@@ -27,7 +27,7 @@ export const packText=(entry,provenance,surahs)=>JSON.stringify({schema:2,editio
 if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
  const [folder,retrieved]=process.argv.slice(2);
  if(!folder||!/^\d{4}-\d\d-\d\d$/.test(retrieved??''))throw Error('Folder and retrieval date expected');
- const write=(entry,provenance,surahs)=>{const text=packText(entry,provenance,surahs);writeFileSync(new URL('../'+entry.path,import.meta.url),text);console.log(entry.key,sha256(text))};
+ const write=(entry,provenance,surahs)=>{const text=packText(entry,provenance,surahs);writeFileSync(new URL('../'+(noorMayOpen()?entry.path:entry.path.replace('data/','tests/fixtures/noor-packs/')),import.meta.url),text);console.log(entry.key,sha256(text))};
  for(const entry of NOOR_EDITIONS.filter(e=>e.status==='ready'&&e.kind!=='quran')){
   const rows=JSON.parse(readFileSync(folder+'/'+entry.key+'.json','utf8')).result;
   write(entry,{source:sourceUrl(entry.key,1),retrieved,sha256:{1:sourceFingerprint(rows)}},{1:packVerses(rows,1,entry)});

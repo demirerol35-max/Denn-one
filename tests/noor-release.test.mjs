@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {NOOR_EDITIONS} from '../noor-sources.mjs';
+import {readdirSync,readFileSync} from 'node:fs';
+import {NOOR_EDITIONS,NOOR_AUTHORISATIONS,NOOR_USES,noorMayOpen} from '../noor-sources.mjs';
 import {offlineProblems,onlineProblems} from '../scripts/verify-noor-release.mjs';
 import {sha256,sourceFingerprint} from '../scripts/build-noor-packs.mjs';
 
-const real=path=>readFileSync(new URL('../'+path,import.meta.url)),entry=NOOR_EDITIONS.find(e=>e.key==='turkish_rwwad');
+const real=path=>readFileSync(new URL('../'+path.replace(/^data\/noor-/,'tests/fixtures/noor-packs/noor-'),import.meta.url)),entry=NOOR_EDITIONS.find(e=>e.key==='turkish_rwwad');
 // A pack changed together with its reviewed fingerprint: the other checks must still hold.
 const changed=(change,e=entry)=>{const pack=JSON.parse(real(e.path));change(pack);const bytes=Buffer.from(JSON.stringify(pack)),edition={...e,sha256:sha256(bytes)};
  return {editions:NOOR_EDITIONS.map(x=>x.key===e.key?edition:x),read:path=>path===e.path?bytes:real(path)}};
@@ -39,4 +39,21 @@ test('both delivery workflows run the online gate before they package anything',
   const text=real('.github/workflows/'+flow).toString();assert.ok(text.indexOf(gate)>0,flow);assert.ok(text.indexOf(gate)<text.indexOf(before),flow);
   const step=text.slice(text.lastIndexOf('      - name:',text.indexOf(gate)),text.indexOf(gate));assert.doesNotMatch(step,/continue-on-error|\n        if:/,flow);
  }
+});
+
+const answers=(change={})=>[{editions:NOOR_EDITIONS.map(e=>e.key),uses:[...NOOR_USES],answered:'2027-02-01',document:'a'.repeat(64),...change}];
+test('the panel opens only with a complete written answer for every edition and every use',()=>{
+ assert.equal(noorMayOpen(answers()),true);
+ for(const list of [[],answers({uses:['extracts','withholding']}),answers({uses:['public_repository']}),answers({editions:['french_rashid']}),answers({answered:''}),answers({document:'oui'}),answers({editions:null}),[null]])assert.equal(noorMayOpen(list),false,JSON.stringify(list));
+ // Two publishers may answer separately.
+ const keys=NOOR_EDITIONS.map(e=>e.key);assert.equal(noorMayOpen([...answers({editions:keys.slice(0,4)}),...answers({editions:keys.slice(4)})]),true);
+});
+test('no text without a written answer is delivered, nor any recitation file',()=>{
+ const packs=readdirSync(new URL('../data/',import.meta.url)).filter(n=>n.startsWith('noor-')),worker=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+ if(!noorMayOpen()){assert.deepEqual(packs,[]);assert.doesNotMatch(worker,/data\/noor-/)}
+ else for(const e of NOOR_EDITIONS.filter(e=>e.status==='ready'))assert.equal(worker.split("'./"+e.path+"'").length,3,e.key);
+ // A pack put back by mistake stops the delivery; with the answers it is expected.
+ assert.match(offlineProblems({names:['noor-french_rashid.json'],answers:[]})[0],/fichiers livrés/);
+ assert.deepEqual(offlineProblems({names:NOOR_EDITIONS.filter(e=>e.status==='ready').map(e=>e.path.slice(5)),answers:answers()}),[]);
+ assert.ok(Array.isArray(NOOR_AUTHORISATIONS));
 });

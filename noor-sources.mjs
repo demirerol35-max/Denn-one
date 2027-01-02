@@ -34,6 +34,14 @@ export const NOOR_EDITIONS=Object.freeze([
  edition({key:'german_rwwad',kind:'translation',lang:'de',status:'ready',title:rowwad,publisher:rowwad,version:'1.0.16',sha256:'e530b284181277b5e48b761613a3aff1c614e7c5b5536f473c3cebe50b9e095d'}),
  edition({key:'turkish_rwwad',kind:'translation',lang:'tr',status:'ready',title:rowwad,publisher:rowwad,version:'1.0.4',sha256:'d5cf26c122fe530f4361df3dd589752432dbab15f882148a764bcfa4fab99570'})
 ]);
+// Written answers of the publishers, added one by one after Erol has read each of them:
+// {editions:[keys], uses:[...], answered:'YYYY-MM-DD', document:<SHA-256 of the answer>}.
+// No answer is not an agreement. Until every ready edition is covered for every use,
+// the panel stays closed and its texts are neither packaged nor downloaded.
+export const NOOR_USES=Object.freeze(['extracts','withholding','public_repository']);
+export const NOOR_AUTHORISATIONS=Object.freeze([]);
+export const noorAuthorised=(entry,answers=NOOR_AUTHORISATIONS)=>entry.source==='Noor Al-Imene'||NOOR_USES.every(use=>answers.some(a=>Array.isArray(a?.editions)&&a.editions.includes(entry.key)&&Array.isArray(a.uses)&&a.uses.includes(use)&&/^\d{4}-\d\d-\d\d$/.test(a.answered??'')&&/^[0-9a-f]{64}$/.test(a.document??'')));
+export const noorMayOpen=(answers=NOOR_AUTHORISATIONS)=>NOOR_EDITIONS.filter(e=>e.status==='ready').every(e=>noorAuthorised(e,answers));
 // The ready edition of a kind in exactly this language, or null. Never a silent substitute.
 export const noorEdition=(kind,lang)=>NOOR_EDITIONS.find(e=>e.kind===kind&&e.lang===lang&&e.status==='ready')??null;
 

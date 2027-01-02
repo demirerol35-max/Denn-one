@@ -6,7 +6,7 @@ import {askNoor,NOOR_ASK_MAX} from '../noor-answers.mjs';
 import {NOOR_TAFSIR_COPY} from '../noor-tafsir-ui.mjs';
 import {COMMUNITIES} from '../scripts/verify-noor-release.mjs';
 
-const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8'),corpus=JSON.parse(file('tests/fixtures/noor-questions.json')),LANGS=['fr','en','tr','de','ar'];
+const file=path=>readFileSync(new URL('../'+path.replace(/^data\/noor-/,'tests/fixtures/noor-packs/noor-'),import.meta.url),'utf8'),corpus=JSON.parse(file('tests/fixtures/noor-questions.json')),LANGS=['fr','en','tr','de','ar'];
 const passages=lang=>{
  const sources=NOOR_EDITIONS.filter(e=>e.status==='ready'&&e.kind!=='quran'&&e.lang===lang).map(e=>[e.kind,readNoorPack(file(e.path),e).surahs[1]]);
  return Array.from({length:7},(_,i)=>({aya:i+1,sources:sources.flatMap(([kind,v])=>[[kind,v[i].text],['notes',v[i].notes]]).filter(x=>x[1]).map(([layer,text])=>({layer,text}))}));
