@@ -1,6 +1,6 @@
 // Personal Khatm controls and explanations, in five languages. Saves only the
 // reader's own choices. Hafiz reviews are shown beside reading, never mixed.
-import {KHATM_LOG_KEY,khatmDayNumber,readKhatmProgram,saveKhatmGoal,saveKhatmTarget,confirmKhatmPages,undoKhatmPages,khatmDuration,dueOnPages} from './khatm-plan.mjs';
+import {khatmDayNumber,readKhatmProgram,saveKhatmGoal,saveKhatmTarget,confirmKhatmPages,undoKhatmPages,khatmDuration,dueOnPages} from './khatm-plan.mjs';
 import {readHafizCalendarRows} from './hafiz-review-availability.mjs';
 
 const copy={
@@ -9,7 +9,7 @@ const copy={
   failed:'Ce choix n’a pas pu être enregistré sur cet appareil.',allRest:'Garde au moins un jour de lecture.',to:'Jusqu’à la page (facultatif)',when:'Jour de lecture',today:'Aujourd’hui',yesterday:'Hier',badRange:'Choisis des pages entre 1 et 604, dans l’ordre.',
   added:'Pages ajoutées : {count}.',already:'Ces pages étaient déjà confirmées.',undo:'Annuler la dernière confirmation ({pages})',undone:'Confirmation annulée.',changed:'Ta progression a changé. Vérifie avant de recommencer.',
   choose:'Choisis une durée ou une date de fin pour obtenir une proposition chaque jour.',restToday:'Aucune lecture prévue aujourd’hui. Si tu lis quand même, tes pages comptent.',paceDate:'À {count} pages par jour prévu, tu finirais vers le {date}. Un jour manqué décale la date, sans retard à rattraper.',
-  extended:'Pour rester à {count} pages par jour, la fin passe du {from} au {to}. Elle se rapproche si tu lis davantage.',overdue:'La date choisie est passée. Tes pages restent confirmées : choisis une nouvelle date.',behind:'Écart avec un rythme régulier : {count} pages, déjà prises en compte dans la proposition.',missed:'Jours prévus sans page confirmée, sur 7 jours : {days}. Si tu as lu hier, tu peux encore le confirmer.',
+  extended:'Pour rester à {count} pages par jour, la fin passe du {from} au {to}. Elle se rapproche si tu lis davantage.',overdue:'La date choisie est passée. Tes pages restent confirmées : choisis une nouvelle date.',behind:'Écart avec un rythme régulier : {count} pages, déjà prises en compte dans la proposition.',missed:'Jours prévus sans page confirmée, sur 7 jours : {days}.',hint:'Si tu as lu hier, tu peux encore le confirmer.',
   real:'Ton rythme réel : {average} pages par jour prévu.',unknown:'Ton rythme réel s’affichera après trois jours de suivi.',week:'7 derniers jours : {week} pages, jours de lecture : {days}.',projection:'À ce rythme, tu finirais vers le {date}.',adopt:'Choisir le {date} comme nouvelle date',
   hafiz:'Lire et mémoriser',due:'Révisions Hafiz à faire : {count}.',onPages:'Dans les pages proposées aujourd’hui : {verses}.',balance:'Si le temps manque, commence par tes révisions : la lecture se répartit sur les jours suivants.',none:'Aucune révision Hafiz à faire aujourd’hui.',hafizUnknown:'Les révisions Hafiz sont indisponibles pour le moment.',
   separate:'Deux suivis séparés : lire une page ne valide aucune mémorisation, et réciter de mémoire ne confirme aucune page.',openHafiz:'Ouvrir mes révisions Hafiz',noor:'Lecture du jour (Khatm) : {done} / {target} pages.',noorRest:'Lecture (Khatm) : aucun objectif aujourd’hui.',noorDone:'Lecture intégrale terminée.',openKhatm:'Ouvrir mon Khatm'},
@@ -18,7 +18,7 @@ const copy={
   failed:'This choice could not be saved on this device.',allRest:'Keep at least one reading day.',to:'Up to page (optional)',when:'Reading day',today:'Today',yesterday:'Yesterday',badRange:'Choose pages between 1 and 604, in order.',
   added:'Pages added: {count}.',already:'These pages were already confirmed.',undo:'Undo the last confirmation ({pages})',undone:'Confirmation undone.',changed:'Your progress has changed. Check it before trying again.',
   choose:'Choose a length or an end date to get a suggestion each day.',restToday:'No reading planned today. If you read anyway, your pages count.',paceDate:'At {count} pages per planned day, you would finish around {date}. A missed day moves the date, with nothing to catch up.',
-  extended:'To stay at {count} pages per day, the end moves from {from} to {to}. It comes closer if you read more.',overdue:'The chosen date has passed. Your pages stay confirmed: choose a new date.',behind:'Gap from an even pace: {count} pages, already included in the suggestion.',missed:'Planned days without a confirmed page, over 7 days: {days}. If you read yesterday, you can still confirm it.',
+  extended:'To stay at {count} pages per day, the end moves from {from} to {to}. It comes closer if you read more.',overdue:'The chosen date has passed. Your pages stay confirmed: choose a new date.',behind:'Gap from an even pace: {count} pages, already included in the suggestion.',missed:'Planned days without a confirmed page, over 7 days: {days}.',hint:'If you read yesterday, you can still confirm it.',
   real:'Your real pace: {average} pages per planned day.',unknown:'Your real pace will appear after three tracked days.',week:'Last 7 days: {week} pages, reading days: {days}.',projection:'At this pace, you would finish around {date}.',adopt:'Choose {date} as the new date',
   hafiz:'Reading and memorizing',due:'Hafiz reviews due: {count}.',onPages:'On today’s suggested pages: {verses}.',balance:'If time is short, start with your reviews: reading spreads over the following days.',none:'No Hafiz review due today.',hafizUnknown:'Hafiz reviews are not available right now.',
   separate:'Tracked separately: reading a page does not validate any memorization, and reciting from memory does not confirm any page.',openHafiz:'Open my Hafiz reviews',noor:'Today’s reading (Khatm): {done} / {target} pages.',noorRest:'Reading (Khatm): no goal today.',noorDone:'Complete reading finished.',openKhatm:'Open my Khatm'},
@@ -27,7 +27,7 @@ const copy={
   failed:'Bu seçim bu cihaza kaydedilemedi.',allRest:'En az bir okuma günü bırak.',to:'Şu sayfaya kadar (isteğe bağlı)',when:'Okuma günü',today:'Bugün',yesterday:'Dün',badRange:'1 ile 604 arasında, sırayla sayfa seç.',
   added:'Eklenen sayfa: {count}.',already:'Bu sayfalar zaten onaylanmıştı.',undo:'Son onayı geri al ({pages})',undone:'Onay geri alındı.',changed:'İlerlemen değişti. Yeniden denemeden önce kontrol et.',
   choose:'Her gün öneri almak için bir süre veya bitiş tarihi seç.',restToday:'Bugün okuma planlanmadı. Yine de okursan sayfaların sayılır.',paceDate:'Planlı günde {count} sayfayla yaklaşık {date} tarihinde bitirirsin. Kaçırılan gün tarihi kaydırır, telafi gerekmez.',
-  extended:'Günde {count} sayfada kalmak için bitiş {from} tarihinden {to} tarihine geçer. Daha çok okursan yaklaşır.',overdue:'Seçilen tarih geçti. Sayfaların onaylı kalır: yeni bir tarih seç.',behind:'Düzenli tempoya göre fark: {count} sayfa, öneriye zaten dahil.',missed:'Son 7 günde onaylı sayfası olmayan planlı günler: {days}. Dün okuduysan hâlâ onaylayabilirsin.',
+  extended:'Günde {count} sayfada kalmak için bitiş {from} tarihinden {to} tarihine geçer. Daha çok okursan yaklaşır.',overdue:'Seçilen tarih geçti. Sayfaların onaylı kalır: yeni bir tarih seç.',behind:'Düzenli tempoya göre fark: {count} sayfa, öneriye zaten dahil.',missed:'Son 7 günde onaylı sayfası olmayan planlı günler: {days}.',hint:'Dün okuduysan hâlâ onaylayabilirsin.',
   real:'Gerçek tempon: planlı günde {average} sayfa.',unknown:'Gerçek tempon üç günlük takipten sonra görünür.',week:'Son 7 gün: {week} sayfa, okuma günü: {days}.',projection:'Bu tempoyla yaklaşık {date} tarihinde bitirirsin.',adopt:'Yeni tarih olarak {date} seç',
   hafiz:'Okumak ve ezberlemek',due:'Yapılacak hafızlık tekrarı: {count}.',onPages:'Bugün önerilen sayfalarda: {verses}.',balance:'Zaman azsa önce tekrarlarını yap: okuma sonraki günlere dağılır.',none:'Bugün yapılacak hafızlık tekrarı yok.',hafizUnknown:'Hafızlık tekrarları şu anda kullanılamıyor.',
   separate:'Ayrı takip edilir: bir sayfayı okumak ezberi onaylamaz, ezberden okumak da sayfa onaylamaz.',openHafiz:'Hafızlık tekrarlarımı aç',noor:'Bugünkü okuma (hatim): {done} / {target} sayfa.',noorRest:'Okuma (hatim): bugün hedef yok.',noorDone:'Hatim tamamlandı.',openKhatm:'Hatmimi aç'},
@@ -36,7 +36,7 @@ const copy={
   failed:'Diese Auswahl konnte auf diesem Gerät nicht gespeichert werden.',allRest:'Behalte mindestens einen Lesetag.',to:'Bis Seite (optional)',when:'Lesetag',today:'Heute',yesterday:'Gestern',badRange:'Wähle Seiten zwischen 1 und 604 in der richtigen Reihenfolge.',
   added:'Hinzugefügte Seiten: {count}.',already:'Diese Seiten waren bereits bestätigt.',undo:'Letzte Bestätigung zurücknehmen ({pages})',undone:'Bestätigung zurückgenommen.',changed:'Dein Fortschritt hat sich geändert. Prüfe ihn, bevor du es erneut versuchst.',
   choose:'Wähle eine Dauer oder ein Enddatum, um täglich einen Vorschlag zu erhalten.',restToday:'Heute ist kein Lesen geplant. Liest du trotzdem, zählen deine Seiten.',paceDate:'Mit {count} Seiten pro geplantem Tag wärst du etwa am {date} fertig. Ein verpasster Tag verschiebt das Datum, ohne Rückstand.',
-  extended:'Um bei {count} Seiten pro Tag zu bleiben, verschiebt sich das Ende vom {from} auf den {to}. Liest du mehr, rückt es näher.',overdue:'Das gewählte Datum ist vorbei. Deine Seiten bleiben bestätigt: Wähle ein neues Datum.',behind:'Abstand zu einem gleichmäßigen Tempo: {count} Seiten, im Vorschlag bereits berücksichtigt.',missed:'Geplante Tage ohne bestätigte Seite in 7 Tagen: {days}. Hast du gestern gelesen, kannst du es noch bestätigen.',
+  extended:'Um bei {count} Seiten pro Tag zu bleiben, verschiebt sich das Ende vom {from} auf den {to}. Liest du mehr, rückt es näher.',overdue:'Das gewählte Datum ist vorbei. Deine Seiten bleiben bestätigt: Wähle ein neues Datum.',behind:'Abstand zu einem gleichmäßigen Tempo: {count} Seiten, im Vorschlag bereits berücksichtigt.',missed:'Geplante Tage ohne bestätigte Seite in 7 Tagen: {days}.',hint:'Hast du gestern gelesen, kannst du es noch bestätigen.',
   real:'Dein echtes Tempo: {average} Seiten pro geplantem Tag.',unknown:'Dein echtes Tempo erscheint nach drei erfassten Tagen.',week:'Letzte 7 Tage: {week} Seiten, Lesetage: {days}.',projection:'In diesem Tempo wärst du etwa am {date} fertig.',adopt:'{date} als neues Datum wählen',
   hafiz:'Lesen und Auswendiglernen',due:'Fällige Hafiz-Wiederholungen: {count}.',onPages:'Auf den heute vorgeschlagenen Seiten: {verses}.',balance:'Ist die Zeit knapp, beginne mit den Wiederholungen: Das Lesen verteilt sich auf die nächsten Tage.',none:'Heute ist keine Hafiz-Wiederholung fällig.',hafizUnknown:'Die Hafiz-Wiederholungen sind derzeit nicht verfügbar.',
   separate:'Getrennt erfasst: Eine gelesene Seite bestätigt kein Auswendiglernen, und auswendiges Rezitieren bestätigt keine Seite.',openHafiz:'Meine Hafiz-Wiederholungen öffnen',noor:'Heutiges Lesen (Khatm): {done} / {target} Seiten.',noorRest:'Lesen (Khatm): heute kein Ziel.',noorDone:'Vollständige Lesung abgeschlossen.',openKhatm:'Meinen Khatm öffnen'},
@@ -45,7 +45,7 @@ const copy={
   failed:'تعذّر حفظ هذا الاختيار على هذا الجهاز.',allRest:'أبقِ يومًا واحدًا للقراءة على الأقل.',to:'حتى الصفحة (اختياري)',when:'يوم القراءة',today:'اليوم',yesterday:'أمس',badRange:'اختر صفحات بين 1 و604 بالترتيب.',
   added:'الصفحات المضافة: {count}.',already:'هذه الصفحات مؤكّدة من قبل.',undo:'التراجع عن آخر تأكيد ({pages})',undone:'تم التراجع عن التأكيد.',changed:'تغيّر تقدّمك. تحقّق منه قبل المحاولة من جديد.',
   choose:'اختر مدة أو تاريخ إتمام لتحصل على اقتراح كل يوم.',restToday:'لا قراءة مقرّرة اليوم. وإن قرأت فستُحتسب صفحاتك.',paceDate:'بمعدل {count} صفحات في كل يوم مقرّر تُتمّ نحو {date}. اليوم الفائت يؤخّر التاريخ دون أن يتراكم عليك شيء.',
-  extended:'للبقاء عند {count} صفحات يوميًا ينتقل الإتمام من {from} إلى {to}. ويقترب إذا قرأت أكثر.',overdue:'انقضى التاريخ المختار. تبقى صفحاتك مؤكّدة: اختر تاريخًا جديدًا.',behind:'الفارق عن الوتيرة المنتظمة: {count} صفحات، وهي محسوبة في الاقتراح.',missed:'أيام مقرّرة دون صفحة مؤكّدة خلال 7 أيام: {days}. إن قرأت أمس فلا يزال بإمكانك تأكيد ذلك.',
+  extended:'للبقاء عند {count} صفحات يوميًا ينتقل الإتمام من {from} إلى {to}. ويقترب إذا قرأت أكثر.',overdue:'انقضى التاريخ المختار. تبقى صفحاتك مؤكّدة: اختر تاريخًا جديدًا.',behind:'الفارق عن الوتيرة المنتظمة: {count} صفحات، وهي محسوبة في الاقتراح.',missed:'أيام مقرّرة دون صفحة مؤكّدة خلال 7 أيام: {days}.',hint:'إن قرأت أمس فلا يزال بإمكانك تأكيد ذلك.',
   real:'وتيرتك الفعلية: {average} صفحات في كل يوم مقرّر.',unknown:'تظهر وتيرتك الفعلية بعد ثلاثة أيام من المتابعة.',week:'آخر 7 أيام: {week} صفحات، أيام القراءة: {days}.',projection:'بهذه الوتيرة تُتمّ نحو {date}.',adopt:'اختيار {date} تاريخًا جديدًا',
   hafiz:'القراءة والحفظ',due:'مراجعات الحفظ المستحقّة: {count}.',onPages:'في الصفحات المقترحة اليوم: {verses}.',balance:'إذا ضاق الوقت فابدأ بالمراجعة، فالقراءة تتوزّع على الأيام التالية.',none:'لا مراجعات حفظ مستحقّة اليوم.',hafizUnknown:'مراجعات الحفظ غير متاحة الآن.',
   separate:'متابعتان منفصلتان: قراءة صفحة لا تثبت حفظًا، والتسميع من الحفظ لا يؤكّد صفحة.',openHafiz:'فتح مراجعات الحفظ',noor:'قراءة اليوم (الختمة): {done} / {target} صفحات.',noorRest:'القراءة (الختمة): لا هدف اليوم.',noorDone:'اكتملت الختمة.',openKhatm:'فتح ختمتي'}
@@ -56,10 +56,18 @@ export function khatmText(lang,key,params={}){
  return (copy[locale][key]??'').replace(/\{(\w+)\}/g,(_,name)=>Number.isFinite(params[name])?
   new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(params[name]):typeof params[name]==='string'?params[name]:'');
 }
+export const KHATM_RENDERED='noor-khatm-rendered';
 // One line for Noor: reading stays a separate, factual reminder.
 export function khatmTodayText(lang,program){
  const f=program?.forecast;
  return !f?null:f.complete?khatmText(lang,'noorDone'):!f.dailyTarget?khatmText(lang,f.overdue?'overdue':'noorRest'):khatmText(lang,'noor',{done:f.doneToday,target:f.dailyTarget});
+}
+export function renderNoorKhatm(box,{storage,language,today}){
+ const lang=language(),line=khatmTodayText(lang,readKhatmProgram(storage,{today}));
+ box.replaceChildren();box.hidden=!line;if(!line)return;
+ const text=document.createElement('p'),open=document.createElement('button');text.textContent=line;
+ open.type='button';open.className='outline';open.textContent=khatmText(lang,'openKhatm');open.dataset.reviewFocus='noor-khatm-open';open.onclick=()=>openKhatmPanel();
+ box.append(text,open);
 }
 export function openKhatmPanel(doc=document){
  doc.querySelector('[data-tab="quran"]')?.click();
@@ -76,8 +84,11 @@ function openHafizPanel(){
 
 export function mountKhatmPlan({storage,language,today,refresh,visible}){
  const el=(tag,props={})=>Object.assign(document.createElement(tag),props),t=(key,params)=>khatmText(language(),key,params);
- const show=(node,on)=>{node.hidden=!on;if(on)node.style.removeProperty('display');else node.style.setProperty('display','none','important');};
- const field=(node,parent)=>{const label=el('label'),name=el('span');label.append(name,node);parent.append(label);return {label,name,node};};
+ const shape=new Map(),show=(node,on)=>{
+  if(!shape.has(node))shape.set(node,node.style.display);
+  node.hidden=!on;node.style.setProperty('display',on?shape.get(node):'none',on?'':'important');
+ };
+ const field=(node,parent)=>{const label=el('label'),name=el('span');label.style.cssText='display:block;margin:10px 0';name.style.display='block';node.style.cssText='display:block;width:100%;max-width:100%;box-sizing:border-box';label.append(name,node);parent.append(label);return {label,name,node};};
  const date=day=>new Intl.DateTimeFormat(language(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T00:00:00Z'));
  const number=n=>new Intl.NumberFormat(language()).format(n);
  const pages=(from,to)=>from===to?number(from):number(from)+'–'+number(to);
@@ -110,7 +121,7 @@ export function mountKhatmPlan({storage,language,today,refresh,visible}){
  const max=field(el('input',{type:'number',min:'1',max:'604',step:'1',id:'khatm-max'}),settings),catchUp=field(el('select',{id:'khatm-catch-up'}),settings);
  for(const v of ['date','pace'])mode.node.append(el('option',{value:v}));
  for(const v of ['spread','fast'])catchUp.node.append(el('option',{value:v}));
- const auto=field(el('input',{type:'checkbox',id:'khatm-auto'}),settings),autoHelp=el('small');auto.label.prepend(auto.node);auto.node.style.cssText='width:auto;margin-inline-end:8px';autoHelp.style.display='block';settings.append(autoHelp);
+ const auto=field(el('input',{type:'checkbox',id:'khatm-auto'}),settings),autoHelp=el('small');auto.label.prepend(auto.node);auto.label.style.cssText='display:flex;align-items:center;gap:8px;min-height:44px';auto.node.style.cssText='width:auto;flex:none';autoHelp.style.display='block';settings.append(autoHelp);
  const rest=el('fieldset'),legend=el('legend'),boxes=[];rest.id='khatm-rest';rest.style.cssText='border:1px solid #b89a56;border-radius:8px;min-width:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:4px 12px';rest.append(legend);
  for(const d of [1,2,3,4,5,6,0]){const box=el('input',{type:'checkbox',value:String(d)}),label=el('label'),name=el('span');box.style.cssText='width:auto;margin-inline-end:6px';label.style.cssText='display:inline-flex;align-items:center;min-height:44px';label.append(box,name);rest.append(label);boxes.push({box,name,d});}
  settings.append(rest);
@@ -161,12 +172,12 @@ export function mountKhatmPlan({storage,language,today,refresh,visible}){
   if(!program.unavailable){
    if(!f)note('choose');
    else if(!f.complete){
-    if(f.restToday)note('restToday');
     if(f.mode==='pace')note('paceDate',{count:goal.perDay,date:date(f.target)});
     if(f.extended)note('extended',{count:f.perDay,from:date(f.planned),to:date(f.target)});
     if(f.overdue)note('overdue');
-    if(f.behind&&!f.overdue)note('behind',{count:f.behind});
-    if(pace.missed.length){const short=new Intl.DateTimeFormat(language(),{weekday:'short',day:'numeric',timeZone:'UTC'});note('missed',{days:pace.missed.map(d=>short.format(new Date(d+'T00:00:00Z'))).join(', ')});}
+    if(f.behind&&!f.overdue&&!f.extended)note('behind',{count:f.behind});
+    if(pace.missed.length){const long=new Intl.DateTimeFormat(language(),{weekday:'long',timeZone:'UTC'});note('missed',{days:new Intl.ListFormat(language(),{type:'unit',style:'short'}).format(pace.missed.map(d=>long.format(new Date(d+'T00:00:00Z'))))});
+     if(khatmDayNumber(pace.missed.at(-1))===khatmDayNumber(today())-1)note('hint');}
    }
    if(f||pace.week){
     if(pace.average!==null)note('real',{average:pace.average});else note('unknown');
@@ -175,6 +186,7 @@ export function mountKhatmPlan({storage,language,today,refresh,visible}){
    }
   }
   if(visible())renderHafiz();
+  document.dispatchEvent(new Event(KHATM_RENDERED));
  }
- return {entry,result,root,confirm,clearEntry,render,watches:key=>key===KHATM_LOG_KEY};
+ return {entry,result,root,confirm,clearEntry,say,render};
 }

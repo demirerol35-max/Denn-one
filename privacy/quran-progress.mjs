@@ -1,6 +1,7 @@
 // Explicit Quran progress allowlist: never export account, GPS, tokens or audio cache.
 import {HISTORY_KEY,REMOTE_DRAFT_KEY,sanitizeRecitationBackup} from '../recitation-core.mjs';
 import {MEMORY_KEY,SCHEDULE_KEY,sanitizeHafizMemory} from '../hafiz-memory.mjs';
+import {KHATM_GOAL_KEY,KHATM_LOG_KEY,sanitizeKhatmPlan} from '../khatm-plan.mjs';
 import {DUA_FAVORITES_KEY,sanitizeDuaFavorites} from '../duas-preferences.mjs';
 import {PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,normalizeBookPage,normalizeBookSize} from '../prophet-book.mjs';
 import {NUH_CHAPTERS,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY} from '../prophet-nuh.mjs';
@@ -18,14 +19,17 @@ import {SALIH_CHAPTERS,SALIH_BOOK_KEY,SALIH_BOOK_SIZE_KEY} from '../prophet-sali
 import {HUD_CHAPTERS,HUD_BOOK_KEY,HUD_BOOK_SIZE_KEY} from '../prophet-hud.mjs';
 import {SHUAYB_CHAPTERS,SHUAYB_BOOK_KEY,SHUAYB_BOOK_SIZE_KEY} from '../prophet-shuayb.mjs';
 import {ILYAS_CHAPTERS,ILYAS_BOOK_KEY,ILYAS_BOOK_SIZE_KEY} from '../prophet-ilyas.mjs';
-// The review calendar choice and the derived estimates are optional. Damaged,
+// The review calendar choice, the derived estimates and the personal reading
+// programme (goal and dated record, never the pages themselves) are optional. Damaged,
 // they are left out and never block a backup or a restore of real progress.
-const optionalKeys=new Set([MEMORY_KEY,SCHEDULE_KEY]);
-const readable=(key,value)=>{try{sanitizeHafizMemory(key,value);return true;}catch{return false;}};
+const khatmKeys=new Set([KHATM_GOAL_KEY,KHATM_LOG_KEY]);
+const optionalKeys=new Set([MEMORY_KEY,SCHEDULE_KEY,...khatmKeys]);
+const sanitizeOptional=(key,value)=>khatmKeys.has(key)?sanitizeKhatmPlan(key,value):sanitizeHafizMemory(key,value);
+const readable=(key,value)=>{try{sanitizeOptional(key,value);return true;}catch{return false;}};
 const recitationKeys=new Set([HISTORY_KEY,REMOTE_DRAFT_KEY]);
 function sanitizeProgressEntry(key,value){
  if(key===DUA_FAVORITES_KEY)return sanitizeDuaFavorites(value);
- if(key===MEMORY_KEY||key===SCHEDULE_KEY)return sanitizeHafizMemory(key,value);
+ if(optionalKeys.has(key))return sanitizeOptional(key,value);
  if(recitationKeys.has(key))return sanitizeRecitationBackup(key,value);
  if(key===PROPHET_BOOK_KEY&&String(normalizeBookPage(value))!==value)throw Error('Invalid book page');
  if(key===NUH_BOOK_KEY&&String(normalizeBookPage(value,NUH_CHAPTERS.length))!==value)throw Error('Invalid book page');
@@ -50,7 +54,7 @@ export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-quran-auto-position','deen-quran-last','deen-quran-favorites',
  'deen-quran-listening','deen-quran-daily-goal','deen-quran-goal-history',
  'deen-quran-reading-plan','deen-quran-plan-pages','deen-quran-plan-start',
- 'deen-quran-khatm-history','deen-quran-reciter','deen-quran-speed',
+ 'deen-quran-khatm-history',KHATM_GOAL_KEY,KHATM_LOG_KEY,'deen-quran-reciter','deen-quran-speed',
  'deen-quran-follow','deen-quran-font','deen-quran-translation-language',
  'deen-quran-selected-surah','deen-quran-view-position','deen-quran-view',
  'deen-mushaf-layout','deen-mushaf-bookmarks-hafs','deen-mushaf-bookmarks-warsh',
