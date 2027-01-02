@@ -2,6 +2,11 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Noor AI, étude d'architecture (2 janvier) — décisions attendues
+
+- Branche dédiée `review/claude-noor-ai-architecture`, documentation seule. Aucun code, modèle, contenu ni service activé.
+- Sources, licences, moteurs, coûts et étapes : [NOOR-AI-ARCHITECTURE.md](NOOR-AI-ARCHITECTURE.md).
+
 ## Khatm, mêmes pages d'un autre cycle, r93 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-khatm-r93`, base exacte r92 095f79f. Ni fusion, ni signature, ni APK.
