@@ -27,7 +27,7 @@ test('defect 1: an r90 backup restored over today’s reading never lets the old
 });
 test('defect 1b: pages brought by a backup are not counted as read today',()=>{
  const s=plan();read(s,1,10);restoreQuranProgress(s,r90(100,{[START]:day(0),[LENGTH]:'30'}));
- const v=view(s);assert.equal(v.done,0);assert.equal(v.target,Math.ceil(504/30));assert.equal(v.behind,0);
+ const v=view(s);assert.equal(v.done,0);assert.equal(v.target,Math.ceil(504/30));assert.ok(!v.behind);
 });
 test('defect 2: today’s share survives a backup restored on an empty device',()=>{
  const s=plan();read(s,1,10);const before=view(s);assert.deepEqual([before.done,before.target,before.next],[10,21,[{from:11,to:21}]]);
@@ -61,4 +61,61 @@ test('the 20 % ceiling is never exceeded by rounding, even at one page a day',()
   const p=readKhatmProgram(s,{today:day(4)}),share=p.forecast.dailyTarget;
   assert.equal(p.pace.whenReading,pages);assert.ok(share>=pages&&share<=pages*1.2+1e-9,pages+' → '+share);
  }
+});
+
+test('a restored identical reading keeps its record, and an r91 backup keeps today’s share too',()=>{
+ const s=plan();read(s,1,10);const before=view(s);restoreQuranProgress(s,r90(10,{[START]:day(0),[LENGTH]:'30'}));assert.deepEqual(view(s),before);
+ const old={reading:{[PAGES]:JSON.stringify(upTo(10)),[START]:day(0),[LENGTH]:'30',[KHATM_LOG_KEY]:r91Log([day(0),1,10])}};
+ for(const t of [device(),(()=>{const x=plan(7);read(x,200,260);return x;})()]){restoreQuranProgress(t,old);assert.deepEqual(view(t),before);}
+});
+test('a device already damaged by r91 is not offered a false undo',()=>{
+ const s=device([[PAGES,JSON.stringify(upTo(100))],[START,day(0)],[LENGTH,'30'],[KHATM_LOG_KEY,r91Log([day(0),1,10])]]);
+ let v=view(s);assert.equal(v.undo,null);assert.equal(v.done,0);
+ read(s,101,103);v=view(s);assert.deepEqual([v.undo.from,v.undo.count,v.done],[101,3,3]);
+ undoKhatmPages(s,{today:day(0),expected:v.undo});v=view(s);assert.deepEqual([v.pages,v.undo,v.done],[100,null,0]);
+});
+test('a damaged record in a backup is dropped together with the record it cannot replace',()=>{
+ const s=plan();read(s,1,10);restoreQuranProgress(s,r90(50,{[KHATM_LOG_KEY]:'{broken'}));
+ assert.equal(s.getItem(KHATM_LOG_KEY),null);assert.equal(s.getItem(KHATM_DAY_KEY),null);assert.equal(view(s).undo,null);
+});
+test('a new Khatm never inherits today’s count or undo, and a backup of it restores the same view',()=>{
+ const s=plan(7);for(let n=0;n<7;n++)read(s,n*87+1,Math.min(604,(n+1)*87),n);
+ restartKhatm(s,khatmArchiveCandidate(s),day(6));let v=view(s,6);assert.deepEqual([v.pages,v.done,v.undo,v.behind],[0,0,null,0]);
+ read(s,1,5,6);v=view(s,6);assert.deepEqual([v.done,v.undo.count],[5,5]);assert.ok(v.week>500,'the real pace is kept');
+ const t=device();restoreQuranProgress(t,collectQuranProgress(s));assert.deepEqual(view(t,6),v);
+ undoKhatmPages(t,{today:day(6),expected:v.undo});assert.deepEqual([view(t,6).pages,view(t,6).undo],[0,null]);
+});
+test('a changed date restarts today’s count, also after a restore',()=>{
+ const s=plan();read(s,1,10);saveKhatmTarget(s,{today:day(0),duration:20});read(s,11,13);
+ const v=view(s);assert.equal(v.done,3);const t=device();restoreQuranProgress(t,collectQuranProgress(s));assert.deepEqual(view(t),v);
+});
+test('pages counted today by r90 are kept when the record starts',()=>{
+ const s=device([[PAGES,JSON.stringify(upTo(46))],[START,day(-5)],[LENGTH,'30'],[KHATM_DAY_KEY,JSON.stringify({start:day(-5),duration:30,day:day(0),pages:upTo(40)})]]);
+ const target=view(s).target;read(s,47,48);const v=view(s);assert.deepEqual([v.done,v.target,v.undo.count],[8,target,2]);
+ const t=device();restoreQuranProgress(t,collectQuranProgress(s));assert.deepEqual([view(t).done,view(t).target],[8,target]);
+});
+test('an unfinished write is completed before any use, and never overwrites newer data',()=>{
+ const origin=plan();read(origin,1,10);
+ const stopped=()=>{const s=device(origin.map);s.killAfter(2);assert.throws(()=>read(s,11,12,1));assert.ok(s.getItem('deen-khatm-write-v1'));return device(s.map);};
+ let s=stopped();assert.equal(JSON.parse(collectQuranProgress(s).reading[PAGES]).length,12);assert.equal(s.getItem('deen-khatm-write-v1'),null);
+ s=stopped();restoreQuranProgress(s,r90(300));assert.deepEqual([view(s,1).pages,view(s,1).undo],[300,null]);
+ s=stopped();saveKhatmGoal(s,{max:9});assert.deepEqual([view(s,1).pages,view(s,1).goal.max],[12,9]);
+ s=stopped();s.map.set(PAGES,'[7,8]');assert.deepEqual([view(s,1).pages,view(s,1).undo],[2,null]);
+ s=stopped();s.killAfter(0);assert.equal(readKhatmProgram(s,{today:day(1)}).unavailable,true,'no guess while the storage refuses to finish');
+ for(const bad of ['','{}','null','{"version":1,"changes":[["deen-recitation-history-v1","none","x"]]}']){s=device(origin.map);s.map.set('deen-khatm-write-v1',bad);assert.equal(view(s).pages,10);assert.equal(s.getItem('deen-recitation-history-v1'),null);assert.equal(s.getItem('deen-khatm-write-v1'),null);}
+});
+test('random restores between devices always give the view of the saved device',()=>{
+ let seed=11;const rnd=n=>(seed=(seed*48271)%2147483647)%n;
+ const life=days=>{const s=plan(20+rnd(60));if(rnd(2))saveKhatmGoal(s,{catchUp:'fast',auto:!rnd(2)});
+  for(let n=0;n<=days;n++)for(let i=rnd(3);i>0;i--){const from=1+rnd(600);if(rnd(5))read(s,from,Math.min(604,from+rnd(20)),n,n-(n&&!rnd(4)?1:0));else{const u=view(s,n).undo;if(u)undoKhatmPages(s,{today:day(n),expected:u});else saveKhatmTarget(s,{today:day(n),duration:30+rnd(50)});}}
+  return s;};
+ for(let run=0;run<80;run++){
+  const n=rnd(12),a=life(n),b=life(n);if(a.getItem(PAGES)===null)read(a,1,3,n);const before=view(a,n);saveKhatmGoal(a,{});saveKhatmGoal(b,{});
+  restoreQuranProgress(b,collectQuranProgress(a));assert.deepEqual(view(b,n),before);
+  const bare=rnd(604);restoreQuranProgress(b,r90(bare));const v=view(b,n);assert.equal(v.pages,bare);if(JSON.stringify(upTo(bare))!==a.getItem(PAGES))assert.deepEqual([v.undo,v.done],[null,0]);
+ }
+});
+test('a backup without any page never erases the pages of the device, and their record still applies',()=>{
+ const s=plan();read(s,1,10);restoreQuranProgress(s,{reading:{[START]:day(-2),[LENGTH]:'40'}});
+ const v=view(s);assert.deepEqual([v.pages,v.done,v.undo.count,v.target],[10,10,10,Math.ceil(604/38)]);
 });

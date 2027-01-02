@@ -1,7 +1,7 @@
 // Khatm programme: personal goals, daily share, missed days and adaptation.
 // Reading only. Nothing here reads or writes memorization, and a confirmed page
 // is never evidence that a verse is memorized. Verified 604-page Hafs numbering.
-import {normalizeKhatmPages,readKhatmPages} from './khatm-progress.mjs';
+import {normalizeKhatmPages,readKhatmPages,recoverKhatmWrites,commitKhatm,khatmStamp} from './khatm-progress.mjs';
 
 export const KHATM_GOAL_KEY='deen-khatm-goal-v1',KHATM_LOG_KEY='deen-khatm-log-v1',KHATM_DAY_KEY='deen-khatm-day-v1';
 const PAGES='deen-quran-plan-pages',START='deen-quran-plan-start',DURATION='deen-quran-reading-plan';
@@ -37,20 +37,30 @@ export function readKhatmGoal(storage){
  try{return normalizeGoal(JSON.parse(storage.getItem(KHATM_GOAL_KEY)));}catch{return defaultKhatmGoal();}
 }
 export function saveKhatmGoal(storage,change){
+ if(!recoverKhatmWrites(storage))throw Error('Khatm recovery unavailable');
  const goal={version:1,...readKhatmGoal(storage),...change};
  goal.rest=[...new Set(goal.rest)].sort((a,b)=>a-b);
  storage.setItem(KHATM_GOAL_KEY,JSON.stringify({version:1,...normalizeGoal(goal)}));
 }
 // One entry per confirmation: [day, from, to, from, to…]. `since` is the first
 // day this record existed: earlier days are unknown, not missed.
+// Version 2 ties the record to the confirmed pages it describes. `mark` is their
+// fingerprint, `first` the first entry of this Khatm, `counted` the first one
+// counted by the current programme, `covers` the day from which it is complete.
+// Entries before `first` only describe the pace of an earlier Khatm.
 function normalizeLog(v){
- if(!v||typeof v!=='object'||v.version!==1||khatmDayNumber(v.since)===null||!Array.isArray(v.entries)||v.entries.length>LOG_LIMIT)throw Error('Invalid Khatm log');
- return {since:v.since,entries:v.entries.map(e=>{
+ if(!v||typeof v!=='object'||![1,2].includes(v.version)||khatmDayNumber(v.since)===null||!Array.isArray(v.entries)||v.entries.length>LOG_LIMIT)throw Error('Invalid Khatm log');
+ const log={since:v.since,entries:v.entries.map(e=>{
   if(!Array.isArray(e)||e.length<3||e.length%2===0||e.length>KHATM_PAGES+1||khatmDayNumber(e[0])===null)throw Error('Invalid Khatm log entry');
   for(let i=1;i<e.length;i+=2)if(!pageCount(e[i])||!pageCount(e[i+1])||e[i+1]<e[i]||i>1&&e[i]<=e[i-1])throw Error('Invalid Khatm log entry');
   return [...e];
  })};
+ if(v.version===1)return log;
+ const index=(n,from)=>Number.isInteger(n)&&n>=from&&n<=log.entries.length;
+ if(typeof v.mark!=='string'||!/^\d{1,3}:[0-9a-z]{1,7}$/.test(v.mark)||!index(v.first,0)||!index(v.counted,v.first)||khatmDayNumber(v.covers)===null)throw Error('Invalid Khatm log');
+ return {...log,mark:v.mark,first:v.first,counted:v.counted,covers:v.covers};
 }
+const writeLog=log=>JSON.stringify({version:log.mark===undefined?1:2,...log});
 export function readKhatmLog(storage){
  try{return normalizeLog(JSON.parse(storage.getItem(KHATM_LOG_KEY)));}catch{return {since:null,entries:[]};}
 }
@@ -58,16 +68,43 @@ export function readKhatmLog(storage){
 export function sanitizeKhatmPlan(key,raw){
  if(typeof raw!=='string'||raw.length>100000)throw Error('Invalid Khatm data');
  if(key===KHATM_GOAL_KEY)return JSON.stringify({version:1,...normalizeGoal(JSON.parse(raw))});
- if(key===KHATM_LOG_KEY)return JSON.stringify({version:1,...normalizeLog(JSON.parse(raw))});
+ if(key===KHATM_LOG_KEY)return writeLog(normalizeLog(JSON.parse(raw)));
  throw Error('Invalid Khatm key');
 }
 const entryPages=e=>{const r=[];for(let i=1;i<e.length;i+=2)for(let p=e[i];p<=e[i+1];p++)r.push(p);return r;};
 function rangesOf(pages){
  const r=[];for(const p of pages){const t=r.at(-1);if(t&&t.to===p-1)t.to=p;else r.push({from:p,to:p});}return r;
 }
-function pagesByDay(log){
+const fingerprint=pages=>pages.length+':'+khatmStamp([...pages].sort((a,b)=>a-b).join()).split(':')[1];
+// The part of the record that describes exactly these pages, or null when they
+// come from elsewhere: an older backup, a new Khatm, another version of the app.
+function linkLog(log,pages,start){
+ const entries=log?.entries??[],end=entries.length;
+ if(log?.mark!==undefined){
+  if(log.mark===fingerprint(pages))return {first:log.first,counted:log.counted,covers:log.covers};
+ }else if(end&&pages.length){
+  // Version 1 had no fingerprint. Pages are stored in confirmation order, so a
+  // record that still applies ends exactly like the list of pages.
+  let first=end,left=pages.length;
+  while(first>0){
+   const last=entryPages(entries[first-1]);
+   if(last.length>left||last.some((p,i)=>p!==pages[left-last.length+i]))break;
+   left-=last.length;first--;
+  }
+  if(first<end)return {first,counted:first,covers:first===0?log.since:left===0&&khatmDayNumber(start)!==null?start:entries[first][0]};
+ }
+ // No page at all: nothing is missing from the record.
+ return pages.length===0&&khatmDayNumber(start)!==null?{first:end,counted:end,covers:start}:null;
+}
+// Pages confirmed before today, from the saved starting point or the record.
+function startOfDay(pages,log,link,baseline,start,duration,today){
+ if(validBaseline(baseline,start,duration,today,new Set(pages)))return baseline.pages;
+ const counted=link&&log?new Set(log.entries.slice(link.counted).filter(e=>e[0]===today).flatMap(entryPages)):new Set();
+ return pages.filter(p=>!counted.has(p));
+}
+function pagesByDay(log,from=0){
  const days=new Map();
- for(const e of log?.entries??[]){const n=khatmDayNumber(e[0]);if(!days.has(n))days.set(n,new Set());for(const p of entryPages(e))days.get(n).add(p);}
+ for(const e of log?.entries.slice(from)??[]){const n=khatmDayNumber(e[0]);if(!days.has(n))days.set(n,new Set());for(const p of entryPages(e))days.get(n).add(p);}
  return days;
 }
 // Keep the first same-day pace stable. A new plan, day or incompatible
@@ -104,10 +141,10 @@ export function khatmPace({log,today,rest=[],from=null}={}){
 }
 // Gap with an even programme since its start. Unknown, not zero, when the
 // dated record does not cover the whole programme.
-function behindOf({a,b,targetDay,read,log,rest}){
- const since=khatmDayNumber(log?.since);if(since===null||since>a)return null;
+function behindOf({a,b,targetDay,read,log,link,rest}){
+ const since=khatmDayNumber(link?.covers);if(since===null||since>a)return null;
  const before=new Set(),all=new Set();
- for(const [d,pages] of pagesByDay(log))if(d>=a&&d<=b)for(const p of pages)if(read.has(p)){all.add(p);if(d<b)before.add(p);}
+ for(const [d,pages] of pagesByDay(log,link.first))if(d>=a&&d<=b)for(const p of pages)if(read.has(p)){all.add(p);if(d<b)before.add(p);}
  const planned=KHATM_PAGES-(read.size-all.size),total=readingDays(a,targetDay,rest)||targetDay-a+1;
  const elapsed=Math.min(total,readingDays(a,b-1,rest)),rate=planned/total;
  return {rate,pages:Math.max(0,Math.floor(rate*elapsed+1e-9)-before.size)};
@@ -121,9 +158,9 @@ function share(read,quota,done){
 export function khatmForecast({start,duration,today,pages,baseline,goal,log}={}){
  const a=khatmDayNumber(start),b=khatmDayNumber(today),g=goal??defaultKhatmGoal(),rest=g.rest;
  if(b===null||!Array.isArray(pages))return null;
- const read=new Set(normalizeKhatmPages(pages)),remaining=KHATM_PAGES-read.size;
+ const list=normalizeKhatmPages(pages),read=new Set(list),remaining=KHATM_PAGES-read.size,link=linkLog(log,list,start);
  if(g.mode==='pace'){
-  const doneToday=[...(pagesByDay(log).get(b)??[])].filter(p=>read.has(p)).length,atStart=remaining+doneToday;
+  const doneToday=link?[...(pagesByDay(log,link.first).get(b)??[])].filter(p=>read.has(p)).length:0,atStart=remaining+doneToday;
   const restToday=isRest(b,rest),dailyTarget=restToday?0:Math.min(g.perDay,atStart);
   const finish=finishDay(b,atStart-Math.max(dailyTarget,doneToday),g.perDay,rest);
   return {mode:'pace',target:text(finish),planned:null,days:null,remaining,perDay:remaining?g.perDay:0,doneToday,dailyTarget,
@@ -132,12 +169,12 @@ export function khatmForecast({start,duration,today,pages,baseline,goal,log}={})
  if(a===null||a>b||!Number.isInteger(duration)||duration<1||duration>366)return null;
  const targetDay=a+duration-1,left=Math.max(0,targetDay-b+1);
  if(khatmDayNumber(text(targetDay))===null)return null;
- const doneToday=validBaseline(baseline,start,duration,today,read)?read.size-baseline.pages.length:0,atStart=remaining+doneToday;
+ const doneToday=read.size-startOfDay(list,log,link,baseline,start,duration,today).length,atStart=remaining+doneToday;
  const open=left?readingDays(b,targetDay,rest):0,days=open||left;
  // Rest days give way when no other day is left before the date.
  const restToday=open>0&&isRest(b,rest),spread=days?Math.ceil(atStart/days):null;
- const gap=behindOf({a,b,targetDay,read,log,rest}),pace=khatmPace({log,today,rest});
- const limits=[g.max,g.auto&&pace?.whenReading?Math.max(1,Math.ceil(pace.whenReading*MARGIN)):null].filter(Boolean);
+ const gap=behindOf({a,b,targetDay,read,log,link,rest}),pace=khatmPace({log,today,rest});
+ const limits=[g.max,g.auto&&pace?.whenReading?Math.max(1,Math.floor(pace.whenReading*MARGIN+1e-9)):null].filter(Boolean);
  const cap=limits.length?Math.min(...limits):null;
  const extended=cap!==null&&remaining>0&&(days?spread>cap:true);
  let quota=extended?cap:spread;
@@ -162,32 +199,21 @@ export function readKhatmProgram(storage,{today}){
    projection&&khatmDayNumber(projection)>khatmDayNumber(forecast.target)+2?projection:null;
   if(date&&khatmDuration(today,date)!==null)proposal=date;
  }
- return {unavailable:false,goal,forecast,pace,projection,proposal,undo:undoCandidate(new Set(pages),log,b)};
+ return {unavailable:false,goal,forecast,pace,projection,proposal,undo:undoCandidate(pages,log,linkLog(log,pages,start),b)};
 }
 
-// Write several values or none: an interrupted save puts back what it changed.
-function commit(storage,changes){
- const done=[];
- try{
-  for(const [key,value] of changes){const old=storage.getItem(key);if(old===value)continue;storage.setItem(key,value);done.push([key,old]);}
- }catch(error){
-  for(const [key,old] of done.reverse())try{if(old===null)storage.removeItem(key);else storage.setItem(key,old);}catch{}
-  throw error;
- }
-}
 const strictPages=storage=>{const pages=readKhatmPages(storage);if(pages===null)throw Error('Khatm confirmations unavailable');return pages;};
+const planOf=storage=>({start:storage.getItem(START),duration:Number(storage.getItem(DURATION))});
 // The day's starting point. Pages dated yesterday belong to it, not to today.
-function dayChange(storage,pages,today,change){
- const start=storage.getItem(START),duration=Number(storage.getItem(DURATION)),saved=json(storage,KHATM_DAY_KEY);
- if(!start||!(duration>0))return [];
- const base=validBaseline(saved,start,duration,today,new Set(pages))?saved.pages:pages;
- return [[KHATM_DAY_KEY,JSON.stringify({start,duration,day:today,pages:change(base)})]];
+function dayChange({start,duration},today,pages){
+ return start&&duration>0?[[KHATM_DAY_KEY,JSON.stringify({start,duration,day:today,pages})]]:[];
 }
 function trimmed(log,today){
- const first=text(khatmDayNumber(today)-LOG_DAYS);
- let entries=log.entries.filter(e=>e[0]>=first),since=log.since>first?log.since:first;
- if(entries.length>LOG_LIMIT){entries=entries.slice(-LOG_LIMIT);since=text(khatmDayNumber(entries[0][0])+1);}
- return JSON.stringify({version:1,since,entries});
+ const first=text(khatmDayNumber(today)-LOG_DAYS),keep=log.entries.map(e=>e[0]>=first);
+ let since=log.since>first?log.since:first,extra=keep.filter(Boolean).length-LOG_LIMIT;
+ for(let i=0;extra>0;i++)if(keep[i]){keep[i]=false;extra--;since=text(khatmDayNumber(log.entries[i][0])+1);}
+ const moved=n=>keep.slice(0,n).filter(Boolean).length,cut=keep.slice(log.first).includes(false);
+ return writeLog({since,entries:log.entries.filter((e,i)=>keep[i]),mark:log.mark,first:moved(log.first),counted:moved(log.counted),covers:cut&&log.covers<since?since:log.covers});
 }
 // Confirm pages really read, today or yesterday when it was forgotten.
 export function confirmKhatmPages(storage,{from,to=from,today,day=today}){
@@ -196,33 +222,54 @@ export function confirmKhatmPages(storage,{from,to=from,today,day=today}){
  const pages=strictPages(storage),read=new Set(pages),fresh=[];
  for(let p=from;p<=to;p++)if(!read.has(p))fresh.push(p);
  if(!fresh.length)return {added:0};
- const log=readKhatmLog(storage),since=log.since===null||log.since>day?day:log.since;
- const entry=[day,...rangesOf(fresh).flatMap(r=>[r.from,r.to])];
- commit(storage,[...dayChange(storage,pages,today,base=>d<b?[...base,...fresh]:base),
-  [PAGES,JSON.stringify([...pages,...fresh])],[KHATM_LOG_KEY,trimmed({since,entries:[...log.entries,entry]},today)]]);
+ const log=readKhatmLog(storage),plan=planOf(storage),linked=linkLog(log,pages,plan.start);
+ const base=startOfDay(pages,log,linked,json(storage,KHATM_DAY_KEY),plan.start,plan.duration,today),entries=[...log.entries];
+ const link=linked??{first:entries.length,counted:entries.length,covers:pages.length||!(plan.start<=day)?day:plan.start};
+ const entry=(when,list)=>[when,...rangesOf([...list].sort((x,y)=>x-y)).flatMap(r=>[r.from,r.to])];
+ // Pages already counted today before this record existed.
+ if(!linked&&base.length<pages.length){const known=new Set(base);entries.push(entry(today,pages.filter(p=>!known.has(p))));}
+ entries.push(entry(day,fresh));
+ const all=[...pages,...fresh];
+ commitKhatm(storage,[[PAGES,JSON.stringify(all)],...dayChange(plan,today,d<b?[...base,...fresh]:base),
+  [KHATM_LOG_KEY,trimmed({since:log.since===null||log.since>day?day:log.since,entries,mark:fingerprint(all),first:link.first,counted:link.counted,covers:link.covers>day?day:link.covers},today)]]);
  return {added:fresh.length};
 }
-function undoCandidate(read,log,b){
- const entry=log.entries.at(-1),day=entry?khatmDayNumber(entry[0]):null;
+function undoCandidate(pages,log,link,b){
+ const entry=link&&log.entries.length>link.first?log.entries.at(-1):null,day=entry?khatmDayNumber(entry[0]):null;
  if(day===null||day>b||day<b-1)return null;
- const pages=entryPages(entry);
- return pages.every(p=>read.has(p))?{day:entry[0],count:pages.length,from:pages[0],to:pages.at(-1)}:null;
+ const read=new Set(pages),list=entryPages(entry);
+ return list.every(p=>read.has(p))?{day:entry[0],count:list.length,from:list[0],to:list.at(-1)}:null;
 }
 // Take back the last confirmation only, while it is still recent.
 export function undoKhatmPages(storage,{today,expected}){
- const pages=strictPages(storage),log=readKhatmLog(storage),candidate=undoCandidate(new Set(pages),log,khatmDayNumber(today));
+ const pages=strictPages(storage),log=readKhatmLog(storage),plan=planOf(storage),link=linkLog(log,pages,plan.start);
+ const candidate=undoCandidate(pages,log,link,khatmDayNumber(today));
  if(!candidate||JSON.stringify(candidate)!==JSON.stringify(expected))throw Error('Khatm changed before undo');
- const removed=new Set(entryPages(log.entries.at(-1))),keep=list=>list.filter(p=>!removed.has(p));
- commit(storage,[...dayChange(storage,pages,today,keep),[PAGES,JSON.stringify(keep(pages))],
-  [KHATM_LOG_KEY,JSON.stringify({version:1,since:log.since,entries:log.entries.slice(0,-1)})]]);
+ const removed=new Set(entryPages(log.entries.at(-1))),keep=list=>list.filter(p=>!removed.has(p)),left=keep(pages),entries=log.entries.slice(0,-1);
+ commitKhatm(storage,[[PAGES,JSON.stringify(left)],...dayChange(plan,today,keep(startOfDay(pages,log,link,json(storage,KHATM_DAY_KEY),plan.start,plan.duration,today))),
+  [KHATM_LOG_KEY,writeLog({since:log.since,entries,mark:fingerprint(left),first:link.first,counted:Math.min(link.counted,entries.length),covers:link.covers})]]);
  return {removed:removed.size};
 }
-// A new end date or length. Confirmed pages and the dated record stay.
+// A new end date or length. Confirmed pages and the dated record stay, and
+// today's count starts again with the new programme.
 export function saveKhatmTarget(storage,{today,duration}){
  if(khatmDayNumber(today)===null||!Number.isInteger(duration)||duration<0||duration>366)throw Error('Invalid Khatm target');
- strictPages(storage);
- const goal=readKhatmGoal(storage);
- commit(storage,[[START,today],[DURATION,String(duration)],...(goal.mode==='date'?[]:[[KHATM_GOAL_KEY,JSON.stringify({version:1,...goal,mode:'date'})]])]);
+ const pages=strictPages(storage),goal=readKhatmGoal(storage),log=readKhatmLog(storage),old=planOf(storage),link=linkLog(log,pages,old.start);
+ const changed=old.start!==today||old.duration!==duration;
+ commitKhatm(storage,[[START,today],[DURATION,String(duration)],...(goal.mode==='date'?[]:[[KHATM_GOAL_KEY,JSON.stringify({version:1,...goal,mode:'date'})]]),
+  ...(changed?dayChange({start:today,duration},today,pages):[]),
+  ...(changed&&link&&log.since?[[KHATM_LOG_KEY,writeLog({since:log.since,entries:log.entries,mark:fingerprint(pages),...link,counted:log.entries.length})]]:[])]);
+}
+// Restoring a backup replaces the reading as one change. What described the
+// previous pages on this device (dated record, today's count) never describes
+// the restored ones: it is dropped unless the backup brings its own.
+export const KHATM_RESTORE_KEYS=Object.freeze(['deen-quran-khatm-history',PAGES,START,DURATION,KHATM_GOAL_KEY,KHATM_LOG_KEY]);
+export function restoreKhatm(storage,entries){
+ const incoming=new Map(entries),differs=key=>incoming.has(key)&&incoming.get(key)!==storage.getItem(key);
+ const pages=differs(PAGES),changes=[...incoming];
+ if(pages&&!incoming.has(KHATM_LOG_KEY))changes.push([KHATM_LOG_KEY,null]);
+ if(pages||differs(START)||differs(DURATION)||differs(KHATM_LOG_KEY))changes.push([KHATM_DAY_KEY,null]);
+ commitKhatm(storage,changes);
 }
 
 // Verses of today's suggested pages that the Hafiz path wants reviewed. A

@@ -1,7 +1,8 @@
 // Explicit Quran progress allowlist: never export account, GPS, tokens or audio cache.
 import {HISTORY_KEY,REMOTE_DRAFT_KEY,sanitizeRecitationBackup} from '../recitation-core.mjs';
 import {MEMORY_KEY,SCHEDULE_KEY,sanitizeHafizMemory} from '../hafiz-memory.mjs';
-import {KHATM_GOAL_KEY,KHATM_LOG_KEY,sanitizeKhatmPlan} from '../khatm-plan.mjs';
+import {KHATM_GOAL_KEY,KHATM_LOG_KEY,KHATM_RESTORE_KEYS,restoreKhatm,sanitizeKhatmPlan} from '../khatm-plan.mjs';
+import {recoverKhatmWrites} from '../khatm-progress.mjs';
 import {DUA_FAVORITES_KEY,sanitizeDuaFavorites} from '../duas-preferences.mjs';
 import {PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,normalizeBookPage,normalizeBookSize} from '../prophet-book.mjs';
 import {NUH_CHAPTERS,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY} from '../prophet-nuh.mjs';
@@ -61,7 +62,7 @@ export const QURAN_PROGRESS_KEYS=Object.freeze([
  'deen-mushaf-position-hafs','deen-mushaf-position-warsh',HISTORY_KEY,SCHEDULE_KEY,MEMORY_KEY,REMOTE_DRAFT_KEY,DUA_FAVORITES_KEY,PROPHET_BOOK_KEY,PROPHET_BOOK_SIZE_KEY,NUH_BOOK_KEY,NUH_BOOK_SIZE_KEY,IBRAHIM_BOOK_KEY,IBRAHIM_BOOK_SIZE_KEY,MUSA_BOOK_KEY,MUSA_BOOK_SIZE_KEY,ISA_BOOK_KEY,ISA_BOOK_SIZE_KEY,YUSUF_BOOK_KEY,YUSUF_BOOK_SIZE_KEY,YUNUS_BOOK_KEY,YUNUS_BOOK_SIZE_KEY,MUHAMMAD_BOOK_KEY,MUHAMMAD_BOOK_SIZE_KEY,SULAYMAN_BOOK_KEY,SULAYMAN_BOOK_SIZE_KEY,DAWUD_BOOK_KEY,DAWUD_BOOK_SIZE_KEY,AYYUB_BOOK_KEY,AYYUB_BOOK_SIZE_KEY,ZAKARIYA_BOOK_KEY,ZAKARIYA_BOOK_SIZE_KEY,SALIH_BOOK_KEY,SALIH_BOOK_SIZE_KEY,HUD_BOOK_KEY,HUD_BOOK_SIZE_KEY,SHUAYB_BOOK_KEY,SHUAYB_BOOK_SIZE_KEY,ILYAS_BOOK_KEY,ILYAS_BOOK_SIZE_KEY
 ]);
 export function collectQuranProgress(storage){
- if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
+ if(!recoverKhatmWrites(storage)||storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before backup');
  const reading={};let memory=null;
  for(const key of QURAN_PROGRESS_KEYS){const value=storage.getItem(key);if(value!==null){
   if(optionalKeys.has(key)&&!readable(key,value))continue;
@@ -86,8 +87,9 @@ export function validateQuranProgress(progress){
 }
 // Restore only explicitly permitted keys; absent entries leave existing progress intact.
 export function restoreQuranProgress(storage,progress){
- if(storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before restore');
- const entries=validateQuranProgress(progress);
+ if(!recoverKhatmWrites(storage)||storage.getItem('deen-quran-khatm-pending'))throw new Error('Finish Khatm recovery before restore');
+ const all=validateQuranProgress(progress),khatm=all.filter(([key])=>KHATM_RESTORE_KEYS.includes(key));
+ const entries=all.filter(([key])=>!KHATM_RESTORE_KEYS.includes(key));
  const previous=new Map(entries.map(([key])=>[key,storage.getItem(key)]));
  const written=[];
  try{
@@ -95,6 +97,8 @@ export function restoreQuranProgress(storage,progress){
    if(previous.get(key)===value)continue;
    storage.setItem(key,value);written.push(key);
   }
+  // Pages, programme and dated record change together, or not at all.
+  restoreKhatm(storage,khatm);
   // Estimates computed from another history no longer apply.
   const restored=new Map(entries);
   if(restored.has(HISTORY_KEY)&&!restored.has(MEMORY_KEY)&&previous.get(HISTORY_KEY)!==restored.get(HISTORY_KEY)&&
@@ -108,5 +112,5 @@ export function restoreQuranProgress(storage,progress){
   if(rollbackErrors.length)throw new AggregateError([error,...rollbackErrors],'Backup restore rollback incomplete');
   throw error;
  }
- return entries.length;
+ return all.length;
 }

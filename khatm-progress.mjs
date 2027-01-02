@@ -4,6 +4,7 @@ export function normalizeKhatmPages(pages){
 }
 export function readKhatmPages(storage){
  try{
+  if(!recoverKhatmWrites(storage))return null;
   if(storage.getItem('deen-quran-khatm-pending')!==null)return null;
   const raw=storage.getItem('deen-quran-plan-pages');
   if(raw===null)return [];
@@ -12,6 +13,48 @@ export function readKhatmPages(storage){
  }catch{return null;}
 }
 
+// Several values, all or none. Storage has no transaction: the system may end
+// the application between two writes. The intended result is therefore saved
+// first, in one write, and finished on the next read.
+export const KHATM_WRITE_KEY='deen-khatm-write-v1';
+const WRITABLE=new Set(['deen-quran-khatm-history','deen-quran-plan-pages','deen-quran-plan-start','deen-quran-reading-plan','deen-khatm-day-v1','deen-khatm-goal-v1','deen-khatm-log-v1']);
+export function khatmStamp(text){
+ if(text===null)return 'none';
+ let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+ return text.length+':'+(h>>>0).toString(36);
+}
+const put=(storage,key,value)=>{if(value===null)storage.removeItem(key);else storage.setItem(key,value);};
+// True when nothing is left to finish. A change is completed only if each value
+// is still the old or the new one; otherwise newer data is never overwritten.
+export function recoverKhatmWrites(storage){
+ const raw=storage.getItem(KHATM_WRITE_KEY);if(raw===null)return true;
+ let changes=null;
+ try{
+  const v=JSON.parse(raw);
+  if(v.version===1&&Array.isArray(v.changes)&&v.changes.every(c=>Array.isArray(c)&&c.length===3&&WRITABLE.has(c[0])&&typeof c[1]==='string'&&(c[2]===null||typeof c[2]==='string')))changes=v.changes;
+ }catch{}
+ try{
+  if(changes?.every(([key,old,value])=>{const now=storage.getItem(key);return now===value||khatmStamp(now)===old;}))
+   for(const [key,,value] of changes)if(storage.getItem(key)!==value)put(storage,key,value);
+  storage.removeItem(KHATM_WRITE_KEY);return true;
+ }catch{return false;}
+}
+export function commitKhatm(storage,changes){
+ if(!recoverKhatmWrites(storage))throw Error('Khatm recovery unavailable');
+ const next=changes.map(([key,value])=>[key,storage.getItem(key),value]).filter(([,old,value])=>old!==value);
+ if(!next.length)return;
+ if(next.length===1){put(storage,next[0][0],next[0][2]);return;}
+ storage.setItem(KHATM_WRITE_KEY,JSON.stringify({version:1,changes:next.map(([key,old,value])=>[key,khatmStamp(old),value])}));
+ const done=[];
+ try{for(const [key,old,value] of next){put(storage,key,value);done.push([key,old]);}}
+ catch(error){
+  // Put everything back. If even that is impossible, the saved intention stays
+  // and the change is completed later rather than left half done.
+  for(const [key,old] of done.reverse())put(storage,key,old);
+  storage.removeItem(KHATM_WRITE_KEY);throw error;
+ }
+ try{storage.removeItem(KHATM_WRITE_KEY);}catch{} // finished: the next read removes it
+}
 
 const HISTORY='deen-quran-khatm-history',PAGES='deen-quran-plan-pages',
  START='deen-quran-plan-start',PENDING='deen-quran-khatm-pending',
@@ -62,6 +105,7 @@ export function khatmArchiveHistoryPage(history,limit=KHATM_HISTORY_BATCH){
 // Raw values are a short-lived consent snapshot, not an additional data store.
 export function khatmArchiveCandidate(storage){
  try{
+  if(!recoverKhatmWrites(storage))return null;
   if(storage.getItem(PENDING)!==null)return null;
   const before=rawState(storage);
   if(!validBefore(before))return null;

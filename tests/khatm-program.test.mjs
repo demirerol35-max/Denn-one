@@ -105,7 +105,7 @@ test('a failed write changes nothing, damaged data blocks no reading and pending
  }
  const t=begin(30);t.failOn(LENGTH);const before=JSON.stringify([...t.map]);assert.throws(()=>saveKhatmTarget(t,{today:day(3),duration:9}));assert.equal(JSON.stringify([...t.map]),before);
  const s=begin(30);s.map.set(KHATM_LOG_KEY,'{broken');s.map.set(KHATM_GOAL_KEY,'[]');
- assert.equal(plan(s,0).forecast.dailyTarget,21);confirmKhatmPages(s,{from:1,today:day(0)});assert.deepEqual(readKhatmLog(s),{since:day(0),entries:[[day(0),1,1]]});
+ assert.equal(plan(s,0).forecast.dailyTarget,21);confirmKhatmPages(s,{from:1,today:day(0)});assert.deepEqual([readKhatmLog(s).since,readKhatmLog(s).entries],[day(0),[[day(0),1,1]]]);
  s.map.set('deen-quran-khatm-pending','{}');assert.equal(plan(s,0).unavailable,true);assert.throws(()=>confirmKhatmPages(s,{from:2,today:day(0)}));
  s.map.delete('deen-quran-khatm-pending');s.map.set(PAGES,'{broken');assert.equal(plan(s,0).unavailable,true);assert.throws(()=>saveKhatmTarget(s,{today:day(0),duration:7}));assert.equal(s.getItem(PAGES),'{broken');
 });

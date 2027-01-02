@@ -587,7 +587,7 @@ test('personal goals, rest days, limits and the proposed date apply at once and 
  await goals.locator('#khatm-max').fill('10');await goals.locator('#khatm-max').blur();
  await expect.poll(()=>quota(goals)).toBe(10);await expect(goals.locator('[data-khatm-note=extended]')).toBeVisible();
  await goals.locator('#khatm-max').fill('700');await goals.locator('#khatm-max').blur();await expect(goals.locator('#noor-khatm-plan [role=alert]')).toContainText('604');expect(await quota(goals)).toBe(10);
- await goals.locator('#khatm-max').fill('');await goals.locator('#khatm-max').blur();await goals.locator('#khatm-auto').check();await expect.poll(()=>quota(goals)).toBe(10); // 8 a day when reading, +20 %
+ await goals.locator('#khatm-max').fill('');await goals.locator('#khatm-max').blur();await goals.locator('#khatm-auto').check();await expect.poll(()=>quota(goals)).toBe(9); // 8 a day when reading, never above +20 %
  await goals.locator('#khatm-auto').uncheck();const weekday=await page.evaluate(()=>String(new Date().getDay()));
  await goals.locator('#khatm-rest input[value="'+weekday+'"]').check();await expect(goals.locator('#quran-khatm-today')).toContainText('Aucune lecture prévue');await expect(goals.locator('#quran-khatm-open-next')).toBeHidden();
  await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());goals=await openGoals(page);
@@ -625,4 +625,23 @@ for(const lang of ['fr','en','tr','de','ar'])test('personal Khatm fits a 320px s
   expect(await goals.evaluate(root=>[document.documentElement.scrollWidth<=innerWidth,...[...root.querySelectorAll('#noor-khatm-plan *,#noor-khatm-entry *,#quran-khatm-undo')].filter(e=>e.tagName!=='OPTION'&&e.getClientRects().length&&(e.getBoundingClientRect().left<-1||e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.id||e.tagName)])).toEqual([true]);
  }
  expect(errors).toEqual([]);
+});
+
+test('an older backup restored over today’s reading and an abrupt close stay coherent in the reader',async({page})=>{
+ await setup(page);let goals=await openGoals(page);
+ await goals.locator('#quran-khatm-date').fill(await khatmDay(page,29));await goals.locator('#quran-khatm-save-date').click();
+ await goals.getByRole('spinbutton',{name:'Page Hafs lue',exact:true}).fill('1');await goals.locator('#quran-khatm-to').fill('10');await goals.getByRole('button',{name:'Confirmer la page',exact:true}).click();
+ await expect(goals.locator('#quran-khatm-count')).toContainText('10 / 21');
+ // The system ends the page right after the intention and one value were saved.
+ await page.evaluate(async()=>{
+  const {confirmKhatmPages}=await import('/khatm-plan.mjs'),d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  let left=2;const write=f=>(...a)=>{if(left--<=0)throw Error('closed');return localStorage[f](...a);};
+  try{confirmKhatmPages({getItem:k=>localStorage.getItem(k),setItem:write('setItem'),removeItem:write('removeItem')},{from:11,to:12,today});}catch{}
+ });
+ const reopen=async()=>{await page.reload();await page.locator('[data-tab="quran"]').first().evaluate(el=>el.click());goals=await openGoals(page);};
+ await reopen();await expect(goals.locator('#quran-khatm-count')).toContainText('12 / 21');await expect(goals.locator('#quran-khatm-undo')).toContainText('11–12');
+ expect(await page.evaluate(()=>localStorage.getItem('deen-khatm-write-v1'))).toBeNull();
+ await page.evaluate(async()=>{const {restoreQuranProgress}=await import('/privacy/quran-progress.mjs');restoreQuranProgress(localStorage,{reading:{'deen-quran-plan-pages':JSON.stringify(Array.from({length:100},(_,i)=>i+1))}});});
+ await reopen();await expect(goals.locator('#quran-khatm-pages-status')).toContainText('100 / 604');
+ await expect(goals.locator('#quran-khatm-undo')).toBeHidden();await expect(goals.locator('#quran-khatm-count')).toContainText('· 0 /');
 });
