@@ -4,7 +4,9 @@ import {initCompactPlayer} from './quran-player-ui.mjs';
 import {WebQuranPlayer,NativeMedia,readHistory,saveListening,shouldSaveListening,downloadAudio,AUDIO_CACHE,RECITERS,validQueue} from './quran-audio.mjs';
 import {READER_WORDS} from './quran-reader-i18n.mjs';
 import {QURAN_GOAL_KEY,QURAN_GOAL_HISTORY_KEY,readQuranGoal,updateQuranGoal,validGoalVerse} from './quran-goal-progress.mjs';
-import {normalizeKhatmPages,readKhatmPages,readKhatmHistory,khatmArchiveHistoryPage,KHATM_HISTORY_BATCH,khatmArchiveCandidate,recoverKhatmRestart as recoverArchive,restartKhatm,hasKhatmPending} from './khatm-progress.mjs';
+import {readKhatmPages,readKhatmHistory,khatmArchiveHistoryPage,KHATM_HISTORY_BATCH,khatmArchiveCandidate,recoverKhatmRestart as recoverArchive,restartKhatm,hasKhatmPending} from './khatm-progress.mjs';
+import {KHATM_DAY_KEY,KHATM_GOAL_KEY,KHATM_LOG_KEY,khatmDayNumber,khatmDuration,khatmForecast,readKhatmProgram,confirmKhatmPages,saveKhatmTarget} from './khatm-plan.mjs';
+export {khatmDuration,khatmForecast};
 // Validate division indexes before exposing navigation; no guessed verse locations.
 export function validateDivisionIndex(entries,count,verseCounts){
  if(![30,60,240].includes(count)||!Array.isArray(entries)||entries.length!==count||!Array.isArray(verseCounts)||verseCounts.length!==114)throw Error('Invalid division index');
@@ -16,44 +18,6 @@ export function validateDivisionIndex(entries,count,verseCounts){
   if(order<=previous||(i===0&&(surah!==1||verse!==1)))throw Error('Invalid division order');
   previous=order;return Object.freeze({number,surah,verse});
  });
-}
-
-// Calendar-day arithmetic is independent of DST, and every page is confirmed
-// explicitly. This planner is for the verified 604-page Hafs numbering only.
-function khatmDayNumber(value){
- if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
- const n=Date.parse(value+'T00:00:00Z');
- return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n/86400000:null;
-}
-export function khatmDuration(start,target){
- const a=khatmDayNumber(start),b=khatmDayNumber(target);
- if(a===null||b===null||b<a||b-a>=366)return null;
- return b-a+1;
-}
-const KHATM_DAY_KEY='deen-khatm-day-v1';
-// Keep the first same-day pace stable. A new plan, day or incompatible
-// restore invalidates the snapshot. It never writes to the confirmed list.
-function validBaseline(baseline,start,duration,today,read){
- return baseline?.start===start&&baseline.duration===duration&&baseline.day===today&&
-  Array.isArray(baseline.pages)&&baseline.pages.length<=read.size&&
-  new Set(baseline.pages).size===baseline.pages.length&&baseline.pages.every(n=>read.has(n));
-}
-export function khatmForecast({start,duration,today,pages,baseline}={}){
- const a=khatmDayNumber(start),b=khatmDayNumber(today);
- if(a===null||b===null||a>b||!Number.isInteger(duration)||duration<1||duration>366||!Array.isArray(pages))return null;
- const targetDay=a+duration-1,target=new Date(targetDay*86400000).toISOString().slice(0,10);
- if(khatmDayNumber(target)===null)return null;
- const read=new Set(normalizeKhatmPages(pages));
- const remaining=604-read.size,days=Math.max(0,targetDay-b+1);
- const perDay=remaining===0?0:days?Math.ceil(remaining/days):null;
- const doneToday=validBaseline(baseline,start,duration,today,read)?read.size-baseline.pages.length:0;
- const dailyTarget=days?Math.ceil((remaining+doneToday)/days):null;
- const needed=days?Math.max(0,dailyTarget-doneToday):0;
- const next=[];
- for(let p=1;p<=604&&next.length<needed;p++)if(!read.has(p))next.push(p);
- const ranges=[];
- for(const p of next){const tail=ranges.at(-1);if(tail&&tail.to===p-1)tail.to=p;else ranges.push({from:p,to:p});}
- return {target,days,remaining,perDay,doneToday,dailyTarget,next:ranges,complete:remaining===0,overdue:remaining>0&&days===0};
 }
 
 export function initQuranReader(context) {
@@ -185,9 +149,6 @@ export function initQuranReader(context) {
    planCount.textContent=w[2]+' : '+a.length+' / 604 ('+Math.round(a.length/604*100)+' %)';
   }
  }
- function dailyBaseline(){
-  try{return JSON.parse(localStorage.getItem(KHATM_DAY_KEY));}catch{return null;}
- }
  const dailyWords={
   fr:['Pages confirmées aujourd’hui','Objectif du jour atteint','Impossible d’enregistrer la progression.'],
   en:['Pages confirmed today','Daily goal reached','Could not save progress.'],
@@ -200,16 +161,7 @@ export function initQuranReader(context) {
   if(!Number.isInteger(n)||n<1||n>604)return;
   customStatus.textContent='';
   try{
-   const pages=readPlanPages(true);
-   if(!pages.includes(n)){
-    const start=localStorage.getItem('deen-quran-plan-start'),duration=Number(localStorage.getItem('deen-quran-reading-plan'));
-    const day=goalDay(),baseline=dailyBaseline();
-    if(start&&duration>0&&!validBaseline(baseline,start,duration,day,new Set(pages))){
-     // The baseline alone confers no credit if writing the page later fails.
-     localStorage.setItem(KHATM_DAY_KEY,JSON.stringify({start,duration,day,pages}));
-    }
-    localStorage.setItem('deen-quran-plan-pages',JSON.stringify([...pages,n]));
-   }
+   confirmKhatmPages(khatmStorage,{from:n,today:goalDay()});
   }catch{customStatus.textContent=(dailyWords[language()]||dailyWords.fr)[2];}
   renderPlanPages();renderPlanForecast();renderKhatmHistory();syncMushafConfirm();
  };
@@ -260,9 +212,7 @@ export function initQuranReader(context) {
   const w=forecastWords[language()]||forecastWords.fr,c=customWords[language()]||customWords.fr,today=goalDay();
   customTitle.textContent=c[0];customName.textContent=c[1];customSave.textContent=c[2];dailyHelp.textContent=c[8];
   customDate.min=today;customDate.max=new Date((khatmDayNumber(today)+365)*86400000).toISOString().slice(0,10);
-  let start;try{start=localStorage.getItem('deen-quran-plan-start')}catch{}
-  const pages=readPlanPages();
-  const result=khatmForecast({start,duration:Number(planSelect.value),today,pages,baseline:dailyBaseline()});
+  const result=readKhatmProgram(khatmStorage,{today}).forecast;
   const labels=dailyWords[language()]||dailyWords.fr;
   dailyCount.textContent=result?.dailyTarget?labels[0]+' · '+result.doneToday+' / '+result.dailyTarget:'';
   planForecast.textContent='';dailyPages.textContent='';showNextKhatm(result?.next[0]?.from??null);
@@ -276,11 +226,7 @@ export function initQuranReader(context) {
   const c=customWords[language()]||customWords.fr,today=goalDay(),duration=khatmDuration(today,customDate.value);
   if(duration===null){customStatus.textContent=c[5];return;}
   try{
-   readPlanPages(true);
-   const oldStart=localStorage.getItem('deen-quran-plan-start');
-   localStorage.setItem('deen-quran-plan-start',today);
-   try{localStorage.setItem('deen-quran-reading-plan',String(duration))}
-   catch(error){if(oldStart===null)localStorage.removeItem('deen-quran-plan-start');else localStorage.setItem('deen-quran-plan-start',oldStart);throw error;}
+   saveKhatmTarget(khatmStorage,{today,duration});
    customStatus.textContent=c[7];renderPlan();renderPlanForecast();
   }catch{customStatus.textContent=c[6];}
  };
@@ -376,7 +322,7 @@ export function initQuranReader(context) {
   try{recoverKhatmRestart();}catch{archiveFailed=!hasKhatmPending(khatmStorage);}
   renderGoal();
  };
- planSelect.onchange=()=>{try{readPlanPages(true);localStorage.setItem('deen-quran-reading-plan',planSelect.value);localStorage.setItem('deen-quran-plan-start',goalDay())}catch{}renderPlan();renderPlanForecast()};
+ planSelect.onchange=()=>{try{saveKhatmTarget(khatmStorage,{today:goalDay(),duration:Number(planSelect.value)})}catch{}renderPlan();renderPlanForecast()};
 
  const goalChart=document.createElement('div');goalChart.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0';goals.append(goalChart);
  const goalCalendar=document.createElement('div');goalCalendar.id='quran-reading-calendar';goals.append(goalCalendar);
