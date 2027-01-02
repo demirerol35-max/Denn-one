@@ -1,0 +1,83 @@
+name: Private candidate over r88
+# Installs the internal build of this branch over the internal build of r88 (run 1057)
+# in a throw-away emulator. No secret, no owner signature, nothing published.
+on:
+  push:
+    branches: ['review/claude-private-r97']
+    paths:
+      - '.github/workflows/private-candidate-upgrade.yml'
+      - 'scripts/verify-candidate-start.sh'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch the r88 build and the latest successful build of this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-ci.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=1")"
+          new="$(jq -r '.workflow_runs[0]|[.id,(.run_number+1000000),.head_sha]|@tsv' <<< "$runs")"
+          old="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/53157511040" | jq -r 'select(.run_number==1057 and .head_sha=="1858b11b3fdfda63294687649ca27dd2495f4d76")|[.id,(.run_number+1000000),.head_sha]|@tsv')"
+          for label in OLD NEW; do
+            if [[ "$label" == OLD ]]; then row="$old"; else row="$new"; fi
+            read -r run code sha <<< "$row"
+            [[ "$run" =~ ^[0-9]+$ && "$code" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name noor-android-ci-only --dir "${label,,}"
+            printf '%s_CODE=%s\n%s_SHA=%s\n' "$label" "$code" "$label" "$sha" >> "$GITHUB_ENV"
+            echo "$label : $code · $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          echo 'CHECK_MODE=rehearsal' >> "$GITHUB_ENV"
+      - name: No text without a written answer and no recitation file in the candidate
+        run: |
+          set -euo pipefail
+          unzip -Z1 new/app-debug.apk > files.txt
+          grep -q '^assets/web/vision.html$' files.txt
+          if grep -E 'data/noor-|noor-packs|mokhtasar|rwwad|rashid' files.txt; then echo '::error::Religious text without a written answer'; exit 1; fi
+          unzip -Z1 old/app-debug.apk | grep -Ei '\.(mp3|ogg|opus|m4a|aac|wav)$' | sort > audio-old.txt || true
+          grep -Ei '\.(mp3|ogg|opus|m4a|aac|wav)$' files.txt | sort > audio-new.txt || true
+          cat audio-new.txt
+          diff audio-old.txt audio-new.txt
+      - name: Prepare Android build tools and emulator
+        run: |
+          if [[ ! -x "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Sign both builds with one disposable identity
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          signer="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
+          keytool -genkeypair -alias androiddebugkey -keystore "$dir/demo.jks" -storetype JKS -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable upgrade rehearsal" -storepass android -keypass android
+          pin="$(keytool -exportcert -alias androiddebugkey -keystore "$dir/demo.jks" -storepass android | sha256sum | cut -d' ' -f1)"
+          for folder in old new; do
+            "$signer" sign --ks "$dir/demo.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --v4-signing-enabled false --out "$dir/signed.apk" "$folder/app-debug.apk"
+            mv "$dir/signed.apk" "$folder/app-debug.apk"
+          done
+          echo "TEST_CERT_SHA256=$pin" >> "$GITHUB_ENV"
+      - name: Install r88, update in place, compare private files and start
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/verify-android-update.sh old new && bash scripts/verify-candidate-start.sh
