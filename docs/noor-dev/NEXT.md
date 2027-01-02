@@ -2,18 +2,24 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Prochaine version privée, r97 (2 janvier) — candidat à relire
+
+- Branche dédiée `review/claude-private-r97`, base exacte r96 corrigée a464d73. **Ni signée, ni publiée, ni fusionnée.** Détail : [VERSION-PRIVEE-R97.md](VERSION-PRIVEE-R97.md).
+- Panneau Noor fermé et textes retirés du paquet jusqu'aux accords écrits. Mise à jour depuis la r88 vérifiée sans perte.
+- Attend la relecture de ChatGPT, puis l'accord d'Erol nommant le commit.
+
 ## Référence physique : r88 sur S25 Ultra (2 janvier)
 
-- **Dix scénarios sur dix réussis par Erol** avec l'APK privé n° 1057 (`1858b11`). La r88 est la référence pour ces dix scénarios : [VALIDATION-S25-R88.md](VALIDATION-S25-R88.md).
-- Ne valide ni les versions r89 à r96, ni la justesse générale du moteur. Moteur et seuils inchangés. Toute signature ou publication demande un nouvel accord d'Erol.
+- **Campagne close : 23 essais sur 23 réussis par Erol** avec l'APK privé n° 1057 (`1858b11`). La r88 est la référence de non-régression : [VALIDATION-S25-R88.md](VALIDATION-S25-R88.md).
+- Ne valide ni les versions r89 à r97, ni la justesse générale du moteur. Moteur et seuils inchangés. Toute signature ou publication demande un nouvel accord d'Erol.
 
 ## Noor AI, demandes d'aide et autorisations, r96 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-noor-ai-r96`, base exacte r95 bdf80d7 (relecture ChatGPT favorable à la poursuite, pas à la publication). Ni fusion, ni signature, ni APK. Aucun modèle génératif.
 - « Help me » et ses variantes n'ouvrent plus de verset ; contrôle des autorisations obligatoire avant toute mesure du moteur ; courriers corrigés, non envoyés. Détail et limites : [NOOR-AI-R96.md](NOOR-AI-R96.md).
-- Protocole pour le téléphone : [ESSAIS-S25-R96.md](ESSAIS-S25-R96.md). Partie 1 : dix scénarios réussis en r88, les autres restent à faire.
+- Protocole pour le téléphone : [ESSAIS-S25-R96.md](ESSAIS-S25-R96.md). Partie 1 close avec la r88 ; partie 2 avec la r97.
 - Améliorations r96 validées par ChatGPT ; son dernier défaut (validation du corpus sans accords complets) est corrigé.
-- Reste à faire : réponses des éditeurs, avis des enseignants, envoi des courriers par Erol, avis religieux sur 1:7, phrases écrites par des personnes extérieures, essais S25 restants.
+- Reste à faire : réponses des éditeurs, avis des enseignants, envoi des courriers par Erol, avis religieux sur 1:7, phrases écrites par des personnes extérieures.
 
 ## Noor AI, sécurisation avant généralisation, r95 (2 janvier) — candidat à relire
 

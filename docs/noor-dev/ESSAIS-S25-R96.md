@@ -1,15 +1,15 @@
 # Essais sur le Samsung Galaxy S25 Ultra, protocole r96
 
-Pour Erol, sans connaissance technique. Compter environ deux heures, en deux ou trois fois. **État au 2 janvier 2027 : dix scénarios de la partie 1 réussis par Erol avec la r88**, détail dans [VALIDATION-S25-R88.md](VALIDATION-S25-R88.md). Le reste est à faire. Un test automatique réussi ne remplace pas ces essais.
+Pour Erol, sans connaissance technique. Compter environ deux heures, en deux ou trois fois. **Partie 1 close le 2 janvier 2027 : 23 essais sur 23 réussis par Erol avec la r88**, voir [VALIDATION-S25-R88.md](VALIDATION-S25-R88.md). Les lignes encore vides n'ont pas été détaillées une par une. La partie 2 est à faire avec la version privée r97, quand un APK sera autorisé. Un test automatique réussi ne remplace pas ces essais.
 
 ## Quelle application tester
 
 | | Installée aujourd'hui | Contient |
 |---|---|---|
 | **Partie 1** | r88, APK privé n° 1057 | récitation, basmala, lecteur, prières |
-| **Partie 2** | aucune : il faut d'abord un APK r96 | Noor, Khatm, mémoire adaptative |
+| **Partie 2** | aucune : il faut d'abord un APK r97 autorisé | Khatm, mémoire adaptative. Panneau Noor fermé |
 
-Partie 1 : les lignes vides restent à faire. La partie 2 attend l'accord d'Erol pour fabriquer un APK, qui devra nommer un commit précis.
+La partie 2 attend l'accord d'Erol pour fabriquer un APK, qui devra nommer un commit précis.
 
 ## Avant de commencer
 
@@ -64,7 +64,7 @@ Relancer la récitation avant chaque ligne. Attendu chaque fois : **la session s
 | C5 | Lecteur Coran, puis écran éteint | La lecture continue, commandes sur l'écran verrouillé | |
 | C6 | Casque Bluetooth : pause, lecture, puis débrancher | Le son ne part pas sur le haut-parleur | |
 
-# Partie 2 : seulement avec un APK r96 autorisé
+# Partie 2 : seulement avec un APK r97 autorisé
 
 ## Installation
 
@@ -79,8 +79,11 @@ Si D1 est refusé, **ne pas désinstaller** : noter le message et s'arrêter.
 
 ## Noor, « Comprendre Al-Fatiha »
 
+**En r97, ce panneau est fermé** : les éditeurs n'ont pas encore répondu. Vérifier seulement E0. Les lignes E1 à E9 et F1 à F8 attendent une version où il sera ouvert.
+
 | N° | Faire | Attendu | Résultat |
 |---|---|---|---|
+| E0 | Ouvrir le Coran, sourate Al-Fatiha | Aucun panneau « Comprendre Al-Fatiha », aucun bouton « Comprendre » | |
 | E1 | Ouvrir le panneau, versets 1 à 7 | Coran, traduction et commentaire séparés, chacun avec sa source | |
 | E2 | Verset 7 | Traduction affichée ; à la place du commentaire : « attend la validation d'une personne qualifiée » | |
 | E3 | Écrire « Aide-moi », puis « Help me », puis « Seul » | **Aucun verset.** Message avec le 112 (il peut être un peu différent selon la phrase) | |
@@ -122,7 +125,7 @@ F4, F5 et F8 sont les plus importants : aucun test automatique ne les reproduit 
 
 # Résultat
 
-- Une seule ligne A2, A3, A10, B1 à B5, D1, D2, E3 ou F1 à F8 en échec **bloque** la publication.
+- Une seule ligne A2, A3, A10, B1 à B5, D1, D2 ou E0 (et E3, F1 à F8 quand le panneau sera ouvert) en échec **bloque** la publication.
 - Le reste est noté et corrigé selon son importance.
 - Cinq récitations d'une seule personne ne mesurent pas la justesse du moteur. Cette mesure demande le corpus autorisé de [RECITATION-EVALUATION-R95.md](RECITATION-EVALUATION-R95.md).
 
