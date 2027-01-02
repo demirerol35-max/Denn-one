@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "edition": "turkish_rwwad",
+ "version": "1.0.4",
+ "surahs": {
+  "1": [
+   {
+    "aya": 1,
+    "text": "Bismillâhirrahmânirrahîm"
+   },
+   {
+    "aya": 2,
+    "text": "Hamt, âlemlerin Rabbi olan Allah'a mahsustur."
+   },
+   {
+    "aya": 3,
+    "text": "O Rahmân'dır, Rahîm'dir."
+   },
+   {
+    "aya": 4,
+    "text": "Din/Hesap gününün sahibidir."
+   },
+   {
+    "aya": 5,
+    "text": "Yalnız sana ibadet eder ve yalnız senden yardım dileriz."
+   },
+   {
+    "aya": 6,
+    "text": "Bizi doğru yola ilet."
+   },
+   {
+    "aya": 7,
+    "text": "Nimet verdiğin kimselerin yoluna. Gazaba uğrayanların ve sapanların değil."
+   }
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+#noor-tafsir {margin:14px 0;padding:12px 14px;border:1px solid var(--n-line,#d8dfd3);border-radius:16px;background:var(--n-card,#fffefa);color:var(--n-ink,#102f23);font-size:16px}
+body.quran-immersive #noor-tafsir {display:none}
+#noor-tafsir>summary {min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}
+#noor-tafsir .noor-layer {margin:12px 0;padding:10px 14px;border-inline-start:4px solid var(--n-line,#d8dfd3);border-radius:8px;background:var(--n-soft,#edf3eb)}
+#noor-tafsir .noor-layer[data-layer=quran] {border-inline-start-color:var(--n-gilt,#805815);background:transparent}
+#noor-tafsir .noor-layer[data-layer=translation] {border-inline-start-color:var(--n-accent,#116043)}
+#noor-tafsir h3 {margin:0 0 6px;font-size:.95rem;color:var(--n-accent,#116043)}
+#noor-tafsir .noor-verse {font-size:1.7rem;line-height:2.1;margin:0;text-align:right}
+#noor-tafsir .noor-text {white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;margin:0}
+#noor-tafsir small,#noor-tafsir .noor-note {color:var(--n-muted,#4a6458);overflow-wrap:anywhere}
+#noor-tafsir .noor-row {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#noor-tafsir button,#noor-tafsir select,#noor-tafsir input {min-height:44px;max-width:100%}
+#noor-tafsir input {flex:1 1 200px;padding:10px;border:1px solid var(--n-line,#d8dfd3);border-radius:10px;background:transparent;color:inherit}
+#noor-tafsir .noor-words {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:0;list-style:none}
+#noor-tafsir .noor-words li {padding:4px 12px;border:1px solid var(--n-line,#d8dfd3);border-radius:12px;font-size:1.35rem;line-height:1.9}
+html body #noor-tafsir .noor-verse,html body #noor-tafsir .noor-text,html body #noor-tafsir #noor-tafsir-answer p {color:var(--n-ink,#102f23)}
