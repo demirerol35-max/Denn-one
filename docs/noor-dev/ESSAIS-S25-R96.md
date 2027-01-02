@@ -1,6 +1,6 @@
 # Essais sur le Samsung Galaxy S25 Ultra, protocole r96
 
-Pour Erol, sans connaissance technique. Compter environ deux heures, en deux ou trois fois. **Aucun de ces essais n'est encore fait.** Un test automatique réussi ne les remplace pas.
+Pour Erol, sans connaissance technique. Compter environ deux heures, en deux ou trois fois. **État au 2 janvier 2027 : dix scénarios de la partie 1 réussis par Erol avec la r88**, détail dans [VALIDATION-S25-R88.md](VALIDATION-S25-R88.md). Le reste est à faire. Un test automatique réussi ne remplace pas ces essais.
 
 ## Quelle application tester
 
@@ -9,7 +9,7 @@ Pour Erol, sans connaissance technique. Compter environ deux heures, en deux ou 
 | **Partie 1** | r88, APK privé n° 1057 | récitation, basmala, lecteur, prières |
 | **Partie 2** | aucune : il faut d'abord un APK r96 | Noor, Khatm, mémoire adaptative |
 
-La partie 1 peut commencer tout de suite. La partie 2 attend l'accord d'Erol pour fabriquer un APK, qui devra nommer un commit précis.
+Partie 1 : les lignes vides restent à faire. La partie 2 attend l'accord d'Erol pour fabriquer un APK, qui devra nommer un commit précis.
 
 ## Avant de commencer
 
@@ -29,16 +29,16 @@ Pour chaque essai : **Réussi**, **Échec** ou **Pas testé**, et une phrase si 
 
 | N° | Faire | Attendu | Résultat |
 |---|---|---|---|
-| A1 | Ouvrir l'application, choisir Al-Fatiha, réciter tout de suite. Cinq fois | Le livre suit ; noter combien de fois sur 5 la basmala est verte | |
-| A2 | Lancer puis rester silencieux 30 secondes | **Aucun mot vert** | |
-| A3 | Choisir Al-Ikhlas (112) et réciter Al-Fatiha | **Aucun mot de 112 ne reste vert** | |
-| A4 | Al-Fatiha en sautant volontairement un mot | Le mot sauté n'est pas vert | |
+| A1 | Ouvrir l'application, choisir Al-Fatiha, réciter tout de suite. Cinq fois | Le livre suit ; noter combien de fois sur 5 la basmala est verte | Réussi (r88) |
+| A2 | Lancer puis rester silencieux 30 secondes | **Aucun mot vert** | Réussi (r88) |
+| A3 | Choisir Al-Ikhlas (112) et réciter Al-Fatiha | **Aucun mot de 112 ne reste vert** | Réussi (r88) |
+| A4 | Al-Fatiha en sautant volontairement un mot | Le mot sauté n'est pas vert | Réussi (r88) |
 | A5 | Al-Fatiha sans la basmala | La basmala n'est pas verte | |
 | A6 | Télévision ou autre voix dans la pièce, sans réciter | Aucun mot vert | |
-| A7 | 112, 113, 114 à la suite, puis Yusuf 12:1-4 | Le livre change de sourate et suit | |
+| A7 | 112, 113, 114 à la suite, puis Yusuf 12:1-4 | Le livre change de sourate et suit | Réussi (r88) |
 | A8 | Al-Baqara avec changement de page, revenir d'une page, puis « Suivre ma récitation » | Retour à la bonne page | |
 | A9 | Refuser le micro, puis l'autoriser | Message clair, puis nouvel essai possible | |
-| A10 | Arrêter. Regarder le point vert du micro en haut de l'écran | Il disparaît | |
+| A10 | Arrêter. Regarder le point vert du micro en haut de l'écran | Il disparaît | Réussi (r88) |
 
 ## Interruptions pendant la récitation
 
@@ -46,9 +46,9 @@ Relancer la récitation avant chaque ligne. Attendu chaque fois : **la session s
 
 | N° | Faire | Résultat |
 |---|---|---|
-| B1 | Éteindre l'écran | |
+| B1 | Éteindre l'écran | Réussi (r88) |
 | B2 | Bouton Accueil | |
-| B3 | Recevoir un appel | |
+| B3 | Recevoir un appel | Réussi (r88) |
 | B4 | Ouvrir une autre application | |
 | B5 | Fermer l'application depuis la liste des applications récentes | |
 | B6 | Tourner le téléphone (attendu ici : pas de plantage ; noter si la session continue) | |
@@ -57,8 +57,8 @@ Relancer la récitation avant chaque ligne. Attendu chaque fois : **la session s
 
 | N° | Faire | Attendu | Résultat |
 |---|---|---|---|
-| C1 | Mode avion, fermer, rouvrir, réciter Al-Fatiha | Fonctionne si le modèle est déjà téléchargé | |
-| C2 | Lire 15 minutes. Noter batterie avant et après, chaleur, lenteur | Pas brûlant, pas de retard croissant | |
+| C1 | Mode avion, fermer, rouvrir, réciter Al-Fatiha | Fonctionne si le modèle est déjà téléchargé | Réussi (r88) |
+| C2 | Lire 15 minutes. Noter batterie avant et après, chaleur, lenteur | Pas brûlant, pas de retard croissant | Réussi (r88) |
 | C3 | Prochaine prière : rappel reçu, téléphone verrouillé | À l'heure, une seule fois | |
 | C4 | Redémarrer le téléphone, attendre la prière suivante | Le rappel arrive encore | |
 | C5 | Lecteur Coran, puis écran éteint | La lecture continue, commandes sur l'écran verrouillé | |
@@ -72,7 +72,7 @@ Relancer la récitation avant chaque ligne. Attendu chaque fois : **la session s
 |---|---|---|---|
 | D1 | Installer par-dessus la r88, sans désinstaller | Installation acceptée | |
 | D2 | Ouvrir, regarder Hafiz, Khatm, réglages, langue | **Tout est encore là** | |
-| D3 | Refaire A1, A2, A3, B1 et B3 | Comme en r88 | |
+| D3 | Refaire les dix scénarios réussis en r88 : A1, A2, A3, A4, A7, A10, B1, B3, C1, C2 | Comme en r88 | |
 | D4 | Mode avion, fermer, rouvrir | L'application s'ouvre et n'affiche pas l'ancienne version | |
 
 Si D1 est refusé, **ne pas désinstaller** : noter le message et s'arrêter.

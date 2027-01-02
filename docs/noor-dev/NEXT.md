@@ -2,12 +2,17 @@
 
 Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les workflows réels avant de reprendre. Branche de travail observée : `review/noor-live-mushaf-v315`. Ne pas fusionner main ou publier une version sans autorisation.
 
+## Référence physique : r88 sur S25 Ultra (2 janvier)
+
+- **Dix scénarios sur dix réussis par Erol** avec l'APK privé n° 1057 (`1858b11`). La r88 est la référence pour ces dix scénarios : [VALIDATION-S25-R88.md](VALIDATION-S25-R88.md).
+- Ne valide ni les versions r89 à r96, ni la justesse générale du moteur. Moteur et seuils inchangés. Toute signature ou publication demande un nouvel accord d'Erol.
+
 ## Noor AI, demandes d'aide et autorisations, r96 (2 janvier) — candidat à relire
 
 - Branche dédiée `review/claude-noor-ai-r96`, base exacte r95 bdf80d7 (relecture ChatGPT favorable à la poursuite, pas à la publication). Ni fusion, ni signature, ni APK. Aucun modèle génératif.
 - « Help me » et ses variantes n'ouvrent plus de verset ; contrôle des autorisations obligatoire avant toute mesure du moteur ; courriers corrigés, non envoyés. Détail et limites : [NOOR-AI-R96.md](NOOR-AI-R96.md).
-- Protocole pour le téléphone : [ESSAIS-S25-R96.md](ESSAIS-S25-R96.md). La partie 1 se fait avec la r88 déjà installée.
-- Reste à faire : relecture ChatGPT, envoi des courriers par Erol, avis religieux sur 1:7, phrases écrites par des personnes extérieures, essais S25.
+- Protocole pour le téléphone : [ESSAIS-S25-R96.md](ESSAIS-S25-R96.md). Partie 1 : dix scénarios réussis en r88, les autres restent à faire.
+- Reste à faire : relecture ChatGPT, envoi des courriers par Erol, avis religieux sur 1:7, phrases écrites par des personnes extérieures, essais S25 restants.
 
 ## Noor AI, sécurisation avant généralisation, r95 (2 janvier) — candidat à relire
 
@@ -46,13 +51,13 @@ Snapshot vérifié le 27 décembre 2026 ; toujours contrôler le HEAD et les wor
 
 - Branche dédiée `review/claude-hafiz-r90`, base exacte r89 80532a0. Ni fusion, ni signature, ni APK. Calendrier classique par défaut, confirmé par Erol.
 - Défaut trouvé par ChatGPT : une contestation annulée sur un jour ancien restait ignorée. Les tentatives conservées sont maintenant toujours rejouées ; seul l'état laissé par les tentatives évincées est enregistré. Détail : [HAFIZ-FSRS-R90.md](HAFIZ-FSRS-R90.md).
-- Reste à faire : relecture ChatGPT, essais S25 Ultra de la r88.
+- Reste à faire : relecture ChatGPT.
 
 ## Parcours Hafiz et mémoire FSRS, r89 (1er janvier) — candidat à relire
 
 - Branche dédiée `review/claude-hafiz-r89`, base exacte r88 1858b11. Ni fusion, ni signature, ni APK.
 - Calendrier adaptatif FSRS-6 au choix (classique par défaut), tableau de mémoire, prévision, rattrapage, révision par passages, consolidation des sourates achevées. Cœur, moteur, basmala et microphone inchangés. Détail, mesures et limites : [HAFIZ-FSRS-R89.md](HAFIZ-FSRS-R89.md).
-- La r88 (APK privé n° 1057) reste la version de référence, en attente des essais d'Erol sur le S25 Ultra.
+- La r88 (APK privé n° 1057) reste la version de référence ; essais d'Erol réussis le 2 janvier.
 - Reste à faire : relecture ChatGPT, relecture native des textes, décision d'Erol sur le calendrier par défaut.
 
 ## Basmala sans couleur, r88 (1er janvier) — candidat à relire

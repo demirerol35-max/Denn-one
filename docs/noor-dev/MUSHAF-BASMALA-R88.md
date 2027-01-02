@@ -83,5 +83,8 @@ word in the missing verse. Proof rules are untouched.
 
 ## On the phone
 
+**Passed on 2 January 2027**, ten scenarios out of ten, as reported by Erol:
+[VALIDATION-S25-R88.md](VALIDATION-S25-R88.md). Planned list, for the record:
+
 Al-Fatiha five times reciting at once, five times after « Récitez maintenant »,
 then Ayat al-Kursi followed by al-Fatiha. Open « Diagnostic du suivi » each time.
